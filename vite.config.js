@@ -1,5 +1,5 @@
 import { defineConfig } from 'vite';
-import { cpSync, existsSync, readdirSync } from 'node:fs';
+import { cpSync, existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,11 +33,65 @@ function engineRuntimeFiles() {
   };
 }
 
+/** Files under a folder of the repo whose names match, as repo-relative paths with "/". */
+function filesUnder(dir, match) {
+  const out = [];
+  const visit = (rel) => {
+    for (const entry of readdirSync(join(ROOT, rel), { withFileTypes: true })) {
+      const path = `${rel}/${entry.name}`;
+      if (entry.isDirectory()) visit(path);
+      else if (match.test(entry.name)) out.push(path);
+    }
+  };
+  visit(dir);
+  return out;
+}
+
+/** The pages the browser tests open, and the modules they and the studio load. */
+const DEV_PAGES = ['studio/index.html', ...filesUnder('tests/fixtures', /\.html$/)];
+const DEV_MODULES = [...filesUnder('engine', /\.js$/), ...filesUnder('studio', /\.js$/)];
+
+/**
+ * Dev only: transform every page and module the browser tests load before answering
+ * GET /__warm, which the Playwright webServer waits on. A cold server otherwise does that work
+ * under the first tests' page loads (ten workers at once), which then run past their timeout.
+ */
+function warmDevServer() {
+  return {
+    name: 'warm-dev-server',
+    apply: 'serve',
+    configureServer(server) {
+      let warm = null;
+      const warmUp = () => (warm ??= (async () => {
+        await Promise.all(DEV_MODULES.map((file) => server.warmupRequest(`/${file}`)));
+        // Each page's inline module scripts, so their imports are crawled and transformed too.
+        for (const page of DEV_PAGES) await server.transformIndexHtml(`/${page}`, readFileSync(join(ROOT, page), 'utf8'));
+        await server.environments.client.waitForRequestsIdle?.();
+      })());
+      server.middlewares.use('/__warm', (req, res) => {
+        warmUp().then(
+          () => res.end('warm'),
+          (e) => {
+            res.statusCode = 500;
+            res.end(String(e?.stack ?? e));
+          },
+        );
+      });
+    },
+  };
+}
+
 // Root stays the repository root (ruling R5), so /tests/fixtures/... is servable in dev.
 export default defineConfig({
   root: ROOT,
   base: '/',
-  plugins: [engineRuntimeFiles()],
+  plugins: [engineRuntimeFiles(), warmDevServer()],
+  // Pre-bundle every bare import at startup, found from every page the tests open, so the
+  // optimizer never discovers one mid-run and reloads the pages already open.
+  optimizeDeps: {
+    entries: DEV_PAGES,
+    include: ['modern-screenshot', 'jspdf'],
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
