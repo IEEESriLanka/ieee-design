@@ -5,7 +5,7 @@ import { checkBrief, mentionsPrize, hasDash, copyFields } from '../engine/rules.
 
 const S = getProfile('ieee-sri-lanka-section');
 const M = getProfile('ieee-master');
-const DASH = '–';
+const DASH = '\u2013';
 const opaque = { photo: { width: 800, height: 800, hasAlpha: false, edgeAlpha: 1 } };
 const cutout = { photo: { width: 800, height: 800, hasAlpha: true, edgeAlpha: 0 } };
 
@@ -88,4 +88,27 @@ test('ported helpers', () => {
   assert.equal(mentionsPrize('Best Paper'), false);
   assert.equal(hasDash(`a${DASH}b`), true);
   assert.deepEqual(copyFields({ title: 'x', photo: 'y', awards: [{ award: 'z' }] }).map(([p]) => p), ['title', 'awards[0].award']);
+});
+
+test('prize word and dash in nested fields refuse', () => {
+  const base = { v: 1, profile: S.id, piece: 'flyer', template: 'award' };
+  const prize = checkBrief({ ...base, awards: [{ award: 'Cash Award', recipient: 'A' }] }, S).refusals;
+  assert.equal(prize.length, 1);
+  assert.match(prize[0], /^awards\[0\]\.award: /);
+  const dash = checkBrief({ ...base, awards: [{ award: 'Best Paper', recipient: `A ${DASH} B` }] }, S).refusals;
+  assert.equal(dash.length, 1);
+  assert.match(dash[0], /^awards\[0\]\.recipient: /);
+});
+
+test('Sinhala and Tamil copy passes the dash and prize checks', () => {
+  const si = '\u0DC1\u0DCA\u200D\u0DBB\u0DD3 \u0DBD\u0D82\u0D9A\u0DCF';
+  const ta = '\u0B87\u0BB2\u0B99\u0BCD\u0B95\u0BC8';
+  const b = { v: 1, profile: S.id, piece: 'flyer', template: 'event', title: si, date: ta, venue: 'Hall' };
+  assert.deepEqual(checkBrief(b, S), { refusals: [], warnings: [] });
+});
+
+test('null images is safe; alpha without edgeAlpha fails closed', () => {
+  const b = { v: 1, profile: S.id, piece: 'flyer', template: 'person', name: 'A B', role: 'Chair', photo: 'p.jpg' };
+  assert.equal(checkBrief(b, S, null).refusals.length, 0);
+  assert.equal(checkBrief(b, S, { photo: { hasAlpha: true } }).refusals.length, 1);
 });

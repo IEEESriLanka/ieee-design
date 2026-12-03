@@ -123,9 +123,9 @@ export function checkBrief(brief, profile, images = {}) {
 
   // Cut-out rule. Without an ImageInfo (not uploaded yet) or with a placeholder, nothing to judge.
   if (PERSON[piece] === template && profile.rules.cutout === 'required' && brief.photoOnGradient !== true) {
-    const info = images.photo;
+    const info = images?.photo;
     if (info && !isEmpty(brief.photo) && !isPlaceholder(brief.photo)) {
-      if (!info.hasAlpha || info.edgeAlpha > CUTOUT_EDGE_ALPHA_MAX) {
+      if (!info.hasAlpha || !(info.edgeAlpha <= CUTOUT_EDGE_ALPHA_MAX)) {
         refusals.push('photo: cut-out rule, person pieces need a cut-out (a PNG with a transparent background), or set "photoOnGradient": true if it is already on the ExCom blue gradient');
       }
     }
