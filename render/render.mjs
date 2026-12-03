@@ -61,7 +61,7 @@ function readBrief(briefPath) {
 }
 
 /** Reads every named image in Node. A placeholder is left alone; a missing file is an error. */
-function loadImages(brief, briefPath, log) {
+export function loadImages(brief, briefPath, log) {
   const files = [];
   for (const { slot, field, ref } of imageJobs(brief)) {
     const src = srcOf(ref);
