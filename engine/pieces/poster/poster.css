@@ -20,8 +20,9 @@ img { display: block; }
 .icon { width: 22px; height: 22px; flex: none; }
 .head { flex: none; display: flex; flex-direction: column; gap: 14px; }
 .kicker { font-size: 15px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
+/* Title and accent are one balanced headline (titleAccent): the accent year runs on after the
+   title's last word, never alone on a line. */
 .title { font-size: 60px; line-height: 1.02; text-wrap: balance; }
-.title > * { display: block; text-wrap: balance; }
 .sub { font-size: 19px; line-height: 1.45; text-wrap: pretty; }
 .drow { display: flex; align-items: flex-start; gap: 12px; font-size: 18px; font-weight: 600; line-height: 1.3; text-align: left; }
 .drow .icon { margin-top: 1px; }
@@ -34,8 +35,10 @@ img { display: block; }
 .agenda td { padding: 5px 0; vertical-align: baseline; border-bottom: 1px solid var(--hair); }
 .a-time { width: 104px; padding-right: 14px; font-size: 17px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .a-item { font-size: 18px; font-weight: 500; line-height: 1.3; }
+.a-item .nobr { white-space: nowrap; }
 .a-who { display: block; font-size: 16px; font-weight: 400; line-height: 1.25; }
-.cta { font-size: 17px; font-weight: 700; line-height: 1.2; }
+/* A button label never wraps; the card that holds it grows to fit it (.col-side, .facts). */
+.cta { font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 4px; }
 .link { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; white-space: nowrap; }
 .link .icon { width: 20px; height: 20px; }
@@ -57,12 +60,20 @@ img { display: block; }
    little on it centres the title and the middle between the header and the card. */
 .piece > .head, .piece > .lead { margin-top: auto; }
 .mid { flex: none; display: flex; flex-direction: column; padding-bottom: 22px; margin-bottom: auto; }
-/* Two columns: the agenda, and a side column for the date, the details and the QR code. */
-.columns { flex: 1 1 auto; min-height: 0; display: flex; gap: 28px; align-items: flex-start; }
+/* Two columns: the agenda, and a side column for the date, the details and the QR code. The
+   two end together: the shorter one stretches, the agenda's rows sharing the extra height and
+   the side card's QR code, button and link sitting at its foot, so no dead area opens. */
+.columns { flex: 1 1 auto; min-height: 0; display: flex; gap: 28px; align-items: stretch; }
 .col-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
-.col-side { flex: none; width: 252px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.col-main > .agenda-block, .sheet > .agenda-block { flex: 1 1 auto; display: flex; flex-direction: column; }
+.col-main .agenda, .sheet .agenda { flex: 1 1 auto; }
+/* At least 252 px, wider when the button label needs it (min-content: the unbroken label). */
+.col-side { flex: none; width: min-content; min-width: 252px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.col-side > .side-rows, .facts > .facts-rows { margin-bottom: auto; }
+.col-side > .qr, .facts > .qr { align-self: center; }
+.side-rows .drow span, .facts-rows .drow span { text-wrap: balance; }
 /* In a narrow side card a long address wraps rather than runs out of the card, and the call to
-   action is a full-width button that may take two lines. */
+   action is a full-width button. */
 .col-side .link, .facts .link { white-space: normal; overflow-wrap: anywhere; font-size: 16px; }
 .col-side .link .icon, .facts .link .icon { display: none; }
 .col-side .cta, .facts .cta { align-self: stretch; text-align: center; border-radius: 12px; padding: 9px 14px; }
@@ -205,8 +216,10 @@ html, body { background: #F1F2F2; }
 /* block: an IEEE Blue top with the title, white cards side by side on pale grey below */
 .m-block { --hair: #D6D7D7; background: #00629B; color: #FFFFFF; }
 .m-block .deco.ring { border-radius: 50%; border: 2px solid #00B5E2; }
-.m-block .deco.r1 { right: -140px; top: -170px; width: 470px; height: 470px; }
-.m-block .deco.r2 { right: -56px; top: -86px; width: 304px; height: 304px; border-color: #CCE0EB; }
+/* Two arcs round one centre above the top right corner, ending above the header's foot (128 px
+   of its 140), so they never reach the kicker or the title however high the copy sits. */
+.m-block .deco.r1 { right: -140px; top: -342px; width: 470px; height: 470px; }
+.m-block .deco.r2 { right: -94px; top: -297px; width: 380px; height: 380px; border-color: #CCE0EB; }
 .m-block .kicker { color: #CCE0EB; }
 .m-block .title { max-width: 640px; }
 .m-block .title .accent { color: #CCE0EB; }
@@ -217,11 +230,12 @@ html, body { background: #F1F2F2; }
 .m-block .ticks li { background: #00629B; color: #FFFFFF; border-color: #CCE0EB; }
 .m-block .ticks li::before { background: #CCE0EB; }
 /* The pale sheet runs from a Dark Blue rule to the foot, edge to edge (an outset border image). */
-.sheet { flex: none; padding-top: 32px; color: #002855; display: flex; align-items: flex-start; gap: 22px;
+.sheet { flex: none; padding-top: 32px; color: #002855; display: flex; align-items: stretch; gap: 22px;
   border-image: linear-gradient(#002855 0 6px, #F1F2F2 6px) 0 fill / 0 / 0 100vw 100vh; }
 .sheet .agenda-block { flex: 1 1 auto; min-width: 0; }
-.facts { flex: none; width: 252px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+.facts { flex: none; width: min-content; min-width: 252px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
   background: #FFFFFF; border: 1px solid #D6D7D7; border-radius: 18px; padding: 20px 18px 20px; }
+.facts-rows { align-self: stretch; display: flex; flex-direction: column; gap: 12px; }
 .facts .drow { font-size: 17px; color: #002855; }
 .facts .drow .icon { stroke: #00629B; }
 .facts .qr { margin-top: 4px; border: 1px solid #D6D7D7; }

@@ -12,6 +12,7 @@ import { checkBrief, MAX_AGENDA } from '../engine/rules.js';
 import { PARTNER_AREA_SHARE } from '../engine/slots.js';
 import { SAFE_BOTTOM } from '../engine/checks.js';
 import { loadSamples, sampleCases, fullAgenda, ROOT } from './helpers/samples.mjs';
+import { wholeDate } from '../engine/pieces/flyer/parts.js';
 
 const SECTION = 'ieee-sri-lanka-section';
 const MASTER = 'ieee-master';
@@ -286,3 +287,35 @@ test('the fullest brief (eight rows, every field) still builds every treatment',
   }
 });
 
+
+// ------------------------------------------------------------------ polish before review
+
+test('the accent year runs on after the title, bound to its last word, never a block line of its own', () => {
+  for (const b of built.filter((x) => x.brief.accent)) {
+    assert.match(b.out.html, /<\/span>&nbsp;<span class="accent">/, label(b));
+  }
+  assert.doesNotMatch(STYLES.shared, /\.title > \* \{ display: block/);
+});
+
+test('date lines keep the day, month and year together; a break may only follow the weekday', () => {
+  const NB = '\u00A0';
+  assert.equal(wholeDate('Friday, 19 February 2027'), `Friday, 19${NB}February${NB}2027`);
+  assert.equal(wholeDate('Saturday 13 March 2027'), `Saturday 13${NB}March${NB}2027`);
+  assert.equal(wholeDate('February 19, 2027'), `February${NB}19,${NB}2027`);
+  assert.equal(wholeDate('13 March'), `13${NB}March`);
+  for (const b of built.filter((x) => /\d{4}/.test(x.brief.date ?? ''))) {
+    assert.ok(!b.out.html.includes(b.brief.date.replace(/^.*?(\d{1,2} \w+ \d{4}).*$/, '$1')), `${label(b)}: the date's day, month and year are bound`);
+  }
+});
+
+test('a button label never wraps, and the narrow side cards grow to hold it', () => {
+  assert.match(STYLES.shared, /\.cta \{[^}]*white-space: nowrap;/);
+  assert.match(STYLES.shared, /\.col-side \{[^}]*width: min-content; min-width: 252px;/);
+  assert.match(STYLES[MASTER], /\.facts \{[^}]*width: min-content; min-width: 252px;/);
+});
+
+test('a hyphenated agenda word is held whole', () => {
+  const c = cases.find((x) => x.profile === MASTER && x.name.endsWith(' event'));
+  const { html } = buildPiece({ brief: c.brief, treatment: 'block', profile: MASTER, assets: c.assets });
+  assert.ok(html.includes('team <span class="nobr">sign-in</span>'));
+});

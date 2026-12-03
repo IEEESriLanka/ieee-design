@@ -11,7 +11,7 @@ import { PIECES } from '../../engine/pieces/registry.js';
 
 // The A4 poster. Every sample (and the fullest brief a poster takes: eight agenda rows, a
 // labelled partner band) is built in Node, drawn in an iframe at its true size and checked in
-// the page: no inspectPage problems, nothing in the logo's clear space, and the print rules
+// the page: no inspectPage problems (lone words in headlines too), nothing in the logo's clear space, and the print rules
 // (a QR code that scans, type that reads at arm's length, everything inside a 12 mm safe area).
 // Every page that fits also keeps FIT_MARGIN px clear of the floor inspectPage checks, so it
 // holds against font hinting and small edits. Then the studio's downloads: a 2x PNG and a
@@ -93,7 +93,9 @@ for (const c of cases) {
     await open(page);
     for (const t of getProfile(c.profile).treatments.poster[c.brief.template]) {
       const built = buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets: c.assets });
-      const r = await inspectPoster(page, built);
+      // With the lone-word check on (off in the studio until the flyer's call is made), so no
+      // poster headline leaves a short word alone on a line.
+      const r = await inspectPoster(page, { ...built, check: { ...built.check, loneWords: true } });
       expect(r.problems, `${t.id}: inspectPage`).toEqual([]);
       expect(r.clear, `${t.id}: logo clear space`).toEqual([]);
       if (r.ink !== null) expect(Math.abs(r.ink), `${t.id}: logo mark on the column`).toBeLessThanOrEqual(1.5);
