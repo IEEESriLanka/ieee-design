@@ -1,6 +1,6 @@
 // The master profile's treatments per piece and template, default first, with the ground
 // each sets (which of the unit's logo files it takes) and a one-line note for the studio.
-// New work in the IEEE palette; the drawing code is in engine/pieces/flyer/. Every template
+// New work in the IEEE palette; the drawing code is in engine/pieces/<piece>/. Every template
 // has at least one light and one dark treatment. Plain ES module, no Node APIs.
 
 /** @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean}} TreatmentMeta */
@@ -29,7 +29,13 @@ export const treatments = {
       { id: 'band', ground: 'dark', note: 'Photo wall above an IEEE Blue band that carries the logo, the title and the date.' },
     ],
   },
-  poster: {},
+  poster: {
+    event: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, the agenda on a white hairline card and the details on a deep IEEE Blue card.' },
+      { id: 'block', ground: 'dark', note: 'An IEEE Blue top carries the title; the agenda and the details sit side by side on white cards on pale grey below.' },
+      { id: 'calendar', ground: 'light', needsDate: true, note: 'Led by the date: a large calendar tile in IEEE Blue beside the title, the agenda on hairline rules below.' },
+    ],
+  },
   certificate: {},
   linkedin: {},
   slide: {},

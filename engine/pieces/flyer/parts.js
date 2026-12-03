@@ -1,10 +1,9 @@
-// Parts every flyer template shares: escaping, fit boxes, icons, the logo slot and the
-// partner band. Plain ES module, no Node or DOM APIs. Ported in part from the ieee.lk
-// flyer engine (handbook/flyer/templates.mjs); the logo slot replaces its whiteLogo.
+// Parts every piece shares (the flyer's templates, and the poster's and later pieces' that
+// import them from here): escaping, headlines, fit boxes, icons, the logo slot and the partner
+// band. Plain ES module, no Node or DOM APIs. Ported in part from the ieee.lk flyer engine
+// (handbook/flyer/templates.mjs); the logo slot replaces its whiteLogo.
 
 import { pickLogo, clearSpace, fitPartners } from '../../slots.js';
-
-export const SIZES = { post: { width: 1080, height: 1350 }, story: { width: 1080, height: 1920 } };
 
 /** Height of the white partner band, when partners are supplied. */
 export const PARTNER_BAND = 150;
@@ -34,8 +33,11 @@ export function headline(s) {
   return esc(t);
 }
 
-/** Text the page script shrinks until it fits `max` px high (see index.js). */
-export const fit = (max, cls, html, tag = 'div') => `<${tag} class="${cls}" data-fit="${Math.round(max)}">${html}</${tag}>`;
+/**
+ * Text the page script shrinks until it fits `max` px high (see index.js), to half its size, or
+ * to `floor` px when given (print pieces keep their type readable).
+ */
+export const fit = (max, cls, html, tag = 'div', floor) => `<${tag} class="${cls}"${floor ? ` data-fit-floor="${floor}"` : ''} data-fit="${Math.round(max)}">${html}</${tag}>`;
 
 const round = (n) => Math.round(n * 100) / 100;
 
@@ -103,7 +105,8 @@ export function sectionIdentifier(profile, ground, layout = 'horizontal') {
  * a master piece uses the unit's own file chosen with pickLogo. The file is never recoloured,
  * filtered, cropped or stretched: the box keeps the file's aspect and sits inside
  * `width` x `height`. Without a file for the ground, a marked placeholder fills the box.
- * `data-clear` carries the clear space (profile.logo.clearSpace.screen) the layout keeps.
+ * `data-clear` carries the clear space the layout keeps: profile.logo.clearSpace for the
+ * piece's medium (ctx.medium, 'screen' unless a print piece sets 'print').
  * A unit logo set on the left of a column (align 'start') is marked data-ink="start": the page
  * script shifts it left by its own transparent margin, so the mark, not the file's padding,
  * lines up with the copy. The clear space stays measured from the whole file.
@@ -113,7 +116,7 @@ export function sectionIdentifier(profile, ground, layout = 'horizontal') {
  */
 export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls = 'logo', align = 'start' }) {
   const { profile, ground, assets, base } = ctx;
-  const rule = profile.logo.clearSpace.screen;
+  const rule = profile.logo.clearSpace[ctx.medium ?? 'screen'];
   const sized = (aspect) => {
     const w = Math.min(width, height * aspect);
     return { width: round(w), height: round(w / aspect) };
@@ -158,12 +161,15 @@ export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls
  * visual weight (fitPartners), each smaller than the identifier box, divided by hairlines.
  * @param {object} ctx
  * @param {{width: number, height: number}} identifierBox the logo slot's box
+ * @param {{width: number, height: number, labelled: number, gap: number}} [row] the row of
+ *   logos: its width, its height without and with a label above it, and the gap between logos
+ *   (the flyer's by default)
  */
-export function partnerBand(ctx, identifierBox) {
+export function partnerBand(ctx, identifierBox, row = { width: 960, height: 80, labelled: 66, gap: 72 }) {
   const partners = Array.isArray(ctx.assets.partners) ? ctx.assets.partners : [];
   if (!partners.length) return '';
   const label = ctx.brief.partnersLabel ? `<div class="partners-label">${esc(ctx.brief.partnersLabel)}</div>` : '';
-  const band = { width: 960, height: label ? 66 : 80, gap: 72 };
+  const band = { width: row.width, height: label ? row.labelled : row.height, gap: row.gap };
   const boxes = fitPartners(partners, band, identifierBox);
   const imgs = boxes.map((b, i) => `<img class="partner" src="${esc(partners[i].src)}" alt="" style="left:${round(b.x)}px;top:${round(b.y)}px;width:${round(b.width)}px;height:${round(b.height)}px">`);
   const rules = boxes.slice(1).map((b) => `<i class="partners-rule" style="left:${round(b.x - band.gap / 2 - 1)}px"></i>`);

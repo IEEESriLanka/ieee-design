@@ -28,6 +28,8 @@ export function isCutout(info) {
 }
 export const MAX_PARTNERS = 6;
 export const MAX_AWARDS = 6;
+/** Agenda rows a poster takes (engine/pieces/poster/event.js draws no more). */
+export const MAX_AGENDA = 8;
 
 export function mentionsPrize(text) {
   return PRIZE.test(String(text));
@@ -46,6 +48,9 @@ export const REQUIRED = {
     person: ['name', 'role', 'photo'],
     award: ['awards'],
     recap: ['title', 'photos'],
+  },
+  poster: {
+    event: ['title', 'date', 'venue'],
   },
 };
 
@@ -124,6 +129,18 @@ export function checkBrief(brief, profile, images = {}) {
       if (!a || isEmpty(a.award)) refusals.push(`awards[${i}].award: needs the award's name, which is the hero`);
       if (!a || isEmpty(a.recipient)) refusals.push(`awards[${i}].recipient: needs a recipient`);
     });
+  }
+
+  if (brief.agenda !== undefined) {
+    const rows = Array.isArray(brief.agenda) ? brief.agenda : null;
+    if (!rows) refusals.push('agenda: must be a list of rows, each {time, item} with an optional who');
+    else {
+      if (rows.length > MAX_AGENDA) refusals.push(`agenda: agenda takes at most ${MAX_AGENDA} rows; merge some, or link the full programme from the QR code`);
+      rows.forEach((r, i) => {
+        if (!r || isEmpty(r.time)) refusals.push(`agenda[${i}].time: each agenda row needs a time, such as 9.30 am`);
+        if (!r || isEmpty(r.item)) refusals.push(`agenda[${i}].item: each agenda row needs what happens`);
+      });
+    }
   }
 
   if (piece === 'flyer' && template === 'recap') {

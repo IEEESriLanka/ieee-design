@@ -29,15 +29,25 @@
         "properties": { "award": { "type": "string" }, "recipient": { "type": "string" } }
       }
     },
-    "agenda": { "type": "array", "items": { "type": "string" } },
+    "agenda": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "Poster event: the programme, up to eight rows, each a time, what happens and, optionally, who leads it.",
+      "items": {
+        "type": "object",
+        "required": ["time", "item"],
+        "properties": { "time": { "type": "string" }, "item": { "type": "string" }, "who": { "type": "string" } }
+      }
+    },
+    "agendaTitle": { "type": "string", "description": "Poster event: the label over the agenda (default Programme)." },
     "speakers": { "type": "array", "items": { "type": "string" } },
-    "kicker": { "type": "string", "description": "Flyer: the small tracked label above the title, or the award kicker (default Congratulations)." },
-    "accent": { "type": "string", "description": "Flyer event: a second title part set in the accent colour, such as the year." },
-    "description": { "type": "string", "description": "Flyer event: one or two lines under the title." },
-    "highlights": { "type": "array", "items": { "type": "string" }, "maxItems": 4, "description": "Flyer event: up to four short points." },
-    "cta": { "type": "string", "description": "Flyer event: the call to action, such as Register by 6 March." },
-    "link": { "type": "string", "description": "Flyer event: a short web address shown as text." },
-    "qr": { "$ref": "#/$defs/imageSlot", "description": "Flyer event: a QR code image." },
+    "kicker": { "type": "string", "description": "Flyer and poster: the small tracked label above the title, or the award kicker (default Congratulations)." },
+    "accent": { "type": "string", "description": "Flyer and poster event: a second title part set in the accent colour, such as the year." },
+    "description": { "type": "string", "description": "Flyer and poster event: one or two lines under the title." },
+    "highlights": { "type": "array", "items": { "type": "string" }, "maxItems": 4, "description": "Flyer and poster event: up to four short points." },
+    "cta": { "type": "string", "description": "Flyer and poster event: the call to action, such as Register by 6 March." },
+    "link": { "type": "string", "description": "Flyer and poster event: a short web address shown as text." },
+    "qr": { "$ref": "#/$defs/imageSlot", "description": "Flyer and poster event: a QR code image. A poster prints it 30 mm square, so it scans." },
     "affiliation": { "type": "string", "description": "Flyer person: the line under the role." },
     "topic": { "type": "string", "description": "Flyer person: the talk title." },
     "topicLabel": { "type": "string", "description": "Flyer person: the label above the topic (default Speaking on; an empty string hides it)." },
@@ -48,7 +58,7 @@
     "lead": { "type": "string", "description": "Flyer award: the line between recipient and award name (default on receiving the)." },
     "headline": { "type": "string", "description": "Flyer recap: the thank-you word (default Thank you)." },
     "thanks": { "type": "string", "description": "Flyer recap: one line of thanks." },
-    "partnersLabel": { "type": "string", "description": "Any flyer: a label above the partner band, such as With thanks to." },
+    "partnersLabel": { "type": "string", "description": "Any flyer or poster: a label above the partner band, such as With thanks to." },
     "logo": { "$ref": "#/$defs/imageSlot" },
     "logos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
     "partners": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
@@ -130,6 +140,31 @@
           "thanks",
           "eventTitle",
           "date",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      }
+    },
+    "poster": {
+      "event": {
+        "required": [
+          "title",
+          "date",
+          "venue"
+        ],
+        "optional": [
+          "kicker",
+          "accent",
+          "description",
+          "highlights",
+          "time",
+          "cta",
+          "link",
+          "qr",
+          "agenda",
+          "agendaTitle",
           "logo",
           "logos",
           "partners",

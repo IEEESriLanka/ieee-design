@@ -6,6 +6,7 @@ import { basename, join } from 'node:path';
 import { renderBrief } from '../render/render.mjs';
 import { ensureBuilt, startPreview } from '../render/server.mjs';
 import { fileName } from '../studio/ui/downloads.js';
+import { sizeIds } from '../engine/pieces/registry.js';
 
 /**
  * @param {import('./catalog.mjs').Entry[]} entries
@@ -14,6 +15,10 @@ import { fileName } from '../studio/ui/downloads.js';
  *   write (it is blocked or has problems) is absent, and the reason is passed to log
  */
 export async function renderEntries(entries, { log = () => {} } = {}) {
+  // Every entry's size must be one its piece is made at, before anything is started.
+  for (const e of entries) {
+    if (!sizeIds(e.piece).includes(e.size)) throw new Error(`renderEntries: ${e.key}: a ${e.piece} has no "${e.size}" size; use ${sizeIds(e.piece).join(' or ')}`);
+  }
   const bySample = new Map();
   for (const e of entries) bySample.set(e.briefFile, [...(bySample.get(e.briefFile) ?? []), e]);
 
@@ -25,12 +30,7 @@ export async function renderEntries(entries, { log = () => {} } = {}) {
       const sizes = [...new Set(group.map((e) => e.size))];
       const dir = mkdtempSync(join(tmpdir(), 'ieee-catalog-'));
       try {
-        const files = await renderBrief(briefFile, {
-          origin: preview.origin,
-          outDir: dir,
-          log,
-          ...(sizes.length > 1 ? { both: true } : { story: sizes[0] === 'story' }),
-        });
+        const files = await renderBrief(briefFile, { origin: preview.origin, outDir: dir, log, sizes, pngOnly: true });
         const brief = JSON.parse(readFileSync(briefFile, 'utf8'));
         const byName = new Map(files.map((f) => [basename(f), f]));
         for (const e of group) {

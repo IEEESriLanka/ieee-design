@@ -1,0 +1,34 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "poster",
+  "template": "event",
+  "kicker": "Sample event",
+  "title": "Volunteer Open Day",
+  "accent": "2027",
+  "description": "Meet the volunteer teams, hear what each one does and find the role that suits you.",
+  "highlights": [
+    "Meet every volunteer team",
+    "Short talks from project leads",
+    "Sign up on the day"
+  ],
+  "agenda": [
+    { "time": "9.30 am", "item": "Registration and welcome tea" },
+    { "time": "10.00 am", "item": "Opening remarks", "who": "Dr. Jordan Example" },
+    { "time": "10.20 am", "item": "Meet the volunteer teams" },
+    { "time": "11.15 am", "item": "Short talks from project leads" },
+    { "time": "12.15 pm", "item": "Find your role at the team tables" },
+    { "time": "12.45 pm", "item": "Sign up and close" }
+  ],
+  "date": "Saturday, 13 March 2027",
+  "time": "9.30 am to 1.00 pm",
+  "venue": "Example Hall, Colombo",
+  "cta": "Register by 6 March",
+  "link": "example.org/open-day",
+  "qr": "../assets/sample-qr.png",
+  "partners": [
+    "../assets/partner-a.png",
+    "../assets/partner-b.png",
+    "../assets/partner-c.png"
+  ]
+}

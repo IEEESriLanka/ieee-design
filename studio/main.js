@@ -7,6 +7,7 @@ import { briefFromFragment, briefToFragment, validateBriefShape } from '../engin
 import { getProfile } from '../engine/profiles/index.js';
 import { checkBrief } from '../engine/rules.js';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { PIECES, briefSize, pieceSize, pieceSpec, sizeIds } from '../engine/pieces/registry.js';
 import { metaNav, siteHeader, wireTheme } from './ui/header.js';
 import { complianceFooter, wireFooter } from './ui/footer.js';
 import { renderOpener, renderToolbar, createBriefForm, profileWarning, pieceTitle, profileName } from './ui/brief-form.js';
@@ -14,11 +15,10 @@ import { createSlots } from './slots-model.js';
 import { createUploads } from './ui/uploads.js';
 import { createPreviews, treatmentTitle } from './ui/previews.js';
 import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
-import { downloadControls, exportFrame, fileName, saveBlob } from './ui/downloads.js';
+import { downloadControls, downloadLabel, exportFrame, fileName, saveBlob } from './ui/downloads.js';
 import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
 
 const EDIT_DEBOUNCE_MS = 250;
-const PAGE = { post: [1080, 1350], story: [1080, 1920] };
 const $ = (sel) => document.querySelector(sel);
 
 // ------------------------------------------------------------------ page chrome
@@ -112,7 +112,13 @@ new ResizeObserver(updateStick).observe(previewsColumn);
 window.addEventListener('resize', updateStick);
 
 const profile = () => getProfile(state.brief.profile);
-const sizeOf = (brief) => brief.size ?? 'post';
+/** The size the brief is drawn at (only a flyer brief names one; registry.js). */
+const sizeOf = (brief) => briefSize(brief);
+/** The CSS size of the piece's frame, for a treatment that could not be built. */
+const frameSize = (brief) => {
+  const { width, height } = pieceSize(brief.piece, sizeOf(brief));
+  return { width, height };
+};
 
 function writeLink() {
   if (state.brief) history.replaceState(null, '', briefToFragment(state.brief));
@@ -148,12 +154,14 @@ function openBrief(raw) {
   }
   const b = /** @type {Record<string, any>} */ (structuredClone(raw));
   const p = getProfile(b.profile);
-  if (!p.treatments?.[b.piece]?.[b.template]?.length) {
-    const error = `This brief is for a ${b.template} ${b.piece}. The studio makes flyers today; the other pieces arrive in a later version.`;
+  if (!Object.hasOwn(PIECES, b.piece) || !p.treatments?.[b.piece]?.[b.template]?.length) {
+    const made = Object.values(PIECES).map((x) => `${x.name.toLowerCase()}s`).join(' and ');
+    const error = `This brief is for a ${b.template} ${b.piece}. The studio makes ${made} today; the other pieces arrive in a later version.`;
     showOpener({ error });
     return { ok: false, error };
   }
-  if (b.piece === 'flyer' && !b.size) b.size = 'post';
+  // A piece with several sizes (the flyer) carries its size in the brief; the others have one.
+  if (sizeIds(b.piece).length > 1 && !b.size) b.size = sizeIds(b.piece)[0];
   // Nothing from the previous brief may stay downloadable while this one is drawn.
   state.result = { refusals: [], warnings: [], treatments: [] };
   state.brief = b;
@@ -244,13 +252,12 @@ async function renderNow() {
       const built = buildPiece({ brief, treatment: t.id, size, profile: p, assets, base: '/' });
       return { ...base, html: built.html, width: built.width, height: built.height };
     } catch (e) {
-      const [width, height] = PAGE[size] ?? PAGE.post;
-      return { ...base, error: `this treatment could not be built (${e instanceof Error ? e.message : e})`, width, height };
+      return { ...base, error: `this treatment could not be built (${e instanceof Error ? e.message : e})`, ...frameSize(brief) };
     }
   });
 
   renderBriefProblems($('#problems'), { refusals, warnings });
-  $('#previews-lead').textContent = `${items.length} treatments at ${size === 'story' ? 'story' : 'post'} size, ${items[0]?.width ?? ''} x ${items[0]?.height ?? ''} px. A treatment with problems cannot be downloaded until they are fixed.`;
+  $('#previews-lead').textContent = `${items.length} treatments ${sizeText(brief)}. A treatment with problems cannot be downloaded until they are fixed.`;
 
   const drawing = previews.render(items);
   for (const it of items) paintCard({ ...it, title: treatmentTitle(it.id), reasons: [], problems: [], downloadable: false, pending: true }, refusals.length);
@@ -275,12 +282,19 @@ async function renderNow() {
   for (const t of treatments) paintCard(t, refusals.length);
 }
 
+/** "at post size, 1080 x 1350 px" or, for a print piece, its paper size. */
+function sizeText(brief) {
+  const size = pieceSize(brief.piece, sizeOf(brief));
+  if (size.mm) return `on ${size.label} paper, ${size.mm[0]} x ${size.mm[1]} mm`;
+  return `at ${size.label.toLowerCase()} size, ${size.width} x ${size.height} px`;
+}
+
 function paintCard(t, refusals) {
   const parts = previews.parts(t.id);
   if (!parts) return;
   parts.card.dataset.state = t.pending ? 'pending' : t.downloadable ? 'ready' : 'blocked';
   parts.status.innerHTML = treatmentStatus(t, refusals);
-  parts.actions.innerHTML = downloadControls(t);
+  parts.actions.innerHTML = downloadControls(t, state.brief?.piece);
 }
 
 /**
@@ -290,7 +304,7 @@ function paintCard(t, refusals) {
 function renderFailed(e) {
   const refusal = `studio: the previews could not be checked (${e instanceof Error ? e.message : e}); reload the page, or ask your AI assistant for a fresh brief`;
   const known = new Map(state.result.treatments.map((t) => [t.id, t]));
-  const [width, height] = PAGE[sizeOf(state.brief ?? {})] ?? PAGE.post;
+  const { width, height } = state.brief ? frameSize(state.brief) : { width: 0, height: 0 };
   const treatments = previews.ids().map((id) => ({
     ...(known.get(id) ?? { id, title: treatmentTitle(id), note: '', ground: 'light', width, height, problems: [] }),
     reasons: ['the previews could not be checked'],
@@ -305,7 +319,7 @@ function renderFailed(e) {
 
 /**
  * @param {string} id treatment id
- * @param {string} [format] 'png'
+ * @param {string} [format] 'png', or 'pdf' for a print piece (registry.js formats)
  * @returns {Promise<Blob>}
  */
 async function download(id, format = 'png') {
@@ -316,22 +330,49 @@ async function download(id, format = 'png') {
   if (!t.downloadable) {
     throw new Error(`download: ${id} cannot be downloaded yet: ${[...state.result.refusals, ...t.reasons, ...t.problems].join('; ')}`);
   }
-  return exportFrame(previews.frame(id), t, format);
+  return exportFrame(previews.frame(id), t, format, state.brief.piece);
+}
+
+/**
+ * The treatment's document as drawn, with every image it uses inlined as a data: URL, so the
+ * local renderer can open it on a page of its own and print a vector PDF of it (Playwright
+ * page.pdf). The same download rules apply.
+ * @param {string} id
+ * @returns {Promise<{html: string, width: number, height: number}>}
+ */
+async function printDocument(id) {
+  await ready();
+  const t = state.result.treatments.find((x) => x.id === id);
+  if (!t?.downloadable) throw new Error(`printDocument: ${id} cannot be downloaded yet`);
+  let html = previews.frame(id).srcdoc;
+  const blobs = [...new Set(html.match(/blob:[^"')\s]+/g) ?? [])];
+  for (const url of blobs) {
+    const blob = await (await fetch(url)).blob();
+    const data = await new Promise((done, fail) => {
+      const r = new FileReader();
+      r.onload = () => done(r.result);
+      r.onerror = () => fail(r.error);
+      r.readAsDataURL(blob);
+    });
+    html = html.split(url).join(String(data));
+  }
+  return { html, width: t.width, height: t.height };
 }
 
 $('#previews').addEventListener('click', async (e) => {
   const button = e.target.closest('button[data-download]');
   if (!button || button.disabled) return;
   const id = button.dataset.download;
+  const format = button.dataset.format ?? pieceSpec(state.brief.piece).formats[0];
   const label = button.querySelector('span');
   button.disabled = true;
   label.textContent = 'Preparing';
   try {
-    const blob = await download(id, 'png');
-    saveBlob(blob, fileName(state.brief, id, sizeOf(state.brief)));
-    label.textContent = 'Download PNG';
+    const blob = await download(id, format);
+    saveBlob(blob, fileName(state.brief, id, sizeOf(state.brief), format));
+    label.textContent = downloadLabel(format);
   } catch (err) {
-    label.textContent = 'Download PNG';
+    label.textContent = downloadLabel(format);
     const status = previews.parts(id)?.status;
     if (status) {
       const msg = document.createElement('p');
@@ -387,6 +428,7 @@ window.__studio = {
   download,
   // helpers
   ready,
+  printDocument,
   brief: () => (state.brief ? structuredClone(state.brief) : null),
   state: () => structuredClone(state.result),
   imageInfo: (slot) => slots.imageInfo(slot),

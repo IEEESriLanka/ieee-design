@@ -5,13 +5,15 @@ import { renderBrief } from './render.mjs';
 const USAGE = `Usage: npm run render -- <brief.json> [options]
 
 Renders the brief with the built studio into output/<date>-<name>/: one PNG per treatment
-and options.png, a sheet of all of them. Image paths in the brief resolve relative to it.
+(and, for an A4 poster, the studio's 300 dpi PDF) and options.png, a sheet of all of them.
+Image paths in the brief resolve relative to it.
 
 Options:
   --treatment <id>  render one treatment only
-  --story           story size (1080 x 1920) instead of post (1080 x 1350)
-  --both            post and story
-  --vector-pdf      also write a vector PDF (print pieces only; ignored for flyers)
+  --story           flyer: story size (1080 x 1920) instead of post (1080 x 1350)
+  --both            flyer: post and story
+  --vector-pdf      also write a vector PDF with selectable text, <name>-vector.pdf (print
+                    pieces only; ignored for flyers)
   --build           rebuild the studio first (otherwise only when dist/ is missing or stale)`;
 
 function parse(argv) {

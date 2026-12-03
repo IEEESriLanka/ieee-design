@@ -1,7 +1,8 @@
 // The Section's treatments per piece and template, default first, with the ground each sets
 // (which identifier file it takes) and a one-line note for the studio. The flyer ids and
 // notes are ieee.lk TREATMENTS and TREATMENT_NOTES (handbook/flyer/templates.mjs); the
-// drawing code is in engine/pieces/flyer/. Plain ES module, no Node APIs.
+// poster treatments are new in the same look. The drawing code is in engine/pieces/<piece>/.
+// Plain ES module, no Node APIs.
 
 /** @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean}} TreatmentMeta */
 
@@ -29,7 +30,13 @@ export const treatments = {
       { id: 'thanks', ground: 'light', note: 'A big thank-you over a full-bleed photo wall on the light ground.' },
     ],
   },
-  poster: {},
+  poster: {
+    event: [
+      { id: 'navy', ground: 'dark', note: 'Navy ground with one blue bloom, the agenda on hairline rules and the details in a navy panel, like Call for Volunteers 2027.' },
+      { id: 'light', ground: 'light', note: 'Pale Section wash with the agenda on a white card, the details on a deep IEEE Blue card and the blue footer strip.' },
+      { id: 'programme', ground: 'dark', note: 'A navy masthead carries the title; the agenda leads on the pale ground below, beside the date and the QR code.' },
+    ],
+  },
   certificate: {},
   linkedin: {},
   slide: {},

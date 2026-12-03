@@ -4,6 +4,7 @@ import { relative } from 'node:path';
 import { loadCatalog, hasGolden, ROOT } from '../../scripts/catalog.mjs';
 import { isApproved, readApprovals } from '../../scripts/approvals.mjs';
 import { buildPiece } from '../../engine/pieces/index.js';
+import { pieceSize, pieceSpec, sizeIds } from '../../engine/pieces/registry.js';
 import { loadImages } from '../../render/render.mjs';
 import { sampleAssets } from '../helpers/samples.mjs';
 import { startPreview } from '../../render/server.mjs';
@@ -19,7 +20,8 @@ import { diffRatio } from './helpers/diff.js';
 //
 // Second check (spec section 9): the studio's export of a treatment is compared with a plain
 // Playwright screenshot of the same treatment built into an iframe (tests/fixtures/
-// flyer-host.html, on the dev server), so the export path matches what Chrome draws.
+// flyer-host.html, on the dev server), so the export path matches what Chrome draws. A print
+// piece's PNG is twice its CSS size, so its screenshot is taken at a device scale of 2.
 
 const MAX_DIFF = 0.002;
 // Export against a plain Chrome screenshot uses the export path's limit that Task 2 accepted
@@ -51,7 +53,8 @@ async function openStudio(page, briefFile, size) {
   const brief = JSON.parse(readFileSync(briefFile, 'utf8'));
   await page.goto(`${origin}/studio/`);
   await page.waitForFunction(() => Boolean(window.__studio));
-  await page.evaluate((b) => window.__studio.loadBrief(b), { ...brief, size });
+  // Only a piece with several sizes (the flyer) names its size in the brief.
+  await page.evaluate((b) => window.__studio.loadBrief(b), sizeIds(brief.piece).length > 1 ? { ...brief, size } : brief);
   for (const img of loadImages(brief, briefFile, () => {})) {
     await page.evaluate(async ({ slot, name, type, base64 }) => {
       const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
@@ -112,17 +115,17 @@ for (const [id, group] of groups) {
   });
 }
 
-// Two templates per profile, the first treatment of each, at post size.
+// Two templates per piece and profile, the first treatment of each, at the piece's first size.
 const CHECKED = [];
 for (const e of entries) {
-  if (e.size !== 'post') continue;
+  if (e.size !== sizeIds(e.piece)[0]) continue;
   const seen = CHECKED.filter((c) => c.piece === e.piece && c.profile === e.profile);
   if (seen.some((c) => c.template === e.template) || seen.length >= 2) continue;
   CHECKED.push(e);
 }
 
 for (const e of CHECKED) {
-  test(`@goldens export matches Chrome's own drawing: ${e.key}`, async ({ page, browserName }) => {
+  test(`@goldens export matches Chrome's own drawing: ${e.key}`, async ({ page, browser, browserName, baseURL }) => {
     test.skip(browserName !== 'chromium', 'goldens are Chromium only (R8)');
     test.setTimeout(120_000);
     const brief = JSON.parse(readFileSync(e.briefFile, 'utf8'));
@@ -131,9 +134,9 @@ for (const e of CHECKED) {
     const out = await exportTreatment(page, e.treatment);
     expect(out.error, e.key).toBeUndefined();
 
-    const host = await page.context().newPage();
+    const { width, height } = pieceSize(e.piece, e.size);
+    const host = await browser.newPage({ baseURL, viewport: { width, height }, deviceScaleFactor: pieceSpec(e.piece).pngScale });
     try {
-      await host.setViewportSize({ width: 1080, height: 1350 });
       await host.goto('/tests/fixtures/flyer-host.html');
       await host.waitForFunction(() => window.__hostReady === true);
       const built = buildPiece({ brief: { ...brief, piece: e.piece }, treatment: e.treatment, size: e.size, profile: e.profile, assets: sampleAssets(e.briefFile, brief) });

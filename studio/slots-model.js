@@ -148,7 +148,7 @@ export function createSlots() {
         list.splice(max).forEach(release);
         notes[group] = group === 'photos'
           ? `A recap takes at most ${MAX_PHOTOS} photos; the studio kept the first ${MAX_PHOTOS}.`
-          : `A flyer takes at most ${MAX_PARTNERS} partner logos; the studio kept the first ${MAX_PARTNERS}.`;
+          : `The partner band takes at most ${MAX_PARTNERS} logos; the studio kept the first ${MAX_PARTNERS}.`;
       }
       if (group === 'photos') writePhotos();
       return { entry, briefChanged: group === 'photos' };

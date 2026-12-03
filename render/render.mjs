@@ -11,17 +11,51 @@ import { basename, dirname, extname, join, resolve } from 'node:path';
 import { contactSheet } from './contact-sheet.mjs';
 import { ROOT, ensureBuilt, startPreview } from './server.mjs';
 import { fileName } from '../studio/ui/downloads.js';
+import { PIECES, pieceSize, pieceSpec, sizeIds } from '../engine/pieces/registry.js';
 
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.svg': 'image/svg+xml' };
 const STUDIO_TIMEOUT_MS = 30_000;
 
 /**
- * Vector PDF writers by piece, for `--vector-pdf`: async ({page, id, path}) that prints the
- * treatment's frame with page.pdf at the piece size. Flyers are PNG only, so none is listed
- * here; the print pieces add theirs (Task 12).
- * @type {Record<string, (job: {page: import('@playwright/test').Page, id: string, path: string}) => Promise<void>>}
+ * Prints a treatment as a vector PDF on its paper: the studio hands over the treatment's
+ * document as drawn (window.__studio.printDocument, its images inlined), which is opened on a
+ * page of its own at the studio's origin (so the fonts load as they do in the studio) and
+ * printed with page.pdf at the paper size (an @page rule), margins zero, backgrounds on.
+ * Chromium embeds the fonts it used, so the text stays text: selectable and searchable.
+ * Chromium sets a paper size in steps of 1/75 inch, so A4 comes out 594.96 x 841.92 pt, within
+ * 0.4 pt (0.14 mm) of 595.28 x 841.89 and well inside the ISO 216 tolerance of 1.5 mm.
+ * @param {{page: import('@playwright/test').Page, id: string, path: string, size: string}} job
+ * @param {string} piece
  */
-const VECTOR_PDF = {};
+async function vectorPdf({ page, id, path, size }, piece) {
+  const [w, h] = pieceSize(piece, size).mm;
+  const { html } = await page.evaluate((t) => window.__studio.printDocument(t), id);
+  // The page is laid out at the piece's CSS size (794 x 1123 px for A4), a fraction of a pixel
+  // larger than the paper (793.7 x 1122.5 px); clipping that fraction keeps it to one page.
+  const paper = `<style>@page { size: ${w}mm ${h}mm; margin: 0; } html { height: ${h}mm !important; overflow: hidden !important; }</style>`;
+  const url = `${new URL(page.url()).origin}/__print/${encodeURIComponent(id)}.html`;
+  // A page of its own (the studio's page owns its context); the images are inlined.
+  const print = await page.context().browser().newPage();
+  try {
+    await print.route(url, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: html.replace('</head>', `${paper}</head>`) }));
+    await print.goto(url);
+    await print.waitForFunction(() => document.body?.dataset.ready === '1', null, { timeout: STUDIO_TIMEOUT_MS });
+    const failed = await print.evaluate(() => document.body.dataset.fitError ?? null);
+    if (failed) throw new Error(`vector PDF of ${id}: the page's fit script failed: ${failed}`);
+    await print.evaluate(() => document.fonts.ready);
+    await print.pdf({ path, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 }, printBackground: true });
+  } finally {
+    await print.close();
+  }
+}
+
+/**
+ * Vector PDF writers by piece, for `--vector-pdf`: every print piece in the registry (one with
+ * a PDF download) prints its treatment's document with page.pdf at its paper size. Flyers are
+ * PNG only, so they have none.
+ * @type {Record<string, (job: {page: import('@playwright/test').Page, id: string, path: string, size: string}) => Promise<void>>}
+ */
+const VECTOR_PDF = Object.fromEntries(Object.entries(PIECES).filter(([, p]) => p.pdf).map(([id]) => [id, (job) => vectorPdf(job, id)]));
 
 const srcOf = (v) => (typeof v === 'string' ? v : v && typeof v === 'object' ? v.src : undefined);
 const slug = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -113,9 +147,9 @@ async function openStudio(browser, origin, brief, images, log) {
   return page;
 }
 
-async function downloadBytes(page, id) {
-  const base64 = await page.evaluate(async (t) => {
-    const blob = await window.__studio.download(t, 'png');
+async function downloadBytes(page, id, format = 'png') {
+  const base64 = await page.evaluate(async ([t, f]) => {
+    const blob = await window.__studio.download(t, f);
     const url = await new Promise((done, fail) => {
       const r = new FileReader();
       r.onload = () => done(r.result);
@@ -123,8 +157,19 @@ async function downloadBytes(page, id) {
       r.readAsDataURL(blob);
     });
     return url.slice(url.indexOf(',') + 1);
-  }, id);
+  }, [id, format]);
   return Buffer.from(base64, 'base64');
+}
+
+/**
+ * The sizes to render: opts.sizes when given, else the flyer's --story / --both, else the
+ * piece's first size. Every one must be a size of the piece.
+ */
+function sizesFor(piece, opts) {
+  const all = sizeIds(piece);
+  const sizes = opts.sizes ?? (opts.both ? all : opts.story ? ['story'] : [all[0]]);
+  for (const size of sizes) pieceSize(piece, size);
+  return sizes;
 }
 
 /**
@@ -132,22 +177,28 @@ async function downloadBytes(page, id) {
  * @param {string} briefPath the brief JSON; image paths in it resolve relative to this file
  * @param {object} [opts]
  * @param {string} [opts.treatment] one treatment id only
- * @param {boolean} [opts.story] story size instead of post
- * @param {boolean} [opts.both] post and story
+ * @param {boolean} [opts.story] story size instead of post (flyer)
+ * @param {boolean} [opts.both] every size of the piece (the flyer's post and story)
+ * @param {string[]} [opts.sizes] these sizes of the piece (overrides story and both)
+ * @param {boolean} [opts.pngOnly] write only the PNGs, not a print piece's PDF
  * @param {boolean} [opts.vectorPdf] also write a vector PDF, for print pieces only
  * @param {boolean} [opts.build] always rebuild the studio first
  * @param {string} [opts.outDir] where output/<date>-<slug>/ goes; default <repo>/output
  * @param {string} [opts.origin] an already running preview of dist/ to reuse (no build, no server)
  * @param {string} [opts.date] YYYY-MM-DD for the folder name; default today
  * @param {(message: string) => void} [opts.log] progress and notes
- * @returns {Promise<string[]>} the files written: each treatment's PNG, then options.png
+ * @returns {Promise<string[]>} the files written: each treatment's PNG (and, for a print
+ *   piece, its PDF, then its vector PDF when asked), then options.png
  */
 export async function renderBrief(briefPath, opts = {}) {
   const log = opts.log ?? (() => {});
   const path = resolve(briefPath);
   const brief = readBrief(path);
   const images = loadImages(brief, path, log);
-  const sizes = opts.both ? ['post', 'story'] : [opts.story ? 'story' : 'post'];
+  const spec = pieceSpec(brief.piece);
+  const sizes = sizesFor(brief.piece, opts);
+  // Only a piece with several sizes (the flyer) names its size in the brief.
+  const sized = (size) => (sizeIds(brief.piece).length > 1 ? { ...brief, size } : brief);
 
   const dir = join(resolve(opts.outDir ?? join(ROOT, 'output')), `${opts.date ?? today()}-${slug(brief.title ?? brief.name ?? brief.template ?? '') || 'brief'}`);
   const written = [];
@@ -165,7 +216,7 @@ export async function renderBrief(briefPath, opts = {}) {
     browser = await chromium.launch();
 
     for (const size of sizes) {
-      const page = await openStudio(browser, origin, { ...brief, size }, images, log);
+      const page = await openStudio(browser, origin, sized(size), images, log);
       try {
         const ids = await page.evaluate(() => window.__studio.treatments());
         if (opts.treatment && !ids.includes(opts.treatment)) {
@@ -187,12 +238,19 @@ export async function renderBrief(briefPath, opts = {}) {
           written.push(file);
           row.push({ png, title: t.title, id: t.id });
           log(`Wrote ${file}`);
+          if (spec.formats.includes('pdf') && !opts.pngOnly) {
+            const pdf = join(dir, fileName(brief, t.id, size, 'pdf'));
+            writeFileSync(pdf, await downloadBytes(page, t.id, 'pdf'));
+            written.push(pdf);
+            log(`Wrote ${pdf}`);
+          }
           if (opts.vectorPdf) {
             const writer = VECTOR_PDF[brief.piece];
             if (writer) {
-              const pdf = file.replace(/\.png$/, '.pdf');
-              await writer({ page, id: t.id, path: pdf });
+              const pdf = join(dir, fileName(brief, t.id, `${size}-vector`, 'pdf'));
+              await writer({ page, id: t.id, path: pdf, size });
               written.push(pdf);
+              log(`Wrote ${pdf}`);
             } else {
               log(`--vector-pdf is for print pieces; a ${brief.piece} is a PNG only, so the flag is ignored.`);
               opts = { ...opts, vectorPdf: false };

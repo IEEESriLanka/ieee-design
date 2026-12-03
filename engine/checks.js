@@ -18,7 +18,7 @@ const TOLERANCE = 2;
  * Reads layout, so it does not wait for anything itself: the caller must await
  * whenReady (studio/export.js) first, so fonts and images are settled.
  *
- * @param {Document} doc The template document (its root block is `.flyer`, else the body).
+ * @param {Document} doc The template document (its root block is `.flyer` or `.piece`, else the body).
  * @param {{safeBottom?: number}} [opts] safeBottom defaults to SAFE_BOTTOM; the checked floor
  *   sits safeBottom - 8 px above the bottom band (the template already keeps 8 px clear),
  *   matching the ieee.lk renderer.
@@ -37,7 +37,9 @@ export function inspectPage(doc, { safeBottom = SAFE_BOTTOM } = {}) {
     }
   }
 
-  const main = doc.querySelector('.flyer') || doc.body;
+  const main = doc.querySelector('.flyer, .piece') || doc.body;
+  // Messages name the flyer as before; any other piece is a page.
+  const what = main.matches('.flyer') || main === doc.body ? 'flyer' : 'page';
   const H = main.clientHeight;
   const W = main.clientWidth;
   const label = (el) => `.${el.className.split(' ')[0] || el.tagName.toLowerCase()}`;
@@ -53,8 +55,8 @@ export function inspectPage(doc, { safeBottom = SAFE_BOTTOM } = {}) {
       ? { left: box.left, right: box.right, top: box.top, bottom: Math.max(...[...el.children].map((c) => c.getBoundingClientRect().bottom)) }
       : box;
     const fullBleed = /\b(wall-area|navy-band|thanks-head|partners|strip)\b/.test(el.className);
-    if (r.right > W + 1 || r.left < -1) out.push(`${label(el)} runs off the side of the flyer; shorten the copy`);
-    if (!fullBleed && r.bottom > floor + 1) out.push(`${label(el)} runs into the bottom of the flyer; shorten the copy or drop an optional field`);
+    if (r.right > W + 1 || r.left < -1) out.push(`${label(el)} runs off the side of the ${what}; shorten the copy`);
+    if (!fullBleed && r.bottom > floor + 1) out.push(`${label(el)} runs into the bottom of the ${what}; shorten the copy or drop an optional field`);
     // A child that spills out of the top of its block (a photo taller than its stage)
     // collides with the block above just as much as the block itself would.
     const top = Math.min(r.top, ...[...el.children].map((c) => c.getBoundingClientRect().top));

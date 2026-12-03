@@ -5,6 +5,8 @@
 import schema from '../../engine/brief.schema.json' with { type: 'json' };
 import { briefFromFragment, TEMPLATES } from '../../engine/brief.js';
 import { FONTS } from '../../engine/fonts.js';
+import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
+import { MAX_AGENDA } from '../../engine/rules.js';
 import { esc } from './html.js';
 
 
@@ -15,10 +17,9 @@ const PROFILE_OPTIONS = [
 ];
 /** The profile as the page names it. */
 export const profileName = (id) => (id === SECTION ? 'IEEE Sri Lanka Section profile' : 'IEEE master profile');
-/** Pieces the studio draws today; the others arrive with their templates. */
+/** Every piece of the brief format; the studio draws those in engine/pieces/registry.js. */
 const PIECE_NAMES = { flyer: 'Flyer', poster: 'A4 poster', certificate: 'Certificate', linkedin: 'LinkedIn card', slide: 'Slide cover' };
-const READY_PIECES = ['flyer'];
-const SIZES = [['post', 'Post', '1080 x 1350'], ['story', 'Story', '1080 x 1920']];
+const isReady = (piece) => Object.hasOwn(PIECES, piece);
 
 /** Image fields have their own controls (uploads.js); photoOnGradient sits with the photo. */
 const NOT_FIELDS = new Set(['logo', 'logos', 'partners', 'photo', 'photos', 'qr', 'photoOnGradient']);
@@ -49,12 +50,14 @@ const FIELDS = {
   headline: { label: 'Headline', hint: 'The thank-you word. Leave empty for Thank you.' },
   thanks: { label: 'Thank-you line', kind: 'long' },
   partnersLabel: { label: 'Partner band label', hint: 'Shown above the partner logos, such as With thanks to.' },
+  agenda: { label: 'Agenda', kind: 'agenda' },
+  agendaTitle: { label: 'Agenda label', hint: 'Shown above the agenda. Leave empty for Programme.' },
 };
 const MAX_AWARDS = 6;
 const MAX_HIGHLIGHTS = 4;
 
 const titleCase = (s) => s[0].toUpperCase() + s.slice(1);
-export const pieceTitle = (brief) => `${titleCase(brief.template)} ${(PIECE_NAMES[brief.piece] ?? brief.piece).toLowerCase()}`;
+export const pieceTitle = (brief) => `${titleCase(brief.template)} ${(PIECE_NAMES[brief.piece] ?? brief.piece).replace(/^(?!A4)\w/, (c) => c.toLowerCase())}`;
 
 // ------------------------------------------------------------------ opener
 
@@ -86,8 +89,8 @@ export function readPasted(text) {
  */
 export function renderOpener(root, { error = null, details = [], canCancel = false }, { onOpen, onBlank, onCancel }) {
   const pieceOptions = Object.entries(PIECE_NAMES)
-    .map(([id, name]) => `<option value="${id}"${READY_PIECES.includes(id) ? '' : ' disabled'}>${esc(name)}${READY_PIECES.includes(id) ? '' : ' (coming later)'}</option>`).join('');
-  const templateOptions = TEMPLATES.flyer.map((t) => `<option value="${t}">${esc(titleCase(t))}</option>`).join('');
+    .map(([id, name]) => `<option value="${id}"${isReady(id) ? '' : ' disabled'}>${esc(name)}${isReady(id) ? '' : ' (coming later)'}</option>`).join('');
+  const templateOptions = (piece) => TEMPLATES[piece].map((t) => `<option value="${t}">${esc(titleCase(t))}</option>`).join('');
   const profileOptions = PROFILE_OPTIONS.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('');
   root.innerHTML = `${error ? `<div class="panel panel-refuse opener-error" role="alert">
       <h2 class="panel-title">This brief did not open</h2>
@@ -111,7 +114,7 @@ export function renderOpener(root, { error = null, details = [], canCancel = fal
         <h2 class="card-title" id="blank-title">Start from a blank brief</h2>
         <p class="card-lead">Pick the piece and its template, then fill in the words and add your images.</p>
         <div class="field"><label class="field-label" for="blank-piece">Piece</label><select id="blank-piece" class="input">${pieceOptions}</select></div>
-        <div class="field"><label class="field-label" for="blank-template">Template</label><select id="blank-template" class="input">${templateOptions}</select></div>
+        <div class="field"><label class="field-label" for="blank-template">Template</label><select id="blank-template" class="input">${templateOptions('flyer')}</select></div>
         <div class="field"><label class="field-label" for="blank-profile">Brand profile</label><select id="blank-profile" class="input" aria-describedby="blank-profile-hint">${profileOptions}</select>
           <p class="field-hint" id="blank-profile-hint">Student branches, chapters and affinity groups use the IEEE master profile with their own logo.</p></div>
         <div class="row-actions"><button type="button" class="btn btn-secondary" data-start-blank>Start a blank brief</button></div>
@@ -122,13 +125,19 @@ export function renderOpener(root, { error = null, details = [], canCancel = fal
     if (r.brief) onOpen(r.brief);
     else root.querySelector('#paste-error').textContent = r.error;
   });
+  // Each piece has its own templates.
+  root.querySelector('#blank-piece').addEventListener('change', (e) => {
+    root.querySelector('#blank-template').innerHTML = templateOptions(e.target.value);
+  });
   root.querySelector('[data-start-blank]').addEventListener('click', () => {
+    const piece = root.querySelector('#blank-piece').value;
     onBlank({
       v: 1,
       profile: root.querySelector('#blank-profile').value,
-      piece: root.querySelector('#blank-piece').value,
+      piece,
       template: root.querySelector('#blank-template').value,
-      size: 'post',
+      // Only a piece with several sizes names one in the brief.
+      ...(sizeIds(piece).length > 1 ? { size: sizeIds(piece)[0] } : {}),
     });
   });
   root.querySelector('[data-cancel]')?.addEventListener('click', onCancel);
@@ -143,8 +152,28 @@ export function renderOpener(root, { error = null, details = [], canCancel = fal
  * @param {{onProfile: (id: string) => void, onSize: (size: string) => void, onFont: (font: string|null) => void, onNew: () => void}} hooks
  *   The Brand rules button carries data-open-rules; main.js opens the panel for any such control.
  */
+/**
+ * The size control: a choice for a piece with several sizes (the flyer), else the one size
+ * it is made at, shown so the volunteer knows what the download is.
+ */
+function sizeField(brief) {
+  const sizes = Object.entries(PIECES[brief.piece].sizes);
+  if (sizes.length === 1) {
+    const [, one] = sizes[0];
+    const what = one.mm ? `${one.mm[0]} x ${one.mm[1]} mm` : `${one.width} x ${one.height}`;
+    return `<div class="tb-field seg">
+      <span class="field-label" id="tb-size-label">Size</span>
+      <p class="tb-size-one">${esc(one.label)} <small>${esc(what)}</small></p>
+    </div>`;
+  }
+  const size = sizes.some(([id]) => id === brief.size) ? brief.size : sizes[0][0];
+  return `<div class="tb-field seg">
+      <span class="field-label" id="tb-size-label">Size</span>
+      <div class="seg-options" role="radiogroup" aria-labelledby="tb-size-label">${sizes.map(([id, x]) => `<label class="seg-option"><input type="radio" name="tb-size" value="${id}"${id === size ? ' checked' : ''}><span>${esc(x.label)} <small>${x.width} x ${x.height}</small></span></label>`).join('')}</div>
+    </div>`;
+}
+
 export function renderToolbar(root, brief, profile, hooks) {
-  const size = brief.size ?? 'post';
   const font = profile.fonts.allowed.includes(brief.font) ? brief.font : profile.fonts.heading;
   const fontHint = 'Open Sans by default. Outfit or Poppins only to match an earlier piece in that face.';
   // Lora is for web page headings only, so a graphic never offers it.
@@ -158,10 +187,7 @@ export function renderToolbar(root, brief, profile, hooks) {
       <label class="field-label" for="tb-profile">Profile</label>
       <select id="tb-profile" class="input">${PROFILE_OPTIONS.map(([id, , short]) => `<option value="${id}"${id === profile.id ? ' selected' : ''}>${esc(short)}</option>`).join('')}</select>
     </div>
-    ${brief.piece === 'flyer' ? `<div class="tb-field seg">
-      <span class="field-label" id="tb-size-label">Size</span>
-      <div class="seg-options" role="radiogroup" aria-labelledby="tb-size-label">${SIZES.map(([id, name, px]) => `<label class="seg-option"><input type="radio" name="tb-size" value="${id}"${id === size ? ' checked' : ''}><span>${name} <small>${px}</small></span></label>`).join('')}</div>
-    </div>` : ''}
+    ${sizeField(brief)}
     ${fontField}
     <div class="tb-actions">
       <button type="button" class="btn btn-secondary tb-rules" data-open-rules>Brand rules</button>
@@ -202,6 +228,7 @@ function control(field, brief, required) {
   const described = hintText ? ` aria-describedby="${id}-hint"` : '';
   const value = brief[field];
   if (spec.kind === 'awards') return awardsControl(brief);
+  if (spec.kind === 'agenda') return agendaControl(brief);
   let input;
   if (spec.kind === 'lines') {
     input = `<textarea id="${id}" class="input" rows="4" data-field="${field}" data-kind="lines"${described}>${esc(Array.isArray(value) ? value.join('\n') : value ?? '')}</textarea>`;
@@ -224,6 +251,21 @@ function awardsControl(brief) {
     <p class="field-hint">Required. The award's name is the hero. Name what it recognises, never a prize. Up to ${MAX_AWARDS} on one flyer.</p>
     ${rows}
     ${awards.length < MAX_AWARDS ? '<button type="button" class="btn btn-secondary btn-small" data-add-award>Add an award</button>' : ''}
+  </fieldset>`;
+}
+
+/** The agenda: one row per entry, a time, what happens and who leads it, up to MAX_AGENDA. */
+function agendaControl(brief) {
+  const rows = Array.isArray(brief.agenda) && brief.agenda.length ? brief.agenda : [{}];
+  const part = (i, key, label, cls = '') => `<div class="field${cls}"><label class="field-label" for="f-agenda-${key}-${i}">${label} ${i + 1}</label><input id="f-agenda-${key}-${i}" class="input" type="text" data-agenda="${i}" data-part="${key}" value="${esc(rows[i]?.[key] ?? '')}"></div>`;
+  const list = rows.map((_, i) => `<div class="agenda-row" role="group" aria-label="Agenda row ${i + 1}">
+      ${part(i, 'time', 'Time')}${part(i, 'item', 'What happens')}${part(i, 'who', 'Who (optional)')}
+      ${rows.length > 1 ? `<button type="button" class="btn btn-quiet btn-small" data-remove-agenda="${i}" aria-label="Remove agenda row ${i + 1}">Remove</button>` : ''}
+    </div>`).join('');
+  return `<fieldset class="field agenda-field"><legend class="field-label">Agenda</legend>
+    <p class="field-hint">Up to ${MAX_AGENDA} rows, each a time and what happens, such as 9.30 am, Registration.</p>
+    ${list}
+    ${rows.length < MAX_AGENDA ? '<button type="button" class="btn btn-secondary btn-small" data-add-agenda>Add a row</button>' : ''}
   </fieldset>`;
 }
 
@@ -268,6 +310,12 @@ export function createBriefForm(root, { onEdit }) {
       const i = Number(el.dataset.award);
       if (!Array.isArray(brief.awards)) brief.awards = [];
       brief.awards[i] = { ...(brief.awards[i] ?? {}), [el.dataset.part]: el.value };
+    } else if (el.dataset.agenda !== undefined) {
+      const i = Number(el.dataset.agenda);
+      if (!Array.isArray(brief.agenda)) brief.agenda = [];
+      const row = { ...(brief.agenda[i] ?? {}), [el.dataset.part]: el.value };
+      if (!row.who) delete row.who;
+      brief.agenda[i] = row;
     } else {
       return;
     }
@@ -283,6 +331,16 @@ export function createBriefForm(root, { onEdit }) {
       onEdit();
     } else if (b.dataset.removeAward !== undefined) {
       brief.awards.splice(Number(b.dataset.removeAward), 1);
+      render(brief);
+      onEdit();
+    } else if (b.hasAttribute('data-add-agenda')) {
+      brief.agenda = [...(Array.isArray(brief.agenda) && brief.agenda.length ? brief.agenda : [{ time: '', item: '' }]), { time: '', item: '' }];
+      render(brief);
+      root.querySelector(`#f-agenda-time-${brief.agenda.length - 1}`)?.focus();
+      onEdit();
+    } else if (b.dataset.removeAgenda !== undefined) {
+      brief.agenda.splice(Number(b.dataset.removeAgenda), 1);
+      if (!brief.agenda.length) delete brief.agenda;
       render(brief);
       onEdit();
     }

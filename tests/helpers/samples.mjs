@@ -6,16 +6,19 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { analysePixels } from '../../studio/image-probe.js';
-import { isCutout } from '../../engine/rules.js';
+import { isCutout, MAX_AGENDA } from '../../engine/rules.js';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SAMPLES = join(ROOT, 'samples');
 
-/** Every sample brief as {file, profile, template, brief}, sorted by profile then template. */
-export function loadSamples() {
+/**
+ * Every sample brief of a piece as {file, profile, template, brief}, sorted by profile then
+ * template: samples/<profile>/<piece>-<template>.json.
+ */
+export function loadSamples(piece = 'flyer') {
   const out = [];
   for (const profile of readdirSync(SAMPLES).filter((d) => d !== 'assets').sort()) {
-    for (const name of readdirSync(join(SAMPLES, profile)).filter((n) => /^flyer-.*\.json$/.test(n)).sort()) {
+    for (const name of readdirSync(join(SAMPLES, profile)).filter((n) => n.startsWith(`${piece}-`) && n.endsWith('.json')).sort()) {
       const file = join(SAMPLES, profile, name);
       const brief = JSON.parse(readFileSync(file, 'utf8'));
       out.push({ file, profile, template: brief.template, brief });
@@ -81,12 +84,14 @@ export function sampleAssets(briefFile, brief, urlBase = '/') {
  * Each sample plus the variants that reach the other branches of a template: an award
  * sample with one award becomes several and the other way round; a person sample gets an
  * ordinary photo (master) or an ExCom headshot on the gradient (Section); one master brief
- * has no logo at all.
+ * has no logo at all (any event piece).
+ * @param {string} [urlBase]
+ * @param {string} [piece] default flyer
  * @returns {{name: string, profile: string, brief: object, assets: object}[]}
  */
-export function sampleCases(urlBase = '/') {
+export function sampleCases(urlBase = '/', piece = 'flyer') {
   const cases = [];
-  for (const s of loadSamples()) {
+  for (const s of loadSamples(piece)) {
     const assets = sampleAssets(s.file, s.brief, urlBase);
     cases.push({ name: `${s.profile} ${s.template}`, profile: s.profile, brief: s.brief, assets });
     if (s.template === 'award') {
@@ -111,4 +116,16 @@ export function sampleCases(urlBase = '/') {
     }
   }
   return cases;
+}
+
+/** A poster brief with all eight agenda rows, half with a who: the fullest a poster takes. */
+export function fullAgenda(brief) {
+  return {
+    ...brief,
+    agenda: Array.from({ length: MAX_AGENDA }, (_, i) => ({
+      time: `${((7 + i) % 12) + 1}.30 ${8 + i < 12 ? 'am' : 'pm'}`,
+      item: `Session ${i + 1}: a longer title for the agenda row`,
+      ...(i % 2 ? { who: 'Dr. Jordan Example' } : {}),
+    })),
+  };
 }

@@ -4,6 +4,7 @@ import { relative } from 'node:path';
 import { loadCatalog, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
 import { APPROVALS_HEADER, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
 import { updateGoldens } from '../scripts/goldens-update.mjs';
+import { renderEntries } from '../scripts/render-entries.mjs';
 
 test('the catalog lists every flyer treatment of every sample at both sizes', () => {
   const entries = loadCatalog({ piece: 'flyer' });
@@ -94,4 +95,21 @@ test('goldens:update writes nothing for unapproved entries and fails on an appro
   assert.equal(refused.written.length, 0);
   assert.ok(refused.failed.includes(real.key));
   assert.equal(entries.filter(hasGolden).length, before, 'no golden file appeared');
+});
+
+test('the catalog lists every poster treatment of every sample, at A4, from the registry', () => {
+  assert.deepEqual(PIECE_SIZES.poster, ['a4']);
+  const entries = loadCatalog({ piece: 'poster' });
+  for (const profile of ['ieee-master', 'ieee-sri-lanka-section']) {
+    const mine = entries.filter((e) => e.profile === profile);
+    assert.ok(mine.length >= 2, profile);
+    for (const e of mine) assert.equal(e.key, `poster/${profile}/event-${e.treatment}-a4`);
+  }
+});
+
+test('rendering an entry at a size its piece does not have is refused before anything starts', async () => {
+  const [poster] = loadCatalog({ piece: 'poster' });
+  await assert.rejects(renderEntries([{ ...poster, size: 'story' }]), /poster\/ieee-master\/event-feature-a4: a poster has no "story" size; use a4/);
+  const [flyerEntry] = flyer();
+  await assert.rejects(renderEntries([{ ...flyerEntry, size: 'a4' }]), /a flyer has no "a4" size; use post or story/);
 });

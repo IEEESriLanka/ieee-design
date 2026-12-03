@@ -1,7 +1,7 @@
 // The catalog of golden entries: every treatment a sample brief can use, at every size its
 // piece has. The review sheets, the goldens updater and the goldens spec all read it, so they
-// cannot disagree about what a golden is. Tasks 12 to 15 extend it by adding samples (and a
-// line in PIECE_SIZES), nothing else.
+// cannot disagree about what a golden is. A new piece extends it by its entry in
+// engine/pieces/registry.js (its sizes) and its samples, nothing else.
 //
 // Entry key: <piece>/<profile>/<template>-<treatment>-<size>, with -<sample> appended only
 // when a template has more than one sample brief.
@@ -9,14 +9,15 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { availableTreatments } from '../engine/pieces/index.js';
+import { PIECE_IDS, sizeIds } from '../engine/pieces/registry.js';
 import { treatmentTitle } from '../studio/ui/previews.js';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const GOLDENS = join(ROOT, 'tests/goldens');
 const SAMPLES = join(ROOT, 'samples');
 
-/** The sizes each piece is exported at; the studio's `size` values. */
-export const PIECE_SIZES = { flyer: ['post', 'story'] };
+/** The sizes each piece is exported at, from engine/pieces/registry.js. */
+export const PIECE_SIZES = Object.fromEntries(PIECE_IDS.map((id) => [id, sizeIds(id)]));
 
 /** Pieces that have an engine folder, in name order. */
 export function pieces() {
@@ -57,7 +58,7 @@ export function loadCatalog({ piece, profile } = {}) {
   const entries = [];
   for (const p of pieces().filter((x) => !piece || x === piece)) {
     const sizes = PIECE_SIZES[p];
-    if (!sizes) throw new Error(`catalog: no sizes listed for the ${p} piece; add it to PIECE_SIZES`);
+    if (!sizes) throw new Error(`catalog: the ${p} piece has no entry in engine/pieces/registry.js; add its sizes there`);
     for (const prof of sampleProfiles().filter((x) => !profile || x === profile)) {
       const dir = join(SAMPLES, prof);
       const samples = readdirSync(dir)

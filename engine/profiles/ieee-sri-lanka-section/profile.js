@@ -69,6 +69,8 @@ const TEXT_PAIRS = [
   ['exLabel', 'exTop'],
   // sub lines and thank-you lines on navy
   ['haze', 'navy0'], ['haze', 'navy'], ['haze', 'navyPanel'],
+  // the poster's link on the deep IEEE Blue details card
+  ['wash', 'blue'],
 ];
 
 // Clear space and minimum width for the Section identifier, from the Section's guide

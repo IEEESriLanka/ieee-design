@@ -396,6 +396,8 @@ legend { padding: 0; }
 .seg-option input:checked + span { background: var(--btn); color: var(--btn-ink); }
 .seg-option input:checked + span small { color: var(--btn-ink); }
 .seg-option input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 1px; }
+.tb-size-one { margin: 0; padding: 7px 0; font-weight: 700; font-size: 0.92rem; white-space: nowrap; }
+.tb-size-one small { font-weight: 400; color: var(--muted); margin-left: 4px; }
 .tb-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 @media (min-width: 641px) { .tb-rules { display: none; } }
 @media (max-width: 640px) {
@@ -528,10 +530,10 @@ legend { padding: 0; }
 .fields .field:last-child { margin-bottom: 0; }
 .more-fields { border-top: 1px solid var(--hair); padding-top: 12px; margin-top: 4px; }
 .more-fields summary { cursor: pointer; font-weight: 700; color: var(--link); padding: 6px 0 12px; }
-.awards-field { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 14px; }
-.award-row { display: grid; gap: 0 12px; border-top: 1px solid var(--hair); padding-top: 12px; margin-bottom: 8px; }
-.award-row:first-of-type { border-top: 0; padding-top: 0; }
-.award-row .btn { justify-self: start; margin-top: -8px; margin-bottom: 4px; }
+.awards-field, .agenda-field { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 14px; }
+.award-row, .agenda-row { display: grid; gap: 0 12px; border-top: 1px solid var(--hair); padding-top: 12px; margin-bottom: 8px; }
+.award-row:first-of-type, .agenda-row:first-of-type { border-top: 0; padding-top: 0; }
+.award-row .btn, .agenda-row .btn { justify-self: start; margin-top: -8px; margin-bottom: 4px; }
 
 /* ------------------------------------------------------------------ brand rules panel
    A side panel over the page, opaque, with no dimmed backdrop. */

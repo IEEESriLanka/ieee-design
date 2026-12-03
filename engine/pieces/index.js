@@ -6,15 +6,20 @@ import { getProfile } from '../profiles/index.js';
 import { fontsCss, fontStack, FALLBACK_FONTS } from '../fonts.js';
 import { treatmentAvailable } from '../slots.js';
 import { SAFE_BOTTOM } from '../checks.js';
-import { STYLES } from './flyer/styles.js';
-import { SIZES, esc, parseDate } from './flyer/parts.js';
+import { pieceSpec, pieceSize, sizeIds } from './registry.js';
+import { STYLES as FLYER_STYLES } from './flyer/styles.js';
+import { STYLES as POSTER_STYLES } from './poster/styles.js';
+import { esc, parseDate } from './flyer/parts.js';
 import * as event from './flyer/event.js';
 import * as person from './flyer/person.js';
 import * as award from './flyer/award.js';
 import * as recap from './flyer/recap.js';
+import * as posterEvent from './poster/event.js';
 
 /** Builders by piece, template, then profile id and treatment id. */
-const BUILDERS = { flyer: { event, person, award, recap } };
+const BUILDERS = { flyer: { event, person, award, recap }, poster: { event: posterEvent } };
+/** Each piece's CSS: "shared", then one part per profile id (scripts/build-styles.mjs). */
+const STYLES = { flyer: FLYER_STYLES, poster: POSTER_STYLES };
 
 /**
  * A logo the user supplied. `ground` names the ground the file sits ON (a white logo is a
@@ -44,17 +49,18 @@ function treatmentsFor(brief, profile) {
 
 /**
  * The page script, ported from the ieee.lk flyer templates (handbook/flyer/templates.mjs).
- * Once the photos and fonts are in, it shrinks any [data-fit] text until it fits its box,
- * then, if the stacked blocks still reach into the bottom safe area (SAFE_BOTTOM px above
- * the partner band, the strip or the bottom edge), zooms the copy blocks down together, to
- * no less than 77 per cent, so spacing stays even. Bottom clearance is the flyer's own
- * padding, which is not zoomed. The body starts as data-ready="0"; the script sets it to "1"
- * when done, in a finally, and records a failure in data-fit-error. whenReady
+ * Once the photos and fonts are in, it shrinks any [data-fit] text until it fits its box (to
+ * half its size, or to its data-fit-floor in px), then, if the stacked blocks of the piece's
+ * root (`fit.root` in registry.js) still reach into the bottom safe area (SAFE_BOTTOM px
+ * above the partner band, the strip or the bottom edge), zooms the copy blocks down together,
+ * in steps of 0.03 while above `fit.zoomFloor` (the flyer stops at 76 per cent), so spacing
+ * stays even. Bottom clearance is the piece's own padding, which is not zoomed. The body
+ * starts as data-ready="0"; the script sets it to "1" when done, in a finally, and records a failure in data-fit-error. whenReady
  * (studio/export.js) waits for that, so every inspect and export does. inspectPage reports
  * what still does not fit. Unlike the ieee.lk script it does not load every face declared: it waits for the
  * faces the page uses, as whenReady does, since every shipped face is declared here.
  */
-const FIT_SCRIPT = `<script>
+const fitScript = ({ root, zoomFloor }) => `<script>
 (async () => {
   try {
   await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
@@ -86,7 +92,7 @@ const FIT_SCRIPT = `<script>
   for (const el of document.querySelectorAll('[data-fit]')) {
     const max = Number(el.dataset.fit);
     let size = parseFloat(getComputedStyle(el).fontSize);
-    const floor = size * 0.5;
+    const floor = el.dataset.fitFloor ? Number(el.dataset.fitFloor) : size * 0.5;
     while ((el.scrollHeight > max || el.scrollWidth > el.clientWidth + 1) && size > floor) {
       size -= 2;
       el.style.fontSize = size + 'px';
@@ -101,7 +107,7 @@ const FIT_SCRIPT = `<script>
     const right = Math.max(...kids.map((k) => k.getBoundingClientRect().right));
     el.style.width = Math.ceil(right - left + 1) + 'px';
   }
-  const main = document.querySelector('.flyer');
+  const main = document.querySelector('${root}');
   const fixed = (el) => getComputedStyle(el).position === 'absolute'
     || /\\b(top|wall-area|navy-band|partners|strip|thanks-head)\\b/.test(el.className);
   const blocks = [...main.children].filter((el) => !fixed(el));
@@ -115,7 +121,7 @@ const FIT_SCRIPT = `<script>
       : el.getBoundingClientRect().bottom);
     const bottom = () => Math.max(...blocks.map(contentBottom));
     let z = 1;
-    while (bottom() > limit() && z > 0.77) {
+    while (bottom() > limit() && z > ${zoomFloor}) {
       z -= 0.03;
       for (const el of blocks) el.style.zoom = z;
     }
@@ -130,9 +136,10 @@ const FIT_SCRIPT = `<script>
 </script>`;
 
 /**
- * @param {{brief: object, treatment?: string, size?: 'post'|'story', profile: object|string, assets?: Assets, base?: string}} input
+ * @param {{brief: object, treatment?: string, size?: string, profile: object|string, assets?: Assets, base?: string}} input
  *   treatment defaults to brief.treatment, then the profile's default; size to brief.size,
- *   then post. base is the URL prefix of the engine files (fonts, identifiers), default '/'.
+ *   then the piece's first size (registry.js). base is the URL prefix of the engine files
+ *   (fonts, identifiers), default '/'.
  * @returns {{html: string, width: number, height: number, ground: 'light'|'dark'}}
  */
 export function buildPiece({ brief, treatment, size, profile: p, assets = {}, base = '/' }) {
@@ -140,18 +147,17 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
   const piece = brief.piece ?? 'flyer';
   const byTemplate = BUILDERS[piece];
   if (!byTemplate) throw new Error(`no builder for ${piece} pieces yet`);
+  const spec = pieceSpec(piece);
   const list = treatmentsFor({ ...brief, piece }, profile);
   const id = treatment ?? brief.treatment ?? list[0].id;
   const meta = list.find((t) => t.id === id);
   if (!meta) throw new Error(`treatment "${id}" is not one of ${list.map((t) => t.id).join(', ')} for ${profile.id} ${piece} ${brief.template}`);
-  const sizeId = size ?? brief.size ?? 'post';
-  const dims = SIZES[sizeId];
-  if (!dims) throw new Error(`size must be one of ${Object.keys(SIZES).join(', ')}`);
-  const { width, height } = dims;
+  const sizeId = size ?? brief.size ?? sizeIds(piece)[0];
+  const { width, height } = pieceSize(piece, sizeId);
   const font = profile.fonts.allowed.includes(brief.font) ? brief.font : profile.fonts.heading;
   const root = base.endsWith('/') ? base : `${base}/`;
 
-  const ctx = { brief, treatment: meta.id, size: sizeId, width, height, profile, assets, base: root, ground: meta.ground };
+  const ctx = { brief, treatment: meta.id, size: sizeId, width, height, profile, assets, base: root, ground: meta.ground, medium: spec.medium };
   const build = byTemplate[brief.template]?.builders[profile.id]?.[meta.id];
   if (!build) throw new Error(`no builder for ${profile.id} ${piece} ${brief.template} ${meta.id}`);
   const body = build(ctx);
@@ -162,12 +168,12 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
 <style>
 ${fontsCss(`${root}engine/fonts/`, [...profile.fonts.allowed, ...FALLBACK_FONTS])}
 :root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)}; }
-${STYLES.shared}
-${STYLES[profile.id]}
+${STYLES[piece].shared}
+${STYLES[piece][profile.id]}
 </style></head>
 <body data-ready="0" class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}">
 ${body}
-${FIT_SCRIPT}
+${fitScript(spec.fit)}
 </body></html>`;
   return { html, width, height, ground: meta.ground };
 }

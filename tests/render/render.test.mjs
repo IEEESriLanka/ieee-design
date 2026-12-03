@@ -13,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { renderBrief } from '../../render/render.mjs';
 import { contactSheet } from '../../render/contact-sheet.mjs';
 import { ensureBuilt, startPreview } from '../../render/server.mjs';
+import { readPdf } from '../helpers/pdf.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const SAMPLES = join(ROOT, 'samples');
@@ -128,6 +129,38 @@ test('--treatment writes one piece, --both adds the story size to the same folde
   const sizes = pieces(all).map((f) => dims(f));
   assert.ok(sizes.includes('1080x1350') && sizes.includes('1080x1920'), sizes.join(', '));
   assert.equal(new Set(all.map((f) => dirname(f))).size, 1);
+});
+
+test('an A4 poster gives a 2x PNG and the studio PDF, and --vector-pdf an A4 PDF whose text is selectable', { timeout: TIMEOUT }, async () => {
+  const briefPath = join(SAMPLES, 'ieee-sri-lanka-section/poster-event.json');
+  const files = await render(briefPath, { treatment: 'navy', vectorPdf: true });
+  assert.deepEqual(files.map((f) => basename(f)), [
+    'ieee-sri-lanka-section-event-navy-a4.png',
+    'ieee-sri-lanka-section-event-navy-a4.pdf',
+    'ieee-sri-lanka-section-event-navy-a4-vector.pdf',
+    'options.png',
+  ]);
+  assert.equal(dims(files[0]), '1588x2246');
+
+  // The studio's PDF: one A4 page holding the 300 dpi raster.
+  const raster = readPdf(readFileSync(files[1]));
+  assert.equal(raster.pages.length, 1);
+  raster.pages[0].mediaBox.forEach((v, i) => assert.ok(Math.abs(v - [0, 0, 595.28, 841.89][i]) < 0.01, `raster MediaBox ${raster.pages[0].mediaBox}`));
+  assert.deepEqual(raster.images, [{ width: 2480, height: 3508 }]);
+
+  // The vector PDF: one A4 page (Chromium sets paper in steps of 1/75 inch, so within 1 pt),
+  // no page-sized raster, and the copy is text a reader can select and search.
+  const vector = readPdf(readFileSync(files[2]));
+  assert.equal(vector.pages.length, 1);
+  const [x0, y0, w, h] = vector.pages[0].mediaBox;
+  assert.deepEqual([x0, y0], [0, 0]);
+  assert.ok(Math.abs(w - 595.28) <= 1 && Math.abs(h - 841.89) <= 1, `vector MediaBox ${vector.pages[0].mediaBox}`);
+  assert.ok(vector.images.every((i) => i.width < 1000), 'the page is not a raster');
+  const text = vector.text.replace(/\s+/g, '');
+  const brief = JSON.parse(readFileSync(briefPath, 'utf8'));
+  for (const copy of [brief.title, brief.agenda[0].item, brief.venue]) assert.ok(text.includes(copy.replace(/\s+/g, '')), `"${copy}" is not in the PDF text`);
+
+  await assert.rejects(render(briefPath, { story: true }), /a poster has no "story" size; use a4/);
 });
 
 test('a missing image file gives a clear error that names the file and the field', { timeout: TIMEOUT }, async () => {
