@@ -11,9 +11,10 @@ const { qr, partners, ...brief } = JSON.parse(readFileSync(new URL('../samples/i
 
 await ensureBuilt({ force: true });
 const server = await startPreview();
-const browser = await chromium.launch();
 const problems = [];
+let browser;
 try {
+  browser = await chromium.launch();
   const page = await browser.newPage();
   page.on('response', (r) => {
     if (r.status() >= 400) problems.push(`${r.status()} ${r.url()}`);
@@ -51,8 +52,7 @@ try {
   if (r.png.join(' ') !== 'image/png 1080 1350') problems.push(`download gave ${r.png.join(' ')}, not a 1080 x 1350 PNG`);
   console.log(`built studio: ${r.frames.length} treatments drawn, fonts and identifiers loaded, PNG ${r.png[1]} x ${r.png[2]}`);
 } finally {
-  await browser.close();
-  await server.close();
+  await Promise.allSettled([browser?.close(), server.close()]);
 }
 if (problems.length) {
   console.error(problems.map((p) => `  ${p}`).join('\n'));

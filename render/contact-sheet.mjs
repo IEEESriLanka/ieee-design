@@ -11,7 +11,10 @@ const CELL = 4; // pixels per font dot
 const GROUND = [238, 241, 245];
 const INK = [0, 29, 51];
 
-/** Glyph rows of the 5 x 7 face, top to bottom; "#" is ink. Only what labels need. */
+/**
+ * Glyph rows of the 5 x 7 face, top to bottom; "#" is ink. Only what labels need. Drawn with
+ * "." and "#" on purpose: rows of 0 and 1 trip the secret guard's phone number pattern.
+ */
 const GLYPHS = {
   A: '.###. #...# #...# ##### #...# #...# #...#',
   B: '####. #...# #...# ####. #...# #...# ####.',
@@ -66,6 +69,15 @@ function fill(png, x, y, w, h, [r, g, b]) {
   }
 }
 
+/** Longest label (after "A  ") that fits under one thumbnail. */
+const MAX_LABEL = Math.floor(THUMB_WIDTH / GLYPH_WIDTH) - 3;
+
+/** The title in supported characters only, cut to the cell; the id when the title has none. */
+function labelFor(title, id) {
+  const clean = (s) => [...String(s ?? '').toUpperCase()].filter((ch) => GLYPHS[ch] || ch === ' ').join('').trim();
+  return (clean(title) || clean(id) || '-').slice(0, MAX_LABEL);
+}
+
 /** Draws text (upper-cased; characters the face lacks become spaces) with its top left at x, y. */
 function drawText(png, text, x, y) {
   [...text.toUpperCase()].forEach((ch, n) => {
@@ -110,12 +122,12 @@ function scaleTo(src, width) {
 }
 
 /**
- * @param {{png: Buffer, title: string}[][]} rows one row per size; each item a finished PNG
- *   and the title written under it. Letters restart at A in every row.
+ * @param {{png: Buffer, title: string, id: string}[][]} rows one row per size; each item a finished PNG,
+ *   the title written under it, and the id used when the title has no drawable characters. Letters restart at A in every row.
  * @returns {Buffer} the sheet as PNG bytes
  */
 export function contactSheet(rows) {
-  const laid = rows.map((row) => row.map(({ png, title }) => ({ thumb: scaleTo(PNG.sync.read(png), THUMB_WIDTH), title })));
+  const laid = rows.map((row) => row.map(({ png, title, id }) => ({ thumb: scaleTo(PNG.sync.read(png), THUMB_WIDTH), title, id })));
   const rowHeights = laid.map((row) => Math.max(...row.map((c) => c.thumb.height)) + GAP / 2 + LABEL_HEIGHT);
   const width = MARGIN * 2 + Math.max(...laid.map((row) => row.length * THUMB_WIDTH + (row.length - 1) * GAP));
   const height = MARGIN * 2 + rowHeights.reduce((a, b) => a + b, 0) + GAP * (laid.length - 1);
@@ -124,10 +136,10 @@ export function contactSheet(rows) {
 
   let y = MARGIN;
   laid.forEach((row, r) => {
-    row.forEach(({ thumb, title }, i) => {
+    row.forEach(({ thumb, title, id }, i) => {
       const x = MARGIN + i * (THUMB_WIDTH + GAP);
       PNG.bitblt(thumb, sheet, 0, 0, thumb.width, thumb.height, x, y);
-      drawText(sheet, `${String.fromCharCode(65 + i)}  ${title}`, x, y + thumb.height + GAP / 2);
+      drawText(sheet, `${String.fromCharCode(65 + i)}  ${labelFor(title, id)}`, x, y + thumb.height + GAP / 2);
     });
     y += rowHeights[r] + GAP;
   });

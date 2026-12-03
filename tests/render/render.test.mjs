@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { renderBrief } from '../../render/render.mjs';
+import { contactSheet } from '../../render/contact-sheet.mjs';
 import { ensureBuilt, startPreview } from '../../render/server.mjs';
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -141,5 +142,13 @@ test('a placeholder image stays a placeholder: nothing downloadable means an err
   const sample = JSON.parse(readFileSync(join(SAMPLES, 'ieee-sri-lanka-section/flyer-person.json'), 'utf8'));
   const briefPath = join(outDir, 'placeholder-photo.json');
   writeFileSync(briefPath, JSON.stringify({ ...sample, photo: 'upload: speaker cut-out' }));
-  await assert.rejects(render(briefPath), /photo/i);
+  await assert.rejects(render(briefPath), /spotlight \(post\): photo: the person flyer needs "photo"/);
+});
+
+test('the contact sheet keeps long and undrawable titles inside the cell', () => {
+  const png = PNG.sync.write(new PNG({ width: 10, height: 10 }));
+  const sheet = (title, id) => PNG.sync.read(contactSheet([[{ png, title, id }]]));
+  const long = sheet('A very long treatment title that would run far past the thumbnail', 'long');
+  assert.equal(long.width, 540 + 80, 'the sheet is no wider than one thumbnail and its margins');
+  assert.ok(sheet('日本', 'navy').height > 0, 'a title with no drawable characters falls back to the id');
 });

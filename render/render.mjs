@@ -149,7 +149,7 @@ export async function renderBrief(briefPath, opts = {}) {
   const images = loadImages(brief, path, log);
   const sizes = opts.both ? ['post', 'story'] : [opts.story ? 'story' : 'post'];
 
-  const dir = join(resolve(opts.outDir ?? join(ROOT, 'output')), `${opts.date ?? today()}-${slug(brief.title ?? brief.name ?? brief.template) || 'brief'}`);
+  const dir = join(resolve(opts.outDir ?? join(ROOT, 'output')), `${opts.date ?? today()}-${slug(brief.title ?? brief.name ?? brief.template ?? '') || 'brief'}`);
   const written = [];
   const sheetRows = [];
   const skipped = [];
@@ -185,7 +185,7 @@ export async function renderBrief(briefPath, opts = {}) {
           mkdirSync(dir, { recursive: true });
           writeFileSync(file, png);
           written.push(file);
-          row.push({ png, title: t.title });
+          row.push({ png, title: t.title, id: t.id });
           log(`Wrote ${file}`);
           if (opts.vectorPdf) {
             const writer = VECTOR_PDF[brief.piece];
@@ -205,8 +205,7 @@ export async function renderBrief(briefPath, opts = {}) {
       }
     }
   } finally {
-    await browser?.close();
-    await preview?.close();
+    await Promise.allSettled([browser?.close(), preview?.close()]);
   }
 
   if (!written.length) {
