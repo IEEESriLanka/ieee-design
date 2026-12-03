@@ -192,14 +192,24 @@ test('getProfile knows exactly the brief schema profiles', () => {
   assert.throws(() => getProfile('ieee-region-10'), /ieee-master/);
 });
 
-test('master tokens are the IEEE palette', () => {
-  assert.deepEqual(getProfile(MASTER).tokens, {
+test('master tokens are the IEEE palette plus tints of it no lighter than 10 per cent', () => {
+  const palette = {
     blue: '#00629B',
     cyan: '#00B5E2', teal: '#009CA6', darkTeal: '#007377', darkGreen: '#006341', green: '#00843D',
     olive: '#658D1B', brightGreen: '#78BE20', yellow: '#FFD100', darkYellow: '#FFC72C', orange: '#FFA300',
     darkOrange: '#E87722', red: '#BA0C2F', darkRed: '#861F41', purple: '#981D97', darkPurple: '#772583',
     darkBlue: '#002855', black: '#000000', gray: '#75787B', white: '#FFFFFF',
-  });
+  };
+  const tints = { blue10: ['blue', 0.1], blue20: ['blue', 0.2], gray10: ['gray', 0.1], gray30: ['gray', 0.3] };
+  const t = getProfile(MASTER).tokens;
+  assert.deepEqual(Object.keys(t).sort(), [...Object.keys(palette), ...Object.keys(tints)].sort());
+  for (const [k, v] of Object.entries(palette)) assert.equal(t[k], v, k);
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  for (const [k, [of, share]] of Object.entries(tints)) {
+    assert.ok(share >= 0.1, k);
+    const want = rgb(palette[of]).map((c) => 255 - (255 - c) * share);
+    rgb(t[k]).forEach((c, i) => assert.ok(Math.abs(c - want[i]) <= 1, `${k} channel ${i}: ${c} vs ${want[i]}`));
+  }
 });
 
 test('Section tokens carry the flyer palette and the ExCom gradient', () => {
@@ -209,7 +219,10 @@ test('Section tokens carry the flyer palette and the ExCom gradient', () => {
   assert.equal(t.exBot, '#011F32');
   assert.equal(t.navy, '#05223E');
   assert.equal(t.gold, '#D4A84B');
-  assert.equal(Object.keys(t).length, 24);
+  // 24 from ieee.lk TOKENS, plus exLabel and haze from Task 8.
+  assert.equal(Object.keys(t).length, 26);
+  assert.ok(!Object.values(t).includes('#9ED2F6'), '#9ED2F6 fails AA on exTop');
+  assert.ok(getProfile(SECTION).textPairs.some(([fg, bg]) => fg === 'exLabel' && bg === 'exTop'));
 });
 
 test('master never carries the ExCom gradient', () => {

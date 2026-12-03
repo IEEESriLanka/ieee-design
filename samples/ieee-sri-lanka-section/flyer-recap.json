@@ -1,0 +1,42 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "recap",
+  "size": "post",
+  "title": "Thank you for a great Open Day",
+  "thanks": "To every volunteer, speaker and member who came along.",
+  "date": "13 March 2027",
+  "photos": [
+    {
+      "src": "../assets/photo-1.png",
+      "focal": {
+        "x": 0.6,
+        "y": 0.5
+      }
+    },
+    {
+      "src": "../assets/photo-2.png",
+      "focal": {
+        "x": 0.5,
+        "y": 0.4
+      }
+    },
+    {
+      "src": "../assets/photo-3.png"
+    },
+    {
+      "src": "../assets/photo-4.png",
+      "focal": {
+        "x": 0.55,
+        "y": 0.45
+      }
+    },
+    {
+      "src": "../assets/photo-5.png"
+    },
+    {
+      "src": "../assets/photo-6.png"
+    }
+  ]
+}

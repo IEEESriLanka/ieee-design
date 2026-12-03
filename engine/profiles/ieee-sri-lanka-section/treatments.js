@@ -1,0 +1,36 @@
+// The Section's treatments per piece and template, default first, with the ground each sets
+// (which identifier file it takes) and a one-line note for the studio. The flyer ids and
+// notes are ieee.lk TREATMENTS and TREATMENT_NOTES (handbook/flyer/templates.mjs); the
+// drawing code is in engine/pieces/flyer/. Plain ES module, no Node APIs.
+
+/** @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean}} TreatmentMeta */
+
+/** @type {Record<string, Record<string, TreatmentMeta[]>>} */
+export const treatments = {
+  flyer: {
+    event: [
+      { id: 'navy', ground: 'dark', note: 'Navy ground with one blue bloom, like Call for Volunteers 2027.' },
+      { id: 'light', ground: 'light', note: 'Pale Section wash with a details card and the blue footer strip, like the AGM and Taj flyers.' },
+      { id: 'date', ground: 'dark', needsDate: true, note: 'Led by the date: the day is the biggest thing on the page. Good when the date is the news.' },
+    ],
+    person: [
+      { id: 'spotlight', ground: 'dark', note: 'The whole flyer is the ExCom blue gradient, with the cut-out large and the name in two tones.' },
+      { id: 'card', ground: 'light', note: 'Light ground with the person on an ExCom gradient card, like the Executive Committee line-up.' },
+      { id: 'halo', ground: 'dark', note: 'Navy poster with a blue halo and a gold ring, like the R10 2027 appointment posters.' },
+    ],
+    award: [
+      { id: 'navy-gold', ground: 'dark', note: 'Navy and gold, with the award name as the hero, like the R10 appointment posters.' },
+      { id: 'light-band', ground: 'light', note: 'Light ground with the award name across a dark band edged in gold.' },
+      { id: 'frame', ground: 'light', note: 'Pale ground with a white card, like Achievement Series 03.' },
+    ],
+    recap: [
+      { id: 'wall', ground: 'dark', note: 'Full-bleed photo wall with the title tile top left and the Section logo only.' },
+      { id: 'band', ground: 'dark', note: 'Photo wall above a navy band that carries the title and the thank-you line.' },
+      { id: 'thanks', ground: 'light', note: 'A big thank-you over a full-bleed photo wall on the light ground.' },
+    ],
+  },
+  poster: {},
+  certificate: {},
+  linkedin: {},
+  slide: {},
+};

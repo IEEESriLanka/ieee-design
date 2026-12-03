@@ -1,0 +1,162 @@
+// Builds a piece as a complete HTML document for an iframe srcdoc, and lists the treatments
+// a brief can use. Pure: strings in, strings out, no Node or DOM APIs, so it runs in Node
+// tests and in the browser alike.
+
+import { getProfile } from '../profiles/index.js';
+import { fontsCss, fontStack } from '../fonts.js';
+import { treatmentAvailable } from '../slots.js';
+import { SAFE_BOTTOM } from '../checks.js';
+import { STYLES } from './flyer/styles.js';
+import { SIZES, esc, parseDate } from './flyer/parts.js';
+import * as event from './flyer/event.js';
+import * as person from './flyer/person.js';
+import * as award from './flyer/award.js';
+import * as recap from './flyer/recap.js';
+
+/** Builders by piece, template, then profile id and treatment id. */
+const BUILDERS = { flyer: { event, person, award, recap } };
+
+/**
+ * A logo the user supplied. `ground` names the ground the file sits ON (a white logo is a
+ * 'dark' file). width and height are the file's pixel size, used to keep its aspect.
+ * @typedef {{src: string, ground: 'light'|'dark', confirmed: boolean, width?: number, height?: number}} LogoFile
+ */
+/**
+ * Image URLs and facts the piece needs, resolved by the caller (the studio or a test).
+ * The Section's identifier comes from its pack, so `logo` is only read for master pieces.
+ * `photo.cutout` is true when the photo has a transparent background (master pieces draw an
+ * ordinary photo in a circle or rounded frame instead, cropped at `photo.focal`).
+ * @typedef {object} Assets
+ * @property {LogoFile[]} [logo]
+ * @property {{src: string, width: number, height: number}[]} [partners]
+ * @property {{src: string, width: number, height: number, cutout?: boolean, focal?: {x: number, y: number}}} [photo]
+ * @property {{src: string, width: number, height: number, focal?: {x: number, y: number}}[]} [photos]
+ * @property {{src: string, width: number, height: number}} [qr]
+ */
+
+const resolveProfile = (profile) => (typeof profile === 'string' ? getProfile(profile) : profile);
+
+function treatmentsFor(brief, profile) {
+  const list = profile.treatments?.[brief.piece]?.[brief.template];
+  if (!list?.length) throw new Error(`${profile.id} has no ${brief.piece} ${brief.template} treatments`);
+  return list;
+}
+
+/**
+ * The page script, ported from the ieee.lk flyer templates (handbook/flyer/templates.mjs).
+ * Once the photos and fonts are in, it shrinks any [data-fit] text until it fits its box,
+ * then, if the stacked blocks still reach into the bottom safe area (SAFE_BOTTOM px above
+ * the partner band, the strip or the bottom edge), zooms the copy blocks down together, to
+ * no less than 77 per cent, so spacing stays even. Bottom clearance is the flyer's own
+ * padding, which is not zoomed. It sets body[data-ready="1"] when done;
+ * callers wait for that before they inspect or export. inspectPage reports what still does
+ * not fit. Unlike the ieee.lk script it does not load every face declared: it waits for the
+ * faces the page uses, as whenReady does, since every shipped face is declared here.
+ */
+const FIT_SCRIPT = `<script>
+(async () => {
+  await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
+  void document.documentElement.offsetHeight;
+  await document.fonts.ready;
+  for (const el of document.querySelectorAll('[data-fit]')) {
+    const max = Number(el.dataset.fit);
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    const floor = size * 0.5;
+    while ((el.scrollHeight > max || el.scrollWidth > el.clientWidth + 1) && size > floor) {
+      size -= 2;
+      el.style.fontSize = size + 'px';
+    }
+  }
+  const main = document.querySelector('.flyer');
+  const fixed = (el) => getComputedStyle(el).position === 'absolute'
+    || /\\b(top|wall-area|navy-band|partners|strip|thanks-head)\\b/.test(el.className);
+  const blocks = [...main.children].filter((el) => !fixed(el));
+  if (blocks.length) {
+    const limit = () => {
+      const band = main.querySelector(':scope > .partners, :scope > .strip');
+      return (band ? band.getBoundingClientRect().top : main.clientHeight) - ${SAFE_BOTTOM};
+    };
+    const contentBottom = (el) => (parseFloat(getComputedStyle(el).flexGrow) > 0 && el.children.length
+      ? Math.max(...[...el.children].map((c) => c.getBoundingClientRect().bottom))
+      : el.getBoundingClientRect().bottom);
+    const bottom = () => Math.max(...blocks.map(contentBottom));
+    let z = 1;
+    while (bottom() > limit() && z > 0.77) {
+      z -= 0.03;
+      for (const el of blocks) el.style.zoom = z;
+    }
+    document.body.dataset.zoom = z.toFixed(2);
+  }
+  document.body.dataset.ready = '1';
+})();
+</script>`;
+
+/**
+ * @param {{brief: object, treatment?: string, size?: 'post'|'story', profile: object|string, assets?: Assets, base?: string}} input
+ *   treatment defaults to brief.treatment, then the profile's default; size to brief.size,
+ *   then post. base is the URL prefix of the engine files (fonts, identifiers), default '/'.
+ * @returns {{html: string, width: number, height: number, ground: 'light'|'dark'}}
+ */
+export function buildPiece({ brief, treatment, size, profile: p, assets = {}, base = '/' }) {
+  const profile = resolveProfile(p);
+  const piece = brief.piece ?? 'flyer';
+  const byTemplate = BUILDERS[piece];
+  if (!byTemplate) throw new Error(`no builder for ${piece} pieces yet`);
+  const list = treatmentsFor({ ...brief, piece }, profile);
+  const id = treatment ?? brief.treatment ?? list[0].id;
+  const meta = list.find((t) => t.id === id);
+  if (!meta) throw new Error(`treatment "${id}" is not one of ${list.map((t) => t.id).join(', ')} for ${profile.id} ${piece} ${brief.template}`);
+  const sizeId = size ?? brief.size ?? 'post';
+  const dims = SIZES[sizeId];
+  if (!dims) throw new Error(`size must be one of ${Object.keys(SIZES).join(', ')}`);
+  const { width, height } = dims;
+  const font = profile.fonts.allowed.includes(brief.font) ? brief.font : profile.fonts.heading;
+  const root = base.endsWith('/') ? base : `${base}/`;
+
+  const ctx = { brief, treatment: meta.id, size: sizeId, width, height, profile, assets, base: root, ground: meta.ground };
+  const build = byTemplate[brief.template]?.builders[profile.id]?.[meta.id];
+  if (!build) throw new Error(`no builder for ${profile.id} ${piece} ${brief.template} ${meta.id}`);
+  const body = build(ctx);
+
+  const html = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>${esc(`${piece} ${brief.template} ${meta.id}`)}</title>
+<style>
+${fontsCss(`${root}engine/fonts/`)}
+:root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)}; }
+${STYLES.shared}
+${STYLES[profile.id]}
+</style></head>
+<body class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}">
+${body}
+${FIT_SCRIPT}
+</body></html>`;
+  return { html, width, height, ground: meta.ground };
+}
+
+/**
+ * Every treatment of the brief's template, default first, with whether it can be used now.
+ * Master pieces need the unit's logo (download stays blocked without one) and a logo for the
+ * treatment's ground; the Section has every variation in its pack. Date-led treatments need
+ * a date with a day and a month.
+ * @param {object} brief
+ * @param {object|string} profile
+ * @param {LogoFile[]} [logoFiles]
+ * @returns {{id: string, note: string, ok: boolean, reason?: string}[]}
+ */
+export function availableTreatments(brief, profile, logoFiles = []) {
+  const prof = resolveProfile(profile);
+  const files = Array.isArray(logoFiles) ? logoFiles : [];
+  return treatmentsFor({ ...brief, piece: brief.piece ?? 'flyer' }, prof).map((t) => {
+    const base = { id: t.id, note: t.note };
+    if (!prof.identifiers.length) {
+      if (!files.length) return { ...base, ok: false, reason: 'add your unit logo to download' };
+      const a = treatmentAvailable(t, files);
+      if (!a.ok) return { ...base, ok: false, reason: a.reason };
+    }
+    if (t.needsDate && !parseDate(brief.date)) {
+      return { ...base, ok: false, reason: 'this one needs a date with a day and a month, such as 13 March' };
+    }
+    return { ...base, ok: true };
+  });
+}

@@ -2,6 +2,7 @@
 // Plain ES module, no Node APIs. Bundles no IEEE marks; the user supplies the unit logo.
 
 import { brandNote } from './brand-note.js';
+import { treatments } from './treatments.js';
 
 // The IEEE palette from the ieee-benefits DESIGN.md (pinned in docs/sources.md).
 const TOKENS = {
@@ -30,7 +31,16 @@ const TOKENS = {
   white: '#FFFFFF',
 };
 
-// Text on ground. Task 8 adds any pair its master treatments use.
+// Tints the flyer treatments use (Task 8): a palette colour mixed with white, at 10 per cent
+// or more of the colour, as the brand note allows. tests/profiles.test.mjs checks each one.
+const TINTS = {
+  blue10: '#E6EFF5', // IEEE Blue at 10 per cent: glows and pale panels
+  blue20: '#CCE0EB', // IEEE Blue at 20 per cent: glow peaks, discs, labels on IEEE Blue
+  gray10: '#F1F2F2', // Gray at 10 per cent: the pale grey ground
+  gray30: '#D6D7D7', // Gray at 30 per cent: hairline borders
+};
+
+// Text on ground, every pair the flyer treatments set. A glow is checked at its peak.
 /** @type {[string, string][]} */
 const TEXT_PAIRS = [
   ['white', 'blue'],
@@ -38,6 +48,13 @@ const TEXT_PAIRS = [
   ['darkBlue', 'white'],
   ['blue', 'white'],
   ['black', 'white'],
+  // the pale grey ground and the light glows at their peak
+  ['darkBlue', 'gray10'], ['blue', 'gray10'], ['darkBlue', 'blue20'], ['blue', 'blue20'],
+  ['darkBlue', 'blue10'], ['blue', 'blue10'],
+  // labels and secondary lines on IEEE Blue cards and bands
+  ['blue20', 'blue'], ['blue10', 'blue'],
+  // accents on Dark Blue, kept off the IEEE Blue glow
+  ['cyan', 'darkBlue'], ['darkYellow', 'darkBlue'], ['blue20', 'darkBlue'],
 ];
 
 // Clear space and minimum width for the unit's identifier, from the IEEE Geographic
@@ -50,17 +67,23 @@ const LOGO = {
   minWidth: { print: { mm: 31.75 }, screen: { px: null } },
 };
 
-// Treatment ids per piece and template. The master treatments are new work: Task 8 adds
-// the flyer ones, Tasks 12 to 15 the other pieces.
-const PIECES = { flyer: {}, poster: {}, certificate: {}, linkedin: {}, slide: {} };
+// Treatment ids per piece and template, default first, from treatments.js. Task 8 adds the
+// flyer ones, Tasks 12 to 15 the other pieces.
+const PIECES = Object.fromEntries(
+  Object.entries(treatments).map(([piece, byTemplate]) => [
+    piece,
+    Object.fromEntries(Object.entries(byTemplate).map(([template, list]) => [template, list.map((t) => t.id)])),
+  ]),
+);
 
 export const profile = {
   id: 'ieee-master',
   name: 'IEEE',
-  tokens: TOKENS,
+  tokens: { ...TOKENS, ...TINTS },
   // Open Sans for body and graphics headings; Lora is for web page headings only.
   fonts: { body: 'open-sans', heading: 'open-sans', allowed: ['open-sans', 'lora'] },
   pieces: PIECES,
+  treatments,
   rules: { prize: 'warn', cutout: 'preferred', personGround: null },
   logo: LOGO,
   identifiers: [],

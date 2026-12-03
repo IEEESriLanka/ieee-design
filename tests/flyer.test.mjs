@@ -1,0 +1,291 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { IDENTIFIER_SIZE, parseDate, splitName } from '../engine/pieces/flyer/parts.js';
+import { STYLES } from '../engine/pieces/flyer/styles.js';
+import { stylesModule, CSS_PATH, MODULE_PATH } from '../scripts/build-styles.mjs';
+import { wallLayout } from '../engine/wall.js';
+import { getProfile } from '../engine/profiles/index.js';
+import { validateBriefShape } from '../engine/brief.js';
+import { checkBrief } from '../engine/rules.js';
+import { fontStack } from '../engine/fonts.js';
+import { PARTNER_AREA_SHARE } from '../engine/slots.js';
+import { loadSamples, sampleCases, ROOT } from './helpers/samples.mjs';
+
+const SECTION = 'ieee-sri-lanka-section';
+const MASTER = 'ieee-master';
+const SIZES = ['post', 'story'];
+const EXCOM = [getProfile(SECTION).tokens.exTop, getProfile(SECTION).tokens.exMid, getProfile(SECTION).tokens.exBot, getProfile(SECTION).tokens.surname];
+
+const cases = sampleCases();
+const treatmentsOf = (c) => getProfile(c.profile).treatments.flyer[c.brief.template];
+
+/** Every built document: each sample case, each treatment, each size. */
+const built = cases.flatMap((c) => treatmentsOf(c).flatMap((t) => SIZES.map((size) => ({
+  ...c, treatment: t, size, out: buildPiece({ brief: c.brief, treatment: t.id, size, profile: c.profile, assets: c.assets }),
+}))));
+const label = (b) => `${b.name} ${b.treatment.id} ${b.size}`;
+
+// ------------------------------------------------------------------ samples
+
+test('there is one sample brief per profile and flyer template', () => {
+  const found = loadSamples().map((s) => `${s.profile}/${s.template}`);
+  assert.deepEqual(found, [MASTER, SECTION].flatMap((p) => ['award', 'event', 'person', 'recap'].map((t) => `${p}/${t}`)));
+});
+
+test('every sample brief passes the schema and the brand rules', () => {
+  for (const s of loadSamples()) {
+    assert.deepEqual(validateBriefShape(s.brief).errors, [], s.file);
+    const { refusals } = checkBrief(s.brief, getProfile(s.profile));
+    assert.deepEqual(refusals, [], s.file);
+  }
+});
+
+test('master samples use the SAMPLE UNIT logo, light and reversed', () => {
+  for (const s of loadSamples().filter((x) => x.profile === MASTER)) {
+    assert.deepEqual(s.brief.logos.map((l) => [l.src, l.ground]), [
+      ['../assets/sample-unit-logo.png', 'light'], ['../assets/sample-unit-logo-reversed.png', 'dark'],
+    ], s.file);
+  }
+});
+
+// ------------------------------------------------------------------ building
+
+test('every sample builds every treatment at post and story size', () => {
+  assert.ok(built.length >= 8 * 3 * 2);
+  for (const b of built) {
+    const { html, width, height, ground } = b.out;
+    assert.equal(width, 1080, label(b));
+    assert.equal(height, b.size === 'post' ? 1350 : 1920, label(b));
+    assert.equal(ground, b.treatment.ground, label(b));
+    assert.match(html, /^<!doctype html>/, label(b));
+    assert.match(html, /<main class="flyer[ "]/, label(b));
+    assert.match(html, new RegExp(`--w: ${width}px; --h: ${height}px;`), label(b));
+    assert.match(html, /@font-face/, label(b));
+    assert.match(html, /document\.body\.dataset\.ready = '1'/, label(b));
+  }
+});
+
+test('no piece uses rgba, opacity, blur, filters, masks or a blurred box-shadow', () => {
+  for (const b of built) {
+    const { html } = b.out;
+    for (const word of ['rgba(', 'opacity', 'blur']) assert.ok(!html.toLowerCase().includes(word), `${label(b)} contains ${word}`);
+    // The page script calls Array.prototype.filter, so the CSS-only words skip the script.
+    const page = html.replace(/<script>[\s\S]*?<\/script>/g, '').toLowerCase();
+    for (const word of ['hsla(', 'filter', 'mask', 'text-shadow', 'transparent', 'whitelogo']) {
+      assert.ok(!page.includes(word), `${label(b)} contains ${word}`);
+    }
+    for (const [, value] of html.matchAll(/box-shadow:\s*([^;}]+)/g)) {
+      for (const shadow of value.split(',')) {
+        const lengths = shadow.trim().split(/\s+/).filter((t) => /^-?\d*\.?\d+(px)?$/.test(t));
+        assert.ok(lengths.length < 3 || parseFloat(lengths[2]) === 0, `${label(b)}: blurred box-shadow "${shadow.trim()}"`);
+      }
+    }
+  }
+});
+
+test('the Section event/navy document in particular is PDF safe', () => {
+  const b = built.find((x) => x.profile === SECTION && x.brief.template === 'event' && x.treatment.id === 'navy');
+  assert.ok(b);
+  assert.doesNotMatch(b.out.html, /rgba\(|opacity|blur/);
+});
+
+test('master pieces never carry ExCom tokens or the Section look', () => {
+  for (const b of built.filter((x) => x.profile === MASTER)) {
+    const html = b.out.html.toUpperCase();
+    for (const hex of EXCOM) assert.ok(!html.includes(hex.toUpperCase()), `${label(b)} contains ${hex}`);
+    assert.ok(!html.includes('IEEE SL LOGO'), `${label(b)} carries a Section identifier`);
+  }
+});
+
+test('Section person treatments sit the person on the ExCom gradient', () => {
+  const person = built.filter((x) => x.profile === SECTION && x.brief.template === 'person');
+  const gradient = /linear-gradient\(180deg, #0F6092[^)]*#011F32/i;
+  const onGradient = person.filter((b) => gradient.test(b.out.html));
+  assert.ok(onGradient.some((b) => b.treatment.id === 'spotlight'));
+  assert.ok(onGradient.some((b) => b.treatment.id === 'card'));
+});
+
+test('the Section uses its pack: White on dark grounds, Original on light, never an uploaded logo', () => {
+  for (const b of built.filter((x) => x.profile === SECTION)) {
+    const want = b.treatment.ground === 'dark' ? 'IEEE%20SL%20Logo%20-%20Horizontal%20-%20White.svg' : 'IEEE%20SL%20Logo%20-%20Horizontal%20-%20Original.svg';
+    assert.ok(b.out.html.includes(`/engine/profiles/${SECTION}/identifiers/${want}`), label(b));
+    assert.ok(!b.out.html.includes('sample-unit-logo'), label(b));
+  }
+});
+
+test('master pieces pick the unit logo for the ground and keep its aspect', () => {
+  for (const b of built.filter((x) => x.profile === MASTER && x.assets.logo)) {
+    const want = b.treatment.ground === 'dark' ? 'sample-unit-logo-reversed.png' : 'sample-unit-logo.png';
+    const m = b.out.html.match(new RegExp(`<img class="logo" src="/samples/assets/${want}"[^>]*style="width:([\\d.]+)px;height:([\\d.]+)px"`));
+    assert.ok(m, `${label(b)} has no ${want}`);
+    const file = b.assets.logo.find((l) => l.src.endsWith(`/${want}`));
+    assert.ok(Math.abs(Number(m[1]) / Number(m[2]) - file.width / file.height) < 0.01, `${label(b)} stretches the logo`);
+  }
+});
+
+test('the base URL prefixes fonts and identifiers', () => {
+  const c = cases.find((x) => x.profile === SECTION);
+  const { html } = buildPiece({ brief: c.brief, profile: SECTION, assets: c.assets, base: 'https://design.example.org/kit/' });
+  assert.match(html, /url\("https:\/\/design\.example\.org\/kit\/engine\/fonts\/open-sans\//);
+  assert.match(html, /src="https:\/\/design\.example\.org\/kit\/engine\/profiles\/ieee-sri-lanka-section\/identifiers\//);
+});
+
+test('treatment and size default to the brief, then the profile default and post', () => {
+  const c = cases.find((x) => x.profile === SECTION && x.brief.template === 'event');
+  assert.match(buildPiece({ brief: c.brief, profile: SECTION, assets: c.assets }).html, /class="flyer navy/);
+  const story = buildPiece({ brief: { ...c.brief, treatment: 'light', size: 'story' }, profile: SECTION, assets: c.assets });
+  assert.equal(story.height, 1920);
+  assert.match(story.html, /class="flyer light/);
+  assert.throws(() => buildPiece({ brief: c.brief, treatment: 'nope', profile: SECTION, assets: c.assets }), /navy, light, date/);
+});
+
+test('the brief font is used when the profile allows it, else the profile default', () => {
+  const s = cases.find((x) => x.profile === SECTION);
+  assert.ok(buildPiece({ brief: { ...s.brief, font: 'outfit' }, profile: SECTION, assets: s.assets }).html.includes(`--font: ${fontStack('outfit')};`));
+  const m = cases.find((x) => x.profile === MASTER);
+  assert.ok(buildPiece({ brief: { ...m.brief, font: 'outfit' }, profile: MASTER, assets: m.assets }).html.includes(`--font: ${fontStack('open-sans')};`));
+  assert.match(fontStack('open-sans'), /Noto Sans Sinhala.*Noto Sans Tamil/);
+});
+
+test('copy is escaped', () => {
+  const c = cases.find((x) => x.profile === MASTER && x.brief.template === 'event');
+  const { html } = buildPiece({ brief: { ...c.brief, title: 'Tea & <b>talks</b>' }, profile: MASTER, assets: c.assets });
+  assert.ok(html.includes('Tea &amp; &lt;b&gt;talks&lt;/b&gt;'));
+  assert.ok(!html.includes('<b>talks</b>'));
+});
+
+// ------------------------------------------------------------------ logo slots
+
+test('master without a logo shows the marked placeholder, and nothing can be downloaded', () => {
+  const c = cases.find((x) => x.name === 'ieee-master event no logo');
+  for (const t of treatmentsOf(c)) {
+    const { html } = buildPiece({ brief: c.brief, treatment: t.id, profile: MASTER, assets: c.assets });
+    assert.ok(html.includes('Your unit logo'), t.id);
+    assert.ok(!/<img class="logo"/.test(html), t.id);
+  }
+  const list = availableTreatments(c.brief, MASTER, []);
+  assert.deepEqual(list.map((t) => t.id), ['feature', 'block', 'calendar']);
+  for (const t of list) assert.deepEqual([t.ok, t.reason], [false, 'add your unit logo to download']);
+});
+
+test('a dark master treatment without a dark logo is not available, and draws no light logo on dark', () => {
+  const c = cases.find((x) => x.profile === MASTER && x.brief.template === 'award');
+  const light = [{ ...c.assets.logo[0] }];
+  assert.equal(light[0].ground, 'light');
+  const list = availableTreatments(c.brief, MASTER, light);
+  const dark = getProfile(MASTER).treatments.flyer.award.filter((t) => t.ground === 'dark');
+  assert.ok(dark.length > 0);
+  for (const t of list) {
+    const isDark = dark.some((d) => d.id === t.id);
+    assert.deepEqual([t.ok, t.reason], isDark ? [false, 'add a reversed logo to use this one'] : [true, undefined], t.id);
+  }
+  const { html } = buildPiece({ brief: c.brief, treatment: dark[0].id, profile: MASTER, assets: { ...c.assets, logo: light } });
+  assert.ok(!html.includes('sample-unit-logo.png'));
+  assert.ok(html.includes('Your reversed logo'));
+});
+
+test('the Section offers every treatment whatever logos are uploaded', () => {
+  for (const s of loadSamples().filter((x) => x.profile === SECTION)) {
+    for (const t of availableTreatments(s.brief, SECTION, [])) assert.equal(t.ok, true, `${s.template} ${t.id}`);
+  }
+});
+
+test('availableTreatments carries every note, and date-led treatments need a day and month', () => {
+  for (const s of loadSamples()) {
+    const list = availableTreatments(s.brief, s.profile, [{ src: 'l.png', ground: 'light', confirmed: true }, { src: 'd.png', ground: 'dark', confirmed: true }]);
+    for (const t of list) {
+      assert.ok(t.note.length > 20, `${s.profile} ${s.template} ${t.id}`);
+      assert.doesNotMatch(t.note, new RegExp('[\\u2013\\u2014]'));
+      assert.equal(t.ok, true, `${s.profile} ${s.template} ${t.id}`);
+    }
+  }
+  for (const p of [SECTION, MASTER]) {
+    const s = loadSamples().find((x) => x.profile === p && x.template === 'event');
+    const dated = getProfile(p).treatments.flyer.event.filter((t) => t.needsDate).map((t) => t.id);
+    assert.equal(dated.length, 1, p);
+    const files = [{ src: 'l.png', ground: 'light', confirmed: true }];
+    const t = availableTreatments({ ...s.brief, date: 'Next Saturday' }, p, files).find((x) => x.id === dated[0]);
+    assert.deepEqual([t.ok, t.reason], [false, 'this one needs a date with a day and a month, such as 13 March']);
+    // It still builds, so the studio can show it.
+    assert.match(buildPiece({ brief: { ...s.brief, date: 'Next Saturday' }, treatment: dated[0], profile: p, assets: { logo: files } }).html, /Next Saturday/);
+  }
+});
+
+test('partners sit on the white band, each smaller than the identifier', () => {
+  for (const b of built.filter((x) => x.assets.partners?.length)) {
+    const band = b.out.html.match(/<footer class="partners">([\s\S]*?)<\/footer>/);
+    assert.ok(band, label(b));
+    const boxes = [...band[1].matchAll(/<img class="partner"[^>]*width:([\d.]+)px;height:([\d.]+)px/g)].map((m) => Number(m[1]) * Number(m[2]));
+    assert.equal(boxes.length, b.assets.partners.length, label(b));
+    const logo = b.out.html.match(/class="logo[^"]*"[^>]*style="width:([\d.]+)px;height:([\d.]+)px"/);
+    const identifier = Number(logo[1]) * Number(logo[2]);
+    for (const area of boxes) assert.ok(area <= PARTNER_AREA_SHARE * identifier + 1, `${label(b)} partner ${area} vs identifier ${identifier}`);
+  }
+  const c = cases.find((x) => x.profile === SECTION && x.brief.template === 'person');
+  assert.ok(!buildPiece({ brief: c.brief, profile: SECTION, assets: c.assets }).html.includes('class="partners"'));
+});
+
+test('every treatment has a builder and every master template has a light and a dark treatment', () => {
+  for (const p of [SECTION, MASTER].map(getProfile)) {
+    for (const [template, list] of Object.entries(p.treatments.flyer)) {
+      assert.deepEqual(p.pieces.flyer[template], list.map((t) => t.id));
+      for (const t of list) assert.ok(['light', 'dark'].includes(t.ground), `${p.id} ${template} ${t.id}`);
+      if (p.id === MASTER) {
+        assert.equal(list.length, 3, template);
+        assert.ok(list.some((t) => t.ground === 'light') && list.some((t) => t.ground === 'dark'), template);
+      }
+    }
+  }
+});
+
+// ------------------------------------------------------------------ parts
+
+test('the identifier sizes match the Section SVG files', () => {
+  const dir = join(ROOT, 'engine/profiles', SECTION, 'identifiers');
+  for (const [layout, name] of [['horizontal', 'IEEE SL Logo - Horizontal - Original.svg'], ['stacked', 'IEEE SL Logo - Vertical - Original.svg']]) {
+    const svg = readFileSync(join(dir, name), 'utf8');
+    const m = svg.match(/<svg[^>]*\bwidth="(\d+)"[^>]*\bheight="(\d+)"/);
+    assert.deepEqual([Number(m[1]), Number(m[2])], IDENTIFIER_SIZE[layout], layout);
+  }
+});
+
+test('styles.js is flyer.css as built by scripts/build-styles.mjs', () => {
+  assert.equal(readFileSync(MODULE_PATH, 'utf8'), stylesModule(readFileSync(CSS_PATH, 'utf8')));
+  assert.deepEqual(Object.keys(STYLES).sort(), [MASTER, SECTION, 'shared'].sort());
+  for (const hex of EXCOM) assert.ok(!STYLES[MASTER].toUpperCase().includes(hex.toUpperCase()), hex);
+  assert.ok(!STYLES.shared.toUpperCase().includes(EXCOM[0].toUpperCase()));
+});
+
+test('parseDate and splitName', () => {
+  assert.deepEqual(parseDate('Saturday, 13 March 2027'), { day: '13', month: 'MAR', weekday: 'Saturday' });
+  assert.deepEqual(parseDate('March 7th'), { day: '07', month: 'MAR', weekday: '' });
+  assert.equal(parseDate('Next Saturday'), null);
+  assert.deepEqual(splitName('Dr. Jordan Example'), { first: 'Dr. Jordan', last: 'Example' });
+  assert.deepEqual(splitName('Plato'), { first: '', last: 'Plato' });
+});
+
+test('wallLayout fills the box edge to edge with even gutters and no overlap', () => {
+  const aspects = [1.5, 0.75, 1, 1.5, 1.33, 0.8];
+  for (const reserve of [null, { width: 500, height: 400 }]) {
+    const box = { width: 1080, height: 1200, gutter: 8, reserve };
+    const { photos, tile } = wallLayout(aspects, box);
+    assert.deepEqual(photos.map((p) => p.index).sort(), [0, 1, 2, 3, 4, 5]);
+    const rects = tile ? [...photos, tile] : photos;
+    const area = rects.reduce((s, r) => s + r.w * r.h, 0);
+    assert.ok(area <= 1080 * 1200 && area > 1080 * 1200 * 0.95, `area ${area}`);
+    assert.equal(Math.max(...rects.map((r) => r.x + r.w)), 1080);
+    assert.equal(Math.max(...rects.map((r) => r.y + r.h)), 1200);
+    for (const a of rects) {
+      for (const b of rects) {
+        if (a === b) continue;
+        const overlap = a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        assert.ok(!overlap, `${JSON.stringify(a)} overlaps ${JSON.stringify(b)}`);
+      }
+    }
+    if (reserve) assert.deepEqual([tile.x, tile.y, tile.w], [0, 0, 500]);
+  }
+  assert.deepEqual(wallLayout([], { width: 10, height: 10 }), { photos: [], tile: null });
+});

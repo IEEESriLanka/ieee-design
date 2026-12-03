@@ -31,7 +31,9 @@ All from github.com/IEEESriLanka/ieee.lk at commit `2b275ea4c7d48a0f105707369686
 
 | What | File |
 |---|---|
-| `TOKENS`, copied verbatim; `TREATMENTS` ids | `handbook/flyer/templates.mjs` |
+| `TOKENS`, copied verbatim; `TREATMENTS` ids and `TREATMENT_NOTES`; the four flyer templates and the fit script, ported | `handbook/flyer/templates.mjs` |
+| The flyer look, ported into `engine/pieces/flyer/flyer.css` | `handbook/flyer/flyer.css` |
+| `wallLayout`, ported into `engine/wall.js` | `handbook/flyer/images.mjs` |
 | Text and ground pairs, weights used (300 to 800) | `handbook/flyer/flyer.css` |
 | `FONTS`, `DEFAULT_FONT` | `handbook/flyer/rules.mjs` |
 | Grounds, palette roles, type, layout, award and person rules | `handbook/brand/flyer-look.md` |

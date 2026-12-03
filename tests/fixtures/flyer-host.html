@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flyer host</title>
+<style>
+  html, body { margin: 0; background: #FFFFFF; }
+  iframe { border: 0; display: block; }
+</style>
+</head>
+<body>
+<script type="module">
+// Loads a built piece into an iframe srcdoc at its true size, as the studio does, waits for
+// the page's fit script and whenReady, then reports inspectPage and the brand checks below.
+import { inspectPage } from '/engine/checks.js';
+import { whenReady } from '/studio/export.js';
+
+const boxOf = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
+const meets = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+
+window.__loadPiece = async ({ html, width, height }) => {
+  document.body.querySelectorAll('iframe').forEach((f) => f.remove());
+  const frame = document.createElement('iframe');
+  frame.id = 'piece';
+  frame.style.width = `${width}px`;
+  frame.style.height = `${height}px`;
+  const loaded = new Promise((r) => frame.addEventListener('load', r, { once: true }));
+  frame.srcdoc = html;
+  document.body.append(frame);
+  await loaded;
+  const doc = frame.contentDocument;
+  const started = performance.now();
+  while (doc.body.dataset.ready !== '1') {
+    if (performance.now() - started > 20000) throw new Error('the fit script never finished');
+    await new Promise((r) => setTimeout(r, 20));
+  }
+  await whenReady(doc);
+  return doc;
+};
+
+/** Text, images and icons that sit inside the logo's clear space, or a clear space off the page. */
+function clearSpaceProblems(doc) {
+  const out = [];
+  const logo = doc.querySelector('.logo');
+  if (!logo) return ['no .logo slot'];
+  const clear = Number(logo.dataset.clear);
+  const L = logo.getBoundingClientRect();
+  const zone = { left: L.left - clear, right: L.right + clear, top: L.top - clear, bottom: L.bottom + clear };
+  const W = doc.documentElement.clientWidth;
+  const H = doc.documentElement.clientHeight;
+  if (zone.left < -0.5 || zone.top < -0.5 || zone.right > W + 0.5 || zone.bottom > H + 0.5) out.push('the logo clear space runs off the piece');
+  const view = doc.defaultView;
+  // A text rect is the font's content area, which overhangs a tight line-height; clip it to
+  // the block that holds the text, whose height is the line boxes.
+  const blockOf = (el) => {
+    while (el.parentElement && view.getComputedStyle(el).display.startsWith('inline')) el = el.parentElement;
+    return el.getBoundingClientRect();
+  };
+  const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!n.textContent.trim() || logo.contains(n) || n.parentElement.closest('script, style')) continue;
+    const range = doc.createRange();
+    range.selectNodeContents(n);
+    const block = blockOf(n.parentElement);
+    for (const r of range.getClientRects()) {
+      const clipped = { left: r.left, right: r.right, top: Math.max(r.top, block.top), bottom: Math.min(r.bottom, block.bottom) };
+      if (meets(clipped, zone)) { out.push(`"${n.textContent.trim().slice(0, 30)}" sits in the logo clear space`); break; }
+    }
+  }
+  for (const el of doc.querySelectorAll('img, svg')) {
+    if (el === logo || logo.contains(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height && meets(boxOf(r), zone)) out.push(`.${el.getAttribute('class') ?? el.tagName} sits in the logo clear space`);
+  }
+  return out;
+}
+
+/** Where the Section's surname sits on the ExCom gradient, as a share of the gradient's height. */
+function surnameDepth(doc) {
+  const last = doc.querySelector('.last');
+  if (!last) return null;
+  const ground = last.closest('.excard') ?? doc.querySelector('.flyer');
+  const g = ground.getBoundingClientRect();
+  return (last.getBoundingClientRect().top - g.top) / g.height;
+}
+
+window.__inspectPiece = async (built) => {
+  const doc = await window.__loadPiece(built);
+  return {
+    problems: inspectPage(doc),
+    clear: clearSpaceProblems(doc),
+    surname: surnameDepth(doc),
+    zoom: doc.body.dataset.zoom ?? null,
+  };
+};
+window.__hostReady = true;
+</script>
+</body>
+</html>

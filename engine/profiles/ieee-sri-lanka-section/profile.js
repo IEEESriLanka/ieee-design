@@ -4,6 +4,7 @@
 
 import manifest from './identifiers/manifest.json' with { type: 'json' };
 import { brandNote } from './brand-note.js';
+import { treatments } from './treatments.js';
 
 // Copied verbatim from ieee.lk handbook/flyer/templates.mjs (TOKENS), which sampled
 // them from the Section's own flyers (handbook/brand/flyer-look.md, Palette).
@@ -34,6 +35,14 @@ const TOKENS = {
     white: '#FFFFFF',
 };
 
+// Tokens added in Task 8 for colours the flyer CSS sets on text. TOKENS above stay verbatim.
+// exLabel replaces #9ED2F6 (4.18 to 1 on exTop, below AA) for the spotlight kicker and topic
+// label; haze is the sub line on navy (#C9D8E8 in the ieee.lk CSS).
+const ADDED = {
+  exLabel: '#B5DDF8',
+  haze: '#C9D8E8',
+};
+
 // Text on ground, as the flyer treatments set it (ieee.lk templates.mjs and flyer.css).
 // A gradient ground is checked at the stop the text sits on.
 /** @type {[string, string][]} */
@@ -56,6 +65,10 @@ const TEXT_PAIRS = [
   ['white', 'ink'], ['goldLight', 'ink'],
   // the ExCom gradient: topic at the top, name, surname, role and details at the bottom
   ['white', 'exTop'], ['white', 'exBot'], ['surname', 'exBot'], ['mist', 'exBot'],
+  // the spotlight kicker and topic label at the top of the gradient
+  ['exLabel', 'exTop'],
+  // sub lines and thank-you lines on navy
+  ['haze', 'navy0'], ['haze', 'navy'], ['haze', 'navyPanel'],
 ];
 
 // Clear space and minimum width for the Section identifier, from the Section's guide
@@ -68,27 +81,22 @@ const LOGO = {
   minWidth: { print: { mm: 22.225 }, screen: { px: 100 } },
 };
 
-// Treatment ids per piece and template, default first. The flyer ids are ieee.lk
-// TREATMENTS; Task 8 ports the treatments themselves. Tasks 12 to 15 fill the other pieces.
-const PIECES = {
-  flyer: {
-    event: ['navy', 'light', 'date'],
-    person: ['spotlight', 'card', 'halo'],
-    award: ['navy-gold', 'light-band', 'frame'],
-    recap: ['wall', 'band', 'thanks'],
-  },
-  poster: {},
-  certificate: {},
-  linkedin: {},
-  slide: {},
-};
+// Treatment ids per piece and template, default first, from treatments.js. The flyer ids are
+// ieee.lk TREATMENTS. Tasks 12 to 15 fill the other pieces.
+const PIECES = Object.fromEntries(
+  Object.entries(treatments).map(([piece, byTemplate]) => [
+    piece,
+    Object.fromEntries(Object.entries(byTemplate).map(([template, list]) => [template, list.map((t) => t.id)])),
+  ]),
+);
 
 export const profile = {
   id: 'ieee-sri-lanka-section',
   name: 'IEEE Sri Lanka Section',
-  tokens: TOKENS,
+  tokens: { ...TOKENS, ...ADDED },
   fonts: { body: 'open-sans', heading: 'open-sans', allowed: ['open-sans', 'outfit', 'poppins'] },
   pieces: PIECES,
+  treatments,
   rules: { prize: 'refuse', cutout: 'required', personGround: 'excom' },
   logo: LOGO,
   identifiers: manifest.files,
