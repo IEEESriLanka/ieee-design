@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,15 +10,23 @@ import { findSecrets } from '../scripts/secret-guard.mjs';
 
 const DASH_GUARD = fileURLToPath(new URL('../scripts/dash-guard.mjs', import.meta.url));
 
+// Git variables a hook may set; the scratch repo must never see the real one.
+const GIT_LOCATION_VARS = ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'];
+const scratchEnv = () => {
+  const env = { ...process.env };
+  for (const name of GIT_LOCATION_VARS) delete env[name];
+  return env;
+};
+
 // Builds a throwaway git repo outside this repo, runs the guard inside it.
 function runGuardInScratchRepo(setup) {
   const dir = mkdtempSync(join(tmpdir(), 'guard-scope-'));
   try {
-    const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    const git = (...args) => execFileSync('git', args, { cwd: dir, env: scratchEnv(), stdio: 'ignore' });
     const write = (name, text) => writeFileSync(join(dir, name), text);
     git('init', '-q');
-    setup({ git, write, remove: (name) => unlinkSync(join(dir, name)) });
-    return spawnSync(process.execPath, [DASH_GUARD], { cwd: dir, encoding: 'utf8' });
+    setup({ git, write, dir, remove: (name) => unlinkSync(join(dir, name)) });
+    return spawnSync(process.execPath, [DASH_GUARD], { cwd: dir, env: scratchEnv(), encoding: 'utf8' });
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -68,6 +76,18 @@ test('guards scan new untracked files and skip ignored ones', () => {
   assert.equal(result.status, 1, result.stdout + result.stderr);
   assert.match(result.stderr, /fresh\.md:1:5: em or en dash/);
   assert.doesNotMatch(result.stderr, /ignored\.txt/);
+});
+
+test('guards skip untracked nested git repositories', () => {
+  const result = runGuardInScratchRepo(({ write, dir }) => {
+    write('.gitignore', '');
+    mkdirSync(join(dir, 'nested'));
+    const nested = (...args) => execFileSync('git', args, { cwd: join(dir, 'nested'), env: scratchEnv(), stdio: 'ignore' });
+    nested('init', '-q');
+    writeFileSync(join(dir, 'nested', 'inner.md'), 'new \u2014 dash inside the nested repo\n');
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /PASS dash guard/);
 });
 
 test('guards skip tracked files deleted from the working tree', () => {
