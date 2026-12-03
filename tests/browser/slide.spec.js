@@ -41,7 +41,8 @@ async function open(page) {
 /** Draws the slide and measures it, in the page. */
 async function inspectSlide(page, built) {
   return page.evaluate(async ({ b, edge }) => {
-    const r = await window.__inspectPiece(b);
+    // The lone-word check is on here (off in the studio until the flyer's call is made).
+    const r = await window.__inspectPiece({ ...b, check: { ...b.check, loneWords: true } });
     const doc = document.getElementById('piece').contentDocument;
     const view = doc.defaultView;
     const zoomOf = (el) => {

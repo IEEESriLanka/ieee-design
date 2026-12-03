@@ -55,6 +55,8 @@ img { display: block; }
 .foot { flex: none; display: flex; align-items: flex-end; gap: 64px; }
 .foot.n-2 { flex-direction: column; align-items: stretch; gap: 28px; }
 .foot.n-2 .partner-card { align-self: flex-end; }
+/* The event on the foot band (talk.js footEvent), right of one speaker. */
+.foot > .event { flex: 0 1 auto; max-width: 760px; }
 /* Beside a photo the partners sit beside the speaker, at the foot of the column, their label
    over the logos. */
 .has-side .foot { gap: 48px; }
@@ -124,6 +126,10 @@ html, body { background: #05223E; }
 .sl-light .sp-name { color: #FFFFFF; }
 .sl-light .sp-role { color: #58B0EC; }
 .sl-light .sp-aff { color: #C9D8E8; }
+.sl-light .foot .unit-label { color: #58B0EC; }
+.sl-light .foot .event-title { color: #FFFFFF; }
+.sl-light .foot .drow { color: #C9D8E8; }
+.sl-light .foot .drow .icon { stroke: #58B0EC; }
 
 /* ---------- the speaker in an ExCom gradient arch, on the navy ground */
 /* The arch runs down to the bottom edge, as tall as the event leaves it. */
@@ -175,13 +181,17 @@ html, body { background: #F1F2F2; }
 .m-light .drow { color: #002855; }
 .m-light .drow .icon { stroke: #00629B; }
 
-/* feature: the speakers on a deep IEEE Blue card that hugs them */
-.m-feature .foot { align-self: flex-start; min-width: 560px; max-width: 100%; background: #00629B; border-radius: 28px; padding: 32px 48px 34px; box-shadow: 0 10px 0 0 #CCE0EB; }
+/* feature: a deep IEEE Blue band across the foot, the speakers on its left, the event on its
+   right */
+.m-feature .foot { align-self: stretch; background: #00629B; border-radius: 28px; padding: 32px 48px 34px; box-shadow: 0 10px 0 0 #CCE0EB; }
 .m-feature .foot.n-1 { align-items: center; }
 .m-feature .speakers, .m-feature .speaker { flex: 0 1 auto; }
 .m-feature .sp-name { color: #FFFFFF; }
 .m-feature .sp-role, .m-feature .sp-aff { color: #CCE0EB; }
 .m-feature .partners { border-color: #FFFFFF; }
+.m-feature .foot .event-title { color: #FFFFFF; }
+.m-feature .foot .drow { color: #CCE0EB; }
+.m-feature .foot .drow .icon { stroke: #CCE0EB; }
 
 /* ---------- Dark Blue ground, an IEEE Blue glow and two rings */
 .m-dark { background: #002855; color: #FFFFFF; }

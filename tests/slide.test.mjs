@@ -386,3 +386,15 @@ test('the fullest brief (two speakers, long copy, a labelled partner card) still
     }
   }
 });
+
+// ------------------------------------------------------------------ polish before review
+
+test('on the feature and light slides the event stands on the foot band, right of one speaker, and the header holds the identifier', () => {
+  for (const b of built.filter((x) => ['feature', 'light'].includes(x.treatment.id) && x.brief.speakers.length === 1 && !x.assets.partners?.length)) {
+    const html = page(b.out.html);
+    assert.match(html, /<\/div><\/div><div class="event">[\s\S]*?<\/section>\n<\/main>/, label(b));
+    assert.doesNotMatch(html, /<header class="top">[^\n]*class="event"/, label(b));
+  }
+  for (const b of built.filter((x) => ['navy', 'glow'].includes(x.treatment.id) || x.brief.speakers.length > 1 || x.assets.partners?.length)) assert.match(page(b.out.html), /<header class="top">[^\n]*<div class="event">/, label(b));
+  assert.match(STYLES[MASTER], /\.m-feature \.foot \{ align-self: stretch;/);
+});

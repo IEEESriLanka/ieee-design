@@ -86,19 +86,24 @@ const title = (brief, max, floor) => fit(max, 'title', headline(brief.title), 'h
  * The page every treatment shares; `cls` names the treatment, `side` and `deco` draw the art.
  * A speaker-led slide (`side`, one speaker) sets the event top right in the photo's column,
  * with the photo filling what is left below it, so the title and the speaker have the left
- * column's full height and nothing on the right can run into the photo.
+ * column's full height and nothing on the right can run into the photo. A slide whose speakers
+ * stand on a band across the foot (`footEvent`) sets the event on that band, right of one
+ * speaker, so the band is balanced and the header holds the identifier alone. Two speakers
+ * fill the band themselves, and partners take its right side, so then the event stays top
+ * right.
  */
-function page(ctx, { cls, lg, deco = '', side = '', twoTone = false, titleBox = [380, 104] }) {
+function page(ctx, { cls, lg, deco = '', side = '', twoTone = false, titleBox = [380, 104], footEvent = false }) {
   const { brief } = ctx;
   const speakers = speakersOf(brief);
   const kicker = brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '';
   const sub = brief.subtitle ? fit(108, 'sub', esc(brief.subtitle), 'p', 36) : '';
   const partners = partnerCard(ctx, partnerShare(ctx, lg.box), side ? PARTNER_ROW_SIDE : PARTNER_ROW);
+  const eventInFoot = footEvent && speakers.length < 2 && !partners;
   return `<main class="piece slide ${cls}${side ? ' has-side' : ''}">
   ${deco}${side ? `<div class="side-col"><div class="aside">${event(ctx)}</div>${side}</div>` : ''}
-  <header class="top">${lg.html}${lockup(ctx, lg)}${side ? '' : event(ctx)}</header>
+  <header class="top">${lg.html}${lockup(ctx, lg)}${side || eventInFoot ? '' : event(ctx)}</header>
   <section class="body">${kicker}${title(brief, ...titleBox)}${sub}</section>
-  <section class="foot n-${speakers.length}"><div class="speakers">${speakers.map((s) => speaker(s, twoTone)).join('')}</div>${partners}</section>
+  <section class="foot n-${speakers.length}"><div class="speakers">${speakers.map((s) => speaker(s, twoTone)).join('')}</div>${eventInFoot ? event(ctx) : ''}${partners}</section>
 </main>`;
 }
 
@@ -107,8 +112,8 @@ function page(ctx, { cls, lg, deco = '', side = '', twoTone = false, titleBox = 
 /** Navy ground, one blue bloom, the title in white and the speaker under a gold rule. */
 const navy = (ctx) => page(ctx, { cls: 'sl-navy', lg: sectionLogo(ctx), deco: '<div class="bloom b1"></div><div class="bloom b2"></div>' });
 
-/** The Section wash, the title in deep blue, a navy feature band across the foot. */
-const light = (ctx) => page(ctx, { cls: 'sl-light', lg: sectionLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>' });
+/** The Section wash, the title in deep blue, a navy feature band across the foot: the speaker left, the event right. */
+const light = (ctx) => page(ctx, { cls: 'sl-light', lg: sectionLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>', footEvent: true });
 
 /**
  * The cut-out (or an ExCom headshot, framed) in an ExCom gradient arch, the name in two tones.
@@ -122,8 +127,8 @@ function sectionSpeaker(ctx) {
 
 // ------------------------------------------------------------------ master
 
-/** Pale grey with soft glows, the title in Dark Blue, the speakers on a deep IEEE Blue card. */
-const feature = (ctx) => page(ctx, { cls: 'm-light m-feature', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>' });
+/** Pale grey with soft glows, the title in Dark Blue, a deep IEEE Blue feature band across the foot: the speakers left, the event right. */
+const feature = (ctx) => page(ctx, { cls: 'm-light m-feature', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>', footEvent: true });
 
 /** Dark Blue lit by an IEEE Blue glow and a Cyan ring, the title in white. */
 const glow = (ctx) => page(ctx, { cls: 'm-dark m-glow', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div><div class="deco ring r1"></div><div class="deco ring r2"></div>' });
