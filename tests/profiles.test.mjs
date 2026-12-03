@@ -79,9 +79,34 @@ test('units of the Section get the master profile', () => {
     'IEEE SL GRSS chapter',
     'IEEE Computer Society Sri Lanka Chapter',
     'IEEE SLIIT Student Branch open day',
+    // units named before the Section's name
+    'IEEE Student Branch of University of Moratuwa, IEEE Sri Lanka Section',
+    'WIE Affinity Group of IEEE SL',
+    'IEEE SB UoM | IEEE Sri Lanka Section',
+    'IEEE YP / IEEE SL meetup',
+    'IEEE PES Student Chapter under IEEE Sri Lanka Section',
   ]) {
     const r = chooseProfile({ text });
     assert.equal(r.id, MASTER, text);
+  }
+});
+
+test('a unit named before the Section gets master with a pin hint, also for "the Section"', () => {
+  const r = chooseProfile({ text: 'WIE Affinity Group of IEEE SL' });
+  assert.match(r.reason, /WIE/);
+  assert.match(r.reason, /pin ieee-sri-lanka-section/);
+  const the = chooseProfile({ text: 'Women in Engineering affinity group of the Section', logoNames: ['ieee-sl-section.png'] });
+  assert.equal(the.id, MASTER);
+});
+
+test('units mentioned elsewhere in the request do not move a Section piece', () => {
+  for (const text of [
+    'IEEE SL workshop for student branches',
+    'Student branches welcome: IEEE SL workshop',
+    'Our chapters joined us. IEEE Sri Lanka Section thanks every volunteer',
+    'Hosted by IEEE SL for the WIE community',
+  ]) {
+    assert.equal(chooseProfile({ text }).id, SECTION, text);
   }
 });
 
@@ -221,6 +246,22 @@ test('pieces list treatments by piece and template', () => {
     award: ['navy-gold', 'light-band', 'frame'],
     recap: ['wall', 'band', 'thanks'],
   });
+});
+
+test('logo clear space and minimum width per profile, in the shape clearSpace() reads', () => {
+  // Factors are multiples of the whole logo height, which is never less than the
+  // identifier text height the guides measure from, so the space is never too small.
+  assert.deepEqual(getProfile(MASTER).logo, {
+    clearSpace: { print: { unit: 'height', factor: 1 }, screen: { unit: 'height', factor: 0.5 } },
+    minWidth: { print: { mm: 31.75 }, screen: { px: null } },
+  });
+  assert.deepEqual(getProfile(SECTION).logo, {
+    clearSpace: { print: { unit: 'height', factor: 1 }, screen: { unit: 'height', factor: 1 } },
+    minWidth: { print: { mm: 22.225 }, screen: { px: 100 } },
+  });
+  assert.match(getProfile(MASTER).brandNote, /clear space/i);
+  assert.match(getProfile(MASTER).brandNote, /31\.75 mm/);
+  assert.match(getProfile(SECTION).brandNote, /100 px/);
 });
 
 test('identifiers come from the manifest; master bundles none', () => {

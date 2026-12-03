@@ -58,6 +58,16 @@ const TEXT_PAIRS = [
   ['white', 'exTop'], ['white', 'exBot'], ['surname', 'exBot'], ['mist', 'exBot'],
 ];
 
+// Clear space and minimum width for the Section identifier, from the Section's guide
+// (www.ieee.lk/brand-guidelines, Size and clear space): clear space at least the height of
+// the IEEE letters on all sides, with no smaller allowance on screen; at least 100 px wide
+// on screen and 0.875 in (22.225 mm) in print. Factors multiply the whole logo height,
+// which is never less than the IEEE letters, so the space never falls short.
+const LOGO = {
+  clearSpace: { print: { unit: 'height', factor: 1 }, screen: { unit: 'height', factor: 1 } },
+  minWidth: { print: { mm: 22.225 }, screen: { px: 100 } },
+};
+
 // Treatment ids per piece and template, default first. The flyer ids are ieee.lk
 // TREATMENTS; Task 8 ports the treatments themselves. Tasks 12 to 15 fill the other pieces.
 const PIECES = {
@@ -80,6 +90,7 @@ export const profile = {
   fonts: { body: 'open-sans', heading: 'open-sans', allowed: ['open-sans', 'outfit', 'poppins'] },
   pieces: PIECES,
   rules: { prize: 'refuse', cutout: 'required', personGround: 'excom' },
+  logo: LOGO,
   identifiers: manifest.files,
   textPairs: TEXT_PAIRS,
   brandNote,

@@ -8,9 +8,21 @@ traced. Copies of the source documents are not committed.
 | What | Where | Pin |
 |---|---|---|
 | IEEE palette, fonts, contrast rule, logo integrity | `DESIGN.md` in github.com/ieee-students/ieee-benefits | commit `3d5f3a44e0b6ecf40d4c6cee67cadc17ca4b1f4e`, 2026-11-03 |
+| Clear space, minimum width, lock-up divider | IEEE Geographic Communities Identity Guidelines, page 30 ("Examples in Use"), the PDF linked from brand-experience.ieee.org/guidelines/sub-brand-resources/ieee-sections-raise-your-flags/ at brand-experience.ieee.org/download/ieee-geographic-communities-identity-guidelines/?wpdmdl=8834 | edition July 2022 (file 22-ExD-3-035), 9,342,642 bytes, SHA-256 `a2d48b1e340392c7a5805ad71153462628be49bab8ad62d4897ba1fd2290c779`, read 2026-12-03 |
 | Where users get the master brand files (linked, nothing copied) | IEEE Brand Experience portal, brand-experience.ieee.org | not pinned |
 
-Used in `engine/profiles/ieee-master/profile.js` (tokens) and `brand-note.js`.
+Used in `engine/profiles/ieee-master/profile.js` (tokens, `logo`) and `brand-note.js`.
+
+What the public pages say, as read on 2026-12-03 without signing in:
+brand-experience.ieee.org/guidelines/brand-identity/ and
+brand-experience.ieee.org/guidelines/master-brand-and-logos/ state no clear space or
+minimum size rule. The Brand Identity Guidelines PDF linked from the first page (12 MB,
+2025) could not be fetched by the tool used, so it was not read. The rules come from the
+Geographic Communities guidelines above: clear space at least the height of the identifier
+text on all sides, half that height allowed on screen, and a print minimum width of
+1.25 in (31.75 mm). They state no screen minimum. The guide is the one IEEE publishes for
+section, chapter, student branch and affinity group identifiers, which is what a master
+profile user supplies.
 
 ## Section profile (`ieee-sri-lanka-section`)
 
@@ -23,7 +35,7 @@ All from github.com/IEEESriLanka/ieee.lk at commit `2b275ea4c7d48a0f105707369686
 | Text and ground pairs, weights used (300 to 800) | `handbook/flyer/flyer.css` |
 | `FONTS`, `DEFAULT_FONT` | `handbook/flyer/rules.mjs` |
 | Grounds, palette roles, type, layout, award and person rules | `handbook/brand/flyer-look.md` |
-| The 11 sections of www.ieee.lk/brand-guidelines | `pages/BrandGuidelines.tsx` |
+| The 11 sections of www.ieee.lk/brand-guidelines, including size and clear space (`logo`) | `pages/BrandGuidelines.tsx` |
 
 Identifier files: the official pack from the identifier folder linked under Brand assets on
 www.ieee.lk/brand-guidelines, placed in `engine/profiles/ieee-sri-lanka-section/identifiers/`

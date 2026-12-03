@@ -1,6 +1,7 @@
 // The master profile's brand note, as Markdown. The studio's Brand rules panel and the
-// skills show it. Written from the ieee-benefits DESIGN.md pinned in docs/sources.md and
-// the IEEE Brand Experience guidelines (brand-experience.ieee.org).
+// skills show it. Written from the ieee-benefits DESIGN.md and the IEEE Geographic
+// Communities Identity Guidelines (July 2022, from brand-experience.ieee.org), both pinned
+// in docs/sources.md.
 
 export const brandNote = `# IEEE master brand
 
@@ -38,6 +39,17 @@ uses it with its own logo.
 - Never stretch, recolour, crop or redraw a logo. The kit places the file as it is.
 - Until a logo is added the preview shows a "Your unit logo" box and download is blocked.
   The kit never sets "IEEE" in type in place of a logo.
+
+## Logo size and clear space
+
+- Keep clear space on every side of the identifier at least the height of its text. On
+  screen, half that height is allowed. The kit measures from the whole logo height, so
+  the space it leaves is never less than the rule asks.
+- In print the identifier is at least 1.25 in (31.75 mm) wide. The guidelines state no
+  screen minimum; keep it legible.
+- Never use the kite or the IEEE letters on their own, and never build them into another
+  mark. A horizontal or vertical line separates the IEEE master brand from a unit's name
+  or another logo in a lock-up.
 
 ## Partners
 
