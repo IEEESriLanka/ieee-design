@@ -2,7 +2,11 @@
 // Ported from the ieee.lk flyer renderer (handbook/flyer/render.mjs, layoutProblems).
 // Pure DOM: takes the template iframe's Document, needs no Node API.
 
-/** Pixels kept clear above the bottom band (or the bottom edge). */
+/**
+ * Default for opts.safeBottom. The checked floor sits safeBottom - 8 px above the bottom band
+ * (the template already keeps 8 px clear), matching the ieee.lk renderer. So the default
+ * clearance checked is 48 px, not 56.
+ */
 export const SAFE_BOTTOM = 56;
 
 // Sub-pixel rounding and font hinting can add a pixel or two; never flag those.
@@ -15,11 +19,13 @@ const TOLERANCE = 2;
  * whenReady (studio/export.js) first, so fonts and images are settled.
  *
  * @param {Document} doc The template document (its root block is `.flyer`, else the body).
- * @param {{safeBottom?: number}} [opts] safeBottom defaults to SAFE_BOTTOM.
+ * @param {{safeBottom?: number}} [opts] safeBottom defaults to SAFE_BOTTOM; the checked floor
+ *   sits safeBottom - 8 px above the bottom band (the template already keeps 8 px clear),
+ *   matching the ieee.lk renderer.
  * @returns {string[]} One plain-language message per problem; empty when clean.
  */
 export function inspectPage(doc, { safeBottom = SAFE_BOTTOM } = {}) {
-  // The ieee.lk code is handed SAFE_BOTTOM - 8, so the same floor is kept here.
+  // The ieee.lk code is handed SAFE_BOTTOM - 8, so the same floor is kept here (see JSDoc).
   const safe = safeBottom - 8;
   const view = doc.defaultView;
   const style = (el) => view.getComputedStyle(el);
