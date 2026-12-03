@@ -15,6 +15,17 @@ const DASH = new RegExp('[\\u2013\\u2014]');
  * (nearly) transparent: edgeAlpha is the mean alpha along the image border, 0 to 1.
  */
 export const CUTOUT_EDGE_ALPHA_MAX = 0.1;
+
+/**
+ * Whether an image is a cut-out: it has an alpha channel and its border is see-through.
+ * Fails closed: a missing or non-numeric edgeAlpha is not a cut-out. The one place the rule
+ * is coded; the studio uses it to set assets.photo.cutout for the flyer templates.
+ * @param {ImageInfo|null|undefined} info
+ * @returns {boolean}
+ */
+export function isCutout(info) {
+  return Boolean(info?.hasAlpha) && info.edgeAlpha <= CUTOUT_EDGE_ALPHA_MAX;
+}
 export const MAX_PARTNERS = 6;
 export const MAX_AWARDS = 6;
 
@@ -125,7 +136,7 @@ export function checkBrief(brief, profile, images = {}) {
   if (PERSON[piece] === template && profile.rules.cutout === 'required' && brief.photoOnGradient !== true) {
     const info = images?.photo;
     if (info && !isEmpty(brief.photo) && !isPlaceholder(brief.photo)) {
-      if (!info.hasAlpha || !(info.edgeAlpha <= CUTOUT_EDGE_ALPHA_MAX)) {
+      if (!isCutout(info)) {
         refusals.push('photo: cut-out rule, person pieces need a cut-out (a PNG with a transparent background), or set "photoOnGradient": true if it is already on the ExCom blue gradient');
       }
     }

@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { buildPiece } from '../../engine/pieces/index.js';
 import { getProfile } from '../../engine/profiles/index.js';
 import { sampleCases } from '../helpers/samples.mjs';
+import { STYLES } from '../../engine/pieces/flyer/styles.js';
 
 // Every sample (and the variants in sampleCases) is built in Node, loaded into an iframe
 // srcdoc at its true size, and checked in the page: no inspectPage problems, nothing in the
@@ -47,3 +48,16 @@ for (const profile of ['ieee-sri-lanka-section', 'ieee-master']) {
     expect(r.clear).toEqual([]);
   });
 }
+
+// A declaration the browser cannot parse is dropped without a word (a gradient with an empty
+// stop silently fell back to the rule before it). Every declaration in every part must parse.
+test('every declaration in the flyer CSS is one Chromium accepts', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'parsed once, in Chromium');
+  await open(page);
+  const decls = Object.entries(STYLES).flatMap(([part, css]) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .flatMap(([, selector, body]) => body.split(';').map((d) => d.trim()).filter(Boolean)
+      .map((d) => ({ part, selector: selector.trim(), prop: d.slice(0, d.indexOf(':')).trim(), value: d.slice(d.indexOf(':') + 1).trim() }))));
+  expect(decls.length).toBeGreaterThan(500);
+  const rejected = await page.evaluate((list) => list.filter((d) => !CSS.supports(d.prop, d.value)), decls);
+  expect(rejected).toEqual([]);
+});

@@ -7,19 +7,52 @@ import { jsPDF } from 'jspdf';
 const A4_MM = { portrait: [210, 297], landscape: [297, 210] };
 const MM_PER_INCH = 25.4;
 
+/** How long whenReady waits for a piece's fit script before it gives up. */
+export const FIT_TIMEOUT_MS = 10_000;
+
 /**
  * Resolves once every font the document uses has loaded and every image has decoded,
- * so no export ships in a fallback face or with a missing image.
+ * so no export ships in a fallback face or with a missing image. A built piece
+ * (engine/pieces) also runs a fit script that marks the body data-ready="0" until it has
+ * finished shrinking and squeezing the copy; when that attribute is present, this also
+ * waits for data-ready="1", and rejects if the script failed (data-fit-error) or did not
+ * finish within the timeout (a frame sandboxed without allow-scripts never runs it).
  * @param {Document} doc
+ * @param {{timeout?: number}} [opts] fit script timeout in ms, default FIT_TIMEOUT_MS
  * @returns {Promise<void>}
  */
-export async function whenReady(doc) {
+export async function whenReady(doc, { timeout = FIT_TIMEOUT_MS } = {}) {
   // Force style and layout so the engine has started loading every face the page uses;
   // fonts.ready only waits for loads already in flight.
   void doc.documentElement.offsetHeight;
   await doc.fonts.ready;
   const images = [...doc.images].filter((img) => img.getAttribute('src'));
   await Promise.all(images.map((img) => img.decode()));
+  const body = doc.body;
+  if (body && body.hasAttribute('data-ready')) await fitDone(body, timeout);
+}
+
+/** Waits for body[data-ready="1"], watching the attribute, with a bounded timeout. */
+function fitDone(body, timeout) {
+  const settled = () => body.dataset.ready === '1';
+  const result = () => (body.dataset.fitError
+    ? Promise.reject(new Error(`export: the page's fit script failed: ${body.dataset.fitError}`))
+    : Promise.resolve());
+  if (settled()) return result();
+  const View = body.ownerDocument.defaultView;
+  return new Promise((resolve, reject) => {
+    const observer = new View.MutationObserver(() => {
+      if (!settled()) return;
+      observer.disconnect();
+      clearTimeout(timer);
+      result().then(resolve, reject);
+    });
+    const timer = setTimeout(() => {
+      observer.disconnect();
+      reject(new Error(`export: the page's fit script did not finish within ${timeout} ms; if the frame is sandboxed, allow scripts`));
+    }, timeout);
+    observer.observe(body, { attributes: true, attributeFilter: ['data-ready', 'data-fit-error'] });
+  });
 }
 
 /**

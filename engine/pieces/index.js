@@ -3,7 +3,7 @@
 // tests and in the browser alike.
 
 import { getProfile } from '../profiles/index.js';
-import { fontsCss, fontStack } from '../fonts.js';
+import { fontsCss, fontStack, FALLBACK_FONTS } from '../fonts.js';
 import { treatmentAvailable } from '../slots.js';
 import { SAFE_BOTTOM } from '../checks.js';
 import { STYLES } from './flyer/styles.js';
@@ -48,13 +48,15 @@ function treatmentsFor(brief, profile) {
  * then, if the stacked blocks still reach into the bottom safe area (SAFE_BOTTOM px above
  * the partner band, the strip or the bottom edge), zooms the copy blocks down together, to
  * no less than 77 per cent, so spacing stays even. Bottom clearance is the flyer's own
- * padding, which is not zoomed. It sets body[data-ready="1"] when done;
- * callers wait for that before they inspect or export. inspectPage reports what still does
- * not fit. Unlike the ieee.lk script it does not load every face declared: it waits for the
+ * padding, which is not zoomed. The body starts as data-ready="0"; the script sets it to "1"
+ * when done, in a finally, and records a failure in data-fit-error. whenReady
+ * (studio/export.js) waits for that, so every inspect and export does. inspectPage reports
+ * what still does not fit. Unlike the ieee.lk script it does not load every face declared: it waits for the
  * faces the page uses, as whenReady does, since every shipped face is declared here.
  */
 const FIT_SCRIPT = `<script>
 (async () => {
+  try {
   await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
   void document.documentElement.offsetHeight;
   await document.fonts.ready;
@@ -87,7 +89,11 @@ const FIT_SCRIPT = `<script>
     }
     document.body.dataset.zoom = z.toFixed(2);
   }
-  document.body.dataset.ready = '1';
+  } catch (e) {
+    document.body.dataset.fitError = String((e && e.message) || e);
+  } finally {
+    document.body.dataset.ready = '1';
+  }
 })();
 </script>`;
 
@@ -122,12 +128,12 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
 <html lang="en"><head><meta charset="utf-8">
 <title>${esc(`${piece} ${brief.template} ${meta.id}`)}</title>
 <style>
-${fontsCss(`${root}engine/fonts/`)}
+${fontsCss(`${root}engine/fonts/`, [...profile.fonts.allowed, ...FALLBACK_FONTS])}
 :root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)}; }
 ${STYLES.shared}
 ${STYLES[profile.id]}
 </style></head>
-<body class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}">
+<body data-ready="0" class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}">
 ${body}
 ${FIT_SCRIPT}
 </body></html>`;

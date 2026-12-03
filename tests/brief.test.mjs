@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { REQUIRED } from '../engine/rules.js';
 import {
   validateBriefShape, briefToFragment, briefFromFragment, placeholderSlots,
   PROFILES, PIECES, TEMPLATES,
@@ -117,4 +118,20 @@ test('brief.schema.json stays in step with the validator', () => {
     byPiece[piece] = branch.then.properties.template.enum;
   }
   assert.deepEqual(byPiece, TEMPLATES);
+});
+
+test('x-templates lists each template\'s fields, in step with the rules', () => {
+  const schema = JSON.parse(readFileSync(new URL('../engine/brief.schema.json', import.meta.url), 'utf8'));
+  const map = schema['x-templates'];
+  assert.ok(map.flyer, 'the flyer templates are declared');
+  for (const [piece, templates] of Object.entries(map)) {
+    assert.ok(PIECES.includes(piece), piece);
+    assert.deepEqual(Object.keys(templates).sort(), [...TEMPLATES[piece]].sort(), piece);
+    for (const [template, { required, optional }] of Object.entries(templates)) {
+      assert.deepEqual(required, REQUIRED[piece]?.[template] ?? [], `${piece}/${template} required`);
+      assert.ok(Array.isArray(optional), `${piece}/${template} optional`);
+      assert.equal(new Set([...required, ...optional]).size, required.length + optional.length, `${piece}/${template} repeats a field`);
+      for (const field of [...required, ...optional]) assert.ok(field in schema.properties, `${piece}/${template}: ${field} has no property`);
+    }
+  }
 });

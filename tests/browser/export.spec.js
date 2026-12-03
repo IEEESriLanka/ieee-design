@@ -87,3 +87,51 @@ for (const [slow, pattern] of [['fonts', /\.woff2$/], ['images', /\.png$/]]) {
     expect(await page.evaluate(() => window.__readyState)).toEqual({ faces: ['Open Sans 400 loaded', 'Open Sans 700 loaded'], images: [true] });
   });
 }
+
+// A built piece (engine/pieces) marks its body data-ready="0" until its fit script has
+// finished. whenReady is the single export path, so it waits for that, and fails clearly.
+async function readyInFrame(page, srcdoc, { sandbox = null, timeout } = {}) {
+  await page.goto('/tests/fixtures/export-sample.html');
+  return page.evaluate(async ({ srcdoc, sandbox, timeout }) => {
+    const { whenReady } = await import('/studio/export.js');
+    const frame = document.createElement('iframe');
+    if (sandbox !== null) frame.setAttribute('sandbox', sandbox);
+    const loaded = new Promise((r) => frame.addEventListener('load', r, { once: true }));
+    frame.srcdoc = srcdoc;
+    document.body.append(frame);
+    await loaded;
+    const started = performance.now();
+    try {
+      await whenReady(frame.contentDocument, timeout === undefined ? undefined : { timeout });
+      return { ok: true, ms: performance.now() - started };
+    } catch (e) {
+      return { ok: false, ms: performance.now() - started, message: e.message };
+    }
+  }, { srcdoc, sandbox, timeout });
+}
+
+test('whenReady waits for a piece fit script to set data-ready', async ({ page }) => {
+  const r = await readyInFrame(page, '<!doctype html><body data-ready="0"><script>setTimeout(() => { document.body.dataset.ready = "1"; }, 1200);</script></body>');
+  expect(r.ok).toBe(true);
+  expect(r.ms).toBeGreaterThanOrEqual(900);
+});
+
+test('whenReady rejects when the fit script reports a failure', async ({ page }) => {
+  const r = await readyInFrame(page, '<!doctype html><body data-ready="0"><script>setTimeout(() => { document.body.dataset.fitError = "boom"; document.body.dataset.ready = "1"; }, 100);</script></body>');
+  expect(r).toMatchObject({ ok: false, message: "export: the page's fit script failed: boom" });
+});
+
+test('whenReady times out with a clear error when the fit script never finishes', async ({ page }) => {
+  const r = await readyInFrame(page, '<!doctype html><body data-ready="0"></body>', { timeout: 400 });
+  expect(r.ok).toBe(false);
+  expect(r.message).toContain('did not finish within 400 ms');
+  expect(r.ms).toBeGreaterThanOrEqual(350);
+});
+
+test('a frame sandboxed without scripts never runs the fit script, and whenReady says so', async ({ page }) => {
+  const doc = '<!doctype html><body data-ready="0"><script>document.body.dataset.ready = "1";</script></body>';
+  const r = await readyInFrame(page, doc, { sandbox: 'allow-same-origin', timeout: 400 });
+  expect(r.ok).toBe(false);
+  expect(r.message).toContain('allow scripts');
+  expect((await readyInFrame(page, doc, { sandbox: 'allow-same-origin allow-scripts', timeout: 400 })).ok).toBe(true);
+});

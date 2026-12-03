@@ -12,6 +12,7 @@ import { validateBriefShape } from '../engine/brief.js';
 import { checkBrief } from '../engine/rules.js';
 import { fontStack } from '../engine/fonts.js';
 import { PARTNER_AREA_SHARE } from '../engine/slots.js';
+import { contrastRatio } from '../engine/profiles/index.js';
 import { loadSamples, sampleCases, ROOT } from './helpers/samples.mjs';
 
 const SECTION = 'ieee-sri-lanka-section';
@@ -288,4 +289,72 @@ test('wallLayout fills the box edge to edge with even gutters and no overlap', (
     if (reserve) assert.deepEqual([tile.x, tile.y, tile.w], [0, 0, 500]);
   }
   assert.deepEqual(wallLayout([], { width: 10, height: 10 }), { photos: [], tile: null });
+});
+
+// ------------------------------------------------------------------ fix round 1
+
+test('every gradient in the flyer CSS has a full stop list', () => {
+  for (const [part, css] of Object.entries(STYLES)) {
+    for (const [g] of css.matchAll(/(?:linear|radial)-gradient\([^()]*\)/g)) {
+      const args = g.slice(g.indexOf('(') + 1, -1).split(',').map((a) => a.trim());
+      assert.ok(args.filter((a) => /#[0-9A-F]{6}/i.test(a)).length >= 2 && args.every(Boolean), `${part}: ${g}`);
+    }
+    assert.doesNotMatch(css, /,\s*\)|\(\s*,/, part);
+  }
+});
+
+test('on glowing dark master grounds, text is white or IEEE Blue at 20 per cent', () => {
+  const m = getProfile(MASTER);
+  const allowed = [m.tokens.white, m.tokens.blue20];
+  for (const fg of ['white', 'blue20']) {
+    for (const bg of ['blue', 'darkBlue']) assert.ok(m.textPairs.some(([a, b]) => a === fg && b === bg), `${fg} on ${bg}`);
+  }
+  // The glows run from IEEE Blue to Dark Blue, so every stop is at least as dark as IEEE Blue.
+  for (const hex of allowed) assert.ok(contrastRatio(hex, m.tokens.blue) >= 4.5, hex);
+  let seen = 0;
+  for (const [, selector, body] of STYLES[MASTER].matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    if (!/\.m-(dark|hero|stage)\b/.test(selector)) continue;
+    for (const [, value] of body.matchAll(/(?:^|;)\s*color:\s*([^;]+)/g)) {
+      seen++;
+      assert.ok(allowed.includes(value.trim().toUpperCase()), `${selector.trim()}: color ${value.trim()}`);
+    }
+  }
+  assert.ok(seen >= 8, `only ${seen} colour declarations checked`);
+});
+
+test('each template declares exactly the fields its module reads, in brief.schema.json', () => {
+  const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
+  const slotOf = { qr: ['qr'], photo: ['photo'], photos: ['photos'], partners: ['partners'], logo: ['logo', 'logos'] };
+  const read = (src) => ({
+    brief: [...src.matchAll(/\bbrief\.([A-Za-z]+)/g)].map((x) => x[1]),
+    assets: [...src.matchAll(/\bassets\.([A-Za-z]+)/g)].flatMap((x) => slotOf[x[1]] ?? [`assets.${x[1]}`]),
+  });
+  const parts = read(readFileSync(join(ROOT, 'engine/pieces/flyer/parts.js'), 'utf8'));
+  for (const template of ['event', 'person', 'award', 'recap']) {
+    const src = readFileSync(join(ROOT, `engine/pieces/flyer/${template}.js`), 'utf8');
+    const own = read(src);
+    // Every template uses the logo slot and the partner band; detailRows reads date, time and venue.
+    const shared = [...parts.assets, 'partnersLabel', ...(/detailRows\(brief\)/.test(src) ? ['date', 'time', 'venue'] : [])];
+    const used = new Set([...own.brief, ...own.assets, ...shared]);
+    const { required, optional } = schema['x-templates'].flyer[template];
+    assert.deepEqual([...required, ...optional].sort(), [...used].sort(), template);
+  }
+});
+
+test('pieces embed only the faces their profile allows, plus the script fallbacks', () => {
+  for (const b of built.filter((x) => x.size === 'post')) {
+    const faces = new Set([...b.out.html.matchAll(/font-family: "([^"]+)";\s*font-style/g)].map((x) => x[1]));
+    if (b.profile === MASTER) {
+      assert.deepEqual([...faces].sort(), ['Lora', 'Noto Sans Sinhala', 'Noto Sans Tamil', 'Open Sans'], label(b));
+    } else {
+      assert.deepEqual([...faces].sort(), ['Noto Sans Sinhala', 'Noto Sans Tamil', 'Open Sans', 'Outfit', 'Poppins'], label(b));
+    }
+  }
+});
+
+test('the page script always marks the piece ready, and records a failure', () => {
+  const { html } = built[0].out;
+  assert.match(html, /<body data-ready="0" class=/);
+  assert.match(html, /\} catch \(e\) \{\s*document\.body\.dataset\.fitError = /);
+  assert.match(html, /\} finally \{\s*document\.body\.dataset\.ready = '1';/);
 });

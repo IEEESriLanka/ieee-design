@@ -19,7 +19,7 @@ export const treatments = {
       { id: 'card', ground: 'light', note: 'The person on a white card with a hairline border, the talk set in a deep IEEE Blue band.' },
     ],
     award: [
-      { id: 'hero', ground: 'dark', note: 'Dark Blue ground with the award name as the hero in white, a yellow kicker used sparingly.' },
+      { id: 'hero', ground: 'dark', note: 'Dark Blue ground with the award name as the hero in white, Dark Yellow rules and ring used sparingly.' },
       { id: 'feature', ground: 'light', note: 'Pale grey ground with the award name on a deep IEEE Blue feature card.' },
       { id: 'roll', ground: 'light', note: 'White cards with hairline borders, one per award, under a two-tone title. Good for several awards.' },
     ],

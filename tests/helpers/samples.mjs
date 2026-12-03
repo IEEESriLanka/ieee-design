@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { analysePixels } from '../../studio/image-probe.js';
+import { isCutout } from '../../engine/rules.js';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SAMPLES = join(ROOT, 'samples');
@@ -28,7 +29,7 @@ function info(path) {
   if (!cache.has(path)) {
     const png = PNG.sync.read(readFileSync(path));
     const { edgeAlpha, hasAlpha } = analysePixels(png.data, png.width, png.height);
-    cache.set(path, { width: png.width, height: png.height, cutout: hasAlpha && edgeAlpha <= 0.1 });
+    cache.set(path, { width: png.width, height: png.height, cutout: isCutout({ hasAlpha, edgeAlpha }) });
   }
   return cache.get(path);
 }

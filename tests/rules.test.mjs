@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { getProfile } from '../engine/profiles/index.js';
-import { checkBrief, mentionsPrize, hasDash, copyFields } from '../engine/rules.js';
+import { checkBrief, mentionsPrize, hasDash, copyFields, isCutout, CUTOUT_EDGE_ALPHA_MAX } from '../engine/rules.js';
 
 const S = getProfile('ieee-sri-lanka-section');
 const M = getProfile('ieee-master');
@@ -111,4 +111,14 @@ test('null images is safe; alpha without edgeAlpha fails closed', () => {
   const b = { v: 1, profile: S.id, piece: 'flyer', template: 'person', name: 'A B', role: 'Chair', photo: 'p.jpg' };
   assert.equal(checkBrief(b, S, null).refusals.length, 0);
   assert.equal(checkBrief(b, S, { photo: { hasAlpha: true } }).refusals.length, 1);
+});
+
+test('isCutout: alpha and a see-through border, failing closed', () => {
+  assert.equal(isCutout({ hasAlpha: true, edgeAlpha: 0 }), true);
+  assert.equal(isCutout({ hasAlpha: true, edgeAlpha: CUTOUT_EDGE_ALPHA_MAX }), true);
+  assert.equal(isCutout({ hasAlpha: true, edgeAlpha: CUTOUT_EDGE_ALPHA_MAX + 0.01 }), false);
+  assert.equal(isCutout({ hasAlpha: false, edgeAlpha: 0 }), false);
+  assert.equal(isCutout({ hasAlpha: true }), false);
+  assert.equal(isCutout(null), false);
+  assert.equal(isCutout(undefined), false);
 });

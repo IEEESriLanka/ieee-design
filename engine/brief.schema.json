@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://design.ieee.lk/engine/brief.schema.json",
   "title": "IEEE Design Kit brief",
-  "description": "What a chatbot writes and the studio reads. Content fields are open: later tasks add template fields. Brand rules (partner cap, award wording) are enforced elsewhere, not here.",
+  "description": "What a chatbot writes and the studio reads. Content fields are open: later tasks add template fields. Brand rules (partner cap, award wording) are enforced elsewhere, not here. x-templates lists each template's required and optional fields by piece (an annotation: engine/rules.js REQUIRED enforces the required ones, and validateBriefShape ignores it).",
   "type": "object",
   "required": ["v", "profile", "piece", "template"],
   "additionalProperties": true,
@@ -54,6 +54,88 @@
     "partners": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
     "photo": { "$ref": "#/$defs/imageSlot" },
     "photos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } }
+  },
+  "x-templates": {
+    "flyer": {
+      "event": {
+        "required": [
+          "title",
+          "date",
+          "venue"
+        ],
+        "optional": [
+          "kicker",
+          "accent",
+          "description",
+          "highlights",
+          "time",
+          "cta",
+          "link",
+          "qr",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      },
+      "person": {
+        "required": [
+          "name",
+          "role",
+          "photo"
+        ],
+        "optional": [
+          "kicker",
+          "affiliation",
+          "topic",
+          "topicLabel",
+          "eventTitle",
+          "date",
+          "time",
+          "venue",
+          "year",
+          "photoOnGradient",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      },
+      "award": {
+        "required": [
+          "awards"
+        ],
+        "optional": [
+          "kicker",
+          "title",
+          "lead",
+          "awardingBody",
+          "year",
+          "citation",
+          "photo",
+          "photoOnGradient",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      },
+      "recap": {
+        "required": [
+          "title",
+          "photos"
+        ],
+        "optional": [
+          "headline",
+          "thanks",
+          "date",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      }
+    }
   },
   "allOf": [
     {

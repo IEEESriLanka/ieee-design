@@ -10,8 +10,9 @@
 </head>
 <body>
 <script type="module">
-// Loads a built piece into an iframe srcdoc at its true size, as the studio does, waits for
-// the page's fit script and whenReady, then reports inspectPage and the brand checks below.
+// Loads a built piece into an iframe srcdoc at its true size, as the studio does, awaits
+// whenReady (which includes the page's fit script), then reports inspectPage and the brand
+// checks below.
 import { inspectPage } from '/engine/checks.js';
 import { whenReady } from '/studio/export.js';
 
@@ -29,11 +30,7 @@ window.__loadPiece = async ({ html, width, height }) => {
   document.body.append(frame);
   await loaded;
   const doc = frame.contentDocument;
-  const started = performance.now();
-  while (doc.body.dataset.ready !== '1') {
-    if (performance.now() - started > 20000) throw new Error('the fit script never finished');
-    await new Promise((r) => setTimeout(r, 20));
-  }
+  // whenReady waits for the fonts, the images and the piece's fit script (data-ready).
   await whenReady(doc);
   return doc;
 };

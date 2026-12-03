@@ -39,10 +39,21 @@ export const FONTS = {
 // its own script, so the browser fetches it only when that script is on the page.
 const SCRIPT_FALLBACKS = ['noto-sans-sinhala', 'noto-sans-tamil'];
 
-/** Every face file, as paths relative to engine/fonts/. */
-export function fontFiles() {
+/** The script fallbacks every display stack carries, so a piece embeds them with its faces. */
+export const FALLBACK_FONTS = [...SCRIPT_FALLBACKS];
+
+/**
+ * Face files, as paths relative to engine/fonts/.
+ * @param {string[]} [ids] font ids to include; every shipped family by default
+ */
+export function fontFiles(ids) {
+  if (ids) {
+    const unknown = ids.filter((id) => !Object.hasOwn(FONTS, id));
+    if (unknown.length) throw new Error(`unknown font "${unknown[0]}"; use one of ${Object.keys(FONTS).join(', ')}`);
+  }
   const out = [];
-  for (const f of Object.values(FONTS)) {
+  const families = Object.entries(FONTS).filter(([id]) => !ids || ids.includes(id)).map(([, f]) => f);
+  for (const f of families) {
     for (const subset of f.subsets) {
       for (const weight of f.weights) {
         out.push({ family: f.family, weight, subset, path: `${f.dir}/${f.dir}-${subset}-${weight}-normal.woff2` });
@@ -56,11 +67,12 @@ export function fontFiles() {
  * The @font-face rules for every shipped face.
  * @param {string} [base] URL of the engine/fonts/ folder; the default suits engine/fonts.css.
  *   Template iframes pass an absolute URL, since their documents have no useful base.
+ * @param {string[]} [ids] font ids to declare; every shipped family by default
  * @returns {string}
  */
-export function fontsCss(base = 'fonts/') {
+export function fontsCss(base = 'fonts/', ids) {
   const root = base.endsWith('/') ? base : `${base}/`;
-  return fontFiles()
+  return fontFiles(ids)
     .map((f) => `@font-face {
   font-family: "${f.family}";
   font-style: normal;
