@@ -8,8 +8,9 @@ import { getProfile } from '../engine/profiles/index.js';
 import { checkBrief } from '../engine/rules.js';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { metaNav, siteHeader, wireTheme } from './ui/header.js';
-import { complianceFooter } from './ui/footer.js';
+import { complianceFooter, wireFooter } from './ui/footer.js';
 import { renderOpener, renderToolbar, createBriefForm, profileWarning, pieceTitle, profileName } from './ui/brief-form.js';
+import { createSlots } from './slots-model.js';
 import { createUploads } from './ui/uploads.js';
 import { createPreviews, treatmentTitle } from './ui/previews.js';
 import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
@@ -29,6 +30,7 @@ $('#site-bottom').innerHTML = complianceFooter({
   note: '<p><strong>Private by design.</strong> The brief travels in the link\'s #fragment, which browsers never send to a server, and your images are read in this browser and never uploaded. No analytics.</p>',
 });
 wireTheme();
+wireFooter();
 const rulesDialog = /** @type {HTMLDialogElement} */ ($('#brand-rules'));
 wireBrandRules(rulesDialog);
 
@@ -76,7 +78,7 @@ async function pump() {
   if (running) return;
   while (dirty) {
     dirty = false;
-    running = renderNow().catch((e) => console.error(e));
+    running = renderNow().catch(renderFailed);
     await running;
     running = null;
   }
@@ -86,7 +88,8 @@ async function pump() {
 // ------------------------------------------------------------------ modules
 
 const previews = createPreviews($('#previews'));
-const uploads = createUploads($('#uploads'), {
+const slots = createSlots();
+const uploads = createUploads($('#uploads'), slots, {
   onChange: () => schedule(0),
   onBriefChange: ({ debounce = false } = {}) => {
     writeLink();
@@ -151,12 +154,22 @@ function openBrief(raw) {
     return { ok: false, error };
   }
   if (b.piece === 'flyer' && !b.size) b.size = 'post';
+  // Nothing from the previous brief may stay downloadable while this one is drawn.
+  state.result = { refusals: [], warnings: [], treatments: [] };
   state.brief = b;
   state.arrivedWith = b.profile;
-  previews.clear();
-  uploads.setBrief(b, p, { reset: true });
-  form.render(b);
-  refreshChrome();
+  try {
+    previews.clear();
+    slots.setBrief(b, p, { reset: true });
+    uploads.render();
+    form.render(b);
+    refreshChrome();
+  } catch (e) {
+    state.brief = null;
+    const error = `The studio could not open this brief (${e instanceof Error ? e.message : e}). Ask your AI assistant for a fresh one, or start from a blank brief.`;
+    showOpener({ error });
+    return { ok: false, error };
+  }
   $('#opener').hidden = true;
   $('#workspace').hidden = false;
   writeLink();
@@ -190,7 +203,8 @@ function refreshChrome() {
       const next = getProfile(id);
       if (b.font !== undefined && !next.fonts.allowed.includes(b.font)) delete b.font;
       if (b.treatment !== undefined && !next.treatments[b.piece]?.[b.template]?.some((t) => t.id === b.treatment)) delete b.treatment;
-      uploads.setBrief(b, next);
+      slots.setBrief(b, next);
+      uploads.render();
       refreshChrome();
       writeLink();
       schedule(0);
@@ -219,9 +233,9 @@ async function renderNow() {
   if (!brief) return;
   const p = getProfile(brief.profile);
   const size = sizeOf(brief);
-  const assets = uploads.assets();
-  const { refusals, warnings } = checkBrief(uploads.checkedBrief(brief), p, uploads.infos());
-  warnings.push(...uploads.warnings());
+  const assets = slots.assets();
+  const { refusals, warnings } = checkBrief(slots.checkedBrief(brief), p, slots.infos());
+  refusals.push(...slots.blockers());
   const metas = p.treatments[brief.piece][brief.template];
   const items = availableTreatments(brief, p, assets.logo ?? []).map((t) => {
     const ground = metas.find((m) => m.id === t.id)?.ground ?? 'light';
@@ -267,6 +281,24 @@ function paintCard(t, refusals) {
   parts.card.dataset.state = t.pending ? 'pending' : t.downloadable ? 'ready' : 'blocked';
   parts.status.innerHTML = treatmentStatus(t, refusals);
   parts.actions.innerHTML = downloadControls(t);
+}
+
+/**
+ * A render that throws must never leave an earlier result downloadable: every treatment is
+ * blocked and the panel says why.
+ */
+function renderFailed(e) {
+  const refusal = `studio: the previews could not be checked (${e instanceof Error ? e.message : e}); reload the page, or ask your AI assistant for a fresh brief`;
+  const known = new Map(state.result.treatments.map((t) => [t.id, t]));
+  const [width, height] = PAGE[sizeOf(state.brief ?? {})] ?? PAGE.post;
+  const treatments = previews.ids().map((id) => ({
+    ...(known.get(id) ?? { id, title: treatmentTitle(id), note: '', ground: 'light', width, height, problems: [] }),
+    reasons: ['the previews could not be checked'],
+    downloadable: false,
+  }));
+  state.result = { refusals: [refusal], warnings: [], treatments };
+  renderBriefProblems($('#problems'), { refusals: [refusal], warnings: [] });
+  for (const t of treatments) paintCard(t, 1);
 }
 
 // ------------------------------------------------------------------ downloading
@@ -357,5 +389,5 @@ window.__studio = {
   ready,
   brief: () => (state.brief ? structuredClone(state.brief) : null),
   state: () => structuredClone(state.result),
-  imageInfo: (slot) => uploads.imageInfo(slot),
+  imageInfo: (slot) => slots.imageInfo(slot),
 };

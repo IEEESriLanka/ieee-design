@@ -21,6 +21,8 @@ const chromiumOnly = (browserName) => test.skip(browserName !== 'chromium', 'the
 
 /** Opens the studio on a brief and waits until every preview is drawn and checked. */
 async function open(page, brief) {
+  // A fresh load each time: a goto that only changes the hash would not wait for the new brief.
+  await page.goto('about:blank');
   await page.goto('/studio/' + (brief ? briefToFragment(brief) : ''));
   await settle(page);
 }
@@ -84,9 +86,10 @@ test('a 12 MB JPEG is downscaled before rendering', async ({ page, browserName }
   expect(r.bytes).toBeGreaterThan(12 * 1024 * 1024);
   expect(r.info.original).toEqual({ width: 3200, height: 2400 });
   expect(r.info.downscaled).toBe(true);
-  // The flyer photo slot is at most the page: 1080 px wide (scale 1 for flyers).
-  expect(r.info.width).toBeLessThanOrEqual(1080);
-  expect(r.info.width / r.info.height).toBeCloseTo(3200 / 2400, 2);
+  // The photo just covers the person slot's largest box (1080 x 1260 at scale 1), so it is
+  // smaller than the file yet never drawn above 1x: scale max(1080 / 3200, 1260 / 2400).
+  expect(r.info.box).toEqual({ width: 1080, height: 1260 });
+  expect([r.info.width, r.info.height]).toEqual([1680, 1260]);
   expect(r.drawn).toBe(r.info.width);
 });
 
@@ -167,7 +170,7 @@ test('a Section event downloads as a 1080 x 1350 PNG', async ({ page, browserNam
   expect(r).toEqual(['image/png', 1080, 1350]);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Download PNG of navy' }).click(),
+    page.getByRole('button', { name: 'Download PNG of Navy', exact: true }).click(),
   ]);
   expect(download.suggestedFilename()).toBe('ieee-sri-lanka-section-event-navy-post.png');
 });
@@ -305,3 +308,211 @@ test('the page carries the IEEE meta-navigation and compliance footer', async ({
   const year = new Date().getFullYear();
   await expect(page.getByText(`© Copyright ${year} IEEE - All rights reserved. A public charity, IEEE is the world's largest technical professional organization dedicated to advancing technology for the benefit of humanity.`)).toBeVisible();
 });
+
+// ---------------------------------------------------------------- fix round 1
+
+test('empty placeholders still open the brief', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await open(page, { ...sectionEvent, qr: 'upload:', partners: ['upload:', 'upload: '] });
+  await expect(page.getByRole('button', { name: 'Upload QR code' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Upload partner logos' })).toBeVisible();
+  const { photos: _p, ...recap } = sample('ieee-sri-lanka-section', 'recap');
+  await open(page, { ...recap, photos: ['upload:'] });
+  await expect(page.getByRole('button', { name: 'Upload photos' })).toBeVisible();
+  await open(page, { ...masterEventNoLogo, logo: 'upload:' });
+  await expect(page.getByRole('button', { name: 'Upload unit logo' })).toBeVisible();
+});
+
+test('a render that fails blocks every download and says so', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await open(page, sectionEvent);
+  expect((await page.evaluate(() => window.__studio.state())).treatments.every((t) => t.downloadable)).toBe(true);
+  // Make the brand check throw on the next render (it walks the brief with flatMap).
+  await page.evaluate(() => {
+    window.__flatMap = Array.prototype.flatMap;
+    Array.prototype.flatMap = () => { throw new Error('injected failure'); };
+  });
+  await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Volunteer Fair');
+  await settle(page);
+  const r = await page.evaluate(async () => {
+    const state = window.__studio.state();
+    const download = await window.__studio.download('navy', 'png').then(() => 'downloaded', (e) => e.message);
+    Array.prototype.flatMap = window.__flatMap;
+    return { state, download };
+  });
+  expect(r.state.treatments.map((t) => t.downloadable)).toEqual([false, false, false]);
+  expect(r.download).toMatch(/cannot be downloaded/);
+  await expect(page.getByText(/the previews could not be checked \(injected failure\)/i)).toBeVisible();
+  for (const b of await downloadButtons(page).all()) await expect(b).toBeDisabled();
+});
+
+test('a logo whose ground is not confirmed blocks download until it is', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await open(page, masterEventNoLogo);
+  await upload(page, 'Upload unit logo', fixture('sample-unit-logo.png'));
+  for (const b of await downloadButtons(page).all()) await expect(b).toBeDisabled();
+  await expect(page.getByText('confirm whether this logo is for light or dark grounds')).toBeVisible();
+  await expect(page.evaluate(() => window.__studio.download('feature', 'png'))).rejects.toThrow(/confirm whether this logo/);
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await settle(page);
+  const state = await page.evaluate(() => window.__studio.state());
+  expect(state.refusals).toEqual([]);
+  expect(state.treatments.filter((t) => t.downloadable).map((t) => t.id)).toEqual(['feature', 'calendar']);
+});
+
+test('an SVG logo is placed as the file itself and downloads', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await open(page, masterEventNoLogo);
+  await upload(page, 'Upload unit logo', fixture('sample-unit-logo.svg'));
+  await expect(page.getByRole('radio', { name: 'For light grounds' })).toBeChecked();
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await settle(page);
+  const r = await page.evaluate(async () => {
+    const logo = document.querySelector('iframe[data-treatment="feature"]').contentDocument.querySelector('img.logo');
+    const placed = await (await fetch(logo.src)).text();
+    const blob = await window.__studio.download('feature', 'png');
+    const bitmap = await createImageBitmap(blob);
+    return { src: logo.src.slice(0, 5), placed, aspect: logo.width / logo.height, info: window.__studio.imageInfo('logo'), png: [bitmap.width, bitmap.height] };
+  });
+  expect(r.src).toBe('blob:');
+  expect(r.placed).toBe(readFileSync(fixture('sample-unit-logo.svg'), 'utf8'));
+  expect(r.info).toMatchObject({ vector: true, width: 400, height: 120, downscaled: false });
+  expect(r.aspect).toBeCloseTo(400 / 120, 1);
+  expect(r.png).toEqual([1080, 1350]);
+});
+
+test('an unreadable replacement keeps the working photo and shows why', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await open(page, sampleSectionPerson);
+  await upload(page, 'Upload speaker cut-out', asset('person-cutout.png'));
+  await upload(page, 'Replace speaker cut-out', fixture('fixture.heic'));
+  await expect(page.getByText('convert to JPEG or PNG')).toBeVisible();
+  expect((await page.evaluate(() => window.__studio.imageInfo('photo'))).name).toBe('person-cutout.png');
+  const state = await page.evaluate(() => window.__studio.state());
+  expect(state.treatments.every((t) => t.downloadable)).toBe(true);
+});
+
+test('headings are Outfit, body and controls Open Sans', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await open(page, sampleSectionPerson);
+  const r = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const face = (sel) => getComputedStyle(document.querySelector(sel)).fontFamily.split(',')[0].replace(/"/g, '').trim();
+    return {
+      headings: ['h1', '.card-title', '.slot-title', '.treatment-title', '.section-title'].map(face),
+      body: ['body', '.field-label', '.input', '.btn', '.note'].map(face),
+      loaded: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family.replace(/"/g, '')),
+    };
+  });
+  expect(new Set(r.headings)).toEqual(new Set(['Outfit']));
+  expect(new Set(r.body)).toEqual(new Set(['Open Sans']));
+  expect(r.loaded).toEqual(expect.arrayContaining(['Outfit', 'Open Sans']));
+});
+
+/** Every visible text in the studio (not the pieces) against its ground: WCAG AA in the page. */
+async function contrastFailures(page) {
+  return page.evaluate(() => {
+    const parse = (c) => {
+      const m = /rgba?\(([^)]+)\)/.exec(c);
+      if (!m) return null;
+      const [r, g, b, a = 1] = m[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+      return { r, g, b, a };
+    };
+    const lum = ({ r, g, b }) => [r, g, b].map((v) => {
+      const c = v / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    }).reduce((s, c, i) => s + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const ratio = (x, y) => {
+      const [a, b] = [lum(x), lum(y)].sort((p, q) => q - p);
+      return (a + 0.05) / (b + 0.05);
+    };
+    /** The grounds behind an element: its first opaque background, or every stop of a gradient. */
+    const grounds = (el) => {
+      for (let n = el; n; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        if (cs.backgroundImage.includes('gradient')) return [...cs.backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map((m) => parse(m[0]));
+        const bg = parse(cs.backgroundColor);
+        if (bg && bg.a > 0) return [bg];
+      }
+      return [parse(getComputedStyle(document.body).backgroundColor)];
+    };
+    const out = [];
+    const seen = new Set();
+    const check = (el, color, label) => {
+      const fg = parse(color);
+      const cs = getComputedStyle(el);
+      const size = parseFloat(cs.fontSize);
+      const large = size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700);
+      const need = large ? 3 : 4.5;
+      if (fg.a < 1) out.push(`${label}: see-through text colour ${color}`);
+      for (const bg of grounds(el)) {
+        const r = ratio(fg, bg);
+        const key = `${label}|${color}|${JSON.stringify(bg)}`;
+        if (r < need && !seen.has(key)) {
+          seen.add(key);
+          out.push(`${label}: ${r.toFixed(2)} (needs ${need}) for ${color} on rgb(${bg.r}, ${bg.g}, ${bg.b})`);
+        }
+      }
+    };
+    const visible = (el) => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      const el = t.parentElement;
+      if (!t.textContent.trim() || !el || !visible(el) || el.closest('[aria-hidden="true"], script, style, iframe, :disabled, .skip-link')) continue;
+      const label = `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${t.textContent.trim().slice(0, 24)}"`;
+      check(el, getComputedStyle(el).color, label);
+    }
+    for (const el of document.querySelectorAll('input[placeholder], textarea[placeholder]')) {
+      if (visible(el)) check(el, getComputedStyle(el, '::placeholder').color, `placeholder of #${el.id}`);
+    }
+    return out;
+  });
+}
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`studio text meets WCAG AA in the ${colorScheme} theme`, async ({ page, browserName }) => {
+    chromiumOnly(browserName);
+    test.setTimeout(60_000);
+    await page.emulateMedia({ colorScheme });
+    const failures = [];
+    for (const width of [375, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await open(page, sampleSectionPerson);
+      await upload(page, 'Upload speaker cut-out', asset('person-photo.png'));
+      // The checker must catch a known failure: grey #999999 on white is 2.85 to 1.
+      await page.evaluate(() => document.querySelector('.card-title').insertAdjacentHTML('afterend', '<p id=probe-low style="color:#999999;background:#FFFFFF">low contrast probe</p>'));
+      expect((await contrastFailures(page)).some((f) => f.includes('low contrast probe'))).toBe(true);
+      await page.evaluate(() => document.getElementById('probe-low').remove());
+      failures.push(...await contrastFailures(page));
+      await open(page, { ...masterEventNoLogo, title: 'Robotics \u2013 Build Night' });
+      await upload(page, 'Upload unit logo', fixture('logo-white-box.png'));
+      failures.push(...await contrastFailures(page));
+      await page.goto('about:blank');
+      await page.goto('/studio/#brief=eyJ2Ijox');
+      await settle(page);
+      failures.push(...await contrastFailures(page));
+      await open(page, sectionEvent);
+      await page.locator('[data-open-rules]:visible').first().click();
+      failures.push(...await contrastFailures(page));
+    }
+    expect([...new Set(failures)]).toEqual([]);
+  });
+}
+
+for (const width of [375, 650, 1440]) {
+  test(`the footer never ends a line on a divider at ${width} px`, async ({ page, browserName }) => {
+    chromiumOnly(browserName);
+    await page.setViewportSize({ width, height: 900 });
+    await open(page, null);
+    const dangling = await page.evaluate(() => {
+      const items = [...document.querySelectorAll('.ieee-footer .footer-item')];
+      return items.filter((it, i) => {
+        const d = it.querySelector('.divider');
+        if (!d || !d.getClientRects().length || getComputedStyle(d).visibility === 'hidden') return false;
+        const next = items[i + 1];
+        return !next || next.getBoundingClientRect().top > it.getBoundingClientRect().top + 2;
+      }).map((it) => it.textContent.trim());
+    });
+    expect(dangling).toEqual([]);
+  });
+}

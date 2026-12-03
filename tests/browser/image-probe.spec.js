@@ -58,3 +58,42 @@ test('a file that cannot be decoded asks for JPEG or PNG', async ({ page }) => {
   });
   expect(message).toContain('convert to JPEG or PNG');
 });
+
+test('an SVG logo is probed at its viewBox size, from a sized copy', async ({ page }) => {
+  const r = await probeFixture(page, 'tests/fixtures/sample-unit-logo.svg');
+  expect(r.info).toEqual({ width: 400, height: 120, hasAlpha: true, edgeAlpha: 0 });
+  expect(r.guessGround).toBe('light');
+  expect(r.warnings).toEqual([]);
+  // The bitmap is the analysis copy, drawn at 1024 px on its long side.
+  expect(r.bitmap).toEqual([1024, 307]);
+});
+
+test('an SVG states its size by width and height, by one of them and the viewBox, or by the viewBox', async ({ page }) => {
+  await page.goto('/tests/fixtures/fonts.html');
+  const sizes = await page.evaluate(async () => {
+    const { svgSize } = await import('/studio/image-probe.js');
+    const root = (attrs) => new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg" ${attrs}/>`, 'image/svg+xml').documentElement;
+    return [
+      'width="200" height="50"',
+      'width="200px" viewBox="0 0 40 10"',
+      'height="30" viewBox="0 0 40 10"',
+      'viewBox="0,0,40,10"',
+      'width="50%" height="2cm"',
+      '',
+    ].map((a) => {
+      const s = svgSize(root(a));
+      return s && [s.width, s.height];
+    });
+  });
+  expect(sizes).toEqual([[200, 50], [200, 50], [120, 30], [40, 10], null, null]);
+});
+
+test('an SVG without a size, or that is not an SVG, asks for JPEG or PNG', async ({ page }) => {
+  await page.goto('/tests/fixtures/fonts.html');
+  const messages = await page.evaluate(async () => {
+    const { probeImage } = await import('/studio/image-probe.js');
+    const probe = (text) => probeImage(new File([text], 'logo.svg', { type: 'image/svg+xml' })).then(() => 'resolved', (e) => e.message);
+    return Promise.all([probe('<svg xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10"/></svg>'), probe('not svg at all')]);
+  });
+  for (const m of messages) expect(m).toContain('convert to JPEG or PNG');
+});

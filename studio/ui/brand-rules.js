@@ -2,7 +2,8 @@
 // small renderer handles what the notes use (headings, paragraphs, lists with wrapped and
 // nested items, bold, links) and escapes everything else.
 
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { esc } from './html.js';
+
 
 /** Inline Markdown: **bold** and [text](https://...) links; everything else escaped. */
 function inline(text) {

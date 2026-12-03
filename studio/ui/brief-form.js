@@ -5,8 +5,8 @@
 import schema from '../../engine/brief.schema.json' with { type: 'json' };
 import { briefFromFragment, TEMPLATES } from '../../engine/brief.js';
 import { FONTS } from '../../engine/fonts.js';
+import { esc } from './html.js';
 
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export const SECTION = 'ieee-sri-lanka-section';
 const PROFILE_OPTIONS = [

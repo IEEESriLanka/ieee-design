@@ -2,8 +2,8 @@
 // preview frame, its file name, and the button on each treatment card.
 
 import { exportPng } from '../export.js';
+import { esc } from './html.js';
 
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** `<profile>-<template>-<treatment>-<size>.png` */
 export function fileName(brief, treatment, size, format = 'png') {
@@ -41,7 +41,7 @@ export function saveBlob(blob, name) {
  */
 export function downloadControls(t) {
   const disabled = !t.downloadable || t.pending;
-  return `<button type="button" class="btn btn-primary btn-download" data-download="${esc(t.id)}" aria-label="Download PNG of ${esc(t.id)}"${disabled ? ' disabled' : ''}>
+  return `<button type="button" class="btn btn-primary btn-download" data-download="${esc(t.id)}" aria-label="Download PNG of ${esc(t.title)}"${disabled ? ' disabled' : ''}>
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>
     <span>Download PNG</span>
   </button>

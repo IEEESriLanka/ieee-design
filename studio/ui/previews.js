@@ -6,8 +6,8 @@
 
 import { whenReady } from '../export.js';
 import { inspectPage } from '../../engine/checks.js';
+import { esc } from './html.js';
 
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** "navy-gold" reads as "Navy gold". */
 export const treatmentTitle = (id) => {
@@ -133,6 +133,8 @@ export function createPreviews(root) {
     },
     /** @param {string} id */
     frame: (id) => cards.get(id)?.frame ?? null,
+    /** The ids of the cards shown, in order. */
+    ids: () => [...cards.keys()],
     /** The card's status and actions areas, for main.js to fill. */
     parts: (id) => {
       const el = cards.get(id)?.el;

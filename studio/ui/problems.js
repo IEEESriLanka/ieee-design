@@ -2,7 +2,8 @@
 // each treatment's own problems (layout checks, a missing logo for its ground). Every
 // refusal is shown with the rule it comes from, read off the engine's message.
 
-const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+import { esc } from './html.js';
+
 
 /**
  * Splits an engine message ("awards[0].award: prize rule, award pieces never ...") into the
@@ -17,6 +18,7 @@ export function describe(message) {
   const named = /^([a-z][a-z-]*(?: [a-z-]+)?) rule, (.*)$/is.exec(rest);
   if (named) return { field, rule: `${named[1][0].toUpperCase()}${named[1].slice(1)} rule`, text: named[2] };
   if (field === 'brief') return { field: '', rule: 'Brief format', text: rest };
+  if (field === 'logo') return { field, rule: 'Logo ground', text: rest };
   if (/ needs "/.test(rest) || / needs a /.test(rest)) return { field, rule: 'Required', text: rest };
   if (field === 'photos' || field === 'awards' || field === 'partners') return { field, rule: 'Limits', text: rest };
   return { field, rule: '', text: rest };
