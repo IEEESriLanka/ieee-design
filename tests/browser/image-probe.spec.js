@@ -20,6 +20,16 @@ test('a white-boxed logo is flagged before it is used on navy', async ({ page })
   expect(r.bitmap).toEqual([r.info.width, r.info.height]);
 });
 
+for (const name of ['logo-white-box-margin', 'logo-white-box-rounded']) {
+  test(`a white box inside a transparent margin is flagged (${name})`, async ({ page }) => {
+    const r = await probeFixture(page, `tests/fixtures/${name}.png`);
+    expect(r.info.hasAlpha).toBe(true);
+    expect(r.info.edgeAlpha).toBeLessThan(0.05);
+    expect(r.warnings).toContain('this file has a white background');
+    expect(r.guessGround).toBe('light');
+  });
+}
+
 test('white artwork on transparent is guessed for dark grounds', async ({ page }) => {
   const r = await probeFixture(page, 'tests/fixtures/logo-reversed.png');
   expect(r.guessGround).toBe('dark');

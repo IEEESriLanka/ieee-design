@@ -75,6 +75,22 @@ const whiteBox = canvas(400, 200, WHITE);
 mark(whiteBox, DARK);
 save('logo-white-box.png', whiteBox);
 
+// White box inside a 6 px transparent margin; the second has rounded corners (radius 16).
+function boxedInMargin(radius) {
+  const png = canvas(412, 212);
+  for (let y = 6; y < 206; y++) {
+    for (let x = 6; x < 406; x++) {
+      const dx = Math.max(6 + radius - x, x - (405 - radius), 0);
+      const dy = Math.max(6 + radius - y, y - (205 - radius), 0);
+      if (dx * dx + dy * dy <= radius * radius) png.data.set([...WHITE, 255], (y * png.width + x) * 4);
+    }
+  }
+  mark(png, DARK);
+  return png;
+}
+save('logo-white-box-margin.png', boxedInMargin(0));
+save('logo-white-box-rounded.png', boxedInMargin(16));
+
 const reversed = canvas(400, 200);
 mark(reversed, WHITE);
 save('logo-reversed.png', reversed);

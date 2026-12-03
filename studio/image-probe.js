@@ -15,6 +15,38 @@ function luminance(r, g, b) {
 }
 
 /**
+ * White box inside a transparent margin: take the bounding box of pixels with alpha >= 128 and
+ * test the 2 px ring inside it the same way as the image border (more than 90% opaque near-white;
+ * rounded corners and antialiasing stay well inside that share).
+ */
+function contentRingIsWhite(data, width, height) {
+  let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] >= OPAQUE_MIN) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return false;
+  let ring = 0;
+  let white = 0;
+  for (let y = y0; y <= y1; y++) {
+    const yEdge = y < y0 + BORDER_PX || y > y1 - BORDER_PX;
+    for (let x = x0; x <= x1; x++) {
+      if (!(yEdge || x < x0 + BORDER_PX || x > x1 - BORDER_PX)) continue;
+      ring++;
+      const i = (y * width + x) * 4;
+      if (data[i + 3] >= OPAQUE_MIN && data[i] >= NEAR_WHITE_MIN && data[i + 1] >= NEAR_WHITE_MIN && data[i + 2] >= NEAR_WHITE_MIN) white++;
+    }
+  }
+  return white / ring > WHITE_BOX_SHARE;
+}
+
+/**
  * Pure pixel analysis (RGBA bytes, row major).
  * Ground naming: `guessGround` is the ground the FILE is meant to sit on. Light-coloured
  * artwork (mean luminance of opaque pixels above 128, e.g. white) is meant for a DARK ground;
@@ -48,7 +80,7 @@ export function analysePixels(data, width, height) {
     }
   }
   const edgeAlpha = borderCount ? borderAlpha / borderCount / 255 : 0;
-  const whiteBox = borderCount > 0 && borderWhite / borderCount > WHITE_BOX_SHARE;
+  const whiteBox = (borderCount > 0 && borderWhite / borderCount > WHITE_BOX_SHARE) || contentRingIsWhite(data, width, height);
   const meanLum = opaqueCount ? lumSum / opaqueCount : 0;
   const warnings = whiteBox ? [WHITE_BACKGROUND_WARNING] : [];
   const guessGround = whiteBox || meanLum <= 128 ? 'light' : 'dark';
