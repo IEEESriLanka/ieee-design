@@ -155,7 +155,7 @@ function openBrief(raw) {
   const b = /** @type {Record<string, any>} */ (structuredClone(raw));
   const p = getProfile(b.profile);
   if (!Object.hasOwn(PIECES, b.piece) || !p.treatments?.[b.piece]?.[b.template]?.length) {
-    const made = Object.values(PIECES).map((x) => `${x.name.toLowerCase()}s`).join(' and ');
+    const made = Object.values(PIECES).map((x) => `${x.noun}s`).join(' and ');
     const error = `This brief is for a ${b.template} ${b.piece}. The studio makes ${made} today; the other pieces arrive in a later version.`;
     showOpener({ error });
     return { ok: false, error };
@@ -336,15 +336,23 @@ async function download(id, format = 'png') {
 /**
  * The treatment's document as drawn, with every image it uses inlined as a data: URL, so the
  * local renderer can open it on a page of its own and print a vector PDF of it (Playwright
- * page.pdf). The same download rules apply.
+ * page.pdf), with what the page script decided in the studio's frame (its zoom and each
+ * fitted text's size), so the renderer can check the print page drew the same. The same
+ * download rules apply.
  * @param {string} id
- * @returns {Promise<{html: string, width: number, height: number}>}
+ * @returns {Promise<{html: string, width: number, height: number, layout: {zoom: string|null, fits: string[]}}>}
  */
 async function printDocument(id) {
   await ready();
   const t = state.result.treatments.find((x) => x.id === id);
   if (!t?.downloadable) throw new Error(`printDocument: ${id} cannot be downloaded yet`);
-  let html = previews.frame(id).srcdoc;
+  const frame = previews.frame(id);
+  const doc = frame.contentDocument;
+  const layout = {
+    zoom: doc.body.dataset.zoom ?? null,
+    fits: [...doc.querySelectorAll('[data-fit]')].map((el) => doc.defaultView.getComputedStyle(el).fontSize),
+  };
+  let html = frame.srcdoc;
   const blobs = [...new Set(html.match(/blob:[^"')\s]+/g) ?? [])];
   for (const url of blobs) {
     const blob = await (await fetch(url)).blob();
@@ -356,7 +364,7 @@ async function printDocument(id) {
     });
     html = html.split(url).join(String(data));
   }
-  return { html, width: t.width, height: t.height };
+  return { html, width: t.width, height: t.height, layout };
 }
 
 $('#previews').addEventListener('click', async (e) => {

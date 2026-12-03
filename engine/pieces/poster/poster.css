@@ -9,7 +9,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body { width: var(--w); height: var(--h); }
 body { font-family: var(--font); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
-.piece { --side: 56px; --pb: 56px; position: relative; width: var(--w); height: var(--h); overflow: hidden; display: flex; flex-direction: column; padding: 0 var(--side) var(--pb); }
+.piece { --side: 56px; --pb: 60px; position: relative; width: var(--w); height: var(--h); overflow: hidden; display: flex; flex-direction: column; padding: 0 var(--side) var(--pb); }
 .piece > * { position: relative; }
 .piece > .bloom, .piece > .glow, .piece > .deco { position: absolute; }
 img { display: block; }
@@ -31,7 +31,7 @@ img { display: block; }
 .agenda-title { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; font-size: 15px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
 .agenda-title::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
 .agenda { width: 100%; border-collapse: collapse; }
-.agenda td { padding: 6px 0; vertical-align: baseline; border-bottom: 1px solid var(--hair); }
+.agenda td { padding: 5px 0; vertical-align: baseline; border-bottom: 1px solid var(--hair); }
 .a-time { width: 104px; padding-right: 14px; font-size: 17px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .a-item { font-size: 18px; font-weight: 500; line-height: 1.3; }
 .a-who { display: block; font-size: 16px; font-weight: 400; line-height: 1.25; }
@@ -48,10 +48,10 @@ img { display: block; }
 .partner { position: absolute; object-fit: contain; }
 .partners-rule { position: absolute; top: 4px; bottom: 4px; width: 1px; display: block; }
 .partners-label { font-size: 15px; line-height: 1.2; letter-spacing: .2em; padding-left: .2em; text-transform: uppercase; font-weight: 600; }
-/* Copy stays SAFE_BOTTOM (56 px) above the band: band 113 px with its hairline, or 131 px with
-   its label. */
-.piece:has(> .partners) { --pb: 170px; }
-.piece:has(> .partners .partners-label) { --pb: 190px; }
+/* Copy stays fit.safeBottom (60 px, registry.js) above the band: band 113 px with its
+   hairline, or 131 px with its label. */
+.piece:has(> .partners) { --pb: 173px; }
+.piece:has(> .partners .partners-label) { --pb: 191px; }
 /* Stacked treatments: the highlights and the agenda between the title and the details card,
    which sits at the foot; at least 22 px between them however full the page is. A page with
    little on it centres the title and the middle between the header and the card. */
@@ -110,7 +110,7 @@ html, body { background: #05223E; }
 .p-navy .link .icon { stroke: #A9C4DD; }
 
 /* light: the Section wash, the agenda on a white card, the details on a deep IEEE Blue card */
-.p-light { --hair: #D3DEEA; --pb: 68px; background: #F2F5F9; color: #0B1220; }
+.p-light { --hair: #D3DEEA; --pb: 72px; background: #F2F5F9; color: #0B1220; }
 .p-light .glow.g1 { right: -320px; top: -360px; width: 940px; height: 860px;
   background: radial-gradient(closest-side, #C8E6FC 0%, #D9ECFA 42%, #E8F1F8 70%, #F2F5F9 100%); }
 .p-light .glow.g2 { left: -380px; bottom: -320px; width: 860px; height: 780px;
@@ -119,23 +119,23 @@ html, body { background: #05223E; }
 .p-light .title { font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: -.015em; text-transform: uppercase; color: #0B4F8A; }
 .p-light .title .accent { color: #00629B; }
 .p-light .sub { color: #46566B; max-width: 600px; }
-.p-light .mid { margin-top: 18px; gap: 20px; }
+.p-light .mid { margin-top: 16px; gap: 18px; }
 .p-light .chips li { color: #0B4F8A; background: #FFFFFF; border: 1px solid #C5D7E8; }
-.p-light .agenda-block.card { background: #FFFFFF; border: 1px solid #D3DEEA; border-radius: 18px; box-shadow: 0 6px 0 0 #DCE6F1; padding: 14px 22px 4px; }
+.p-light .agenda-block.card { background: #FFFFFF; border: 1px solid #D3DEEA; border-radius: 18px; box-shadow: 0 6px 0 0 #DCE6F1; padding: 12px 22px 2px; }
 .p-light .agenda-title { color: #00629B; }
 .p-light .agenda tr:last-child td { border-bottom: 0; }
 .p-light .a-time { color: #00629B; }
 .p-light .a-who { color: #46566B; }
 .p-light .feature { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  background: #00629B; color: #FFFFFF; border-radius: 18px; padding: 16px 16px 16px 24px; box-shadow: 0 6px 0 0 #0B4F8A; }
+  background: #00629B; color: #FFFFFF; border-radius: 18px; padding: 14px 14px 14px 24px; box-shadow: 0 6px 0 0 #0B4F8A; }
 .p-light .feature-text { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .p-light .drow .icon { stroke: #C8E6FC; }
 .p-light .cta { color: #00629B; background: #FFFFFF; border-radius: 999px; padding: 8px 18px; }
 .p-light .link { color: #E3F0F7; }
 .p-light .link .icon { stroke: #C8E6FC; }
 .p-light .partners { bottom: 12px; }
-.p-light:has(> .partners) { --pb: 182px; }
-.p-light:has(> .partners .partners-label) { --pb: 202px; }
+.p-light:has(> .partners) { --pb: 185px; }
+.p-light:has(> .partners .partners-label) { --pb: 203px; }
 
 /* programme: a navy masthead with the title, the agenda leading on the pale ground below */
 .p-programme { --hair: #D3DEEA; background: #000A27; color: #FFFFFF; }

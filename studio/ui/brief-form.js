@@ -17,9 +17,13 @@ const PROFILE_OPTIONS = [
 ];
 /** The profile as the page names it. */
 export const profileName = (id) => (id === SECTION ? 'IEEE Sri Lanka Section profile' : 'IEEE master profile');
-/** Every piece of the brief format; the studio draws those in engine/pieces/registry.js. */
-const PIECE_NAMES = { flyer: 'Flyer', poster: 'A4 poster', certificate: 'Certificate', linkedin: 'LinkedIn card', slide: 'Slide cover' };
+/**
+ * Every piece of the brief format. The studio draws those in engine/pieces/registry.js and
+ * names them from it; the others are listed as coming later under these names.
+ */
+const LATER = { certificate: 'Certificate', linkedin: 'LinkedIn card', slide: 'Slide cover' };
 const isReady = (piece) => Object.hasOwn(PIECES, piece);
+const PIECE_NAMES = Object.fromEntries(['flyer', 'poster', 'certificate', 'linkedin', 'slide'].map((id) => [id, isReady(id) ? PIECES[id].name : LATER[id]]));
 
 /** Image fields have their own controls (uploads.js); photoOnGradient sits with the photo. */
 const NOT_FIELDS = new Set(['logo', 'logos', 'partners', 'photo', 'photos', 'qr', 'photoOnGradient']);
@@ -57,7 +61,7 @@ const MAX_AWARDS = 6;
 const MAX_HIGHLIGHTS = 4;
 
 const titleCase = (s) => s[0].toUpperCase() + s.slice(1);
-export const pieceTitle = (brief) => `${titleCase(brief.template)} ${(PIECE_NAMES[brief.piece] ?? brief.piece).replace(/^(?!A4)\w/, (c) => c.toLowerCase())}`;
+export const pieceTitle = (brief) => `${titleCase(brief.template)} ${PIECES[brief.piece]?.noun ?? brief.piece}`;
 
 // ------------------------------------------------------------------ opener
 

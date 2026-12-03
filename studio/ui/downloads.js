@@ -13,7 +13,7 @@ export function fileName(brief, treatment, size, format = 'png') {
 }
 
 const FORMAT_NAME = { png: 'PNG', pdf: 'PDF' };
-const plural = (piece) => `${pieceSpec(piece).name.toLowerCase()}s`;
+const plural = (piece) => `${pieceSpec(piece).noun}s`;
 
 /**
  * The finished file for a frame. PNG at the piece's native size times its PNG scale (1 for

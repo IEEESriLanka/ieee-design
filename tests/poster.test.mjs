@@ -10,6 +10,7 @@ import { getProfile, contrastRatio } from '../engine/profiles/index.js';
 import { validateBriefShape } from '../engine/brief.js';
 import { checkBrief, MAX_AGENDA } from '../engine/rules.js';
 import { PARTNER_AREA_SHARE } from '../engine/slots.js';
+import { SAFE_BOTTOM } from '../engine/checks.js';
 import { loadSamples, sampleCases, fullAgenda, ROOT } from './helpers/samples.mjs';
 
 const SECTION = 'ieee-sri-lanka-section';
@@ -36,7 +37,24 @@ test('the poster is A4 portrait at 96 px per inch, a 2x PNG and an A4 portrait P
   assert.deepEqual([pxW, pxH], [2480, 3508]);
   assert.ok(Math.abs(height * (pxW / width) - pxH) <= 1);
   assert.deepEqual([PIECES.poster.pngScale, PIECES.poster.pdf, PIECES.poster.medium], [2, { orientation: 'portrait' }, 'print']);
-  assert.deepEqual(PIECES.poster.formats.sort(), ['pdf', 'png']);
+  assert.deepEqual([...PIECES.poster.formats].sort(), ['pdf', 'png']);
+});
+
+test('the page script keeps the flyer at SAFE_BOTTOM and the poster 12 px clear of what inspectPage checks', () => {
+  assert.equal(PIECES.flyer.fit.safeBottom, SAFE_BOTTOM);
+  assert.equal(PIECES.poster.fit.safeBottom - (SAFE_BOTTOM - 8), 12);
+  const html = buildPiece({ brief: cases[0].brief, profile: cases[0].profile, assets: cases[0].assets }).html;
+  assert.match(html, /\.top : main\.clientHeight\) - 60;/);
+  // At rest, every poster's copy ends exactly fit.safeBottom above its band (113 px with its
+  // hairline, 131 px labelled, 12 px higher over the Section light strip) or the trim.
+  for (const [cls, pb] of [['piece:has(> .partners)', 173], ['piece:has(> .partners .partners-label)', 191], ['p-light:has(> .partners)', 185], ['p-light:has(> .partners .partners-label)', 203]]) {
+    assert.ok(Object.values(STYLES).some((css) => css.includes(`.${cls} { --pb: ${pb}px; }`)), cls);
+  }
+});
+
+test('the registry names each piece on its own and in a sentence', () => {
+  assert.deepEqual([PIECES.flyer.name, PIECES.flyer.noun], ['Flyer', 'flyer']);
+  assert.deepEqual([PIECES.poster.name, PIECES.poster.noun], ['A4 poster', 'A4 poster']);
 });
 
 // ------------------------------------------------------------------ samples
@@ -168,7 +186,7 @@ test('the agenda is a table with a row per entry, and takes at most 8 rows', () 
     'agenda[1].item: each agenda row needs what happens',
   ]);
   assert.match(checkBrief({ ...s.brief, agenda: 'all day' }, profile).refusals[0], /^agenda: must be a list/);
-  assert.match(checkBrief({ ...s.brief, agenda: [{ time: '9.00 am', item: 'Tea – and talks' }] }, profile).refusals[0], /^agenda\[0\]\.item: copy rule/);
+  assert.match(checkBrief({ ...s.brief, agenda: [{ time: '9.00 am', item: 'Tea \u2013 and talks' }] }, profile).refusals[0], /^agenda\[0\]\.item: copy rule/);
 });
 
 test('agenda copy is escaped and the agenda label can be changed', () => {
@@ -227,7 +245,7 @@ test('every poster treatment has a builder, a note, and each profile has a light
     assert.deepEqual(p.pieces.poster.event, list.map((t) => t.id));
     assert.ok(list.some((t) => t.ground === 'light') && list.some((t) => t.ground === 'dark'), p.id);
     for (const t of list) {
-      assert.ok(t.note.length > 20 && !/[–—]/.test(t.note), `${p.id} ${t.id}`);
+      assert.ok(t.note.length > 20 && !/[\u2013\u2014]/.test(t.note), `${p.id} ${t.id}`);
       assert.doesNotThrow(() => buildPiece({ brief: cases.find((c) => c.profile === p.id).brief, treatment: t.id, profile: p }), `${p.id} ${t.id}`);
     }
   }

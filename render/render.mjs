@@ -17,19 +17,30 @@ const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
 const STUDIO_TIMEOUT_MS = 30_000;
 
 /**
+ * What the page script decided in a drawn piece: its zoom and each fitted text's size. Runs in
+ * the page (studio/main.js printDocument reports the same for the studio's frame).
+ */
+const layoutOf = () => ({
+  zoom: document.body.dataset.zoom ?? null,
+  fits: [...document.querySelectorAll('[data-fit]')].map((el) => getComputedStyle(el).fontSize),
+});
+
+/**
  * Prints a treatment as a vector PDF on its paper: the studio hands over the treatment's
  * document as drawn (window.__studio.printDocument, its images inlined), which is opened on a
  * page of its own at the studio's origin (so the fonts load as they do in the studio) and
  * printed with page.pdf at the paper size (an @page rule), margins zero, backgrounds on.
  * Chromium embeds the fonts it used, so the text stays text: selectable and searchable.
- * Chromium sets a paper size in steps of 1/75 inch, so A4 comes out 594.96 x 841.92 pt, within
- * 0.4 pt (0.14 mm) of 595.28 x 841.89 and well inside the ISO 216 tolerance of 1.5 mm.
+ * Chromium rounds the paper size: A4 comes out 594.96 x 841.92 pt (measured), within 0.4 pt
+ * (0.11 mm) of 595.28 x 841.89 and well inside the ISO 216 tolerance of 1.5 mm.
+ * Before printing, the print page must have drawn the treatment as the studio did (the same
+ * zoom and the same fitted type sizes), or the render stops and says so.
  * @param {{page: import('@playwright/test').Page, id: string, path: string, size: string}} job
  * @param {string} piece
  */
 async function vectorPdf({ page, id, path, size }, piece) {
   const [w, h] = pieceSize(piece, size).mm;
-  const { html } = await page.evaluate((t) => window.__studio.printDocument(t), id);
+  const { html, layout } = await page.evaluate((t) => window.__studio.printDocument(t), id);
   // The page is laid out at the piece's CSS size (794 x 1123 px for A4), a fraction of a pixel
   // larger than the paper (793.7 x 1122.5 px); clipping that fraction keeps it to one page.
   const paper = `<style>@page { size: ${w}mm ${h}mm; margin: 0; } html { height: ${h}mm !important; overflow: hidden !important; }</style>`;
@@ -43,6 +54,10 @@ async function vectorPdf({ page, id, path, size }, piece) {
     const failed = await print.evaluate(() => document.body.dataset.fitError ?? null);
     if (failed) throw new Error(`vector PDF of ${id}: the page's fit script failed: ${failed}`);
     await print.evaluate(() => document.fonts.ready);
+    const drawn = await print.evaluate(layoutOf);
+    if (JSON.stringify(drawn) !== JSON.stringify(layout)) {
+      throw new Error(`vector PDF of ${id}: the print page did not lay the poster out as the studio did (zoom ${drawn.zoom} against ${layout.zoom}; fitted sizes ${drawn.fits.join(', ')} against ${layout.fits.join(', ')}), so no PDF was written`);
+    }
     await print.pdf({ path, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 }, printBackground: true });
   } finally {
     await print.close();

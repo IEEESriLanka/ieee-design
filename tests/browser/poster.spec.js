@@ -6,18 +6,26 @@ import { STYLES } from '../../engine/pieces/poster/styles.js';
 import { briefToFragment } from '../../engine/brief.js';
 import { sampleCases, fullAgenda } from '../helpers/samples.mjs';
 import { readPdf } from '../helpers/pdf.mjs';
+import { SAFE_BOTTOM } from '../../engine/checks.js';
+import { PIECES } from '../../engine/pieces/registry.js';
 
 // The A4 poster. Every sample (and the fullest brief a poster takes: eight agenda rows, a
 // labelled partner band) is built in Node, drawn in an iframe at its true size and checked in
 // the page: no inspectPage problems, nothing in the logo's clear space, and the print rules
 // (a QR code that scans, type that reads at arm's length, everything inside a 12 mm safe area).
-// Then the studio's downloads: a 2x PNG and a one-page A4 PDF of a 300 dpi raster. The sweep
-// runs in Chromium (R8); Firefox and WebKit run one smoke case per profile.
+// Every page that fits also keeps FIT_MARGIN px clear of the floor inspectPage checks, so it
+// holds against font hinting and small edits. Then the studio's downloads: a 2x PNG and a
+// one-page A4 PDF of a 300 dpi raster. The sweep runs in Chromium (R8), and the fullest brief
+// in Firefox and WebKit too; they also run one smoke case per profile.
 
 const MM = 96 / 25.4;
+/** inspectPage's floor is SAFE_BOTTOM - 8 above the band; the poster's copy ends 12 px above it. */
+const CHECKED_FLOOR = SAFE_BOTTOM - 8;
+const FIT_MARGIN = 12;
+const FULLEST = 'with eight agenda rows';
 const cases = sampleCases('/', 'poster');
 for (const c of cases.filter((x) => x.name.endsWith(' event'))) {
-  cases.push({ ...c, name: `${c.name} with eight agenda rows`, brief: fullAgenda({ ...c.brief, partnersLabel: 'With thanks to' }) });
+  cases.push({ ...c, name: `${c.name} ${FULLEST}`, brief: fullAgenda({ ...c.brief, partnersLabel: 'With thanks to' }) });
 }
 
 async function open(page) {
@@ -27,7 +35,7 @@ async function open(page) {
 
 /** Draws the poster and measures it for print, in the page. */
 async function inspectPoster(page, built) {
-  return page.evaluate(async ({ b, mm }) => {
+  return page.evaluate(async ({ b, mm, checkedFloor }) => {
     const r = await window.__inspectPiece(b);
     const doc = document.getElementById('piece').contentDocument;
     const view = doc.defaultView;
@@ -64,13 +72,23 @@ async function inspectPoster(page, built) {
       if (q.left < safe - 0.5 || q.right > W - safe + 0.5 || q.top < safe - 0.5 || q.bottom > H - safe + 0.5) outside.push(`img.${img.className}`);
     }
     const qr = doc.querySelector('.qr img')?.getBoundingClientRect();
-    return { ...r, smallest, smallestBody, outside, qr: qr ? [qr.width, qr.height] : null };
-  }, { b: built, mm: MM });
+    // How far the copy ends above the floor inspectPage checks (a block that grows to fill
+    // space, such as the columns, by its content, as inspectPage and the page script judge it).
+    const main = doc.querySelector('.piece');
+    const band = main.querySelector(':scope > .partners, :scope > .strip');
+    const floor = (band ? band.getBoundingClientRect().top : main.clientHeight) - checkedFloor;
+    const flow = [...main.children].filter((el) => view.getComputedStyle(el).position !== 'absolute' && el.getBoundingClientRect().height > 0);
+    const bottomOf = (el) => (parseFloat(view.getComputedStyle(el).flexGrow) > 0 && el.children.length
+      ? Math.max(...[...el.children].map((ch) => ch.getBoundingClientRect().bottom))
+      : el.getBoundingClientRect().bottom);
+    const margin = floor - Math.max(...flow.map(bottomOf));
+    return { ...r, smallest, smallestBody, outside, margin, qr: qr ? [qr.width, qr.height] : null };
+  }, { b: built, mm: MM, checkedFloor: CHECKED_FLOOR });
 }
 
 for (const c of cases) {
   test(`poster: ${c.name}: every treatment fits and keeps the print rules`, async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'the full sweep runs in Chromium (R8)');
+    test.skip(browserName !== 'chromium' && !c.name.endsWith(FULLEST), 'the full sweep runs in Chromium (R8); the fullest brief runs everywhere');
     test.setTimeout(90_000);
     await open(page);
     for (const t of getProfile(c.profile).treatments.poster[c.brief.template]) {
@@ -80,6 +98,9 @@ for (const c of cases) {
       expect(r.clear, `${t.id}: logo clear space`).toEqual([]);
       if (r.ink !== null) expect(Math.abs(r.ink), `${t.id}: logo mark on the column`).toBeLessThanOrEqual(1.5);
       expect(r.outside, `${t.id}: inside the 12 mm safe area`).toEqual([]);
+      // The details card sits on the bottom of the copy area, so a page that fits ends exactly
+      // FIT_MARGIN above the floor; half a pixel allows for sub-pixel layout (Firefox 11.99998).
+      expect(r.margin, `${t.id}: copy ends at least ${FIT_MARGIN} px above the checked floor (zoom ${r.zoom})`).toBeGreaterThanOrEqual(FIT_MARGIN - 0.5);
       // 10 pt for the smallest labels, 11 pt for body copy, on the printed page.
       expect(r.smallest, `${t.id}: smallest type`).toBeGreaterThanOrEqual(13.2);
       expect(r.smallestBody, `${t.id}: body copy`).toBeGreaterThanOrEqual(14.6);

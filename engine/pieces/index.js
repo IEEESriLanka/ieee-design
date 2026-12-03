@@ -5,7 +5,6 @@
 import { getProfile } from '../profiles/index.js';
 import { fontsCss, fontStack, FALLBACK_FONTS } from '../fonts.js';
 import { treatmentAvailable } from '../slots.js';
-import { SAFE_BOTTOM } from '../checks.js';
 import { pieceSpec, pieceSize, sizeIds } from './registry.js';
 import { STYLES as FLYER_STYLES } from './flyer/styles.js';
 import { STYLES as POSTER_STYLES } from './poster/styles.js';
@@ -51,8 +50,8 @@ function treatmentsFor(brief, profile) {
  * The page script, ported from the ieee.lk flyer templates (handbook/flyer/templates.mjs).
  * Once the photos and fonts are in, it shrinks any [data-fit] text until it fits its box (to
  * half its size, or to its data-fit-floor in px), then, if the stacked blocks of the piece's
- * root (`fit.root` in registry.js) still reach into the bottom safe area (SAFE_BOTTOM px
- * above the partner band, the strip or the bottom edge), zooms the copy blocks down together,
+ * root (`fit.root` in registry.js) still reach into the bottom safe area (`fit.safeBottom`
+ * px above the partner band, the strip or the bottom edge; SAFE_BOTTOM for the flyer), zooms the copy blocks down together,
  * in steps of 0.03 while above `fit.zoomFloor` (the flyer stops at 76 per cent), so spacing
  * stays even. Bottom clearance is the piece's own padding, which is not zoomed. The body
  * starts as data-ready="0"; the script sets it to "1" when done, in a finally, and records a failure in data-fit-error. whenReady
@@ -60,7 +59,7 @@ function treatmentsFor(brief, profile) {
  * what still does not fit. Unlike the ieee.lk script it does not load every face declared: it waits for the
  * faces the page uses, as whenReady does, since every shipped face is declared here.
  */
-const fitScript = ({ root, zoomFloor }) => `<script>
+const fitScript = ({ root, zoomFloor, safeBottom }) => `<script>
 (async () => {
   try {
   await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
@@ -114,7 +113,7 @@ const fitScript = ({ root, zoomFloor }) => `<script>
   if (blocks.length) {
     const limit = () => {
       const band = main.querySelector(':scope > .partners, :scope > .strip');
-      return (band ? band.getBoundingClientRect().top : main.clientHeight) - ${SAFE_BOTTOM};
+      return (band ? band.getBoundingClientRect().top : main.clientHeight) - ${safeBottom};
     };
     const contentBottom = (el) => (parseFloat(getComputedStyle(el).flexGrow) > 0 && el.children.length
       ? Math.max(...[...el.children].map((c) => c.getBoundingClientRect().bottom))

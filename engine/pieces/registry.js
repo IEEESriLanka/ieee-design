@@ -1,7 +1,23 @@
 // The pieces the kit draws, as data: each piece's sizes, the files it downloads as, and
 // whether it is a print piece. The engine, the studio, the local renderer, the catalog and the
-// review sheets all read this one table, so a new piece is a new entry here plus its folder.
-// Plain ES module, no Node or DOM APIs.
+// review sheets all read this one table. Plain ES module, no Node or DOM APIs.
+//
+// To add a piece (Tasks 13 to 15), every step:
+//   1. An entry here: name, noun, sizes (with mm for a print piece), formats, pngScale, pdf,
+//      medium and fit.
+//   2. Its folder engine/pieces/<piece>/: one module per template exporting
+//      builders[profileId][treatmentId], and <piece>.css split by @profile markers; run
+//      node scripts/build-styles.mjs to write its styles.js.
+//   3. In engine/pieces/index.js: import its template modules into BUILDERS and its styles.js
+//      into STYLES.
+//   4. Its templates' required fields in engine/rules.js REQUIRED, and any piece rule there.
+//   5. Its templates' required and optional fields in engine/brief.schema.json x-templates (and
+//      any new property or image slot, in validateBriefShape and placeholderSlots too).
+//   6. Its treatments in both profiles' treatments.js (2 or 3 per template, a light and a dark
+//      where the piece allows), and any new text pair in the profile's textPairs.
+//   7. Samples samples/<profile>/<piece>-<template>.json, from samples/assets/.
+//   8. Tests: tests/<piece>.test.mjs and tests/browser/<piece>.spec.js (every sample builds and
+//      fits every treatment; print pieces have no blurred effects), then npm run sheet -- <piece>.
 
 /**
  * @typedef {object} PieceSize
@@ -12,7 +28,8 @@
  */
 /**
  * @typedef {object} PieceSpec
- * @property {string} name as the studio names it
+ * @property {string} name as the studio names it on its own, such as in a menu
+ * @property {string} noun as it reads in a sentence ("Event A4 poster", "makes flyers")
  * @property {Record<string, PieceSize>} sizes by size id, default first; a brief names a size
  *   only when its piece has more than one (the flyer)
  * @property {('png'|'pdf')[]} formats the downloads offered, first is the main one
@@ -20,16 +37,18 @@
  * @property {{orientation: 'portrait'|'landscape'}|null} pdf the studio's A4 PDF (a 300 dpi
  *   raster, studio/export.js exportPdfA4) and the local renderer's vector PDF; null for none
  * @property {'screen'|'print'} medium which clear-space rule the logo slot takes
- * @property {{root: string, zoomFloor: number}} fit the page script's root block, and how far
- *   it may zoom the copy down to fit: it steps down 0.03 at a time while the zoom is above
- *   zoomFloor, so it stops at the first step at or below it (0.77 stops at 0.76). A print
- *   piece keeps its type at a readable size.
+ * @property {{root: string, zoomFloor: number, safeBottom: number}} fit the page script's root
+ *   block; how far it may zoom the copy down to fit: it steps down 0.03 at a time while the zoom
+ *   is above zoomFloor, so it stops at the first step at or below it (0.77 stops at 0.76), and
+ *   a print piece keeps its type at a readable size; and how far above the bottom band the copy
+ *   must end (inspectPage checks SAFE_BOTTOM - 8, so a larger value here leaves a margin).
  */
 
 /** @type {Record<string, PieceSpec>} */
 export const PIECES = {
   flyer: {
     name: 'Flyer',
+    noun: 'flyer',
     sizes: {
       post: { width: 1080, height: 1350, label: 'Post' },
       story: { width: 1080, height: 1920, label: 'Story' },
@@ -38,10 +57,11 @@ export const PIECES = {
     pngScale: 1,
     pdf: null,
     medium: 'screen',
-    fit: { root: '.flyer', zoomFloor: 0.77 },
+    fit: { root: '.flyer', zoomFloor: 0.77, safeBottom: 56 },
   },
   poster: {
     name: 'A4 poster',
+    noun: 'A4 poster',
     // A4 at 96 CSS px per inch: 210 x 297 mm is 793.7 x 1122.5 px, so 794 x 1123 keeps the A4
     // aspect within the half pixel exportPdfA4 allows.
     sizes: { a4: { width: 794, height: 1123, label: 'A4 portrait', mm: [210, 297] } },
@@ -49,8 +69,10 @@ export const PIECES = {
     pngScale: 2,
     pdf: { orientation: 'portrait' },
     medium: 'print',
-    // Stops at 0.88: 17 px body copy zoomed to 0.88 is 15 px, about 11 pt on the page.
-    fit: { root: '.piece', zoomFloor: 0.89 },
+    // Stops at 0.88: 17 px body copy zoomed to 0.88 is 15 px, about 11 pt on the page. Copy ends
+    // 60 px above the band, 12 px clear of the 48 px inspectPage checks, so a page that fits
+    // keeps that margin against font hinting and small edits.
+    fit: { root: '.piece', zoomFloor: 0.89, safeBottom: 60 },
   },
 };
 
