@@ -36,10 +36,8 @@ img { display: block; }
 .sub { font-size: 26px; line-height: 1.35; text-wrap: balance; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .drow { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 600; line-height: 1.25; }
-/* Actions never wrap: the PNG export fixes each box's height and sets text a shade wider, so a
-   row that just fits in Chrome would wrap under the next block, and a column into a second
-   column. A row too wide for its card is reported by the safe-area check instead. */
-.acts { display: flex; flex-wrap: nowrap; align-items: center; gap: 12px 28px; }
+/* A row of actions too wide for its card puts the link under the call to action. */
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
 .cta { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
 .cta .icon { width: 24px; height: 24px; stroke-width: 2.4; }
 .link { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 600; white-space: nowrap; }

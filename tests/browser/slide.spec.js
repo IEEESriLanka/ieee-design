@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { buildPiece } from '../../engine/pieces/index.js';
 import { getProfile } from '../../engine/profiles/index.js';
 import { STYLES } from '../../engine/pieces/slide/styles.js';
@@ -7,6 +8,8 @@ import { briefToFragment } from '../../engine/brief.js';
 import { PIECES } from '../../engine/pieces/registry.js';
 import { sampleCases, fullSlide } from '../helpers/samples.mjs';
 import { diffRatio } from './helpers/diff.js';
+
+const PROBE = fileURLToPath(new URL('./helpers/layout-probe.js', import.meta.url));
 
 // The slide cover. Every sample (its variants: two speakers, no photo, the other kind of photo,
 // no logo) and the fullest brief, with two speakers and with one, is built in Node, drawn in an
@@ -186,27 +189,29 @@ test('a word inside the 80 px safe area is reported for a slide', async ({ page,
   expect(slide.problems[0]).toMatch(/^"Designing\sMachine\sLearning\sSys" sits inside the 80 px safe area at the left of the page; shorten the copy$/);
 });
 
-// As the LinkedIn spec: the export against Chrome's own drawing, for gross breaks only (1 per
-// cent); the rows that could break in the export do not wrap (the header, the actions) or are
-// checked by eye.
+// As the LinkedIn spec: the export against Chrome's own drawing, line by line
+// (helpers/layout-probe.js) and, for gross breaks, at 1 percent of pixels.
 test('the PNG export of every fullest slide draws what Chrome draws', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'export against Chrome, in Chromium');
   test.setTimeout(180_000);
+  await page.addInitScript({ path: PROBE });
   await open(page);
   for (const c of cases.filter((x) => x.name.includes(FULLEST))) {
     for (const t of usable(c)) {
       const built = buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets: c.assets });
-      const exported = await page.evaluate(async (b) => {
+      const { png, lines } = await page.evaluate(async (b) => {
         await window.__inspectPiece(b);
-        const { exportPng } = await import('/studio/export.js');
-        const blob = await exportPng(document.getElementById('piece'), { width: b.width, height: b.height, scale: 1 });
+        const frame = document.getElementById('piece');
+        const { exportPng, exportClone } = await import('/studio/export.js');
+        const blob = await exportPng(frame, { width: b.width, height: b.height, scale: 1 });
         const bytes = new Uint8Array(await blob.arrayBuffer());
         let s = '';
         for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        return btoa(s);
+        return { png: btoa(s), lines: await window.__layoutProbe.checkClone(frame.contentDocument, await exportClone(frame, b)) };
       }, built);
+      expect.soft(lines.problems, `${c.name} ${t.id}: the export's clone breaks or places text differently`).toEqual([]);
       const shot = await page.locator('#piece').screenshot();
-      expect.soft(diffRatio(shot, exported), `${c.name} ${t.id}: export against a Chrome screenshot`).toBeLessThanOrEqual(0.01);
+      expect.soft(diffRatio(shot, png), `${c.name} ${t.id}: export against a Chrome screenshot`).toBeLessThanOrEqual(0.01);
     }
   }
 });

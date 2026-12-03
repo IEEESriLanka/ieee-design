@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { loadCatalog, hasGolden, ROOT } from '../../scripts/catalog.mjs';
 import { isApproved, readApprovals } from '../../scripts/approvals.mjs';
 import { buildPiece } from '../../engine/pieces/index.js';
@@ -18,15 +19,16 @@ import { diffRatio } from './helpers/diff.js';
 // golden with no approval row fails too, so a hand-added golden cannot bypass the rule. Until
 // every entry is approved this spec fails by design. Chromium only (R8).
 //
-// Second check (spec section 9): the studio's export of a treatment is compared with a plain
-// Playwright screenshot of the same treatment built into an iframe (tests/fixtures/
-// flyer-host.html, on the dev server), so the export path matches what Chrome draws. A print
-// piece's PNG is twice its CSS size, so its screenshot is taken at a device scale of 2.
+// Second check (spec section 9), for every entry: the studio's export of a treatment is held to
+// the studio's own frame line by line, and compared with a plain Playwright screenshot of the
+// same treatment built into an iframe (tests/fixtures/flyer-host.html, on the dev server), so
+// the export path matches what Chrome draws. A print piece's PNG is twice its CSS size, so its
+// screenshot is taken at a device scale of 2.
 
 const MAX_DIFF = 0.002;
 // Export against a plain Chrome screenshot uses the export path's limit that Task 2 accepted
-// (export.spec.js): 0.5 percent at pixelmatch threshold 0.1. The export re-lays text out and can
-// shift a line by 1 px (measured: 0.298 percent on the Section navy event flyer).
+// (export.spec.js): 0.5 percent at pixelmatch threshold 0.1. What remains is anti-aliasing: the
+// image draws text in grey scale where the screen uses coloured sub-pixels.
 const EXPORT_PATH_MAX_DIFF = 0.005;
 const approvals = readApprovals();
 const entries = loadCatalog();
@@ -115,34 +117,46 @@ for (const [id, group] of groups) {
   });
 }
 
-// Two templates per piece and profile, the first treatment of each, at the piece's first size.
-const CHECKED = [];
-for (const e of entries) {
-  if (e.size !== sizeIds(e.piece)[0]) continue;
-  const seen = CHECKED.filter((c) => c.piece === e.piece && c.profile === e.profile);
-  if (seen.some((c) => c.template === e.template) || seen.length >= 2) continue;
-  CHECKED.push(e);
-}
+// Every catalog entry, approved or not, so a treatment is held to what Chrome draws before it
+// goes to Sachintha. Two parts, and an entry fails if either does:
+// (a) lines: the export's clone (window.__studio.cloneOf, the SVG the PNG is drawn from), laid
+//     out in a frame of its own, has every line of text of the studio's frame, in order, broken
+//     in the same places, each within half a pixel of where the frame drew it
+//     (helpers/layout-probe.js). A wrong break moves too few pixels for (b) to see.
+// (b) pixels: the studio's PNG against a Chrome screenshot of the same treatment, at the export
+//     path's limit.
+const PROBE = fileURLToPath(new URL('./helpers/layout-probe.js', import.meta.url));
 
-for (const e of CHECKED) {
-  test(`@goldens export matches Chrome's own drawing: ${e.key}`, async ({ page, browser, browserName, baseURL }) => {
+for (const [, group] of groups) {
+  const [first] = group;
+  test(`@goldens export draws what Chrome draws: ${first.piece} ${first.profile} ${first.template} at ${first.size}`, async ({ page, browser, browserName, baseURL }) => {
     test.skip(browserName !== 'chromium', 'goldens are Chromium only (R8)');
-    test.setTimeout(120_000);
-    const brief = JSON.parse(readFileSync(e.briefFile, 'utf8'));
-    const studio = await openStudio(page, e.briefFile, e.size);
-    expect(studio.template).toBe(e.template);
-    const out = await exportTreatment(page, e.treatment);
-    expect(out.error, e.key).toBeUndefined();
-
-    const { width, height } = pieceSize(e.piece, e.size);
-    const host = await browser.newPage({ baseURL, viewport: { width, height }, deviceScaleFactor: pieceSpec(e.piece).pngScale });
+    test.setTimeout(180_000);
+    await page.addInitScript({ path: PROBE });
+    const brief = await openStudio(page, first.briefFile, first.size);
+    expect(brief.template).toBe(first.template);
+    const { width, height } = pieceSize(first.piece, first.size);
+    const host = await browser.newPage({ baseURL, viewport: { width, height }, deviceScaleFactor: pieceSpec(first.piece).pngScale });
     try {
       await host.goto('/tests/fixtures/flyer-host.html');
       await host.waitForFunction(() => window.__hostReady === true);
-      const built = buildPiece({ brief: { ...brief, piece: e.piece }, treatment: e.treatment, size: e.size, profile: e.profile, assets: sampleAssets(e.briefFile, brief) });
-      await host.evaluate((b) => window.__loadPiece(b), built);
-      const shot = await host.locator('#piece').screenshot();
-      expect(diffRatio(shot, out.base64), `${e.key}: studio export against a Chrome screenshot`).toBeLessThanOrEqual(EXPORT_PATH_MAX_DIFF);
+      for (const e of group) {
+        const out = await exportTreatment(page, e.treatment);
+        if (out.error) {
+          expect.soft(out.error, `${e.key}: ${out.error}`).toBeUndefined();
+          continue;
+        }
+        const lines = await page.evaluate(async (t) => {
+          const frame = document.querySelector(`iframe[data-treatment="${t}"]`);
+          return window.__layoutProbe.checkClone(frame.contentDocument, await window.__studio.cloneOf(t));
+        }, e.treatment);
+        expect.soft(lines.lines, `${e.key}: no text measured`).toBeGreaterThan(0);
+        expect.soft(lines.problems, `${e.key}: the export's clone breaks or places text differently from the frame`).toEqual([]);
+        const built = buildPiece({ brief: { ...brief, piece: e.piece }, treatment: e.treatment, size: e.size, profile: e.profile, assets: sampleAssets(e.briefFile, brief) });
+        await host.evaluate((b) => window.__loadPiece(b), built);
+        const ratio = diffRatio(await host.locator('#piece').screenshot(), out.base64);
+        expect.soft(ratio, `${e.key}: ${(ratio * 100).toFixed(3)} percent of pixels differ from a Chrome screenshot`).toBeLessThanOrEqual(EXPORT_PATH_MAX_DIFF);
+      }
     } finally {
       await host.close();
     }

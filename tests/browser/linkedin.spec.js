@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { buildPiece } from '../../engine/pieces/index.js';
 import { getProfile } from '../../engine/profiles/index.js';
 import { STYLES } from '../../engine/pieces/linkedin/styles.js';
@@ -7,6 +8,8 @@ import { briefToFragment } from '../../engine/brief.js';
 import { PIECES } from '../../engine/pieces/registry.js';
 import { sampleCases, fullLinkedin } from '../helpers/samples.mjs';
 import { diffRatio } from './helpers/diff.js';
+
+const PROBE = fileURLToPath(new URL('./helpers/layout-probe.js', import.meta.url));
 
 // The LinkedIn card. Every sample (its variants: no logo, no photo, the other kind of photo)
 // and the fullest brief of each template is built in Node, drawn in an iframe at its true size
@@ -134,31 +137,34 @@ test('a word inside the 60 px safe area is reported for a card, and the same pag
   expect(asFlyer.problems).toEqual([]);
 });
 
-// The goldens spec holds the samples' export to Chrome's drawing at 0.5 percent. The fullest
-// briefs are zoomed to fractional sizes, where the export's anti-aliasing alone differs by up to
-// 0.7 percent, so this check only guards against gross breaks (a block drawn in the wrong
-// place) at 1 percent. Two such breaks the export made (an action row and an action column
-// wrapping where Chrome did not) measured 0.5 to 0.6 percent, under any useful limit; they are
-// prevented by the CSS instead (.acts never wraps, tests/linkedin.test.mjs).
+// The goldens spec holds the samples' export to Chrome's drawing line by line and at 0.5
+// percent. The fullest briefs are zoomed to fractional sizes, where the export's anti-aliasing
+// alone differs by up to 0.7 percent, so their pixels are held at 1 percent; their lines are
+// held as the samples' are (helpers/layout-probe.js), since a line the export breaks
+// differently moves too few pixels to see (the action row and column of Task 14: 0.5 and 0.6
+// percent).
 test('the PNG export of every fullest card draws what Chrome draws', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'export against Chrome, in Chromium');
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1300, height: 700 });
+  await page.addInitScript({ path: PROBE });
   await open(page);
   for (const c of cases.filter((x) => x.name.endsWith(FULLEST))) {
     for (const t of getProfile(c.profile).treatments.linkedin[c.brief.template]) {
       const built = buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets: c.assets });
-      const exported = await page.evaluate(async (b) => {
+      const { png, lines } = await page.evaluate(async (b) => {
         await window.__inspectPiece(b);
-        const { exportPng } = await import('/studio/export.js');
-        const blob = await exportPng(document.getElementById('piece'), { width: b.width, height: b.height, scale: 1 });
+        const frame = document.getElementById('piece');
+        const { exportPng, exportClone } = await import('/studio/export.js');
+        const blob = await exportPng(frame, { width: b.width, height: b.height, scale: 1 });
         const bytes = new Uint8Array(await blob.arrayBuffer());
         let s = '';
         for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        return btoa(s);
+        return { png: btoa(s), lines: await window.__layoutProbe.checkClone(frame.contentDocument, await exportClone(frame, b)) };
       }, built);
+      expect.soft(lines.problems, `${c.name} ${t.id}: the export's clone breaks or places text differently`).toEqual([]);
       const shot = await page.locator('#piece').screenshot();
-      expect.soft(diffRatio(shot, exported), `${c.name} ${t.id}: export against a Chrome screenshot`).toBeLessThanOrEqual(0.01);
+      expect.soft(diffRatio(shot, png), `${c.name} ${t.id}: export against a Chrome screenshot`).toBeLessThanOrEqual(0.01);
     }
   }
 });

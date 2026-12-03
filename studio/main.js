@@ -16,6 +16,7 @@ import { createUploads } from './ui/uploads.js';
 import { createPreviews, treatmentTitle } from './ui/previews.js';
 import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
 import { downloadControls, downloadLabel, exportFrame, fileName, saveBlob } from './ui/downloads.js';
+import { exportClone } from './export.js';
 import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
 
 const EDIT_DEBOUNCE_MS = 250;
@@ -330,14 +331,32 @@ function renderFailed(e) {
  * @returns {Promise<Blob>}
  */
 async function download(id, format = 'png') {
-  await ready();
-  if (!state.brief) throw new Error('download: no brief is open');
-  const t = state.result.treatments.find((x) => x.id === id);
-  if (!t) throw new Error(`download: no treatment "${id}"; use one of ${state.result.treatments.map((x) => x.id).join(', ')}`);
-  if (!t.downloadable) {
-    throw new Error(`download: ${id} cannot be downloaded yet: ${[...state.result.refusals, ...t.reasons, ...t.problems].join('; ')}`);
-  }
+  const t = await downloadable(id, 'download');
   return exportFrame(previews.frame(id), t, format, state.brief.piece);
+}
+
+/** The treatment's state once it may be downloaded; throws, naming the caller, while it may not. */
+async function downloadable(id, caller) {
+  await ready();
+  if (!state.brief) throw new Error(`${caller}: no brief is open`);
+  const t = state.result.treatments.find((x) => x.id === id);
+  if (!t) throw new Error(`${caller}: no treatment "${id}"; use one of ${state.result.treatments.map((x) => x.id).join(', ')}`);
+  if (!t.downloadable) {
+    throw new Error(`${caller}: ${id} cannot be downloaded yet: ${[...state.result.refusals, ...t.reasons, ...t.problems].join('; ')}`);
+  }
+  return t;
+}
+
+/**
+ * The SVG a treatment's PNG is drawn from (export.js exportClone): the export's clone of its
+ * frame, held to the frame's layout, for the check that holds every export to the frame
+ * (tests/browser/goldens.spec.js). The same download rules apply.
+ * @param {string} id
+ * @returns {Promise<SVGSVGElement>}
+ */
+async function cloneOf(id) {
+  const t = await downloadable(id, 'cloneOf');
+  return exportClone(previews.frame(id), t);
 }
 
 /**
@@ -442,6 +461,7 @@ window.__studio = {
   treatments: () => (state.brief ? profile().treatments[state.brief.piece][state.brief.template].map((t) => t.id) : []),
   download,
   // helpers
+  cloneOf,
   ready,
   printDocument,
   brief: () => (state.brief ? structuredClone(state.brief) : null),

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export wrap sample</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #FFFFFF; }
+  #frame { display: block; border: 0; width: 1600px; height: 1700px; }
+</style>
+</head>
+<body>
+<iframe id="frame" title="Export wrap sample frame"></iframe>
+
+<!-- Text that wraps, or only just does not, at the zooms the page script sets (0.97 down to
+     0.85): a row of actions that just fits its box, a column of actions, a balanced headline
+     bound by no-break spaces, an address in unbreakable parts, Sinhala text, a zoomed border,
+     a centred stack, a row of details that wraps and a newline the page keeps. The structure
+     of the Task 14 cards that the export used to break (studio/export-lock.js). -->
+<script type="text/html" id="sample">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/engine/fonts.css">
+<style>
+  html, body { margin: 0; width: 1600px; height: 1700px; overflow: hidden; }
+  body { display: grid; grid-template-columns: repeat(3, 1fr); align-content: start; font-family: 'Open Sans', 'Noto Sans Sinhala', sans-serif; color: #FFFFFF; background: #05223E; }
+  .body { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 24px 30px; }
+  .title { font-size: 46px; font-weight: 700; line-height: 1.02; letter-spacing: -.025em; text-wrap: balance; max-width: 440px; }
+  .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+  .cta { display: inline-flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; line-height: 1.2; white-space: nowrap; background: #FFFFFF; color: #00629B; padding: 8px 14px; border-radius: 10px; }
+  .link { display: flex; align-items: center; font-size: 22px; font-weight: 600; white-space: nowrap; }
+  .panel { display: flex; flex-direction: column; gap: 12px; width: 330px; padding: 18px 22px; border: 1px solid #1C3F66; border-radius: 18px; background: #071B36; }
+  .panel .acts { flex-direction: column; align-items: flex-start; gap: 10px; border-top: 1px solid #1C3F66; padding-top: 12px; }
+  .panel .link { white-space: normal; }
+  .seg { display: inline-block; white-space: nowrap; }
+  .si { font-family: 'Noto Sans Sinhala', sans-serif; font-size: 24px; line-height: 1.4; max-width: 380px; }
+  .topic { border-left: 5px solid #00B5E2; padding-left: 20px; font-size: 22px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+  .stack { display: flex; flex-direction: column; height: 120px; width: 420px; border: 1px solid #1C3F66; }
+  .stack p { margin: auto; font-size: 21px; text-align: center; max-width: 300px; }
+  .rows { display: flex; flex-wrap: wrap; gap: 8px 30px; max-width: 440px; font-size: 21px; font-weight: 600; }
+  .kept { white-space: pre-line; font-size: 20px; max-width: 360px; }
+</style>
+</head>
+<body>
+</body>
+</html>
+</script>
+
+<script type="module">
+  import { exportPng, exportClone, whenReady } from '/studio/export.js';
+
+  const SIZE = { width: 1600, height: 1700 };
+  const block = (z) => `<div class="body" style="zoom: ${z}">
+    <div class="title">Embedded Systems and Internet&nbsp;of&nbsp;Things Workshop</div>
+    <div class="acts"><div class="cta">Nominate by 30 June</div><div class="link"><span><span class="seg">example.org</span><span class="seg">/nominations-2027</span></span></div></div>
+    <div class="panel"><div>Saturday, 13 March 2027</div><div class="acts"><div class="cta">Register by 6 March</div><div class="link"><span><span class="seg">example.org</span><span class="seg">/iot-workshop-2027</span></span></div></div></div>
+    <p class="si">තාක්ෂණ වැඩමුළුව සඳහා ලියාපදිංචි වන්න, සියලු සාමාජිකයින් සාදරයෙන් පිළිගනිමු</p>
+    <div class="topic">Speaking on</div>
+    <div class="stack"><p>A centred line of text that runs onto a second line</p></div>
+    <div class="rows"><span>Saturday, 13 March 2027</span><span>9.30 am to 4.30 pm</span><span>Main Auditorium, Sample University</span></div>
+    <div class="kept">A line the page breaks itself
+and one more that runs on past the width of its box</div>
+  </div>`;
+
+  const frame = document.getElementById('frame');
+  const doc = frame.contentDocument;
+  doc.open();
+  doc.write(document.getElementById('sample').textContent.replace('<body>\n</body>', `<body>${[0.97, 0.94, 0.91, 0.88, 0.85, 1].map(block).join('')}</body>`));
+  doc.close();
+
+  window.__wrapReady = false;
+  whenReady(doc).then(() => { window.__wrapReady = true; });
+
+  const toBase64 = async (blob) => {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  window.__exportWrap = async () => toBase64(await exportPng(frame, SIZE));
+  window.__cloneWrap = () => exportClone(frame, SIZE);
+</script>
+</body>
+</html>

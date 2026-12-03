@@ -184,13 +184,6 @@ test('a web address breaks only before a slash, never at a hyphen', () => {
   assert.doesNotMatch(Object.values(STYLES).join(''), /overflow-wrap: anywhere/);
 });
 
-test('the call to action and the link never wrap as a group (the PNG export would break them apart)', () => {
-  assert.match(STYLES.shared, /\.acts \{ display: flex; flex-wrap: nowrap;/);
-  for (const [part, css] of Object.entries(STYLES)) {
-    for (const [rule] of css.matchAll(/\.acts \{[^}]*\}/g)) assert.doesNotMatch(rule, /flex-wrap: wrap/, `${part}: ${rule}`);
-  }
-});
-
 // ------------------------------------------------------------------ templates
 
 test('Section person cards put the photo on the ExCom gradient and set the name in two tones', () => {

@@ -1,8 +1,11 @@
 // The studio's single export path. The local renderer (render/) calls these same functions
 // through the studio page, so the two cannot drift. Capture library chosen by the Task 2
-// spike (docs/decisions.md): modern-screenshot, an SVG foreignObject capture.
+// spike (docs/decisions.md): modern-screenshot, an SVG foreignObject capture. Its clone of the
+// frame is held to the layout the frame drew (studio/export-lock.js), so a PNG breaks every
+// line where Chrome broke it on screen, where the fit checks ran.
 // jsPDF loads on the first PDF export only, so the studio page stays small.
-import { domToCanvas } from 'modern-screenshot';
+import { domToCanvas, domToForeignObjectSvg } from 'modern-screenshot';
+import { isCaptureSandbox, lockClone } from './export-lock.js';
 
 const A4_MM = { portrait: [210, 297], landscape: [297, 210] };
 const MM_PER_INCH = 25.4;
@@ -62,10 +65,40 @@ function fitDone(body, timeout) {
  * @returns {Promise<HTMLCanvasElement>} a canvas of width x height times scale
  */
 async function captureCanvas(frame, { width, height, scale = 1, backgroundColor = null }) {
+  const doc = await readyDocument(frame);
+  return domToCanvas(doc.documentElement, { width, height, scale, backgroundColor, ...cloneOptions(doc) });
+}
+
+/** The frame's document once whenReady has resolved. */
+async function readyDocument(frame) {
   const doc = frame.contentDocument;
   if (!doc) throw new Error('export: the frame has no readable document');
   await whenReady(doc);
-  return domToCanvas(doc.documentElement, { width, height, scale, backgroundColor });
+  return doc;
+}
+
+/**
+ * How every capture clones the frame: without the hidden iframe modern-screenshot adds to the
+ * frame while it reads default styles (it would be drawn as a stray block after the page),
+ * and held to the frame's layout.
+ * @param {Document} doc
+ */
+const cloneOptions = (doc) => ({
+  filter: (node) => !isCaptureSandbox(node),
+  onCloneNode: (clone) => lockClone(doc, clone),
+});
+
+/**
+ * The SVG a PNG of the frame is drawn from: the capture's clone of the frame's document in a
+ * foreignObject, with its fonts and images embedded. exportPng draws exactly this; the export
+ * checks (tests/browser/goldens.spec.js, export.spec.js) lay it out to hold it to the frame.
+ * @param {HTMLIFrameElement} frame
+ * @param {{width: number, height: number}} opts CSS size
+ * @returns {Promise<SVGSVGElement>}
+ */
+export async function exportClone(frame, { width, height }) {
+  const doc = await readyDocument(frame);
+  return domToForeignObjectSvg(doc.documentElement, { width, height, ...cloneOptions(doc) });
 }
 
 /** @param {HTMLCanvasElement} canvas */
