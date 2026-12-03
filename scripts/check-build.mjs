@@ -2,18 +2,15 @@
 // a Section brief must draw every treatment with the shipped fonts and the identifier
 // loaded, download as a PNG, and no request may fail. Run: npm run check:build
 // (npm run build itself needs no browser; this check does.)
-import { build, preview } from 'vite';
 import { chromium } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { briefToFragment } from '../engine/brief.js';
-
-const PORT = 5181;
-const ORIGIN = `http://127.0.0.1:${PORT}`;
+import { ensureBuilt, startPreview } from '../render/server.mjs';
 
 const { qr, partners, ...brief } = JSON.parse(readFileSync(new URL('../samples/ieee-sri-lanka-section/flyer-event.json', import.meta.url), 'utf8'));
 
-await build({ logLevel: 'warn' });
-const server = await preview({ logLevel: 'warn', preview: { host: '127.0.0.1', port: PORT, strictPort: true } });
+await ensureBuilt({ force: true });
+const server = await startPreview();
 const browser = await chromium.launch();
 const problems = [];
 try {
@@ -24,7 +21,7 @@ try {
   page.on('requestfailed', (r) => problems.push(`request failed: ${r.url()}`));
   page.on('pageerror', (e) => problems.push(`page error: ${e.message}`));
 
-  await page.goto(`${ORIGIN}/studio/${briefToFragment(brief)}`);
+  await page.goto(`${server.origin}/studio/${briefToFragment(brief)}`);
   await page.waitForFunction(() => Boolean(window.__studio), null, { timeout: 15_000 });
   const r = await page.evaluate(async () => {
     await window.__studio.ready();
@@ -55,7 +52,7 @@ try {
   console.log(`built studio: ${r.frames.length} treatments drawn, fonts and identifiers loaded, PNG ${r.png[1]} x ${r.png[2]}`);
 } finally {
   await browser.close();
-  await new Promise((resolve) => server.httpServer.close(resolve));
+  await server.close();
 }
 if (problems.length) {
   console.error(problems.map((p) => `  ${p}`).join('\n'));
