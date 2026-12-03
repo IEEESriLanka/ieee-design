@@ -1,8 +1,8 @@
 // The studio's single export path. The local renderer (render/) calls these same functions
 // through the studio page, so the two cannot drift. Capture library chosen by the Task 2
 // spike (docs/decisions.md): modern-screenshot, an SVG foreignObject capture.
+// jsPDF loads on the first PDF export only, so the studio page stays small.
 import { domToCanvas } from 'modern-screenshot';
-import { jsPDF } from 'jspdf';
 
 const A4_MM = { portrait: [210, 297], landscape: [297, 210] };
 const MM_PER_INCH = 25.4;
@@ -116,6 +116,7 @@ export async function exportPdfA4(frame, { orientation, dpi = 300 }) {
     exact.getContext('2d').drawImage(canvas, 0, 0, pxW, pxH);
     canvas = exact;
   }
+  const { jsPDF } = await import('jspdf');
   const pdf = new jsPDF({ orientation, unit: 'mm', format: 'a4', compress: true });
   pdf.addImage(canvas, 'PNG', 0, 0, pageW, pageH, undefined, 'FAST');
   return pdf.output('blob');

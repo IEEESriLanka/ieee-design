@@ -1,0 +1,361 @@
+// The studio: opens a brief (from the link, a pasted brief or a blank form), takes the
+// volunteer's images (which never leave the browser), shows every treatment side by side with
+// its problems, and downloads the finished file through the single export path. No AI here:
+// the same brief and images always give the same pieces. main.js wires the ui/ modules.
+
+import { briefFromFragment, briefToFragment, validateBriefShape } from '../engine/brief.js';
+import { getProfile } from '../engine/profiles/index.js';
+import { checkBrief } from '../engine/rules.js';
+import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { metaNav, siteHeader, wireTheme } from './ui/header.js';
+import { complianceFooter } from './ui/footer.js';
+import { renderOpener, renderToolbar, createBriefForm, profileWarning, pieceTitle, profileName } from './ui/brief-form.js';
+import { createUploads } from './ui/uploads.js';
+import { createPreviews, treatmentTitle } from './ui/previews.js';
+import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
+import { downloadControls, exportFrame, fileName, saveBlob } from './ui/downloads.js';
+import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
+
+const EDIT_DEBOUNCE_MS = 250;
+const PAGE = { post: [1080, 1350], story: [1080, 1920] };
+const $ = (sel) => document.querySelector(sel);
+
+// ------------------------------------------------------------------ page chrome
+
+$('#site-top').innerHTML = metaNav() + siteHeader({
+  actions: '<button type="button" class="btn btn-quiet header-rules" data-open-rules>Brand rules</button>',
+});
+$('#site-bottom').innerHTML = complianceFooter({
+  note: '<p><strong>Private by design.</strong> The brief travels in the link\'s #fragment, which browsers never send to a server, and your images are read in this browser and never uploaded. No analytics.</p>',
+});
+wireTheme();
+const rulesDialog = /** @type {HTMLDialogElement} */ ($('#brand-rules'));
+wireBrandRules(rulesDialog);
+
+// ------------------------------------------------------------------ state and scheduling
+
+const state = {
+  /** @type {Record<string, any>|null} the live brief; the form and uploads edit it in place */
+  brief: null,
+  /** the profile the brief arrived with, for the Section switch warning */
+  arrivedWith: null,
+  result: { refusals: [], warnings: [], treatments: [] },
+};
+
+let timer = null;
+let running = null;
+let dirty = false;
+let busy = 0;
+const waiters = [];
+const idle = () => !timer && !running && !dirty && busy === 0;
+const settle = () => {
+  if (idle()) waiters.splice(0).forEach((r) => r());
+};
+/** Resolves once every image is read and every preview is drawn and checked. */
+const ready = () => new Promise((resolve) => {
+  waiters.push(resolve);
+  settle();
+});
+/** Counts work in flight (reading images) so ready() waits for it. */
+const track = (p) => {
+  busy++;
+  return Promise.resolve(p).finally(() => {
+    busy--;
+    settle();
+  });
+};
+function schedule(delay = 0) {
+  dirty = true;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    timer = null;
+    pump();
+  }, delay);
+}
+async function pump() {
+  if (running) return;
+  while (dirty) {
+    dirty = false;
+    running = renderNow().catch((e) => console.error(e));
+    await running;
+    running = null;
+  }
+  settle();
+}
+
+// ------------------------------------------------------------------ modules
+
+const previews = createPreviews($('#previews'));
+const uploads = createUploads($('#uploads'), {
+  onChange: () => schedule(0),
+  onBriefChange: ({ debounce = false } = {}) => {
+    writeLink();
+    schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
+  },
+  track,
+});
+const form = createBriefForm($('#brief-form'), {
+  onEdit: ({ debounce = false } = {}) => {
+    writeLink();
+    schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
+  },
+});
+
+// On wide screens the previews stay in view (studio.css .stick) while they fit the window.
+const previewsColumn = $('.col-previews');
+const STICK_TOP = 84;
+const updateStick = () => previewsColumn.classList.toggle('stick', previewsColumn.offsetHeight <= window.innerHeight - STICK_TOP - 16);
+new ResizeObserver(updateStick).observe(previewsColumn);
+window.addEventListener('resize', updateStick);
+
+const profile = () => getProfile(state.brief.profile);
+const sizeOf = (brief) => brief.size ?? 'post';
+
+function writeLink() {
+  if (state.brief) history.replaceState(null, '', briefToFragment(state.brief));
+}
+
+// ------------------------------------------------------------------ opening a brief
+
+function showOpener({ error = null, details = [] } = {}) {
+  $('#workspace').hidden = true;
+  $('#opener').hidden = false;
+  setFeature(null);
+  renderOpener($('#opener'), { error, details, canCancel: Boolean(state.brief) }, {
+    onOpen: (b) => openBrief(b),
+    onBlank: (b) => openBrief(b),
+    onCancel: () => {
+      $('#opener').hidden = true;
+      $('#workspace').hidden = false;
+      setFeature(state.brief);
+    },
+  });
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ok: boolean, error?: string}}
+ */
+function openBrief(raw) {
+  const shape = validateBriefShape(raw);
+  if (!shape.ok) {
+    const error = 'The studio cannot open this brief as it is. Ask your AI assistant for a fresh one, or start from a blank brief.';
+    showOpener({ error, details: shape.errors });
+    return { ok: false, error: `${error} ${shape.errors.join('; ')}` };
+  }
+  const b = /** @type {Record<string, any>} */ (structuredClone(raw));
+  const p = getProfile(b.profile);
+  if (!p.treatments?.[b.piece]?.[b.template]?.length) {
+    const error = `This brief is for a ${b.template} ${b.piece}. The studio makes flyers today; the other pieces arrive in a later version.`;
+    showOpener({ error });
+    return { ok: false, error };
+  }
+  if (b.piece === 'flyer' && !b.size) b.size = 'post';
+  state.brief = b;
+  state.arrivedWith = b.profile;
+  previews.clear();
+  uploads.setBrief(b, p, { reset: true });
+  form.render(b);
+  refreshChrome();
+  $('#opener').hidden = true;
+  $('#workspace').hidden = false;
+  writeLink();
+  schedule(0);
+  return { ok: true };
+}
+
+function setFeature(brief) {
+  const eyebrow = $('#feature-eyebrow');
+  const title = $('#studio-title');
+  const lead = $('#feature-lead');
+  document.body.classList.toggle('has-brief', Boolean(brief));
+  if (!brief) {
+    eyebrow.textContent = 'Studio';
+    title.textContent = 'Make it on brand, right in your browser';
+    lead.textContent = 'Open the brief your AI assistant wrote, add your logos and photos, and download the finished design. Every brand rule is checked before you download.';
+    return;
+  }
+  eyebrow.textContent = `Studio · ${profileName(brief.profile)}`;
+  title.textContent = pieceTitle(brief);
+  lead.textContent = `Every treatment of the ${brief.template} template, side by side. Add your images, check each one, and download the one you like.`;
+}
+
+/** The toolbar, the profile warning, the feature card and the previews heading. */
+function refreshChrome() {
+  const b = state.brief;
+  const p = profile();
+  renderToolbar($('#toolbar'), b, p, {
+    onProfile: (id) => {
+      b.profile = id;
+      const next = getProfile(id);
+      if (b.font !== undefined && !next.fonts.allowed.includes(b.font)) delete b.font;
+      if (b.treatment !== undefined && !next.treatments[b.piece]?.[b.template]?.some((t) => t.id === b.treatment)) delete b.treatment;
+      uploads.setBrief(b, next);
+      refreshChrome();
+      writeLink();
+      schedule(0);
+    },
+    onSize: (size) => {
+      b.size = size;
+      writeLink();
+      schedule(0);
+    },
+    onFont: (font) => {
+      if (font) b.font = font;
+      else delete b.font;
+      writeLink();
+      schedule(0);
+    },
+    onNew: () => showOpener(),
+  });
+  $('#profile-note').innerHTML = profileWarning(state.arrivedWith, b.profile);
+  setFeature(b);
+}
+
+// ------------------------------------------------------------------ rendering
+
+async function renderNow() {
+  const brief = state.brief;
+  if (!brief) return;
+  const p = getProfile(brief.profile);
+  const size = sizeOf(brief);
+  const assets = uploads.assets();
+  const { refusals, warnings } = checkBrief(uploads.checkedBrief(brief), p, uploads.infos());
+  warnings.push(...uploads.warnings());
+  const metas = p.treatments[brief.piece][brief.template];
+  const items = availableTreatments(brief, p, assets.logo ?? []).map((t) => {
+    const ground = metas.find((m) => m.id === t.id)?.ground ?? 'light';
+    const base = { id: t.id, note: t.note, ground, ok: t.ok, reason: t.reason };
+    try {
+      const built = buildPiece({ brief, treatment: t.id, size, profile: p, assets, base: '/' });
+      return { ...base, html: built.html, width: built.width, height: built.height };
+    } catch (e) {
+      const [width, height] = PAGE[size] ?? PAGE.post;
+      return { ...base, error: `this treatment could not be built (${e instanceof Error ? e.message : e})`, width, height };
+    }
+  });
+
+  renderBriefProblems($('#problems'), { refusals, warnings });
+  $('#previews-lead').textContent = `${items.length} treatments at ${size === 'story' ? 'story' : 'post'} size, ${items[0]?.width ?? ''} x ${items[0]?.height ?? ''} px. A treatment with problems cannot be downloaded until they are fixed.`;
+
+  const drawing = previews.render(items);
+  for (const it of items) paintCard({ ...it, title: treatmentTitle(it.id), reasons: [], problems: [], downloadable: false, pending: true }, refusals.length);
+  const results = await drawing;
+
+  const treatments = items.map((it, i) => {
+    const r = results[i];
+    const reasons = [...(it.ok ? [] : [it.reason]), ...(r.error ? [r.error] : [])];
+    return {
+      id: it.id,
+      title: treatmentTitle(it.id),
+      note: it.note,
+      ground: it.ground,
+      width: it.width,
+      height: it.height,
+      reasons,
+      problems: r.problems,
+      downloadable: !reasons.length && !r.problems.length && !refusals.length,
+    };
+  });
+  state.result = { refusals, warnings, treatments };
+  for (const t of treatments) paintCard(t, refusals.length);
+}
+
+function paintCard(t, refusals) {
+  const parts = previews.parts(t.id);
+  if (!parts) return;
+  parts.card.dataset.state = t.pending ? 'pending' : t.downloadable ? 'ready' : 'blocked';
+  parts.status.innerHTML = treatmentStatus(t, refusals);
+  parts.actions.innerHTML = downloadControls(t);
+}
+
+// ------------------------------------------------------------------ downloading
+
+/**
+ * @param {string} id treatment id
+ * @param {string} [format] 'png'
+ * @returns {Promise<Blob>}
+ */
+async function download(id, format = 'png') {
+  await ready();
+  if (!state.brief) throw new Error('download: no brief is open');
+  const t = state.result.treatments.find((x) => x.id === id);
+  if (!t) throw new Error(`download: no treatment "${id}"; use one of ${state.result.treatments.map((x) => x.id).join(', ')}`);
+  if (!t.downloadable) {
+    throw new Error(`download: ${id} cannot be downloaded yet: ${[...state.result.refusals, ...t.reasons, ...t.problems].join('; ')}`);
+  }
+  return exportFrame(previews.frame(id), t, format);
+}
+
+$('#previews').addEventListener('click', async (e) => {
+  const button = e.target.closest('button[data-download]');
+  if (!button || button.disabled) return;
+  const id = button.dataset.download;
+  const label = button.querySelector('span');
+  button.disabled = true;
+  label.textContent = 'Preparing';
+  try {
+    const blob = await download(id, 'png');
+    saveBlob(blob, fileName(state.brief, id, sizeOf(state.brief)));
+    label.textContent = 'Download PNG';
+  } catch (err) {
+    label.textContent = 'Download PNG';
+    const status = previews.parts(id)?.status;
+    if (status) {
+      const msg = document.createElement('p');
+      msg.className = 'msg msg-refuse';
+      msg.setAttribute('role', 'alert');
+      msg.textContent = err instanceof Error ? err.message : String(err);
+      status.append(msg);
+    }
+  } finally {
+    button.disabled = !state.result.treatments.find((x) => x.id === id)?.downloadable;
+  }
+});
+
+// Every "Brand rules" control on the page opens the panel for the current profile.
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-open-rules]')) return;
+  showBrandRules(rulesDialog, getProfile(state.brief?.profile ?? 'ieee-master'));
+});
+
+// ------------------------------------------------------------------ the link, and the hooks
+
+function openFromHash() {
+  const { brief, error } = briefFromFragment(location.hash);
+  if (brief) openBrief(brief);
+  else showOpener({ error });
+}
+window.addEventListener('hashchange', openFromHash);
+openFromHash();
+
+/**
+ * For the local renderer (render/) and the tests. The first four are the contract; the rest
+ * are helpers.
+ */
+window.__studio = {
+  /** @param {object} brief */
+  async loadBrief(brief) {
+    const r = openBrief(brief);
+    if (!r.ok) throw new Error(r.error);
+    await ready();
+  },
+  /**
+   * Rejects when the file cannot be read; a photo the rules refuse is shown, not rejected.
+   * @param {string} slot @param {File} file
+   */
+  async setImage(slot, file) {
+    if (!state.brief) throw new Error('setImage: load a brief first');
+    const entry = await uploads.setImage(slot, file);
+    await ready();
+    if (entry?.error) throw new Error(`setImage ${slot}: ${entry.name}: ${entry.error}`);
+  },
+  /** @returns {string[]} the template's treatment ids, default first */
+  treatments: () => (state.brief ? profile().treatments[state.brief.piece][state.brief.template].map((t) => t.id) : []),
+  download,
+  // helpers
+  ready,
+  brief: () => (state.brief ? structuredClone(state.brief) : null),
+  state: () => structuredClone(state.result),
+  imageInfo: (slot) => uploads.imageInfo(slot),
+};

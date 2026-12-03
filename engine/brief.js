@@ -126,7 +126,10 @@ export function briefFromFragment(hash) {
   const entry = params.find((p) => p.startsWith('brief='));
   if (entry === undefined) return { brief: null, error: null };
   try {
-    const parsed = JSON.parse(fromBase64Url(entry.slice('brief='.length)));
+    // A chat app may percent-encode the link, turning "=" padding into %3D; base64url has
+    // no other "%", so decoding first is safe, and a malformed escape lands in the catch.
+    const value = decodeURIComponent(entry.slice('brief='.length));
+    const parsed = JSON.parse(fromBase64Url(value));
     if (!isObject(parsed) || parsed.v !== 1) throw new Error('not a version 1 brief');
     return { brief: parsed, error: null };
   } catch {

@@ -38,6 +38,17 @@ test('bad base64, bad utf-8, bad json, non-object and wrong version all fail sof
   }
 });
 
+test('a link whose padding a chat app percent-encoded still opens', () => {
+  const b = { ...base, title: 'ab' };
+  const bare = briefToFragment(b).slice('#brief='.length);
+  // Padded base64url, as some encoders write it, with each "=" turned into %3D.
+  const padded = bare + '='.repeat((4 - (bare.length % 4)) % 4);
+  assert.ok(padded.endsWith('='), 'the sample needs padding to exercise the case');
+  assert.deepEqual(briefFromFragment('#brief=' + padded.replace(/=/g, '%3D')).brief, b);
+  assert.deepEqual(briefFromFragment('#brief=' + padded).brief, b);
+  assert.match(briefFromFragment('#brief=%E0%A4%A').error, /could not be read/);
+});
+
 test('a missing #brief= key is not an error', () => {
   assert.deepEqual(briefFromFragment(''), { brief: null, error: null });
   assert.deepEqual(briefFromFragment('#other=1'), { brief: null, error: null });
