@@ -147,6 +147,12 @@ export function briefSize(brief) {
  */
 export function pieceSize(piece, size) {
   const sizes = pieceSpec(piece).sizes;
-  if (!Object.hasOwn(sizes, size)) throw new Error(`a ${piece} has no "${size}" size; use ${Object.keys(sizes).join(' or ')}`);
+  if (!Object.hasOwn(sizes, size)) throw new Error(`${aPiece(piece)} has no "${size}" size; use ${Object.keys(sizes).join(' or ')}`);
   return sizes[size];
+}
+
+/** The piece's noun with its article, for a sentence: "a LinkedIn card", "an A4 poster". */
+export function aPiece(piece) {
+  const noun = pieceSpec(piece).noun;
+  return `${/^(?:[aeiou]|a4\b)/i.test(noun) ? 'an' : 'a'} ${noun}`;
 }

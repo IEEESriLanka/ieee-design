@@ -7,14 +7,21 @@
 import { esc, headline, fit, icon, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg } from '../flyer/parts.js';
 import { sectionLogo, masterLogo, partnerCard, kicker } from './frame.js';
 
-/** The copy every person treatment shares, escaped. */
+/**
+ * The copy every person treatment shares, escaped. A card is read at half size, so under the
+ * name and role it carries one supporting line, not two: the event (its title, date, time or
+ * venue) when the brief names one, since a speaker card is about the talk; the affiliation
+ * only when there is no event.
+ */
 function copy(ctx) {
   const { brief } = ctx;
   const label = brief.topicLabel !== '' ? `<div class="topic-label">${esc(brief.topicLabel ?? 'Speaking on')}</div>` : '';
+  const event = eventLine(ctx);
   return {
     kicker: kicker(brief),
     role: `<div class="role">${esc(brief.role)}</div>`,
-    aff: brief.affiliation ? `<div class="aff">${esc(brief.affiliation)}</div>` : '',
+    aff: brief.affiliation && !event ? `<div class="aff">${esc(brief.affiliation)}</div>` : '',
+    event,
     topic: brief.topic ? `<div class="topic">${label}${fit(84, 'topic-title', headline(brief.topic), 'div', 22)}</div>` : '',
   };
 }
@@ -42,7 +49,7 @@ function arch(ctx) {
   <section class="body">
     ${c.kicker}
     <div class="who">${fit(124, 'name', twoToneName(ctx.brief.name), 'div', 40)}${c.role}${c.aff}</div>
-    ${c.topic}${eventLine(ctx)}
+    ${c.topic}${c.event}
   </section>
   ${partnerCard(ctx, lg, 'narrow')}
 </main>`;
@@ -58,7 +65,7 @@ function card(ctx) {
   <section class="body">
     ${c.kicker}
     <div class="who">${fit(124, 'name', twoToneName(ctx.brief.name), 'div', 40)}${c.role}${c.aff}</div>
-    ${c.topic}${eventLine(ctx)}
+    ${c.topic}${c.event}
   </section>
   ${partnerCard(ctx, lg, 'narrow')}
   <div class="strip"></div>
@@ -80,7 +87,7 @@ function portrait(ctx) {
   <section class="body">
     ${c.kicker}
     <div class="who">${fit(124, 'name', esc(ctx.brief.name), 'div', 40)}${c.role}${c.aff}</div>
-    ${c.topic}${eventLine(ctx)}
+    ${c.topic}${c.event}
   </section>
   ${partnerCard(ctx, lg, 'narrow')}
 </main>`;
@@ -98,7 +105,7 @@ function stage(ctx) {
   <section class="body">
     ${c.kicker}
     <div class="who">${fit(124, 'name', esc(ctx.brief.name), 'div', 40)}${c.role}${c.aff}</div>
-    ${c.topic}${eventLine(ctx)}
+    ${c.topic}${c.event}
   </section>
   ${partnerCard(ctx, lg, 'narrow')}
 </main>`;

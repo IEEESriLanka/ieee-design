@@ -39,7 +39,7 @@ function light(ctx) {
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   <section class="body">
-    ${kicker(brief)}${title(brief, 190)}
+    ${kicker(brief)}${title(brief, 170)}
     <div class="card"><div class="rows">${details(brief)}</div>${actions(brief)}</div>
   </section>
   ${partnerCard(ctx, lg)}

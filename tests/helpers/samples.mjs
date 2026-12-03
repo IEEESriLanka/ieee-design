@@ -175,9 +175,8 @@ export function fullAgenda(brief) {
 }
 
 /**
- * The longest copy a LinkedIn card is likely to get, by template. A person card with a long
- * two-line name, a two-line talk, the event and a labelled partner card is already full, so its
- * fullest brief leaves the affiliation out (a card that adds it too is refused as too full).
+ * The longest copy a LinkedIn card is likely to get, by template: every field its template
+ * takes. (A person card draws the event and leaves the affiliation out when it has both.)
  */
 const FULL_LINKEDIN = {
   event: {
@@ -194,7 +193,7 @@ const FULL_LINKEDIN = {
     kicker: 'Keynote speaker',
     name: 'Dr. Alexandra Placeholder-Samplewright',
     role: 'Professor of Electrical Engineering',
-    affiliation: undefined,
+    affiliation: 'Sample University of Technology',
     topic: 'Designing trustworthy systems for the next generation of engineers',
     eventTitle: 'Sample Leadership Forum 2027',
     date: 'Saturday, 10 April 2027',

@@ -6,7 +6,7 @@ import { basename, join } from 'node:path';
 import { renderBrief } from '../render/render.mjs';
 import { ensureBuilt, startPreview } from '../render/server.mjs';
 import { fileName } from '../studio/ui/downloads.js';
-import { sizeIds } from '../engine/pieces/registry.js';
+import { aPiece, sizeIds } from '../engine/pieces/registry.js';
 
 /**
  * @param {import('./catalog.mjs').Entry[]} entries
@@ -17,7 +17,7 @@ import { sizeIds } from '../engine/pieces/registry.js';
 export async function renderEntries(entries, { log = () => {} } = {}) {
   // Every entry's size must be one its piece is made at, before anything is started.
   for (const e of entries) {
-    if (!sizeIds(e.piece).includes(e.size)) throw new Error(`renderEntries: ${e.key}: a ${e.piece} has no "${e.size}" size; use ${sizeIds(e.piece).join(' or ')}`);
+    if (!sizeIds(e.piece).includes(e.size)) throw new Error(`renderEntries: ${e.key}: ${aPiece(e.piece)} has no "${e.size}" size; use ${sizeIds(e.piece).join(' or ')}`);
   }
   const bySample = new Map();
   for (const e of entries) bySample.set(e.briefFile, [...(bySample.get(e.briefFile) ?? []), e]);

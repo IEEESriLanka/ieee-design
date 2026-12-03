@@ -133,9 +133,9 @@ test('the catalog lists every LinkedIn card treatment of every template, at its 
 
 test('rendering an entry at a size its piece does not have is refused before anything starts', async () => {
   const [poster] = loadCatalog({ piece: 'poster' });
-  await assert.rejects(renderEntries([{ ...poster, size: 'story' }]), /poster\/ieee-master\/event-feature-a4: a poster has no "story" size; use a4/);
+  await assert.rejects(renderEntries([{ ...poster, size: 'story' }]), /poster\/ieee-master\/event-feature-a4: an A4 poster has no "story" size; use a4/);
   const [card] = loadCatalog({ piece: 'linkedin' });
-  await assert.rejects(renderEntries([{ ...card, size: 'post' }]), /a linkedin has no "post" size; use card/);
+  await assert.rejects(renderEntries([{ ...card, size: 'post' }]), /linkedin\/ieee-master\/announcement-feature-card: a LinkedIn card has no "post" size; use card/);
   const [flyerEntry] = flyer();
   await assert.rejects(renderEntries([{ ...flyerEntry, size: 'a4' }]), /a flyer has no "a4" size; use post or story/);
 });

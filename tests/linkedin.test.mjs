@@ -130,8 +130,10 @@ test('the logo keeps the screen clear space and reads at half size in a feed', (
     const [clear, width, height] = m.slice(1).map(Number);
     const rule = getProfile(b.profile).logo;
     assert.equal(clear, Math.round(height * rule.clearSpace.screen.factor * 100) / 100, label(b));
-    // Half size in a feed: at least 120 px wide (the Section's screen minimum is 100 px).
-    assert.ok(width / 2 >= 120 * 0.5 && width >= (rule.minWidth.screen.px ?? 0), `${label(b)}: ${width} px`);
+    // A feed shows the card about 550 px wide: the logo is still at least 150 px wide there,
+    // and at full size it is above the profile's screen minimum (the Section's 100 px).
+    assert.ok(width * (550 / 1200) >= 150, `${label(b)}: ${width} px is ${Math.round(width * (550 / 1200))} px in a feed`);
+    assert.ok(width >= (rule.minWidth.screen.px ?? 0), `${label(b)}: ${width} px`);
   }
 });
 
@@ -148,7 +150,7 @@ test('master without a logo shows the marked placeholder, and nothing can be dow
 
 test('partners only when supplied, on a white card inside the copy, each smaller than the identifier', () => {
   for (const b of built) {
-    const band = b.out.html.match(/<div class="co"><footer class="partners">([\s\S]*?)<\/footer><\/div>/);
+    const band = b.out.html.match(/<div class="partner-card"><footer class="partners">([\s\S]*?)<\/footer><\/div>/);
     if (!b.assets.partners?.length) {
       assert.ok(!b.out.html.includes('class="partners"'), `${label(b)}: no partners, no band`);
       continue;
@@ -162,16 +164,60 @@ test('partners only when supplied, on a white card inside the copy, each smaller
   assert.match(STYLES.shared, /\.partners \{[^}]*background: #FFFFFF;/);
 });
 
+test('the partner row is no wider than its logos, so no gap opens after the label', () => {
+  for (const c of cases.filter((x) => x.name === `${x.profile} ${x.brief.template}`).map(fullLinkedin)) {
+    for (const t of treatmentsOf(c.profile, c.brief.template)) {
+      const { html } = buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets: c.assets });
+      const row = Number(html.match(/<div class="partners-row" style="width:([\d.]+)px/)[1]);
+      const imgs = [...html.matchAll(/<img class="partner"[^>]*style="left:([\d.]+)px;top:[\d.]+px;width:([\d.]+)px/g)].map((m) => [Number(m[1]), Number(m[2])]);
+      const last = imgs[imgs.length - 1];
+      assert.ok(imgs[0][0] <= 1 && row - (last[0] + last[1]) <= 1, `${c.name} ${t.id}: row ${row}, logos ${JSON.stringify(imgs)}`);
+    }
+  }
+});
+
+test('a web address breaks only before a slash, never at a hyphen', () => {
+  const c = fullLinkedin(cases.find((x) => x.name === `${SECTION} event`));
+  const { html } = buildPiece({ brief: c.brief, treatment: 'navy', profile: SECTION, assets: c.assets });
+  assert.ok(html.includes('<span><span class="seg">example.org</span><span class="seg">/iot-workshop-2027</span></span>'));
+  assert.match(STYLES.shared, /\.link \.seg \{ display: inline-block; white-space: nowrap; \}/);
+  assert.doesNotMatch(Object.values(STYLES).join(''), /overflow-wrap: anywhere/);
+});
+
+test('the call to action and the link never wrap as a group (the PNG export would break them apart)', () => {
+  assert.match(STYLES.shared, /\.acts \{ display: flex; flex-wrap: nowrap;/);
+  for (const [part, css] of Object.entries(STYLES)) {
+    for (const [rule] of css.matchAll(/\.acts \{[^}]*\}/g)) assert.doesNotMatch(rule, /flex-wrap: wrap/, `${part}: ${rule}`);
+  }
+});
+
 // ------------------------------------------------------------------ templates
 
 test('Section person cards put the photo on the ExCom gradient and set the name in two tones', () => {
   for (const b of built.filter((x) => x.profile === SECTION && x.brief.template === 'person')) {
     assert.match(b.out.html, /<div class="side [\w ]*excom">/, label(b));
-    assert.match(b.out.html, /<span class="first">Dr\.( Alexandra)? Jordan<\/span> <span class="last">Example<\/span>|<span class="last">/, label(b));
+    // Both halves: the first part, then the surname in its own span.
+    assert.ok(b.out.html.includes('<div class="name" data-fit-floor="40" data-fit="124"><span class="first">Dr. Jordan</span> <span class="last">Example</span></div>'), label(b));
     if (b.brief.photoOnGradient) assert.match(b.out.html, /<div class="photo-box framed"><img class="photo opaque"/, label(b));
   }
   // The ExCom gradient is the Section's own: in the Section part only.
   assert.match(STYLES[SECTION], /\.excom \{[^}]*linear-gradient\(180deg, #0F6092/);
+});
+
+test('a person card carries one supporting line: the event when the brief names one, else the affiliation', () => {
+  for (const profile of [SECTION, MASTER]) {
+    const c = cases.find((x) => x.name === `${profile} person`);
+    assert.ok(c.brief.affiliation && c.brief.eventTitle, 'the sample has both');
+    const noEvent = { ...c.brief, eventTitle: undefined, date: undefined, time: undefined, venue: undefined };
+    for (const t of treatmentsOf(profile, 'person')) {
+      const both = buildPiece({ brief: c.brief, treatment: t.id, profile, assets: c.assets }).html;
+      assert.ok(both.includes('<div class="event-line">') && !both.includes('<div class="aff">'), `${profile} ${t.id}: the event wins`);
+      const aff = buildPiece({ brief: noEvent, treatment: t.id, profile, assets: c.assets }).html;
+      assert.ok(aff.includes(`<div class="aff">${c.brief.affiliation}</div>`) && !aff.includes('class="event-line"'), `${profile} ${t.id}: else the affiliation`);
+      const venueOnly = buildPiece({ brief: { ...noEvent, venue: 'Example Hall' }, treatment: t.id, profile, assets: c.assets }).html;
+      assert.ok(venueOnly.includes('<div class="event-line">') && !venueOnly.includes('<div class="aff">'), `${profile} ${t.id}: a venue alone is an event`);
+    }
+  }
 });
 
 test('master person cards take an ordinary photo, framed in a circle or a rounded panel, at its focal point', () => {
@@ -290,8 +336,7 @@ test('each template declares exactly the fields its module reads, in brief.schem
     ...Object.entries(helpers).filter(([call]) => src.includes(call)).flatMap(([, fields]) => fields),
   ];
   for (const template of TEMPLATES.linkedin) {
-    const file = template === 'announcement' ? 'announcement' : template;
-    const used = new Set(read(readFileSync(join(ROOT, `engine/pieces/linkedin/${file}.js`), 'utf8')));
+    const used = new Set(read(readFileSync(join(ROOT, `engine/pieces/linkedin/${template}.js`), 'utf8')));
     const { required, optional } = schema['x-templates'].linkedin[template];
     assert.deepEqual([...required, ...optional].sort(), [...used].sort(), template);
     assert.deepEqual(REQUIRED.linkedin[template], required, template);

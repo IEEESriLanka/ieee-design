@@ -6,6 +6,7 @@ import { STYLES } from '../../engine/pieces/linkedin/styles.js';
 import { briefToFragment } from '../../engine/brief.js';
 import { PIECES } from '../../engine/pieces/registry.js';
 import { sampleCases, fullLinkedin } from '../helpers/samples.mjs';
+import { diffRatio } from './helpers/diff.js';
 
 // The LinkedIn card. Every sample (its variants: no logo, no photo, the other kind of photo)
 // and the fullest brief of each template is built in Node, drawn in an iframe at its true size
@@ -80,7 +81,7 @@ async function inspectCard(page, built) {
       : el.getBoundingClientRect().bottom);
     const margin = floor - Math.max(...flow.map(bottomOf));
     // The partner card never wider than the copy column it sits in.
-    const co = main.querySelector('.co');
+    const co = main.querySelector('.partner-card');
     const column = main.getBoundingClientRect().right - parseFloat(view.getComputedStyle(main).paddingRight);
     const coOver = co ? co.getBoundingClientRect().right - column : null;
     return { ...r, smallest, outside, margin, coOver };
@@ -131,6 +132,35 @@ test('a word inside the 60 px safe area is reported for a card, and the same pag
   expect(card.problems.some((p) => p.startsWith('"Unit news"'))).toBe(false);
   const asFlyer = await page.evaluate((b) => window.__inspectPiece(b), { ...built, html, check: {} });
   expect(asFlyer.problems).toEqual([]);
+});
+
+// The goldens spec holds the samples' export to Chrome's drawing at 0.5 percent. The fullest
+// briefs are zoomed to fractional sizes, where the export's anti-aliasing alone differs by up to
+// 0.7 percent, so this check only guards against gross breaks (a block drawn in the wrong
+// place) at 1 percent. Two such breaks the export made (an action row and an action column
+// wrapping where Chrome did not) measured 0.5 to 0.6 percent, under any useful limit; they are
+// prevented by the CSS instead (.acts never wraps, tests/linkedin.test.mjs).
+test('the PNG export of every fullest card draws what Chrome draws', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'export against Chrome, in Chromium');
+  test.setTimeout(180_000);
+  await page.setViewportSize({ width: 1300, height: 700 });
+  await open(page);
+  for (const c of cases.filter((x) => x.name.endsWith(FULLEST))) {
+    for (const t of getProfile(c.profile).treatments.linkedin[c.brief.template]) {
+      const built = buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets: c.assets });
+      const exported = await page.evaluate(async (b) => {
+        await window.__inspectPiece(b);
+        const { exportPng } = await import('/studio/export.js');
+        const blob = await exportPng(document.getElementById('piece'), { width: b.width, height: b.height, scale: 1 });
+        const bytes = new Uint8Array(await blob.arrayBuffer());
+        let s = '';
+        for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+        return btoa(s);
+      }, built);
+      const shot = await page.locator('#piece').screenshot();
+      expect.soft(diffRatio(shot, exported), `${c.name} ${t.id}: export against a Chrome screenshot`).toBeLessThanOrEqual(0.01);
+    }
+  }
 });
 
 test('every declaration in the card CSS is one Chromium accepts', async ({ page, browserName }) => {

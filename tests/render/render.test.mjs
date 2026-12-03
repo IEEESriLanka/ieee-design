@@ -160,7 +160,7 @@ test('an A4 poster gives a 2x PNG and the studio PDF, and --vector-pdf an A4 PDF
   const brief = JSON.parse(readFileSync(briefPath, 'utf8'));
   for (const copy of [brief.title, brief.agenda[0].item, brief.venue]) assert.ok(text.includes(copy.replace(/\s+/g, '')), `"${copy}" is not in the PDF text`);
 
-  await assert.rejects(render(briefPath, { story: true }), /a poster has no "story" size; use a4/);
+  await assert.rejects(render(briefPath, { story: true }), /an A4 poster has no "story" size; use a4/);
 });
 
 test('a certificate gives a 2x PNG, the studio\'s landscape PDF, and --vector-pdf a landscape A4 PDF whose text is selectable', { timeout: TIMEOUT }, async () => {
@@ -207,7 +207,7 @@ test('a LinkedIn card gives one 1200 x 627 PNG per treatment and no PDF, --vecto
   ]);
   for (const f of pieces(files)) assert.equal(dims(f), '1200x627', basename(f));
   assert.ok(logs.includes('--vector-pdf is for print pieces; a LinkedIn card is a PNG only, so the flag is ignored.'), logs.join('\n'));
-  await assert.rejects(render(briefPath, { story: true }), /a linkedin has no "story" size; use card/);
+  await assert.rejects(render(briefPath, { story: true }), /a LinkedIn card has no "story" size; use card/);
 });
 
 test('a missing image file gives a clear error that names the file and the field', { timeout: TIMEOUT }, async () => {
