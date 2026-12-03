@@ -54,7 +54,8 @@ export async function exportPng(frame, opts) {
 
 /**
  * The frame as a raster at dpi (default 300) placed full page in an A4 PDF.
- * The frame's viewport must have A4 proportions for the orientation.
+ * The frame's viewport must have A4 proportions for the orientation: scaled to the raster
+ * width, its height must land within one pixel of the raster height, or this throws.
  * @param {HTMLIFrameElement} frame
  * @param {{orientation: 'portrait'|'landscape', dpi?: number}} opts
  * @returns {Promise<Blob>}
@@ -67,7 +68,9 @@ export async function exportPdfA4(frame, { orientation, dpi = 300 }) {
   const pxH = Math.round((pageH / MM_PER_INCH) * dpi);
   const width = frame.contentWindow.innerWidth;
   const height = frame.contentWindow.innerHeight;
-  if (Math.abs(width / height - pageW / pageH) > 0.01) {
+  // The scaled height must land within a pixel of the raster, so the resample below only
+  // absorbs rounding and never stretches the artwork (logos included).
+  if (Math.abs(height * (pxW / width) - pxH) > 1) {
     throw new Error(`exportPdfA4: frame ${width}x${height} is not A4 ${orientation}`);
   }
   // Opaque white under the page: print files should carry no transparency.

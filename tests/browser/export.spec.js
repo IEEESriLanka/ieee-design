@@ -59,6 +59,18 @@ for (const [orientation, cssW, cssH, pxW, pxH, box] of [
   });
 }
 
+test('A4 PDF refuses a frame that would have to stretch', async ({ page }) => {
+  await page.goto('/tests/fixtures/export-sample.html');
+  const message = await page.evaluate(async () => {
+    const { exportPdfA4 } = await import('/studio/export.js');
+    const frame = document.createElement('iframe');
+    frame.style.cssText = 'border:0;width:794px;height:1110px';
+    document.body.append(frame);
+    try { await exportPdfA4(frame, { orientation: 'portrait' }); return 'no error'; } catch (e) { return e.message; }
+  });
+  expect(message).toContain('not A4 portrait');
+});
+
 test('export waits for fonts', async ({ page }) => {
   await page.route('**/*.woff2', async r => { await new Promise(s => setTimeout(s, 1500)); r.continue(); });
   await page.goto('/tests/fixtures/export-sample.html?export=now');
