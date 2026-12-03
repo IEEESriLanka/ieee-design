@@ -275,11 +275,13 @@ function awardsControl(brief) {
 
 /** The agenda: one row per entry, a time, what happens and who leads it, up to MAX_AGENDA. */
 function agendaControl(brief) {
+  // With no rows, one empty row to fill. Every row has Remove, the last one too, so a row typed
+  // into is never stuck in the brief (typing does not redraw the form).
   const rows = Array.isArray(brief.agenda) && brief.agenda.length ? brief.agenda : [{}];
   const part = (i, key, label, cls = '') => `<div class="field${cls}"><label class="field-label" for="f-agenda-${key}-${i}">${label} ${i + 1}</label><input id="f-agenda-${key}-${i}" class="input" type="text" data-agenda="${i}" data-part="${key}" value="${esc(rows[i]?.[key] ?? '')}"></div>`;
   const list = rows.map((_, i) => `<div class="agenda-row" role="group" aria-label="Agenda row ${i + 1}">
       ${part(i, 'time', 'Time')}${part(i, 'item', 'What happens')}${part(i, 'who', 'Who (optional)')}
-      ${rows.length > 1 ? `<button type="button" class="btn btn-quiet btn-small" data-remove-agenda="${i}" aria-label="Remove agenda row ${i + 1}">Remove</button>` : ''}
+      <button type="button" class="btn btn-quiet btn-small" data-remove-agenda="${i}" aria-label="Remove agenda row ${i + 1}">Remove</button>
     </div>`).join('');
   return `<fieldset class="field agenda-field"><legend class="field-label">Agenda</legend>
     <p class="field-hint">Up to ${MAX_AGENDA} rows, each a time and what happens, such as 9.30 am, Registration.</p>
@@ -293,11 +295,12 @@ function agendaControl(brief) {
  * scanned signatures are uploaded in the images panel.
  */
 function signaturesControl(brief) {
+  // With no signers, one empty row to fill. Every row has Remove, the last one too.
   const rows = Array.isArray(brief.signatures) && brief.signatures.length ? brief.signatures : [{}];
   const part = (i, key, label) => `<div class="field"><label class="field-label" for="f-signature-${key}-${i}">${label} ${i + 1}</label><input id="f-signature-${key}-${i}" class="input" type="text" data-signature="${i}" data-part="${key}" value="${esc(rows[i]?.[key] ?? '')}"></div>`;
   const list = rows.map((_, i) => `<div class="signature-row" role="group" aria-label="Signer ${i + 1}">
       ${part(i, 'name', 'Signer\'s name')}${part(i, 'role', 'Signer\'s role')}
-      ${rows.length > 1 ? `<button type="button" class="btn btn-quiet btn-small" data-remove-signature="${i}" aria-label="Remove signer ${i + 1}">Remove</button>` : ''}
+      <button type="button" class="btn btn-quiet btn-small" data-remove-signature="${i}" aria-label="Remove signer ${i + 1}">Remove</button>
     </div>`).join('');
   return `<fieldset class="field signatures-field"><legend class="field-label">Signatures</legend>
     <p class="field-hint">Up to ${MAX_SIGNATURES} signers, each a name and a role, such as Branch Chair. Add their scanned signatures under Your images.</p>
@@ -315,7 +318,21 @@ function signaturesControl(brief) {
 export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
   let brief = null;
 
+  /**
+   * Takes row i out of a list field (the agenda, the signers), drops the field when no row is
+   * left, and redraws the form, keeping the focus on the same field when it is still there.
+   */
+  function dropRow(field, i, focusId) {
+    brief[field].splice(i, 1);
+    if (!brief[field].length) delete brief[field];
+    render(brief);
+    if (focusId) root.querySelector(`#${CSS.escape(focusId)}`)?.focus();
+  }
+  const blank = (v) => !String(v ?? '').trim();
+
   function render(b) {
+    // Redrawing the same brief keeps "More fields" as the volunteer left it.
+    const keepOpen = b === brief && Boolean(root.querySelector('details.more-fields')?.open);
     brief = b;
     const { required, optional } = fieldsFor(brief);
     const shown = optional.filter((f) => brief[f] !== undefined && brief[f] !== '');
@@ -326,7 +343,7 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
     </div>
     <form class="fields" novalidate>
       ${[...required.map((f) => control(f, brief, true)), ...shown.map((f) => control(f, brief, false))].join('')}
-      ${more.length ? `<details class="more-fields"><summary>More fields (${more.length})</summary>${more.map((f) => control(f, brief, false)).join('')}</details>` : ''}
+      ${more.length ? `<details class="more-fields"${keepOpen ? ' open' : ''}><summary>More fields (${more.length})</summary>${more.map((f) => control(f, brief, false)).join('')}</details>` : ''}
     </form>`;
   }
 
@@ -355,12 +372,21 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
       const row = { ...(brief.agenda[i] ?? {}), [el.dataset.part]: el.value };
       if (!row.who) delete row.who;
       brief.agenda[i] = row;
+      // A row cleared to nothing is no row: it would only be refused as missing its time.
+      if (blank(row.time) && blank(row.item) && blank(row.who)) dropRow('agenda', i, el.id);
     } else if (el.dataset.signature !== undefined) {
       const i = Number(el.dataset.signature);
       if (!Array.isArray(brief.signatures)) brief.signatures = [];
       // The signer keeps its scanned signature's image field, if the brief named one.
-      brief.signatures[i] = { ...(brief.signatures[i] ?? {}), [el.dataset.part]: el.value };
-      onSigners({});
+      const signer = { ...(brief.signatures[i] ?? {}), [el.dataset.part]: el.value };
+      brief.signatures[i] = signer;
+      // A signer cleared to nothing (no name, no role, no image named) is no signer.
+      if (blank(signer.name) && blank(signer.role) && signer.image === undefined) {
+        dropRow('signatures', i, el.id);
+        onSigners({ removed: i });
+      } else {
+        onSigners({});
+      }
     } else {
       return;
     }
@@ -384,9 +410,9 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
       root.querySelector(`#f-agenda-time-${brief.agenda.length - 1}`)?.focus();
       onEdit();
     } else if (b.dataset.removeAgenda !== undefined) {
-      brief.agenda.splice(Number(b.dataset.removeAgenda), 1);
-      if (!brief.agenda.length) delete brief.agenda;
-      render(brief);
+      // On the empty starting row there is nothing in the brief: Remove only clears the inputs.
+      if (Array.isArray(brief.agenda)) dropRow('agenda', Number(b.dataset.removeAgenda));
+      else render(brief);
       onEdit();
     } else if (b.hasAttribute('data-add-signature')) {
       brief.signatures = [...(Array.isArray(brief.signatures) && brief.signatures.length ? brief.signatures : [{ name: '', role: '' }]), { name: '', role: '' }];
@@ -395,10 +421,12 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
       onSigners({});
       onEdit();
     } else if (b.dataset.removeSignature !== undefined) {
+      if (!Array.isArray(brief.signatures)) {
+        render(brief);
+        return;
+      }
       const i = Number(b.dataset.removeSignature);
-      brief.signatures.splice(i, 1);
-      if (!brief.signatures.length) delete brief.signatures;
-      render(brief);
+      dropRow('signatures', i);
       onSigners({ removed: i });
       onEdit();
     }

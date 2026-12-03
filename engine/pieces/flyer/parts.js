@@ -100,6 +100,41 @@ export function sectionIdentifier(profile, ground, layout = 'horizontal') {
   return file;
 }
 
+/** CSS px per mm: pieces are built at 96 px per inch. */
+const PX_PER_MM = 96 / 25.4;
+
+/**
+ * On a print piece, a unit logo drawn narrower than the profile's print minimum (a square
+ * badge in a wide, short slot) is worth a warning, not a refusal: the file is the unit's own
+ * and the slot cannot grow. Recorded on ctx.warnings, which buildPiece returns.
+ */
+function printMinimum(ctx, drawnWidth) {
+  const min = ctx.profile.logo.minWidth?.print?.mm;
+  if (ctx.medium !== 'print' || !min || !Array.isArray(ctx.warnings)) return;
+  const mm = drawnWidth / PX_PER_MM;
+  if (mm >= min) return;
+  ctx.warnings.push(`logo: print minimum rule, in the ${ctx.treatment} treatment your logo prints ${mm.toFixed(1)} mm wide, under the ${min} mm the brand asks for in print; a horizontal logo, wider than it is tall, prints larger in this slot`);
+}
+
+/**
+ * Which lock-up of the Section identifier a slot takes. The horizontal one always, unless the
+ * slot cannot hold it at the profile's minimum width for the medium (profile.logo.minWidth:
+ * 22.225 mm in print, 100 px on screen) without passing the slot's height; then the stacked
+ * one, which is narrower for its height. (The Section's rule, from Sachintha: horizontal
+ * first, stacked where space is the issue.)
+ * @param {object} profile
+ * @param {'screen'|'print'} medium
+ * @param {{width: number, height: number}} slot
+ * @returns {'horizontal'|'stacked'}
+ */
+export function sectionLayout(profile, medium, { width, height = Infinity }) {
+  const m = profile.logo.minWidth?.[medium] ?? {};
+  const min = m.mm ? m.mm * PX_PER_MM : (m.px ?? 0);
+  const [iw, ih] = IDENTIFIER_SIZE.horizontal;
+  // A hundredth of a pixel for the mm to px rounding (22.225 mm is 84 px exactly on paper).
+  return min <= width + 0.01 && min * (ih / iw) <= height + 0.01 ? 'horizontal' : 'stacked';
+}
+
 /**
  * The logo slot for the treatment's ground. The Section's identifier comes from its pack;
  * a master piece uses the unit's own file chosen with pickLogo. The file is never recoloured,
@@ -110,11 +145,14 @@ export function sectionIdentifier(profile, ground, layout = 'horizontal') {
  * A unit logo set on the left of a column (align 'start') is marked data-ink="start": the page
  * script shifts it left by its own transparent margin, so the mark, not the file's padding,
  * lines up with the copy. The clear space stays measured from the whole file.
+ * The Section's identifier is horizontal wherever it fits (sectionLayout): the stacked file
+ * only stands in when the slot is too narrow or too short for the horizontal one at the
+ * profile's minimum width for the medium.
  * @param {object} ctx the build context (index.js)
- * @param {{width: number, height?: number, layout?: 'horizontal'|'stacked', cls?: string, align?: 'start'|'center'}} slot
- * @returns {{html: string, box: {width: number, height: number}, clear: number}}
+ * @param {{width: number, height?: number, cls?: string, align?: 'start'|'center'}} slot
+ * @returns {{html: string, box: {width: number, height: number}, clear: number, layout?: 'horizontal'|'stacked'}}
  */
-export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls = 'logo', align = 'start' }) {
+export function logo(ctx, { width, height = Infinity, cls = 'logo', align = 'start' }) {
   const { profile, ground, assets, base } = ctx;
   const rule = profile.logo.clearSpace[ctx.medium ?? 'screen'];
   const sized = (aspect) => {
@@ -122,6 +160,7 @@ export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls
     return { width: round(w), height: round(w / aspect) };
   };
   if (profile.identifiers.length) {
+    const layout = sectionLayout(profile, ctx.medium ?? 'screen', { width, height });
     const file = sectionIdentifier(profile, ground, layout);
     const [iw, ih] = IDENTIFIER_SIZE[layout];
     const box = sized(iw / ih);
@@ -131,6 +170,7 @@ export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls
       html: `<img class="${cls}" src="${esc(src)}" alt="${esc(profile.name)}" data-clear="${clear}" style="width:${box.width}px;height:${box.height}px">`,
       box,
       clear,
+      layout,
     };
   }
   const files = Array.isArray(assets.logo) ? assets.logo : [];
@@ -149,6 +189,7 @@ export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls
   const aspect = file.width && file.height ? file.width / file.height : width / (Number.isFinite(height) ? height : width / 4);
   const box = sized(aspect);
   const clear = round(clearSpace(box.height, rule));
+  printMinimum(ctx, box.width);
   return {
     html: `<img class="${cls}" src="${esc(file.src)}" alt="" data-clear="${clear}"${align === 'start' ? ' data-ink="start"' : ''} style="width:${box.width}px;height:${box.height}px">`,
     box,

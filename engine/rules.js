@@ -86,6 +86,29 @@ const isEmpty = (v) =>
 const slotSrc = (slot) => (typeof slot === 'string' ? slot : slot?.src);
 const isPlaceholder = (slot) => String(slotSrc(slot) ?? '').startsWith('upload:');
 
+/** The words on an award certificate that name the award itself, held to the prize rule. */
+const CERTIFICATE_AWARD_COPY = new Set(['award', 'citation', 'title', 'subtitle']);
+const CERTIFICATE_WORD = /\bcertificates?\b/gi;
+
+/**
+ * The prize rule on a certificate. The page is a certificate, so the word itself is no award
+ * instrument on a participation or appreciation certificate, and signer roles, the issuing unit
+ * and the event only ever warn. On the award certificate the award's own words (the award
+ * name, the citation) are held to the rule as on any award piece, the word "certificate"
+ * included: the certificate is the record, not the award.
+ */
+function certificatePrize(path, text, template, profile, refusals, warnings) {
+  const other = text.replace(CERTIFICATE_WORD, '').match(PRIZE);
+  if (template === 'award' && CERTIFICATE_AWARD_COPY.has(path)) {
+    const msg = other
+      ? `${path}: prize rule, award pieces never mention prizes or award instruments ("${other[0]}"); say what the award recognises instead`
+      : `${path}: prize rule, the award is not the certificate ("${text.match(CERTIFICATE_WORD)[0]}"): the page is the certificate; name what it recognises`;
+    (profile.rules.prize === 'refuse' ? refusals : warnings).push(msg);
+  } else if (other) {
+    warnings.push(`${path}: mentions "${other[0]}"; if this is about an award, leave the award instrument out`);
+  }
+}
+
 /**
  * @param {Record<string, any>} brief
  * @param {import('./profiles/index.js').Profile} profile
@@ -121,7 +144,9 @@ export function checkBrief(brief, profile, images = {}) {
   for (const [path, text] of copyFields(brief)) {
     const hit = text.match(PRIZE);
     if (!hit) continue;
-    if (template === 'award') {
+    if (piece === 'certificate') {
+      certificatePrize(path, text, template, profile, refusals, warnings);
+    } else if (template === 'award') {
       const msg = `${path}: prize rule, award pieces never mention prizes or award instruments ("${hit[0]}"); say what the award recognises instead`;
       (profile.rules.prize === 'refuse' ? refusals : warnings).push(msg);
     } else {

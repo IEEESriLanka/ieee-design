@@ -157,8 +157,10 @@ function qrSlot(v) {
 function signaturesSlot(v) {
   const rows = v.signatures.map(({ key, label, signer, entry: e, named }) => {
     const title = signer ? `${capitalise(label)}: ${signer}` : capitalise(label);
+    // A scan with its own paper (no transparent background) is placed as it is, paper and all.
+    const paper = ok(e) && !isCutout(e.info) ? warn('This scan\'s paper prints as a box unless it is pure white; a transparent PNG works best.') : '';
     const body = ok(e)
-      ? fileRow(key, e, label, { checker: true }) + refuse(v.errors.get(key))
+      ? fileRow(key, e, label, { checker: true }) + paper + refuse(v.errors.get(key))
       : refuse(v.errors.get(key)) + (named ? hint(`The brief names <code>${esc(named)}</code>.`) : '') + dropZone(key, pickButton(key, label));
     return `<div class="signature-slot" role="group" aria-label="${esc(title)}"><p class="file-name">${esc(title)}</p>${body}</div>`;
   }).join('');

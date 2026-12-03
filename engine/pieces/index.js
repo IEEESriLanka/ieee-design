@@ -149,7 +149,8 @@ const fitScript = ({ root, zoomFloor, safeBottom }) => `<script>
  *   treatment defaults to brief.treatment, then the profile's default; size to brief.size,
  *   then the piece's first size (registry.js). base is the URL prefix of the engine files
  *   (fonts, identifiers), default '/'.
- * @returns {{html: string, width: number, height: number, ground: 'light'|'dark'}}
+ * @returns {{html: string, width: number, height: number, ground: 'light'|'dark', warnings: string[]}}
+ *   warnings: what is worth a look but does not block (a logo under the print minimum)
  */
 export function buildPiece({ brief, treatment, size, profile: p, assets = {}, base = '/' }) {
   const profile = resolveProfile(p);
@@ -166,7 +167,8 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
   const font = profile.fonts.allowed.includes(brief.font) ? brief.font : profile.fonts.heading;
   const root = base.endsWith('/') ? base : `${base}/`;
 
-  const ctx = { brief, treatment: meta.id, size: sizeId, width, height, profile, assets, base: root, ground: meta.ground, medium: spec.medium };
+  const warnings = [];
+  const ctx = { brief, treatment: meta.id, size: sizeId, width, height, profile, assets, base: root, ground: meta.ground, medium: spec.medium, warnings };
   const build = byTemplate[brief.template]?.builders[profile.id]?.[meta.id];
   if (!build) throw new Error(`no builder for ${profile.id} ${piece} ${brief.template} ${meta.id}`);
   const body = build(ctx);
@@ -184,7 +186,7 @@ ${STYLES[piece][profile.id]}
 ${body}
 ${fitScript(spec.fit)}
 </body></html>`;
-  return { html, width, height, ground: meta.ground };
+  return { html, width, height, ground: meta.ground, warnings };
 }
 
 /**

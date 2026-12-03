@@ -255,6 +255,7 @@ async function renderNow() {
     const base = { id: t.id, note: t.note, ground, ok: t.ok, reason: t.reason };
     try {
       const built = buildPiece({ brief, treatment: t.id, size, profile: p, assets, base: '/' });
+      for (const w of built.warnings) if (!warnings.includes(w)) warnings.push(w);
       return { ...base, html: built.html, width: built.width, height: built.height };
     } catch (e) {
       return { ...base, error: `this treatment could not be built (${e instanceof Error ? e.message : e})`, ...frameSize(brief) };

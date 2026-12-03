@@ -225,3 +225,35 @@ test('a blank A4 poster starts from the opener, with its size and an agenda to f
   const html = await page.locator('iframe[data-treatment="navy"]').evaluate((f) => f.srcdoc);
   expect(html).toContain('<td class="a-item">Welcome<span class="a-who">Dr. Jordan Example</span></td>');
 });
+
+test('the last agenda row can be removed, and a row cleared to nothing goes, so no empty row is left refused', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the studio set runs in Chromium');
+  const { agenda: _a, ...noAgenda } = sectionPoster;
+  await openStudio(page, noAgenda);
+  const brief = () => page.evaluate(() => window.__studio.brief());
+  const refusals = async () => (await page.evaluate(() => window.__studio.state())).refusals;
+  await page.getByText('More fields').click();
+  // One empty row to fill; its Remove is there already, as typing does not redraw the form.
+  await expect(page.getByRole('button', { name: 'Remove agenda row 1' })).toHaveCount(1);
+
+  // Typed, then cleared: the row goes with the last character, and so does the refusal.
+  const time = page.getByRole('textbox', { name: 'Time 1' });
+  await time.fill('9.30 am');
+  await page.evaluate(() => window.__studio.ready());
+  expect((await brief()).agenda).toEqual([{ time: '9.30 am' }]);
+  expect(await refusals()).toEqual(['agenda[0].item: each agenda row needs what happens']);
+  await time.fill('');
+  await page.evaluate(() => window.__studio.ready());
+  expect((await brief()).agenda).toBeUndefined();
+  expect(await refusals()).toEqual([]);
+  await expect(page.getByRole('textbox', { name: 'Time 1' })).toBeFocused();
+
+  // A half-filled only row has a Remove button too.
+  await page.getByRole('textbox', { name: 'What happens 1' }).fill('Registration');
+  await page.evaluate(() => window.__studio.ready());
+  await page.getByRole('button', { name: 'Remove agenda row 1' }).click();
+  await page.evaluate(() => window.__studio.ready());
+  expect((await brief()).agenda).toBeUndefined();
+  expect(await refusals()).toEqual([]);
+  await expect(page.getByRole('textbox', { name: 'What happens 1' })).toHaveValue('');
+});

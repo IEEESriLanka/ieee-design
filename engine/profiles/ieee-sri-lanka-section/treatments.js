@@ -37,15 +37,15 @@ export const treatments = {
       { id: 'programme', ground: 'dark', note: 'A navy masthead carries the title; the agenda leads on the pale ground below, beside the date and the QR code.' },
     ],
   },
-  // Certificates: the stacked identifier top centre (the guide's placement for certificates),
+  // Certificates: the horizontal identifier top centre (the guide's placement for certificates),
   // and the signatures always on white, so a scanned signature is never on a coloured ground.
   certificate: {
     participation: [
-      { id: 'classic', ground: 'light', note: 'White paper inside a fine double rule in navy and IEEE Blue, the stacked identifier top centre and the name as the hero.' },
+      { id: 'classic', ground: 'light', note: 'White paper inside a fine double rule in navy and IEEE Blue, the identifier top centre and the name as the hero.' },
       { id: 'navy', ground: 'dark', note: 'A navy panel lit by one blue bloom carries the identifier and the name; the signatures sit on white under a gold rule.' },
     ],
     appreciation: [
-      { id: 'classic', ground: 'light', note: 'White paper inside a fine double rule in navy and IEEE Blue, the stacked identifier top centre and the name as the hero.' },
+      { id: 'classic', ground: 'light', note: 'White paper inside a fine double rule in navy and IEEE Blue, the identifier top centre and the name as the hero.' },
       { id: 'navy', ground: 'dark', note: 'A navy panel lit by one blue bloom carries the identifier and the name; the signatures sit on white under a gold rule.' },
     ],
     award: [

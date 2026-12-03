@@ -311,3 +311,65 @@ test('a blank award certificate starts from the opener; signers are added and re
   expect([...html.matchAll(/<div class="sig">/g)]).toHaveLength(1);
   expect(html).toContain('class="sig-img"');
 });
+
+test('the last signer can be removed, and a signer cleared to nothing goes, so no empty signer is left refused', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the studio set runs in Chromium');
+  const { signatures: _s, ...noSigners } = certificateSample('ieee-sri-lanka-section', 'participation');
+  await openStudio(page, noSigners);
+  const brief = () => page.evaluate(() => window.__studio.brief());
+  const refusals = async () => (await page.evaluate(() => window.__studio.state())).refusals;
+  await page.getByText('More fields').click();
+  // No signer yet: one empty row to fill. Its Remove is there already, as typing does not redraw.
+  await expect(page.getByRole('button', { name: 'Remove signer 1' })).toHaveCount(1);
+
+  // Typed, then cleared: the signer goes with the last character, and so does the refusal.
+  const name = page.getByRole('textbox', { name: 'Signer\'s name 1' });
+  await name.fill('Dr. Riley Sample');
+  await page.evaluate(() => window.__studio.ready());
+  expect((await brief()).signatures).toEqual([{ name: 'Dr. Riley Sample' }]);
+  expect(await refusals()).toEqual(['signatures[0].role: each signature needs the signer\'s role, such as Branch Chair']);
+  await name.fill('');
+  await page.evaluate(() => window.__studio.ready());
+  expect((await brief()).signatures).toBeUndefined();
+  expect(await refusals()).toEqual([]);
+  await expect(page.getByRole('textbox', { name: 'Signer\'s name 1' })).toBeFocused();
+
+  // A half-filled only signer has a Remove button too.
+  await page.getByRole('textbox', { name: 'Signer\'s name 1' }).fill('Dr. Riley Sample');
+  await page.evaluate(() => window.__studio.ready());
+  await page.getByRole('button', { name: 'Remove signer 1' }).click();
+  await page.evaluate(() => window.__studio.ready());
+  expect((await brief()).signatures).toBeUndefined();
+  expect(await refusals()).toEqual([]);
+  await expect(page.getByRole('textbox', { name: 'Signer\'s name 1' })).toHaveValue('');
+});
+
+test('a scan with its own paper gets a note, and a transparent one does not', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the studio set runs in Chromium');
+  await openStudio(page, chatbotCertificate);
+  const note = page.getByText('This scan\'s paper prints as a box unless it is pure white; a transparent PNG works best.');
+  await setAsset(page, 'signatures[0]', 'signature-1.png');
+  await expect(note).toHaveCount(0);
+  await setAsset(page, 'signatures[1]', 'photo-1.png');
+  await expect(note).toHaveCount(1);
+  // A note, not a refusal: the certificate still downloads.
+  expect((await page.evaluate(() => window.__studio.state())).treatments.every((t) => t.downloadable)).toBe(true);
+});
+
+test('a square unit logo under the print minimum is worth a look, and still downloads', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the studio set runs in Chromium');
+  const { logos: _l, ...noLogo } = certificateSample('ieee-master', 'participation');
+  await openStudio(page, { ...noLogo, signatures: noLogo.signatures.map(({ image, ...s }) => s) });
+  await page.evaluate(async () => {
+    const bytes = await (await fetch('/tests/fixtures/logo-square.png')).arrayBuffer();
+    await window.__studio.setImage('logo', new File([bytes], 'logo-square.png', { type: 'image/png' }));
+  });
+  await page.getByRole('button', { name: 'Confirm' }).click();
+  await page.evaluate(() => window.__studio.ready());
+  const state = await page.evaluate(() => window.__studio.state());
+  expect(state.refusals).toEqual([]);
+  expect(state.warnings).toEqual(['logo: print minimum rule, in the sheet treatment your logo prints 11.6 mm wide, under the 31.75 mm the brand asks for in print; a horizontal logo, wider than it is tall, prints larger in this slot']);
+  expect(state.treatments.find((t) => t.id === 'sheet').downloadable).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Worth a look' })).toBeVisible();
+  await expect(page.getByText('Print minimum rule')).toBeVisible();
+});

@@ -24,6 +24,15 @@ test('prize rule reaches award templates of other pieces', () => {
   assert.deepEqual(checkBrief(b, S).refusals.map((r) => r.split(':')[0]), ['citation']);
 });
 
+test('the certificate scope of the prize rule leaves other pieces as they were', () => {
+  const event = { v: 1, profile: S.id, piece: 'flyer', template: 'event', title: 'Certificate course', date: '1 May', venue: 'Hall' };
+  assert.deepEqual(checkBrief(event, S).warnings, ['title: mentions "Certificate"; if this is about an award, leave the award instrument out']);
+  const award = { v: 1, profile: S.id, piece: 'flyer', template: 'award', awards: [{ award: 'Best Paper', recipient: 'A' }], awardingBody: 'Prize Committee' };
+  assert.match(checkBrief(award, S).refusals[0], /^awardingBody: prize rule/);
+  const cert = { v: 1, profile: S.id, piece: 'certificate', template: 'award', recipient: 'A', award: 'Best Paper', issuer: 'Prize Committee' };
+  assert.deepEqual([checkBrief(cert, S).refusals.length, checkBrief(cert, S).warnings.length], [0, 1]);
+});
+
 test('dashes refuse in any copy field, in both profiles', () => {
   for (const p of [S, M]) {
     const b = { v: 1, profile: p.id, piece: 'flyer', template: 'event', title: `A ${DASH} B`, date: '1 May', venue: 'Hall' };

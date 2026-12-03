@@ -223,6 +223,7 @@ export async function renderBrief(briefPath, opts = {}) {
   const written = [];
   const sheetRows = [];
   const skipped = [];
+  const warned = new Set();
 
   let preview = null;
   let browser = null;
@@ -241,7 +242,13 @@ export async function renderBrief(briefPath, opts = {}) {
         if (opts.treatment && !ids.includes(opts.treatment)) {
           throw new Error(`no treatment "${opts.treatment}" for this brief; use one of: ${ids.join(', ')}`);
         }
-        const { refusals, treatments } = await page.evaluate(() => window.__studio.state());
+        const { refusals, warnings, treatments } = await page.evaluate(() => window.__studio.state());
+        // What the studio shows under "Worth a look" (it never blocks a file), said once.
+        for (const w of warnings) {
+          if (warned.has(w)) continue;
+          warned.add(w);
+          log(`Worth a look: ${w}`);
+        }
         const row = [];
         for (const t of treatments.filter((x) => !opts.treatment || x.id === opts.treatment)) {
           if (!t.downloadable) {

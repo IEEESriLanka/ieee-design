@@ -10,6 +10,7 @@ import { getProfile, contrastRatio } from '../engine/profiles/index.js';
 import { validateBriefShape, placeholderSlots, TEMPLATES } from '../engine/brief.js';
 import { checkBrief, MAX_SIGNATURES, REQUIRED } from '../engine/rules.js';
 import { SAFE_BOTTOM } from '../engine/checks.js';
+import { sectionLayout } from '../engine/pieces/flyer/parts.js';
 import { loadSamples, sampleCases, fullCertificate, ROOT } from './helpers/samples.mjs';
 
 const SECTION = 'ieee-sri-lanka-section';
@@ -115,10 +116,33 @@ test('master certificates never carry ExCom tokens or the Section identifier', (
   }
 });
 
-test('Section certificates carry the stacked identifier from the pack at the top: White on dark, Original on light', () => {
+test('Section certificates carry the horizontal identifier from the pack at the top: White on dark, Original on light', () => {
   for (const b of built.filter((x) => x.profile === SECTION)) {
-    const want = b.treatment.ground === 'dark' ? 'IEEE%20SL%20Logo%20-%20Vertical%20-%20White.svg' : 'IEEE%20SL%20Logo%20-%20Vertical%20-%20Original.svg';
+    const want = b.treatment.ground === 'dark' ? 'IEEE%20SL%20Logo%20-%20Horizontal%20-%20White.svg' : 'IEEE%20SL%20Logo%20-%20Horizontal%20-%20Original.svg';
     assert.match(b.out.html, new RegExp(`<header class="top"><img class="logo" src="/engine/profiles/${SECTION}/identifiers/${want.replace(/[.%]/g, '\\$&')}"`), label(b));
+  }
+});
+
+test('the Section identifier is horizontal wherever it fits at its minimum width, stacked only where it does not', () => {
+  const p = getProfile(SECTION);
+  // 22.225 mm in print is 84 px wide and 12.6 px high horizontal; 100 px on screen is 15 px high.
+  assert.equal(sectionLayout(p, 'print', { width: 260, height: 56 }), 'horizontal');
+  assert.equal(sectionLayout(p, 'print', { width: 84, height: 13 }), 'horizontal');
+  assert.equal(sectionLayout(p, 'print', { width: 80, height: 200 }), 'stacked', 'too narrow');
+  assert.equal(sectionLayout(p, 'print', { width: 300, height: 12 }), 'stacked', 'too short');
+  assert.equal(sectionLayout(p, 'screen', { width: 99 }), 'stacked');
+  assert.equal(sectionLayout(p, 'screen', { width: 280, height: 90 }), 'horizontal');
+  // Every Section flyer, poster and certificate slot takes the horizontal file.
+  for (const piece of ['flyer', 'poster', 'certificate']) {
+    for (const c of sampleCases('/', piece).filter((x) => x.profile === SECTION)) {
+      for (const t of getProfile(SECTION).treatments[piece][c.brief.template]) {
+        for (const size of piece === 'flyer' ? ['post', 'story'] : [undefined]) {
+          const { html } = buildPiece({ brief: c.brief, treatment: t.id, size, profile: SECTION, assets: c.assets });
+          const files = [...html.matchAll(/IEEE%20SL%20Logo%20-%20(\w+)%20-/g)].map((m) => m[1]);
+          assert.ok(files.length && files.every((f) => f === 'Horizontal'), `${piece} ${c.name} ${t.id} ${size ?? ''}: ${files}`);
+        }
+      }
+    }
   }
 });
 
@@ -131,6 +155,25 @@ test('the logo keeps the print clear space and is at least the print minimum wid
     assert.equal(clear, Math.round(height * rule.clearSpace.print.factor * 100) / 100, label(b));
     assert.ok(width >= (rule.minWidth.print.mm / 25.4) * 96, `${label(b)}: ${width} px is under the print minimum`);
   }
+});
+
+test('a square unit logo printed under the 31.75 mm minimum is a warning, never a refusal', () => {
+  const c = cases.find((x) => x.name === 'ieee-master participation');
+  const square = [{ src: '/tests/fixtures/logo-square.png', ground: 'light', confirmed: true, width: 240, height: 240 }, { src: '/tests/fixtures/logo-square.png', ground: 'dark', confirmed: true, width: 240, height: 240 }];
+  const warned = (treatment, logo) => buildPiece({ brief: c.brief, treatment, profile: MASTER, assets: { ...c.assets, logo } }).warnings;
+  // The sheet's slot is 44 px high, the band's 40: a square badge prints about 11.6 and 10.6 mm wide.
+  assert.deepEqual(warned('sheet', square), ['logo: print minimum rule, in the sheet treatment your logo prints 11.6 mm wide, under the 31.75 mm the brand asks for in print; a horizontal logo, wider than it is tall, prints larger in this slot']);
+  assert.match(warned('band', square)[0], /^logo: print minimum rule, in the band treatment your logo prints 10\.6 mm wide/);
+  // The SAMPLE UNIT logo is wide enough in both; the Section's identifier and the placeholder are never warned.
+  for (const t of ['sheet', 'band']) assert.deepEqual(warned(t, c.assets.logo), [], t);
+  for (const t of treatmentsOf(SECTION, 'participation')) {
+    const s = cases.find((x) => x.name === 'ieee-sri-lanka-section participation');
+    assert.deepEqual(buildPiece({ brief: s.brief, treatment: t.id, profile: SECTION, assets: s.assets }).warnings, [], t.id);
+  }
+  assert.deepEqual(warned('sheet', []), []);
+  // The flyer is a screen piece: the print minimum does not apply.
+  const flyer = sampleCases('/', 'flyer').find((x) => x.name === 'ieee-master event');
+  assert.deepEqual(buildPiece({ brief: flyer.brief, profile: MASTER, assets: { ...flyer.assets, logo: square } }).warnings, []);
 });
 
 test('master without a logo shows the marked placeholder, and nothing can be downloaded', () => {
@@ -273,13 +316,44 @@ test('award certificates name no prize: the Section refuses, the master profile 
   for (const id of [SECTION, MASTER]) {
     const s = loadSamples('certificate').find((x) => x.profile === id && x.template === 'award');
     const profile = getProfile(id);
-    for (const [field, value] of [['citation', 'With a trophy and a cash prize'], ['award', 'Best Paper Plaque'], ['eventTitle', 'Scholarship Night']]) {
+    for (const [field, value] of [['citation', 'With a trophy and a cash prize'], ['award', 'Best Paper Plaque']]) {
       const r = checkBrief({ ...s.brief, [field]: value }, profile);
       const where = id === SECTION ? r.refusals : r.warnings;
       assert.equal(where.length, 1, `${id} ${field}: ${JSON.stringify(r)}`);
       assert.match(where[0], new RegExp(`^${field}: prize rule`), id);
       if (id === MASTER) assert.deepEqual(r.refusals, [], `${id} ${field} only warns`);
     }
+  }
+});
+
+test('on an award certificate, "certificate" in the award\'s own words is refused (Section) or warned (master), with why', () => {
+  for (const id of [SECTION, MASTER]) {
+    const s = loadSamples('certificate').find((x) => x.profile === id && x.template === 'award');
+    const r = checkBrief({ ...s.brief, citation: 'This certificate is for leading the outreach programme.' }, getProfile(id));
+    const msg = 'citation: prize rule, the award is not the certificate ("certificate"): the page is the certificate; name what it recognises';
+    assert.deepEqual(id === SECTION ? r.refusals : r.warnings, [msg], id);
+    if (id === MASTER) assert.deepEqual(r.refusals, []);
+  }
+});
+
+test('the prize rule reads only the award\'s own words: signer roles, the issuer and the event only warn', () => {
+  for (const id of [SECTION, MASTER]) {
+    const s = loadSamples('certificate').find((x) => x.profile === id && x.template === 'award');
+    const brief = { ...s.brief, eventTitle: 'Scholarship Night', issuer: 'Prize Committee', signatures: [{ name: 'Riley Sample', role: 'Scholarships Chair' }] };
+    const r = checkBrief(brief, getProfile(id));
+    assert.deepEqual(r.refusals, [], id);
+    assert.deepEqual(r.warnings.map((w) => w.split(':')[0]).sort(), ['eventTitle', 'issuer', 'signatures[0].role'], id);
+    for (const w of r.warnings) assert.match(w, /: mentions "/);
+  }
+});
+
+test('participation and appreciation certificates may say "certificate" without a warning; other prize words still warn', () => {
+  for (const template of ['participation', 'appreciation']) {
+    const s = loadSamples('certificate').find((x) => x.profile === SECTION && x.template === template);
+    const profile = getProfile(SECTION);
+    assert.deepEqual(checkBrief({ ...s.brief, citation: 'This certificate is presented for taking part in every session.' }, profile), { refusals: [], warnings: [] }, template);
+    const r = checkBrief({ ...s.brief, citation: 'Certificates and a cash prize for every team.' }, profile);
+    assert.deepEqual([r.refusals, r.warnings], [[], ['citation: mentions "cash"; if this is about an award, leave the award instrument out']], template);
   }
 });
 

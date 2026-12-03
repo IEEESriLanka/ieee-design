@@ -21,7 +21,9 @@ with a brand of their own are out of scope for both profiles.
 ## Approved variations
 
 - Primary horizontal: where there is room, such as headers, banners, covers and slides.
-- Stacked or square: where width is short, such as square posts and certificates.
+- Stacked or square: where width is short, such as square posts. The kit uses the
+  horizontal identifier wherever it fits at its minimum width, and the stacked one only where
+  it does not.
 - Web identifier: website and site headers only.
 - Monochrome: one-colour print, or where colour is not available.
 - Reversed white: only on dark or IEEE Blue grounds.

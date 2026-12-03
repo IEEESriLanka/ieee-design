@@ -81,11 +81,12 @@ const strip = (ctx) => `<footer class="strip">${signatures(ctx)}${foot(ctx)}</fo
 // ------------------------------------------------------------------ Section
 
 /**
- * The Section identifier, stacked (the guide's variation for certificates), top centre: 56 px
- * high, 100 px (26 mm) wide, above the 22 mm print minimum. Its print clear space is its own
- * height, kept clear of the frame too.
+ * The Section identifier top centre. The slot (260 by 56 px) takes the horizontal lock-up at
+ * 260 x 39 px, 69 mm wide, well above the 22 mm print minimum; the shared logo slot would
+ * fall back to the stacked one only in a slot too small for it. Its print clear space is its
+ * own height, kept clear of the frame too.
  */
-const sectionLogo = (ctx) => logo(ctx, { width: 200, height: 56, layout: 'stacked', align: 'center' });
+const sectionLogo = (ctx) => logo(ctx, { width: 260, height: 56, align: 'center' });
 
 // The frame is drawn last, over the white signature band, so its rules run unbroken.
 

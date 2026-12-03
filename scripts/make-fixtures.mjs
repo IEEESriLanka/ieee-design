@@ -104,6 +104,12 @@ const dark = canvas(400, 200);
 mark(dark, DARK);
 save('logo-dark.png', dark);
 
+// A square badge, for the print minimum warning: a wide, short slot draws it small.
+const square = canvas(240, 240);
+disc(square, 120, 120, 100, DARK);
+disc(square, 120, 120, 60, WHITE);
+save('logo-square.png', square);
+
 // "SAMPLE UNIT": 11 glyphs, scale 8, 24 px padding all round, transparent background.
 const label = 'SAMPLE UNIT';
 const scale = 8;
