@@ -9,3 +9,28 @@ The phone check is skipped for three kinds of file, and only the phone check. To
 - `package-lock.json`: integrity hashes and sizes contain long digit runs.
 - `.svg` files: runs of path coordinates look like a phone number.
 - `docs/plans/plan-1-graphics.md`: the approved plan quotes the guard's own fake phone test fixture, and the approved plan must not be edited.
+
+## Task 2: export spike and the single export path
+
+**Chosen: `modern-screenshot` 4.7.0** (MIT), an SVG `foreignObject` capture, behind `studio/export.js`. It is the only candidate that met the 0.005 tolerance in all three engines, so `exportPng` has no unsupported-browser branch and no `UnsupportedBrowserError` exists.
+
+How it was measured: `tests/fixtures/export-sample.html` renders a 1080x1350 frame in an iframe (the way the studio renders a treatment) with Open Sans at 24, 48, 64 and 96 px, a radial glow from `#0F6092` ending on the ground `#011F32`, a PNG with soft and half alpha, and a 1 px border. Playwright screenshots the iframe element at device scale 1, the page exports the same frame at scale 1, and pixelmatch (threshold 0.1) counts differing pixels. Engines are Playwright 1.65.2 builds: Chromium 159, Firefox 159, WebKit 27.2 (Windows).
+
+| Engine | modern-screenshot | html-to-image 1.11.13 | html-to-image with font CSS supplied by hand |
+|---|---|---|---|
+| Chromium | 0.00051 (81 ms) | 0.04692 (72 ms) | 0.00442 (87 ms) |
+| Firefox | 0.00000 (407 ms) | 0.04601 (98 ms) | 0.00142 (228 ms) |
+| WebKit | 0.00011 (379 ms) | 0.04618 (189 ms) | 0.00162 (234 ms) |
+
+Numbers are the share of pixels that differ; the limit is 0.005. The remaining differences for modern-screenshot are text anti-aliasing at glyph edges.
+
+Why html-to-image lost: it does not handle a node from another document. Its font embedding checks `instanceof HTMLElement` against the parent window and reads computed styles of the detached clone, so it finds no used fonts in the iframe and draws every line in the fallback face (about 4.6% of pixels differ, line breaks change). Handing it the `@font-face` CSS with the fonts inlined fixes the face, but it still lands at 0.0014 to 0.0044, close to the limit in Chromium, and needs our own font inlining code. modern-screenshot handles the iframe document as is. html-to-image is uninstalled.
+
+Other choices made in this task:
+
+- `whenReady(doc)` forces layout, awaits `document.fonts.ready`, then `decode()` on every `img` with a `src`. A failed decode rejects the export instead of shipping a picture with a hole. modern-screenshot also fetches and embeds fonts itself, so the brief's "export waits for fonts" test passes even without `whenReady`; two extra tests (slow fonts, slow images) hold `whenReady` to its own contract.
+- "Which face drew the export" is decided from the exported pixels: the ink width of a 64 px bold probe line in the bitmap is compared with the canvas text ink width for Open Sans (about 755 px) and for the fallback (about 718 px). With font embedding switched off the probe reads 716 px and the test fails, so the check tells the faces apart.
+- `exportPdfA4` captures the frame at the scale that makes it 2480 px wide (portrait) or 3508 px wide (landscape) at 300 dpi, on an opaque white ground, resamples onto the exact A4 raster if rounding left it a pixel off, and places it full page with jspdf 4.2.1 as one RGB image with no alpha mask. The frame's viewport must have A4 proportions (within 1%) or the export throws.
+- Fonts: Open Sans 400 and 700 latin woff2 from `@fontsource/open-sans` 5.3.0, copied to `engine/fonts/open-sans/` with the package's licence as `OFL.txt`. The package stays a devDependency so the lockfile pins where the files came from; Task 4 adds the other families the same way.
+- `playwright.config.js` runs Vite dev at the repository root on 127.0.0.1:5179 (`--strictPort`), projects chromium, firefox and webkit. No `vite.config.js` yet.
+- Not yet checked: real Safari on macOS and iOS. Playwright's WebKit on Windows is not Safari, and Safari has a history of drawing `foreignObject` images late. If the studio's own tests on a Mac or iPhone show a miss, add the unsupported-browser message then.
