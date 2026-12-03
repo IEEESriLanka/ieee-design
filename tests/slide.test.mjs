@@ -190,13 +190,15 @@ test('the identifier keeps its screen clear space and reads from the back of the
 
 test('master: the unit logo plus its lockup line after a dividing line, clear of the logo', () => {
   for (const b of built.filter((x) => x.profile === MASTER && x.brief.unit && !x.name.endsWith('no logo'))) {
-    const m = b.out.html.match(/<header class="top"><img class="logo"[^>]*data-clear="([\d.]+)"[^>]*style="width:[\d.]+px;height:([\d.]+)px"><div class="lockup" style="margin-left:([\d.]+)px;height:([\d.]+)px"><span>([^<]+)<\/span><\/div>/);
+    const m = b.out.html.match(/<header class="top"><img class="logo"[^>]*data-clear="([\d.]+)"[^>]*style="width:[\d.]+px;height:([\d.]+)px"><div class="lockup" style="margin-left:([\d.]+)px;min-height:([\d.]+)px"><span>([^<]+)<\/span><\/div>/);
     assert.ok(m, label(b));
     assert.equal(m[3], m[1], `${label(b)}: the line sits the clear space from the logo`);
-    assert.equal(m[4], m[2], `${label(b)}: the line is as tall as the logo, its words centred on it`);
+    assert.equal(m[4], m[2], `${label(b)}: the line is at least as tall as the logo, its words centred on it`);
     assert.equal(m[5], b.brief.unit, label(b));
   }
   for (const id of ['m-light', 'm-dark']) assert.match(STYLES[MASTER], new RegExp(`\\.${id} \\.lockup \\{ border-left: 3px solid #`), id);
+  // The header never lets the lockup and the event meet.
+  assert.match(STYLES.shared, /\.top > \.event \{ padding-left: 64px; \}/);
   // Without a unit, no lockup line.
   const c = cases.find((x) => x.name === `${MASTER} talk`);
   const { unit, ...brief } = c.brief;
@@ -228,15 +230,18 @@ test('partners only when supplied, on a white card at the foot, each smaller tha
       continue;
     }
     assert.ok(band, label(b));
-    // At the foot with the speakers, or over the photo on a speaker-led slide.
-    const where = b.treatment.id === 'speaker'
-      ? /<div class="aside"><div class="event">[\s\S]*?<\/div><\/div><\/div><div class="partner-card">/
-      : /<\/div><\/div><div class="partner-card"><footer class="partners">[\s\S]*?<\/footer><\/div><\/section>\n<\/main>/;
-    assert.match(b.out.html, where, label(b));
+    // Always at the foot, after the speakers, on every treatment (the speaker-led one too):
+    // never in the header or the photo's column, so the identifier leads.
+    assert.match(b.out.html, /<\/div><\/div><div class="partner-card"><footer class="partners">[\s\S]*?<\/footer><\/div><\/section>\n<\/main>/, label(b));
+    assert.doesNotMatch(b.out.html, /<div class="aside">(?:(?!<\/div><div class="(?:arch|portrait)).)*partner-card/s, label(b));
     const boxes = [...band[1].matchAll(/<img class="partner"[^>]*width:([\d.]+)px;height:([\d.]+)px/g)].map((m) => Number(m[1]) * Number(m[2]));
     assert.equal(boxes.length, b.assets.partners.length, label(b));
     const logo = b.out.html.match(/class="logo[^"]*"[^>]*style="width:([\d.]+)px;height:([\d.]+)px"/);
-    for (const area of boxes) assert.ok(area <= PARTNER_AREA_SHARE * Number(logo[1]) * Number(logo[2]) + 1, label(b));
+    const identifier = Number(logo[1]) * Number(logo[2]);
+    for (const area of boxes) assert.ok(area <= PARTNER_AREA_SHARE * identifier + 1, label(b));
+    // The partners together are smaller than the identifier, however many there are.
+    const total = boxes.reduce((a, x) => a + x, 0);
+    assert.ok(total < identifier, `${label(b)}: partners ${Math.round(total)} px2 against the identifier's ${Math.round(identifier)}`);
   }
   assert.match(STYLES.shared, /\.partners \{[^}]*background: #FFFFFF;/);
 });
@@ -299,7 +304,8 @@ test('the Section speaker slide puts the photo on the ExCom gradient and sets ea
   // The cut-out rule holds for the speaker's photo as for any Section person piece.
   const s = loadSamples('slide').find((x) => x.profile === SECTION).brief;
   const plain = { hasAlpha: false, edgeAlpha: 1, width: 900, height: 1100 };
-  assert.match(checkBrief(s, getProfile(SECTION), { photo: plain }).refusals.join(), /^photo: cut-out rule/);
+  // Only the speaker-led slide draws the photo, and the refusal says so.
+  assert.match(checkBrief(s, getProfile(SECTION), { photo: plain }).refusals.join(), /^photo: cut-out rule, the speaker-led slide needs a cut-out .*; only that treatment uses the photo, so remove it to download the others$/);
   assert.deepEqual(checkBrief({ ...s, photoOnGradient: true }, getProfile(SECTION), { photo: plain }).refusals, []);
   assert.deepEqual(checkBrief({ ...s, profile: MASTER }, getProfile(MASTER), { photo: plain }).refusals, []);
 });
@@ -352,7 +358,7 @@ test('text and ground pairs on slides pass AA in each profile', () => {
     for (const [fg, bg] of p.textPairs) assert.ok(contrastRatio(p.tokens[fg], p.tokens[bg]) >= 4.5, `${id}: ${fg} on ${bg}`);
   }
   // The feature band's role line, and the surname on the navy ground beside the arch.
-  for (const pair of [['mist', 'navy'], ['surname', 'navy0']]) {
+  for (const pair of [['surname', 'navy0']]) {
     assert.ok(getProfile(SECTION).textPairs.some(([fg, bg]) => fg === pair[0] && bg === pair[1]), pair.join(' on '));
   }
 });

@@ -73,9 +73,8 @@ const TEXT_PAIRS = [
   ['wash', 'blue'],
   // the LinkedIn person arch: the kicker and topic label on the dark foot of the gradient
   ['exLabel', 'exBot'],
-  // the slide cover: the speaker's role on the navy feature band, and the surname on the navy
-  // ground beside the speaker's arch
-  ['mist', 'navy'], ['surname', 'navy0'],
+  // the slide cover: the surname on the navy ground beside the speaker's arch
+  ['surname', 'navy0'],
 ];
 
 // Clear space and minimum width for the Section identifier, from the Section's guide

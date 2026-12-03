@@ -82,7 +82,7 @@ export const treatments = {
   // dark cover for a dim room and a light one for a bright screen.
   slide: {
     talk: [
-      { id: 'navy', ground: 'dark', note: 'Navy ground with one blue bloom, the title large in white and the speaker under a gold rule. Holds up in a dim room.' },
+      { id: 'navy', ground: 'dark', note: 'Navy ground with two soft blue blooms, the title large in white and the speaker under a gold rule. Holds up in a dim room.' },
       { id: 'light', ground: 'light', note: 'Pale Section wash with the title in deep blue and the speaker on a navy feature band across the foot. Clear on a bright screen.' },
       { id: 'speaker', ground: 'dark', needsPhoto: true, oneSpeaker: true, note: 'Led by the speaker: their cut-out on the ExCom gradient on the right, the name in two tones beside the title.' },
     ],

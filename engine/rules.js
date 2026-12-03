@@ -219,7 +219,11 @@ export function checkBrief(brief, profile, images = {}) {
     const info = images?.photo;
     if (info && !isEmpty(brief.photo) && !isPlaceholder(brief.photo)) {
       if (!isCutout(info)) {
-        refusals.push('photo: cut-out rule, person pieces need a cut-out (a PNG with a transparent background), or set "photoOnGradient": true if it is already on the ExCom blue gradient');
+        // A slide cover draws its photo in the speaker-led treatment only: say so, so the
+        // volunteer knows removing it frees the others.
+        refusals.push(piece === 'slide'
+          ? 'photo: cut-out rule, the speaker-led slide needs a cut-out (a PNG with a transparent background), or set "photoOnGradient": true if it is already on the ExCom blue gradient; only that treatment uses the photo, so remove it to download the others'
+          : 'photo: cut-out rule, person pieces need a cut-out (a PNG with a transparent background), or set "photoOnGradient": true if it is already on the ExCom blue gradient');
       }
     }
   }

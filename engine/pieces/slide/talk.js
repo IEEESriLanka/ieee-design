@@ -30,14 +30,29 @@ const masterLogo = (ctx) => logo(ctx, { width: 400, height: 96 });
  */
 function lockup(ctx, lg) {
   const { unit } = ctx.brief;
-  return unit && !ctx.profile.identifiers.length ? `<div class="lockup" style="margin-left:${lg.clear}px;height:${lg.box.height}px"><span>${esc(unit)}</span></div>` : '';
+  // At least as tall as the logo, so the words centre on it; taller when a two-line name sits
+  // beside a short, wide logo, so the dividing line always runs the words' full height.
+  return unit && !ctx.profile.identifiers.length ? `<div class="lockup" style="margin-left:${lg.clear}px;min-height:${lg.box.height}px"><span>${esc(unit)}</span></div>` : '';
 }
 
 /**
- * The partner card (parts.js partnerCard): at most 560 px wide, at the foot beside one speaker
- * or under two, or top right over the photo on a speaker-led slide.
+ * The partner card (parts.js partnerCard), always at the foot so the identifier leads the
+ * slide: a row at most 520 px wide and 52 px high, the label beside the logos, beside one
+ * speaker or under two; on a speaker-led slide a narrower row (360 by 48), the label over the
+ * logos, beside the speaker in the left column.
  */
-const PARTNER_ROW = { width: 560, height: 60, labelled: 60, gap: 36 };
+const PARTNER_ROW = { width: 520, height: 52, labelled: 52, gap: 32 };
+const PARTNER_ROW_SIDE = { width: 360, height: 48, labelled: 48, gap: 32 };
+
+/**
+ * The box the partners are sized against: the identifier's, its area shared out among them
+ * (each partner then takes at most PARTNER_AREA_SHARE of its share), so the partners together
+ * stay smaller than the identifier, however many there are.
+ */
+function partnerShare(ctx, box) {
+  const n = Math.max(1, Array.isArray(ctx.assets.partners) ? ctx.assets.partners.length : 0);
+  return { width: box.width / Math.sqrt(n), height: box.height / Math.sqrt(n) };
+}
 
 /** The speakers the slide names, in order, at most MAX_SPEAKERS, each with a name. */
 const speakersOf = (brief) => (Array.isArray(brief.speakers) ? brief.speakers : [])
@@ -69,21 +84,21 @@ const title = (brief, max, floor) => fit(max, 'title', headline(brief.title), 'h
 
 /**
  * The page every treatment shares; `cls` names the treatment, `side` and `deco` draw the art.
- * A speaker-led slide (`side`, one speaker) sets the event and the partners top right in the
- * photo's column, with the photo filling what is left below them, so the title and the speaker
- * have the left column's full height and nothing on the right can run into the photo.
+ * A speaker-led slide (`side`, one speaker) sets the event top right in the photo's column,
+ * with the photo filling what is left below it, so the title and the speaker have the left
+ * column's full height and nothing on the right can run into the photo.
  */
 function page(ctx, { cls, lg, deco = '', side = '', twoTone = false, titleBox = [380, 104] }) {
   const { brief } = ctx;
   const speakers = speakersOf(brief);
   const kicker = brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '';
   const sub = brief.subtitle ? fit(108, 'sub', esc(brief.subtitle), 'p', 36) : '';
-  const partners = partnerCard(ctx, lg.box, PARTNER_ROW);
+  const partners = partnerCard(ctx, partnerShare(ctx, lg.box), side ? PARTNER_ROW_SIDE : PARTNER_ROW);
   return `<main class="piece slide ${cls}${side ? ' has-side' : ''}">
-  ${deco}${side ? `<div class="side-col"><div class="aside">${event(ctx)}${partners}</div>${side}</div>` : ''}
+  ${deco}${side ? `<div class="side-col"><div class="aside">${event(ctx)}</div>${side}</div>` : ''}
   <header class="top">${lg.html}${lockup(ctx, lg)}${side ? '' : event(ctx)}</header>
   <section class="body">${kicker}${title(brief, ...titleBox)}${sub}</section>
-  <section class="foot n-${speakers.length}"><div class="speakers">${speakers.map((s) => speaker(s, twoTone)).join('')}</div>${side ? '' : partners}</section>
+  <section class="foot n-${speakers.length}"><div class="speakers">${speakers.map((s) => speaker(s, twoTone)).join('')}</div>${partners}</section>
 </main>`;
 }
 

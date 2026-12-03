@@ -82,7 +82,7 @@ export const treatments = {
   slide: {
     talk: [
       { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, the title strong in Dark Blue and the speaker on a deep IEEE Blue card. Clear on a bright screen.' },
-      { id: 'glow', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow and a Cyan ring, the title in white over the speaker line. Holds up in a dim room.' },
+      { id: 'glow', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow, a Cyan and a pale blue ring at the right edge, the title in white over the speaker line. Holds up in a dim room.' },
       { id: 'speaker', ground: 'light', needsPhoto: true, oneSpeaker: true, note: 'Led by the speaker: their photo in a circle or on a soft blue disc on the right, the name strong in Dark Blue beside the title.' },
     ],
   },

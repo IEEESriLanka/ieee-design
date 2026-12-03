@@ -90,8 +90,16 @@ async function inspectSlide(page, built) {
       const words = Math.max(...flow.flatMap((el) => [...el.querySelectorAll('*')].map((x) => x.getBoundingClientRect().right)));
       side = { gap: photo.top - aside.bottom, photoHeight: photo.height, beforeColumn: col.getBoundingClientRect().left - words };
     }
+    // The partners: under the top half, and smaller together than the identifier.
+    const card = main.querySelector('.partner-card');
+    const area = (q) => q.width * q.height;
+    const partners = card ? {
+      top: card.getBoundingClientRect().top,
+      total: [...card.querySelectorAll('.partner')].reduce((a, img) => a + area(img.getBoundingClientRect()), 0),
+      identifier: area(doc.querySelector('.logo').getBoundingClientRect()),
+    } : null;
     const sizes = (q) => [...doc.querySelectorAll(q)].map(px);
-    return { ...r, smallest, outside, margin, side, title: px(doc.querySelector('.title')), speaker: Math.min(...sizes('.sp-name, .sp-role, .sp-aff')) };
+    return { ...r, smallest, outside, margin, side, partners, title: px(doc.querySelector('.title')), speaker: Math.min(...sizes('.sp-name, .sp-role, .sp-aff')) };
   }, { b: built, edge: EDGE });
 }
 
@@ -113,9 +121,14 @@ for (const c of cases) {
       expect(r.title, `${t.id}: the title`).toBeGreaterThanOrEqual(95.5);
       expect(r.speaker, `${t.id}: the speaker line`).toBeGreaterThanOrEqual(35.5);
       if (t.id === 'speaker') {
-        expect(r.side.gap, `${t.id}: the event and partners end above the photo`).toBeGreaterThanOrEqual(0);
+        expect(r.side.gap, `${t.id}: the event ends above the photo`).toBeGreaterThanOrEqual(0);
         expect(r.side.photoHeight, `${t.id}: the photo keeps its size`).toBeGreaterThanOrEqual(380);
         expect(r.side.beforeColumn, `${t.id}: the words end before the photo's column`).toBeGreaterThanOrEqual(79.5);
+      }
+      if (r.partners) {
+        // The identifier leads: the partners sit in the lower half and weigh less than it.
+        expect(r.partners.top, `${t.id}: the partner card is out of the top half`).toBeGreaterThanOrEqual(540);
+        expect(r.partners.total, `${t.id}: the partners together are smaller than the identifier`).toBeLessThan(r.partners.identifier);
       }
     }
   });
@@ -132,6 +145,34 @@ for (const profile of ['ieee-sri-lanka-section', 'ieee-master']) {
     }
   });
 }
+
+test('a short, wide logo with a two-line unit name: the dividing line runs the words\' height, and the header never meets the event', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'once, in Chromium');
+  const c = fullSlide(cases.find((x) => x.name === 'ieee-master talk'));
+  // A 10 to 1 logo: 400 x 40 in its slot, shorter than the two lines of the unit's name.
+  const assets = { ...c.assets, logo: c.assets.logo.map((l) => ({ ...l, width: 1000, height: 100 })) };
+  await open(page);
+  for (const t of usable(c)) {
+    const built = buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets });
+    const r = await page.evaluate(async (b) => {
+      const res = await window.__inspectPiece(b);
+      const doc = document.getElementById('piece').contentDocument;
+      const box = (q) => doc.querySelector(q)?.getBoundingClientRect();
+      const lockup = box('.lockup');
+      const words = box('.lockup span');
+      // Where the event's words start (its box carries the 64 px padding).
+      const ev = doc.querySelector('.top .event');
+      const event = ev ? { left: Math.min(...[...ev.children].map((c) => c.getBoundingClientRect().left)) } : null;
+      return { problems: res.problems, clear: res.clear, logo: box('.logo').height, lockup: lockup.height, over: words.bottom - lockup.bottom, under: lockup.top - words.top, gap: event ? event.left - lockup.right : null };
+    }, built);
+    expect(r.problems, t.id).toEqual([]);
+    expect(r.clear, t.id).toEqual([]);
+    expect(r.logo, `${t.id}: the wide logo`).toBeLessThan(45);
+    expect(r.lockup, `${t.id}: the line grows with the words`).toBeGreaterThan(r.logo + 20);
+    expect(Math.max(r.over, r.under), `${t.id}: the words stay inside the line's height`).toBeLessThanOrEqual(0.5);
+    if (r.gap !== null) expect(r.gap, `${t.id}: lockup to event`).toBeGreaterThanOrEqual(63.5);
+  }
+});
 
 test('a word inside the 80 px safe area is reported for a slide', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'once, in Chromium');
