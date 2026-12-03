@@ -163,6 +163,38 @@ test('an A4 poster gives a 2x PNG and the studio PDF, and --vector-pdf an A4 PDF
   await assert.rejects(render(briefPath, { story: true }), /a poster has no "story" size; use a4/);
 });
 
+test('a certificate gives a 2x PNG, the studio\'s landscape PDF, and --vector-pdf a landscape A4 PDF whose text is selectable', { timeout: TIMEOUT }, async () => {
+  const briefPath = join(SAMPLES, 'ieee-sri-lanka-section/certificate-participation.json');
+  const files = await render(briefPath, { treatment: 'classic', vectorPdf: true });
+  assert.deepEqual(files.map((f) => basename(f)), [
+    'ieee-sri-lanka-section-participation-classic-a4.png',
+    'ieee-sri-lanka-section-participation-classic-a4.pdf',
+    'ieee-sri-lanka-section-participation-classic-a4-vector.pdf',
+    'options.png',
+  ]);
+  assert.match(basename(dirname(files[0])), /^\d{4}-\d{2}-\d{2}-jordan-example$/);
+  assert.equal(dims(files[0]), '2246x1588');
+
+  const raster = readPdf(readFileSync(files[1]));
+  assert.equal(raster.pages.length, 1);
+  raster.pages[0].mediaBox.forEach((v, i) => assert.ok(Math.abs(v - [0, 0, 841.89, 595.28][i]) < 0.01, `raster MediaBox ${raster.pages[0].mediaBox}`));
+  assert.deepEqual(raster.images, [{ width: 3508, height: 2480 }]);
+
+  // The vector PDF: one landscape A4 page (within 1 pt, as Chromium rounds the paper), no
+  // page-sized raster (the signature scans are small images), and the words are text.
+  const vector = readPdf(readFileSync(files[2]));
+  assert.equal(vector.pages.length, 1);
+  const [x0, y0, w, h] = vector.pages[0].mediaBox;
+  assert.deepEqual([x0, y0], [0, 0]);
+  assert.ok(Math.abs(w - 841.89) <= 1 && Math.abs(h - 595.28) <= 1, `vector MediaBox ${vector.pages[0].mediaBox}`);
+  assert.ok(vector.images.every((i) => i.width < 1000), 'the page is not a raster');
+  const text = vector.text.replace(/\s+/g, '');
+  const brief = JSON.parse(readFileSync(briefPath, 'utf8'));
+  for (const copy of [brief.recipient, brief.eventTitle, brief.signatures[0].name, brief.signatures[1].role, brief.certificateId]) {
+    assert.ok(text.includes(copy.replace(/\s+/g, '')), `"${copy}" is not in the PDF text`);
+  }
+});
+
 test('a missing image file gives a clear error that names the file and the field', { timeout: TIMEOUT }, async () => {
   const sample = JSON.parse(readFileSync(join(SAMPLES, 'ieee-sri-lanka-section/flyer-event.json'), 'utf8'));
   const briefPath = join(outDir, 'missing-image.json');

@@ -77,6 +77,15 @@ export function sampleAssets(briefFile, brief, urlBase = '/') {
     const r = resolveSlot(brief.qr);
     assets.qr = { src: r.url, width: r.width, height: r.height };
   }
+  // A signature with no image, or an upload placeholder, is a line to sign by hand.
+  if (Array.isArray(brief.signatures)) {
+    assets.signatures = brief.signatures.map((s) => {
+      const src = typeof s?.image === 'string' ? s.image : s?.image?.src;
+      if (!src || src.startsWith('upload:')) return null;
+      const r = resolveSlot(s.image);
+      return { src: r.url, width: r.width, height: r.height };
+    });
+  }
   return assets;
 }
 
@@ -84,7 +93,7 @@ export function sampleAssets(briefFile, brief, urlBase = '/') {
  * Each sample plus the variants that reach the other branches of a template: an award
  * sample with one award becomes several and the other way round; a person sample gets an
  * ordinary photo (master) or an ExCom headshot on the gradient (Section); one master brief
- * has no logo at all (any event piece).
+ * has no logo at all (any event piece, and the participation certificate).
  * @param {string} [urlBase]
  * @param {string} [piece] default flyer
  * @returns {{name: string, profile: string, brief: object, assets: object}[]}
@@ -94,7 +103,7 @@ export function sampleCases(urlBase = '/', piece = 'flyer') {
   for (const s of loadSamples(piece)) {
     const assets = sampleAssets(s.file, s.brief, urlBase);
     cases.push({ name: `${s.profile} ${s.template}`, profile: s.profile, brief: s.brief, assets });
-    if (s.template === 'award') {
+    if (piece === 'flyer' && s.template === 'award') {
       const several = s.brief.awards.length > 1;
       const awards = several
         ? s.brief.awards.slice(0, 1)
@@ -110,12 +119,36 @@ export function sampleCases(urlBase = '/', piece = 'flyer') {
       const brief = { ...s.brief, photo: src, ...(master ? {} : { photoOnGradient: true }) };
       cases.push({ name: `${s.profile} person ${master ? 'ordinary photo' : 'on gradient'}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }
-    if (s.profile === 'ieee-master' && s.template === 'event') {
+    if (s.profile === 'ieee-master' && (s.template === 'event' || (piece === 'certificate' && s.template === 'participation'))) {
       const { logos, ...brief } = s.brief;
-      cases.push({ name: 'ieee-master event no logo', profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
+      cases.push({ name: `ieee-master ${s.template} no logo`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }
   }
   return cases;
+}
+
+/**
+ * A certificate brief with every field at its longest likely length and three signers (the
+ * sample's own, then made-up ones, so the sample's signature images stay where they were).
+ */
+export function fullCertificate(brief) {
+  const extra = [
+    { name: 'Dr. Morgan Placeholder-Example', role: 'Chair, Educational Activities Committee' },
+    { name: 'Taylor Example', role: 'Honorary Secretary' },
+    { name: 'Avery Sample', role: 'Programme Coordinator and Volunteer Lead' },
+  ];
+  return {
+    ...brief,
+    recipient: 'Dr. Alexandra Placeholder-Samplewright',
+    citation: 'For taking part in every session of the two-day programme, leading a team through the hands-on design challenge and presenting its results to the panel on the final afternoon.',
+    eventTitle: 'Embedded Systems and Internet of Things Workshop 2027',
+    date: 'Saturday, 13 March 2027',
+    venue: 'Main Auditorium, Sample University of Technology, Colombo',
+    issuer: 'Educational Activities Committee',
+    certificateId: 'SAMPLE-2027-EDU-000142',
+    ...(brief.template === 'award' ? { award: 'Outstanding Student Volunteer of the Year' } : {}),
+    signatures: [...(brief.signatures ?? []), ...extra].slice(0, 3),
+  };
 }
 
 /** A poster brief with all eight agenda rows, half with a who: the fullest a poster takes. */

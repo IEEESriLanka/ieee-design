@@ -1,7 +1,7 @@
 // The Section's treatments per piece and template, default first, with the ground each sets
 // (which identifier file it takes) and a one-line note for the studio. The flyer ids and
 // notes are ieee.lk TREATMENTS and TREATMENT_NOTES (handbook/flyer/templates.mjs); the
-// poster treatments are new in the same look. The drawing code is in engine/pieces/<piece>/.
+// poster and certificate treatments are new in the same look. The drawing code is in engine/pieces/<piece>/.
 // Plain ES module, no Node APIs.
 
 /** @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean}} TreatmentMeta */
@@ -37,7 +37,22 @@ export const treatments = {
       { id: 'programme', ground: 'dark', note: 'A navy masthead carries the title; the agenda leads on the pale ground below, beside the date and the QR code.' },
     ],
   },
-  certificate: {},
+  // Certificates: the stacked identifier top centre (the guide's placement for certificates),
+  // and the signatures always on white, so a scanned signature is never on a coloured ground.
+  certificate: {
+    participation: [
+      { id: 'classic', ground: 'light', note: 'White paper inside a fine double rule in navy and IEEE Blue, the stacked identifier top centre and the name as the hero.' },
+      { id: 'navy', ground: 'dark', note: 'A navy panel lit by one blue bloom carries the identifier and the name; the signatures sit on white under a gold rule.' },
+    ],
+    appreciation: [
+      { id: 'classic', ground: 'light', note: 'White paper inside a fine double rule in navy and IEEE Blue, the stacked identifier top centre and the name as the hero.' },
+      { id: 'navy', ground: 'dark', note: 'A navy panel lit by one blue bloom carries the identifier and the name; the signatures sit on white under a gold rule.' },
+    ],
+    award: [
+      { id: 'classic', ground: 'light', note: 'White paper inside a fine double rule, the award name as the title in IEEE Blue above the recipient, who is the hero.' },
+      { id: 'navy', ground: 'dark', note: 'Navy and gold: the award name in gold above the recipient in white, the signatures on white under a gold rule.' },
+    ],
+  },
   linkedin: {},
   slide: {},
 };

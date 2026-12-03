@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "certificate",
+  "template": "participation",
+  "recipient": "Taylor Example",
+  "citation": "For building and racing a line-following robot with a team of three at the unit's build night.",
+  "eventTitle": "Robotics Build Night",
+  "date": "Friday, 19 February 2027",
+  "venue": "Sample Lab, Example University",
+  "issuer": "IEEE Sample Unit Student Branch",
+  "certificateId": "SU-2027-0058",
+  "signatures": [
+    { "name": "Riley Sample", "role": "Branch Chair", "image": "../assets/signature-2.png" },
+    { "name": "Dr. Jordan Example", "role": "Branch Counsellor", "image": "../assets/signature-1.png" },
+    { "name": "Avery Placeholder", "role": "Event Lead", "image": "../assets/signature-3.png" }
+  ],
+  "logos": [
+    { "src": "../assets/sample-unit-logo.png", "ground": "light" },
+    { "src": "../assets/sample-unit-logo-reversed.png", "ground": "dark" }
+  ]
+}

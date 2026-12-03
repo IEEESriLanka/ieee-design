@@ -452,6 +452,8 @@ legend { padding: 0; }
 .file-facts { color: var(--muted); font-size: 0.82rem; }
 .file-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .logo-slot { margin-bottom: 14px; }
+.signature-slot { margin-bottom: 14px; }
+.signature-slot > .file-name { margin-bottom: 8px; }
 .logo-slot.filled { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 14px; display: grid; gap: 12px; }
 .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .swatch { display: grid; place-items: center; height: 72px; border-radius: 8px; padding: 10px 14px; border: 1px solid var(--hair); }
@@ -530,10 +532,10 @@ legend { padding: 0; }
 .fields .field:last-child { margin-bottom: 0; }
 .more-fields { border-top: 1px solid var(--hair); padding-top: 12px; margin-top: 4px; }
 .more-fields summary { cursor: pointer; font-weight: 700; color: var(--link); padding: 6px 0 12px; }
-.awards-field, .agenda-field { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 14px; }
-.award-row, .agenda-row { display: grid; gap: 0 12px; border-top: 1px solid var(--hair); padding-top: 12px; margin-bottom: 8px; }
-.award-row:first-of-type, .agenda-row:first-of-type { border-top: 0; padding-top: 0; }
-.award-row .btn, .agenda-row .btn { justify-self: start; margin-top: -8px; margin-bottom: 4px; }
+.awards-field, .agenda-field, .signatures-field { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 14px; }
+.award-row, .agenda-row, .signature-row { display: grid; gap: 0 12px; border-top: 1px solid var(--hair); padding-top: 12px; margin-bottom: 8px; }
+.award-row:first-of-type, .agenda-row:first-of-type, .signature-row:first-of-type { border-top: 0; padding-top: 0; }
+.award-row .btn, .agenda-row .btn, .signature-row .btn { justify-self: start; margin-top: -8px; margin-bottom: 4px; }
 
 /* ------------------------------------------------------------------ brand rules panel
    A side panel over the page, opaque, with no dimmed backdrop. */

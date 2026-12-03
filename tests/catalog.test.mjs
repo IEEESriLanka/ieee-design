@@ -107,6 +107,18 @@ test('the catalog lists every poster treatment of every sample, at A4, from the 
   }
 });
 
+test('the catalog lists every certificate treatment of every template, at A4, from the registry', () => {
+  assert.deepEqual(PIECE_SIZES.certificate, ['a4']);
+  const entries = loadCatalog({ piece: 'certificate' });
+  for (const profile of ['ieee-master', 'ieee-sri-lanka-section']) {
+    for (const template of ['participation', 'appreciation', 'award']) {
+      const mine = entries.filter((e) => e.profile === profile && e.template === template);
+      assert.ok(mine.length >= 2, `${profile} ${template}`);
+      for (const e of mine) assert.equal(e.key, `certificate/${profile}/${template}-${e.treatment}-a4`);
+    }
+  }
+});
+
 test('rendering an entry at a size its piece does not have is refused before anything starts', async () => {
   const [poster] = loadCatalog({ piece: 'poster' });
   await assert.rejects(renderEntries([{ ...poster, size: 'story' }]), /poster\/ieee-master\/event-feature-a4: a poster has no "story" size; use a4/);

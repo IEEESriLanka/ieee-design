@@ -102,6 +102,11 @@ const form = createBriefForm($('#brief-form'), {
     writeLink();
     schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
   },
+  // A certificate's signers changed: their scanned signatures follow them in the images panel.
+  onSigners: ({ removed } = {}) => {
+    if (removed !== undefined) slots.removeSignature(removed);
+    uploads.render();
+  },
 });
 
 // On wide screens the previews stay in view (studio.css .stick) while they fit the window.

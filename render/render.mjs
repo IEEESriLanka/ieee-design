@@ -32,7 +32,8 @@ const layoutOf = () => ({
  * printed with page.pdf at the paper size (an @page rule), margins zero, backgrounds on.
  * Chromium embeds the fonts it used, so the text stays text: selectable and searchable.
  * Chromium rounds the paper size: A4 comes out 594.96 x 841.92 pt (measured), within 0.4 pt
- * (0.11 mm) of 595.28 x 841.89 and well inside the ISO 216 tolerance of 1.5 mm.
+ * (0.11 mm) of 595.28 x 841.89 and well inside the ISO 216 tolerance of 1.5 mm; landscape is
+ * the same page turned (the certificate's @page size is 297mm 210mm).
  * Before printing, the print page must have drawn the treatment as the studio did (the same
  * zoom and the same fitted type sizes), or the render stops and says so.
  * @param {{page: import('@playwright/test').Page, id: string, path: string, size: string}} job
@@ -56,7 +57,7 @@ async function vectorPdf({ page, id, path, size }, piece) {
     await print.evaluate(() => document.fonts.ready);
     const drawn = await print.evaluate(layoutOf);
     if (JSON.stringify(drawn) !== JSON.stringify(layout)) {
-      throw new Error(`vector PDF of ${id}: the print page did not lay the poster out as the studio did (zoom ${drawn.zoom} against ${layout.zoom}; fitted sizes ${drawn.fits.join(', ')} against ${layout.fits.join(', ')}), so no PDF was written`);
+      throw new Error(`vector PDF of ${id}: the print page did not lay the ${piece} out as the studio did (zoom ${drawn.zoom} against ${layout.zoom}; fitted sizes ${drawn.fits.join(', ')} against ${layout.fits.join(', ')}), so no PDF was written`);
     }
     await print.pdf({ path, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 }, printBackground: true });
   } finally {
@@ -92,6 +93,9 @@ function imageJobs(brief) {
   for (const field of ['photos', 'partners']) {
     if (Array.isArray(brief[field])) brief[field].forEach((p, i) => add(field, `${field}[${i}]`, p));
   }
+  // A certificate signer's scanned signature goes into that signer's slot; a signer with no
+  // image is a line to sign by hand.
+  if (Array.isArray(brief.signatures)) brief.signatures.forEach((s, i) => add(`signatures[${i}]`, `signatures[${i}].image`, s?.image));
   return jobs;
 }
 
@@ -215,7 +219,7 @@ export async function renderBrief(briefPath, opts = {}) {
   // Only a piece with several sizes (the flyer) names its size in the brief.
   const sized = (size) => (sizeIds(brief.piece).length > 1 ? { ...brief, size } : brief);
 
-  const dir = join(resolve(opts.outDir ?? join(ROOT, 'output')), `${opts.date ?? today()}-${slug(brief.title ?? brief.name ?? brief.template ?? '') || 'brief'}`);
+  const dir = join(resolve(opts.outDir ?? join(ROOT, 'output')), `${opts.date ?? today()}-${slug(brief.title ?? brief.name ?? brief.recipient ?? brief.template ?? '') || 'brief'}`);
   const written = [];
   const sheetRows = [];
   const skipped = [];

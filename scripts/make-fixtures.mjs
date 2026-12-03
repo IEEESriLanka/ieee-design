@@ -289,6 +289,54 @@ const INK = [51, 63, 77];
   sample('partner-c.png', png);
 }
 
+// Three made-up signatures for the certificate samples: looping pen strokes in dark ink on a
+// transparent background, as a good scan would be. They spell nothing and belong to no one.
+/** Draws a pen line through points ([x, y]) of the given width, antialiased, into an alpha map. */
+function pen(alpha, w, h, points, width) {
+  const r = width / 2;
+  for (let k = 0; k < points.length; k++) {
+    const [px, py] = points[k];
+    for (let y = Math.max(0, Math.floor(py - r - 1)); y <= Math.min(h - 1, Math.ceil(py + r + 1)); y++) {
+      for (let x = Math.max(0, Math.floor(px - r - 1)); x <= Math.min(w - 1, Math.ceil(px + r + 1)); x++) {
+        let n = 0;
+        for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) if ((x + (sx + 0.5) / 4 - px) ** 2 + (y + (sy + 0.5) / 4 - py) ** 2 <= r * r) n++;
+        alpha[y * w + x] = Math.max(alpha[y * w + x], n / 16);
+      }
+    }
+  }
+}
+const along = (steps, f) => Array.from({ length: steps + 1 }, (_, i) => f(i / steps));
+/** Leans a stroke forward like handwriting: x moves right by k for every px above the baseline. */
+const slant = (points, k, base) => points.map(([x, y]) => [x + k * (base - y), y]);
+const TAU = 2 * Math.PI;
+const SIGNATURES = [
+  // a tall opening loop, a run of loops that shrink and wander, and an underline
+  ['signature-1.png', [
+    slant(along(2400, (t) => [46 + 330 * t + 15 * Math.cos(TAU * 5.3 * t), 96 - 14 * t + (32 * (1 - 0.55 * t) + 12 * Math.sin(TAU * 1.3 * t)) * Math.sin(TAU * 5.3 * t) + 7 * Math.sin(TAU * 1.1 * t + 1)]), 0.42, 100),
+    along(500, (t) => [64 + 360 * t, 140 - 14 * t - 9 * Math.sin(Math.PI * t)]),
+  ]],
+  // a tall first stroke, a run of uneven waves and a flick up
+  ['signature-2.png', [
+    slant(along(600, (t) => [58 + 26 * t + 14 * Math.sin(Math.PI * t), 132 - 110 * Math.sin(Math.PI * t)]), 0.3, 130),
+    slant(along(2000, (t) => [96 + 290 * t + 8 * Math.cos(TAU * 7.4 * t), 108 - 8 * Math.sin(Math.PI * t) + (12 + 9 * Math.sin(TAU * 2.1 * t)) * Math.sin(TAU * 7.4 * t)]), 0.35, 108),
+    along(400, (t) => [392 + 62 * t, 112 - 74 * t * t]),
+  ]],
+  // two wide leaning loops that fall away, and a long rising tail
+  ['signature-3.png', [
+    slant(along(1800, (t) => [52 + 236 * t + 34 * Math.cos(TAU * 2.6 * t), 86 + 10 * t + 44 * (1 - 0.35 * t) * Math.sin(TAU * 2.6 * t)]), 0.38, 96),
+    along(800, (t) => [272 + 180 * t, 102 + 16 * Math.sin(TAU * 1.6 * t) - 34 * t * t]),
+  ]],
+];
+for (const [name, strokes] of SIGNATURES) {
+  const [w, h] = [480, 160];
+  const alpha = new Float32Array(w * h);
+  for (const points of strokes) pen(alpha, w, h, points, 6);
+  const png = canvas(w, h);
+  const ink = hex('#1B2A4A');
+  for (let i = 0; i < w * h; i++) if (alpha[i] > 0) png.data.set([...ink, Math.round(alpha[i] * 255)], i * 4);
+  sample(name, png);
+}
+
 // A QR-like tile for the samples: finder squares and a fixed pseudo-random pattern. It
 // is not a real code and does not scan.
 {

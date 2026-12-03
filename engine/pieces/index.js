@@ -8,17 +8,25 @@ import { treatmentAvailable } from '../slots.js';
 import { pieceSpec, pieceSize, sizeIds } from './registry.js';
 import { STYLES as FLYER_STYLES } from './flyer/styles.js';
 import { STYLES as POSTER_STYLES } from './poster/styles.js';
+import { STYLES as CERTIFICATE_STYLES } from './certificate/styles.js';
 import { esc, parseDate } from './flyer/parts.js';
 import * as event from './flyer/event.js';
 import * as person from './flyer/person.js';
 import * as award from './flyer/award.js';
 import * as recap from './flyer/recap.js';
 import * as posterEvent from './poster/event.js';
+import * as participation from './certificate/participation.js';
+import * as appreciation from './certificate/appreciation.js';
+import * as certificateAward from './certificate/award.js';
 
 /** Builders by piece, template, then profile id and treatment id. */
-const BUILDERS = { flyer: { event, person, award, recap }, poster: { event: posterEvent } };
+const BUILDERS = {
+  flyer: { event, person, award, recap },
+  poster: { event: posterEvent },
+  certificate: { participation, appreciation, award: certificateAward },
+};
 /** Each piece's CSS: "shared", then one part per profile id (scripts/build-styles.mjs). */
-const STYLES = { flyer: FLYER_STYLES, poster: POSTER_STYLES };
+const STYLES = { flyer: FLYER_STYLES, poster: POSTER_STYLES, certificate: CERTIFICATE_STYLES };
 
 /**
  * A logo the user supplied. `ground` names the ground the file sits ON (a white logo is a
@@ -36,6 +44,8 @@ const STYLES = { flyer: FLYER_STYLES, poster: POSTER_STYLES };
  * @property {{src: string, width: number, height: number, cutout?: boolean, focal?: {x: number, y: number}}} [photo]
  * @property {{src: string, width: number, height: number, focal?: {x: number, y: number}}[]} [photos]
  * @property {{src: string, width: number, height: number}} [qr]
+ * @property {({src: string, width: number, height: number}|null)[]} [signatures] certificate
+ *   signers' scanned signatures, by the brief's signatures index (null: sign by hand)
  */
 
 const resolveProfile = (profile) => (typeof profile === 'string' ? getProfile(profile) : profile);

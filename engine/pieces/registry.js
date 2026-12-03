@@ -2,7 +2,7 @@
 // whether it is a print piece. The engine, the studio, the local renderer, the catalog and the
 // review sheets all read this one table. Plain ES module, no Node or DOM APIs.
 //
-// To add a piece (Tasks 13 to 15), every step:
+// To add a piece (Tasks 14 and 15), every step:
 //   1. An entry here: name, noun, sizes (with mm for a print piece), formats, pngScale, pdf,
 //      medium and fit.
 //   2. Its folder engine/pieces/<piece>/: one module per template exporting
@@ -72,6 +72,20 @@ export const PIECES = {
     // Stops at 0.88: 17 px body copy zoomed to 0.88 is 15 px, about 11 pt on the page. Copy ends
     // 60 px above the band, 12 px clear of the 48 px inspectPage checks, so a page that fits
     // keeps that margin against font hinting and small edits.
+    fit: { root: '.piece', zoomFloor: 0.89, safeBottom: 60 },
+  },
+  certificate: {
+    name: 'Certificate',
+    noun: 'certificate',
+    // A4 landscape at 96 CSS px per inch: 297 x 210 mm is 1122.5 x 793.7 px, so 1123 x 794
+    // keeps the A4 aspect within the half pixel exportPdfA4 allows.
+    sizes: { a4: { width: 1123, height: 794, label: 'A4 landscape', mm: [297, 210] } },
+    formats: ['pdf', 'png'],
+    pngScale: 2,
+    pdf: { orientation: 'landscape' },
+    medium: 'print',
+    // As the poster: the copy zooms no lower than 0.88 (17 px is still 11 pt) and ends 60 px
+    // above the signature band, 12 px clear of what inspectPage checks.
     fit: { root: '.piece', zoomFloor: 0.89, safeBottom: 60 },
   },
 };

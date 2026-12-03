@@ -36,7 +36,22 @@ export const treatments = {
       { id: 'calendar', ground: 'light', needsDate: true, note: 'Led by the date: a large calendar tile in IEEE Blue beside the title, the agenda on hairline rules below.' },
     ],
   },
-  certificate: {},
+  // Certificates: the unit logo top centre or top left, and the signatures always on white,
+  // so a scanned signature is never on a coloured ground.
+  certificate: {
+    participation: [
+      { id: 'sheet', ground: 'light', note: 'Pale grey inside a hairline frame with soft blue glows, the name strong in Dark Blue, the signatures on a white card.' },
+      { id: 'band', ground: 'dark', note: 'A deep IEEE Blue band down the left carries the reversed logo; the words and signatures sit centred on white.' },
+    ],
+    appreciation: [
+      { id: 'sheet', ground: 'light', note: 'Pale grey inside a hairline frame with soft blue glows, the name strong in Dark Blue, the signatures on a white card.' },
+      { id: 'band', ground: 'dark', note: 'A deep IEEE Blue band down the left carries the reversed logo; the words and signatures sit centred on white.' },
+    ],
+    award: [
+      { id: 'sheet', ground: 'light', note: 'Pale grey inside a hairline frame, the award name as the title in IEEE Blue above the recipient, who is the hero.' },
+      { id: 'band', ground: 'dark', note: 'A deep IEEE Blue band down the left carries the reversed logo; the award name and the recipient sit centred on white.' },
+    ],
+  },
   linkedin: {},
   slide: {},
 };

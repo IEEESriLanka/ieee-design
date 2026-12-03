@@ -6,7 +6,7 @@ import schema from '../../engine/brief.schema.json' with { type: 'json' };
 import { briefFromFragment, TEMPLATES } from '../../engine/brief.js';
 import { FONTS } from '../../engine/fonts.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
-import { MAX_AGENDA } from '../../engine/rules.js';
+import { MAX_AGENDA, MAX_SIGNATURES } from '../../engine/rules.js';
 import { esc } from './html.js';
 
 
@@ -21,7 +21,7 @@ export const profileName = (id) => (id === SECTION ? 'IEEE Sri Lanka Section pro
  * Every piece of the brief format. The studio draws those in engine/pieces/registry.js and
  * names them from it; the others are listed as coming later under these names.
  */
-const LATER = { certificate: 'Certificate', linkedin: 'LinkedIn card', slide: 'Slide cover' };
+const LATER = { linkedin: 'LinkedIn card', slide: 'Slide cover' };
 const isReady = (piece) => Object.hasOwn(PIECES, piece);
 const PIECE_NAMES = Object.fromEntries(['flyer', 'poster', 'certificate', 'linkedin', 'slide'].map((id) => [id, isReady(id) ? PIECES[id].name : LATER[id]]));
 
@@ -56,7 +56,21 @@ const FIELDS = {
   partnersLabel: { label: 'Partner band label', hint: 'Shown above the partner logos, such as With thanks to.' },
   agenda: { label: 'Agenda', kind: 'agenda' },
   agendaTitle: { label: 'Agenda label', hint: 'Shown above the agenda. Leave empty for Programme.' },
+  recipient: { label: 'Recipient', hint: 'Exactly as the person or team writes it. The biggest words on the page.' },
+  award: { label: 'Award name', hint: 'The award, which titles the certificate. Name what it recognises, never a prize.' },
+  issuer: { label: 'Issued by', hint: 'The issuing unit, in the foot of the page.' },
+  certificateId: { label: 'Certificate ID', hint: 'Printed small in the foot, such as SLS-2027-0142.' },
+  signatures: { label: 'Signatures', kind: 'signatures' },
 };
+/** Where a piece reads a field differently, its own label and hint. */
+const PIECE_FIELDS = {
+  certificate: {
+    lead: { label: 'Lead line', hint: 'Above the recipient\'s name. Leave empty for Presented to.' },
+    citation: { label: 'Reason', hint: 'One or two lines on what the certificate is for.', kind: 'long' },
+    eventTitle: { label: 'Event or programme', hint: 'Where it was earned.' },
+  },
+};
+const fieldSpec = (brief, field) => PIECE_FIELDS[brief.piece]?.[field] ?? FIELDS[field] ?? { label: titleCase(field) };
 const MAX_AWARDS = 6;
 const MAX_HIGHLIGHTS = 4;
 
@@ -225,7 +239,7 @@ function fieldsFor(brief) {
 }
 
 function control(field, brief, required) {
-  const spec = FIELDS[field] ?? { label: titleCase(field) };
+  const spec = fieldSpec(brief, field);
   const id = `f-${field}`;
   const hintText = [required ? 'Required.' : '', spec.hint ?? ''].filter(Boolean).join(' ');
   const hint = hintText ? `<p class="field-hint" id="${id}-hint">${esc(hintText)}</p>` : '';
@@ -233,6 +247,7 @@ function control(field, brief, required) {
   const value = brief[field];
   if (spec.kind === 'awards') return awardsControl(brief);
   if (spec.kind === 'agenda') return agendaControl(brief);
+  if (spec.kind === 'signatures') return signaturesControl(brief);
   let input;
   if (spec.kind === 'lines') {
     input = `<textarea id="${id}" class="input" rows="4" data-field="${field}" data-kind="lines"${described}>${esc(Array.isArray(value) ? value.join('\n') : value ?? '')}</textarea>`;
@@ -274,10 +289,30 @@ function agendaControl(brief) {
 }
 
 /**
- * @param {HTMLElement} root
- * @param {{onEdit: (opts?: {debounce?: boolean}) => void}} hooks
+ * A certificate's signers: one row per signer, a name and a role, up to MAX_SIGNATURES. Their
+ * scanned signatures are uploaded in the images panel.
  */
-export function createBriefForm(root, { onEdit }) {
+function signaturesControl(brief) {
+  const rows = Array.isArray(brief.signatures) && brief.signatures.length ? brief.signatures : [{}];
+  const part = (i, key, label) => `<div class="field"><label class="field-label" for="f-signature-${key}-${i}">${label} ${i + 1}</label><input id="f-signature-${key}-${i}" class="input" type="text" data-signature="${i}" data-part="${key}" value="${esc(rows[i]?.[key] ?? '')}"></div>`;
+  const list = rows.map((_, i) => `<div class="signature-row" role="group" aria-label="Signer ${i + 1}">
+      ${part(i, 'name', 'Signer\'s name')}${part(i, 'role', 'Signer\'s role')}
+      ${rows.length > 1 ? `<button type="button" class="btn btn-quiet btn-small" data-remove-signature="${i}" aria-label="Remove signer ${i + 1}">Remove</button>` : ''}
+    </div>`).join('');
+  return `<fieldset class="field signatures-field"><legend class="field-label">Signatures</legend>
+    <p class="field-hint">Up to ${MAX_SIGNATURES} signers, each a name and a role, such as Branch Chair. Add their scanned signatures under Your images.</p>
+    ${list}
+    ${rows.length < MAX_SIGNATURES ? '<button type="button" class="btn btn-secondary btn-small" data-add-signature>Add a signer</button>' : ''}
+  </fieldset>`;
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {{onEdit: (opts?: {debounce?: boolean}) => void, onSigners?: (change: {removed?: number}) => void}} hooks
+ *   onSigners: a certificate's signers changed (added, renamed, or one removed at an index),
+ *   so the images panel can follow.
+ */
+export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
   let brief = null;
 
   function render(b) {
@@ -320,6 +355,12 @@ export function createBriefForm(root, { onEdit }) {
       const row = { ...(brief.agenda[i] ?? {}), [el.dataset.part]: el.value };
       if (!row.who) delete row.who;
       brief.agenda[i] = row;
+    } else if (el.dataset.signature !== undefined) {
+      const i = Number(el.dataset.signature);
+      if (!Array.isArray(brief.signatures)) brief.signatures = [];
+      // The signer keeps its scanned signature's image field, if the brief named one.
+      brief.signatures[i] = { ...(brief.signatures[i] ?? {}), [el.dataset.part]: el.value };
+      onSigners({});
     } else {
       return;
     }
@@ -346,6 +387,19 @@ export function createBriefForm(root, { onEdit }) {
       brief.agenda.splice(Number(b.dataset.removeAgenda), 1);
       if (!brief.agenda.length) delete brief.agenda;
       render(brief);
+      onEdit();
+    } else if (b.hasAttribute('data-add-signature')) {
+      brief.signatures = [...(Array.isArray(brief.signatures) && brief.signatures.length ? brief.signatures : [{ name: '', role: '' }]), { name: '', role: '' }];
+      render(brief);
+      root.querySelector(`#f-signature-name-${brief.signatures.length - 1}`)?.focus();
+      onSigners({});
+      onEdit();
+    } else if (b.dataset.removeSignature !== undefined) {
+      const i = Number(b.dataset.removeSignature);
+      brief.signatures.splice(i, 1);
+      if (!brief.signatures.length) delete brief.signatures;
+      render(brief);
+      onSigners({ removed: i });
       onEdit();
     }
   });

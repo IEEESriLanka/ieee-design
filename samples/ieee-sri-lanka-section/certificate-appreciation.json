@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "certificate",
+  "template": "appreciation",
+  "recipient": "Sam Placeholder",
+  "citation": "In appreciation of three years of service as a volunteer mentor to the Section's student members.",
+  "eventTitle": "Volunteer Recognition Evening 2026",
+  "date": "Friday, 18 December 2026",
+  "venue": "Colombo",
+  "issuer": "IEEE Sri Lanka Section",
+  "certificateId": "SLS-2026-0381",
+  "signatures": [
+    { "name": "Dr. Riley Sample", "role": "Section Chair", "image": "../assets/signature-1.png" },
+    { "name": "Morgan Example", "role": "Section Secretary", "image": "../assets/signature-3.png" },
+    { "name": "Casey Sample", "role": "Volunteer Coordinator", "image": "../assets/signature-2.png" }
+  ]
+}

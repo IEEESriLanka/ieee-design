@@ -21,7 +21,21 @@
     "venue": { "type": "string" },
     "name": { "type": "string" },
     "role": { "type": "string" },
-    "citation": { "type": "string" },
+    "citation": { "type": "string", "description": "Flyer award: what the award recognises. Certificate: the reason line under the recipient's name." },
+    "recipient": { "type": "string", "description": "Certificate: the person (or team) the certificate is for, exactly as they write it. The hero of the page." },
+    "award": { "type": "string", "description": "Certificate award: the award's name, the second hero and the certificate's title. Name what it recognises, never a prize." },
+    "issuer": { "type": "string", "description": "Certificate: the issuing unit line in the foot of the page, such as Educational Activities Committee." },
+    "certificateId": { "type": "string", "description": "Certificate: an identifier printed small in the foot of the page, such as SLS-2027-0142." },
+    "signatures": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Certificate: up to three signers, each a name and role under a signature line, with an optional scanned signature (ideally a PNG with a transparent background; it is placed as it is, never recoloured). Without an image the line is left to sign by hand.",
+      "items": {
+        "type": "object",
+        "required": ["name", "role"],
+        "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "image": { "$ref": "#/$defs/imageSlot" } }
+      }
+    },
     "awards": {
       "type": "array",
       "items": {
@@ -51,11 +65,11 @@
     "affiliation": { "type": "string", "description": "Flyer person: the line under the role." },
     "topic": { "type": "string", "description": "Flyer person: the talk title." },
     "topicLabel": { "type": "string", "description": "Flyer person: the label above the topic (default Speaking on; an empty string hides it)." },
-    "eventTitle": { "type": "string", "description": "Flyer person: the event the person speaks at. Flyer recap: the event's name, shown under a title that already says thank you." },
+    "eventTitle": { "type": "string", "description": "Flyer person: the event the person speaks at. Flyer recap: the event's name, shown under a title that already says thank you. Certificate: the event or programme it was earned at." },
     "year": { "type": "string", "description": "Flyer person and award: the year, shown after the Section halo kicker and after the awarding body." },
     "photoOnGradient": { "type": "boolean", "description": "Section person and award: the photo is an ExCom headshot already on the gradient, so it is framed rather than cut out." },
     "awardingBody": { "type": "string", "description": "Flyer award: who gives the award." },
-    "lead": { "type": "string", "description": "Flyer award: the line between recipient and award name (default on receiving the)." },
+    "lead": { "type": "string", "description": "Flyer award: the line between recipient and award name (default on receiving the). Certificate: the line above the recipient's name (default Presented to)." },
     "headline": { "type": "string", "description": "Flyer recap: the thank-you word (default Thank you)." },
     "thanks": { "type": "string", "description": "Flyer recap: one line of thanks." },
     "partnersLabel": { "type": "string", "description": "Any flyer or poster: a label above the partner band, such as With thanks to." },
@@ -170,6 +184,20 @@
           "partners",
           "partnersLabel"
         ]
+      }
+    },
+    "certificate": {
+      "participation": {
+        "required": ["recipient"],
+        "optional": ["lead", "citation", "eventTitle", "date", "venue", "issuer", "certificateId", "signatures", "logo", "logos"]
+      },
+      "appreciation": {
+        "required": ["recipient"],
+        "optional": ["lead", "citation", "eventTitle", "date", "venue", "issuer", "certificateId", "signatures", "logo", "logos"]
+      },
+      "award": {
+        "required": ["recipient", "award"],
+        "optional": ["lead", "citation", "eventTitle", "date", "venue", "issuer", "certificateId", "signatures", "logo", "logos"]
       }
     }
   },

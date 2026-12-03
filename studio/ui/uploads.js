@@ -1,6 +1,7 @@
 // The "Your images" panel: one upload control per image slot the brief names (an
 // "upload: label" placeholder becomes "Upload label"), plus the template's other slots, the
-// logo ground question, the cut-out refusal and the recap focal points. The slots and what
+// logo ground question, the cut-out refusal, the recap focal points and a certificate's
+// scanned signatures. The slots and what
 // the engine gets from them live in studio/slots-model.js; files never leave the browser.
 
 import { isCutout, MAX_PARTNERS } from '../../engine/rules.js';
@@ -149,6 +150,30 @@ function qrSlot(v) {
   </section>`;
 }
 
+/**
+ * A certificate's signers, one upload each for a scanned signature. The scan is placed as it
+ * is, so a PNG with a transparent background is best; without one the line is signed by hand.
+ */
+function signaturesSlot(v) {
+  const rows = v.signatures.map(({ key, label, signer, entry: e, named }) => {
+    const title = signer ? `${capitalise(label)}: ${signer}` : capitalise(label);
+    const body = ok(e)
+      ? fileRow(key, e, label, { checker: true }) + refuse(v.errors.get(key))
+      : refuse(v.errors.get(key)) + (named ? hint(`The brief names <code>${esc(named)}</code>.`) : '') + dropZone(key, pickButton(key, label));
+    return `<div class="signature-slot" role="group" aria-label="${esc(title)}"><p class="file-name">${esc(title)}</p>${body}</div>`;
+  }).join('');
+  return `<section class="slot" aria-labelledby="slot-signatures">
+    <h3 class="slot-title" id="slot-signatures">Signatures ${optional}</h3>
+    ${hint(v.signatures.length
+    ? 'A scanned signature for each signer, ideally a PNG with a transparent background. It is placed as it is, never recoloured. Leave one out to sign that line by hand after printing.'
+    : 'Add the signers under The words (up to three, each a name and role), then upload their scanned signatures here.')}
+    ${rows}
+  </section>`;
+}
+
+/** Pieces that draw no partner band, so take no partner logos. */
+const NO_PARTNERS = new Set(['certificate']);
+
 function partnersSlot(v) {
   const rows = v.partners.map((e, i) => (ok(e) ? fileRow(`partners[${i}]`, e, `partner logo ${i + 1}`) : '')).join('');
   const n = v.partners.filter(ok).length;
@@ -179,7 +204,8 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     if (v.template === 'recap') parts.push(photosSlot(v));
     parts.push(logoSlot(v));
     if (v.template === 'event') parts.push(qrSlot(v));
-    parts.push(partnersSlot(v));
+    if (v.brief.piece === 'certificate') parts.push(signaturesSlot(v));
+    if (!NO_PARTNERS.has(v.brief.piece)) parts.push(partnersSlot(v));
     root.innerHTML = `<div class="card-head">
       <h2 class="card-title" id="uploads-title">Your images</h2>
       <p class="card-lead">${LOCK_ICON}They stay on this device. The studio reads them in this browser and never uploads them.</p>

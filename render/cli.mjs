@@ -5,7 +5,8 @@ import { renderBrief } from './render.mjs';
 const USAGE = `Usage: npm run render -- <brief.json> [options]
 
 Renders the brief with the built studio into output/<date>-<name>/: one PNG per treatment
-(and, for an A4 poster, the studio's 300 dpi PDF) and options.png, a sheet of all of them.
+(and, for an A4 poster or a certificate, the studio's 300 dpi PDF) and options.png, a sheet
+of all of them.
 Image paths in the brief resolve relative to it.
 
 Options:

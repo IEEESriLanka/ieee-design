@@ -20,8 +20,8 @@ test('prizes refuse in the Section, warn in master', () => {
 });
 
 test('prize rule reaches award templates of other pieces', () => {
-  const b = { v: 1, profile: S.id, piece: 'certificate', template: 'award', citation: 'with a trophy' };
-  assert.equal(checkBrief(b, S).refusals.length, 1);
+  const b = { v: 1, profile: S.id, piece: 'certificate', template: 'award', recipient: 'A', award: 'Best Paper', citation: 'with a trophy' };
+  assert.deepEqual(checkBrief(b, S).refusals.map((r) => r.split(':')[0]), ['citation']);
 });
 
 test('dashes refuse in any copy field, in both profiles', () => {

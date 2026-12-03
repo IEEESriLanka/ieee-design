@@ -30,6 +30,8 @@ export const MAX_PARTNERS = 6;
 export const MAX_AWARDS = 6;
 /** Agenda rows a poster takes (engine/pieces/poster/event.js draws no more). */
 export const MAX_AGENDA = 8;
+/** Signatures a certificate takes (engine/pieces/certificate/layout.js draws no more). */
+export const MAX_SIGNATURES = 3;
 
 export function mentionsPrize(text) {
   return PRIZE.test(String(text));
@@ -52,6 +54,11 @@ export const REQUIRED = {
   poster: {
     event: ['title', 'date', 'venue'],
   },
+  certificate: {
+    participation: ['recipient'],
+    appreciation: ['recipient'],
+    award: ['recipient', 'award'],
+  },
 };
 
 /** The person template of each piece that takes the cut-out rule. */
@@ -68,7 +75,7 @@ export function textFields(value, path = '') {
 }
 
 // Paths, file names and identifiers are not shown as copy, so they are not held to copy rules.
-const NOT_COPY = /(^|\.)(profile|piece|template|size|font|treatment|focal|ground|photo|photos|src|qr|logo|logos|partners)(\[\d+\])?(\.|$)/;
+const NOT_COPY = /(^|\.)(profile|piece|template|size|font|treatment|focal|ground|photo|photos|src|qr|logo|logos|partners|image)(\[\d+\])?(\.|$)/;
 export function copyFields(brief) {
   return textFields(brief).filter(([path]) => !NOT_COPY.test(path));
 }
@@ -141,6 +148,15 @@ export function checkBrief(brief, profile, images = {}) {
         if (!r || isEmpty(r.item)) refusals.push(`agenda[${i}].item: each agenda row needs what happens`);
       });
     }
+  }
+
+  // validateBriefShape has already checked that signatures is a list of objects.
+  if (Array.isArray(brief.signatures)) {
+    if (brief.signatures.length > MAX_SIGNATURES) refusals.push(`signatures: signatures takes at most ${MAX_SIGNATURES}; keep the signers the certificate needs`);
+    brief.signatures.forEach((s, i) => {
+      if (isEmpty(s.name)) refusals.push(`signatures[${i}].name: each signature needs the signer's name`);
+      if (isEmpty(s.role)) refusals.push(`signatures[${i}].role: each signature needs the signer's role, such as Branch Chair`);
+    });
   }
 
   if (piece === 'flyer' && template === 'recap') {

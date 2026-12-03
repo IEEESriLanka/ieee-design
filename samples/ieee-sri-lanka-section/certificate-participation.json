@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "certificate",
+  "template": "participation",
+  "recipient": "Jordan Example",
+  "citation": "For taking part in two days of hands-on sessions on embedded systems and the Internet of Things.",
+  "eventTitle": "Embedded Systems Workshop 2027",
+  "date": "Saturday, 13 March 2027",
+  "venue": "Sample University, Colombo",
+  "issuer": "Educational Activities, IEEE Sri Lanka Section",
+  "certificateId": "SLS-2027-0142",
+  "signatures": [
+    { "name": "Dr. Riley Sample", "role": "Section Chair", "image": "../assets/signature-1.png" },
+    { "name": "Alex Placeholder", "role": "Workshop Coordinator", "image": "../assets/signature-2.png" }
+  ]
+}

@@ -5,7 +5,7 @@
 // as the rules should judge it, and what still blocks a download. No DOM here; ui/uploads.js
 // draws the panel.
 
-import { isCutout, MAX_PARTNERS } from '../engine/rules.js';
+import { isCutout, MAX_PARTNERS, MAX_SIGNATURES } from '../engine/rules.js';
 import { placeholderSlots } from '../engine/brief.js';
 import { ingest, release, PHOTO_BOX } from './images.js';
 
@@ -29,12 +29,14 @@ export const namedFile = (v) => {
   return typeof s === 'string' && s && !isPlaceholder(v) ? s.split(/[\\/]/).pop() : null;
 };
 const ok = (e) => Boolean(e && !e.error && e.url);
-const SLOT = /^(photos|partners|logos)\[(\d+)\]$/;
+const SLOT = /^(photos|partners|logos|signatures)\[(\d+)\]$/;
+/** The templates that take a photo, by piece. */
+const PHOTO_SLOT = { flyer: ['person', 'award'] };
 
 export function createSlots() {
   let brief = null;
   let profile = null;
-  /** @type {Map<string, import('./images.js').Entry>} logo keys ('logo', 'logos[i]'), 'photo' and 'qr'; usable entries only */
+  /** @type {Map<string, import('./images.js').Entry>} logo keys ('logo', 'logos[i]'), 'photo', 'qr' and the signers' 'signatures[i]'; usable entries only */
   const singles = new Map();
   /** @type {import('./images.js').Entry[]} */
   let photos = [];
@@ -51,7 +53,9 @@ export function createSlots() {
 
   const isMaster = () => !profile.identifiers.length;
   const template = () => brief.template;
-  const hasPhotoSlot = () => template() === 'person' || template() === 'award';
+  const hasPhotoSlot = () => Boolean(PHOTO_SLOT[brief.piece]?.includes(template()));
+  /** A certificate's signers, at most MAX_SIGNATURES: each has a slot for a scanned signature. */
+  const signers = () => (brief.piece === 'certificate' && Array.isArray(brief.signatures) ? brief.signatures.slice(0, MAX_SIGNATURES) : []);
   const needsCutout = () => profile.rules.cutout === 'required' && template() === 'person' && brief.photoOnGradient !== true;
 
   // ---------------------------------------------------------------- slots and labels
@@ -85,6 +89,7 @@ export function createSlots() {
     return placeholderLabel(brief.photo) || (template() === 'person' && !isMaster() ? 'cut-out photo' : 'photo');
   }
   const qrLabel = () => placeholderLabel(brief.qr) || 'QR code';
+  const signatureLabel = (s, i) => placeholderLabel(s?.image) || `signature ${i + 1}`;
 
   const photoRefused = () => {
     const p = singles.get('photo');
@@ -109,7 +114,8 @@ export function createSlots() {
   /**
    * Reads a file into a slot. A file that cannot be used never replaces a working one: the
    * slot keeps its file and shows the error beside it.
-   * @param {string} slot 'photo', 'qr', 'logo', 'logos[i]', 'photos', 'photos[i]', 'partners', 'partners[i]'
+   * @param {string} slot 'photo', 'qr', 'logo', 'logos[i]', 'photos', 'photos[i]', 'partners', 'partners[i]',
+   *   or a certificate signer's 'signatures[i]'
    * @param {File} file
    * @returns {Promise<{entry: import('./images.js').Entry, briefChanged: boolean}>}
    */
@@ -117,8 +123,11 @@ export function createSlots() {
     if (!(file instanceof Blob)) throw new TypeError('setImage takes a File');
     const indexed = SLOT.exec(slot);
     const group = indexed ? indexed[1] : slot;
-    if (!['photo', 'qr', 'logo', 'logos', 'photos', 'partners'].includes(group) || slot === 'logos') {
-      throw new Error(`unknown image slot "${slot}"; use photo, qr, logo, logos[i], photos, photos[i], partners or partners[i]`);
+    if (!['photo', 'qr', 'logo', 'logos', 'photos', 'partners', 'signatures'].includes(group) || slot === 'logos' || slot === 'signatures') {
+      throw new Error(`unknown image slot "${slot}"; use photo, qr, logo, logos[i], photos, photos[i], partners, partners[i] or signatures[i]`);
+    }
+    if (group === 'signatures' && Number(indexed[2]) >= signers().length) {
+      throw new Error(`no signer for "${slot}"; this brief has ${signers().length} (add the signer's name and role first)`);
     }
     const box = group === 'photo' || group === 'photos' ? PHOTO_BOX[brief.piece]?.[group] ?? null : null;
     const entry = await ingest(file, box);
@@ -196,6 +205,20 @@ export function createSlots() {
     if (e) e.confirmed = true;
   };
 
+  /**
+   * A signer was taken out of the brief at index i: its scanned signature goes, and the later
+   * signers' scans move up with them.
+   */
+  function removeSignature(i) {
+    release(singles.get(`signatures[${i}]`));
+    for (let j = i; j < MAX_SIGNATURES; j++) {
+      const next = singles.get(`signatures[${j + 1}]`);
+      if (next) singles.set(`signatures[${j}]`, next);
+      else singles.delete(`signatures[${j}]`);
+      errors.delete(`signatures[${j}]`);
+    }
+  }
+
   /** A new logo slot; returns its key. */
   function addLogoSlot() {
     const keys = logoKeys();
@@ -233,6 +256,9 @@ export function createSlots() {
     const qr = singles.get('qr');
     if (template() === 'event' && ok(qr)) out.qr = { src: qr.url, width: qr.width, height: qr.height };
     if (partners.some(ok)) out.partners = partners.filter(ok).map((e) => ({ src: e.url, width: e.width, height: e.height }));
+    // By signer, so each scan stays with its name; a signer without one signs by hand.
+    const scans = signers().map((_, i) => singles.get(`signatures[${i}]`));
+    if (scans.some(ok)) out.signatures = scans.map((e) => (ok(e) ? { src: e.url, width: e.width, height: e.height } : null));
     return out;
   }
 
@@ -272,7 +298,8 @@ export function createSlots() {
 
   function imageInfo(slot) {
     const m = SLOT.exec(slot);
-    const e = m && m[1] !== 'logos' ? (m[1] === 'photos' ? photos : partners)[Number(m[2])] : singles.get(slot);
+    const listed = m && (m[1] === 'photos' || m[1] === 'partners');
+    const e = listed ? (m[1] === 'photos' ? photos : partners)[Number(m[2])] : singles.get(slot);
     if (!e) return null;
     const { url, info, ...rest } = e;
     return { ...rest, cutout: info ? isCutout(info) : undefined, hasAlpha: info?.hasAlpha };
@@ -306,6 +333,7 @@ export function createSlots() {
     setGround,
     confirmGround,
     addLogoSlot,
+    removeSignature,
     setFocal,
     commitFocal,
     setOnGradient,
@@ -335,6 +363,7 @@ export function createSlots() {
       qrLabel: qrLabel(),
       partners,
       partnersLabel: groupLabel('partners', 'partner logos'),
+      signatures: signers().map((s, i) => ({ key: `signatures[${i}]`, label: signatureLabel(s, i), signer: s?.name ?? '', entry: singles.get(`signatures[${i}]`) ?? null, named: namedFile(s?.image) })),
       errors,
       notes,
       namedPhoto: namedFile(brief.photo),

@@ -18,6 +18,7 @@
  * @property {ImageSlot[]} [partners]
  * @property {ImageSlot} [photo]
  * @property {ImageSlot[]} [photos]
+ * @property {{name: string, role: string, image?: ImageSlot}[]} [signatures] certificate signers
  */
 
 export const PROFILES = ['ieee-master', 'ieee-sri-lanka-section'];
@@ -91,6 +92,16 @@ export function validateBriefShape(brief) {
     if (!Array.isArray(b[key])) errors.push(`${key} must be an array`);
     else b[key].forEach((s, i) => checkSlot(s, `${key}[${i}]`, errors));
   }
+  // Certificate signers: {name, role} with an optional image slot (a scanned signature).
+  if (b.signatures !== undefined) {
+    if (!Array.isArray(b.signatures)) errors.push('signatures must be a list of signers, each {name, role} with an optional image');
+    else {
+      b.signatures.forEach((s, i) => {
+        if (!isObject(s)) errors.push(`signatures[${i}] must be {name, role} with an optional image`);
+        else if (s.image !== undefined) checkSlot(s.image, `signatures[${i}].image`, errors);
+      });
+    }
+  }
   return { ok: errors.length === 0, errors };
 }
 
@@ -155,5 +166,7 @@ export function placeholderSlots(brief) {
   visit('photo', b.photo);
   if (Array.isArray(b.photos)) b.photos.forEach((v, i) => visit(`photos[${i}]`, v));
   if (Array.isArray(b.partners)) b.partners.forEach((v, i) => visit(`partners[${i}]`, v));
+  // A certificate signer's scanned signature: the slot is the signer, signatures[i].
+  if (Array.isArray(b.signatures)) b.signatures.forEach((v, i) => visit(`signatures[${i}]`, v?.image));
   return out;
 }

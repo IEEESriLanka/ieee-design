@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "certificate",
+  "template": "award",
+  "award": "Best New Project",
+  "recipient": "The Example Project Team",
+  "citation": "For a low-cost water quality monitor that three schools now use every week.",
+  "eventTitle": "Unit Awards 2026",
+  "date": "Saturday, 5 December 2026",
+  "issuer": "IEEE Sample Unit",
+  "certificateId": "SU-AW-2026-03",
+  "signatures": [
+    { "name": "Dr. Jordan Example", "role": "Unit Chair", "image": "../assets/signature-1.png" }
+  ],
+  "logos": [
+    { "src": "../assets/sample-unit-logo.png", "ground": "light" },
+    { "src": "../assets/sample-unit-logo-reversed.png", "ground": "dark" }
+  ]
+}
