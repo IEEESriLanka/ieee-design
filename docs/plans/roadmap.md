@@ -1,0 +1,20 @@
+# IEEE Design Kit: roadmap
+
+**Spec:** `docs/superpowers/specs/2026-12-03-ieee-design-kit-design.md` (approved 2026-12-03).
+In the kit repository it lives at `docs/design.md`.
+
+The spec has five subsystems. Each gets its own plan, each plan ends in working, tested
+software, and v1 is released only when all five are done (spec section 10).
+
+| Plan | Delivers | Depends on | Status |
+|---|---|---|---|
+| 1. Engine, studio and graphics | repo scaffold and guards; the in-browser export (spiked first); profiles and profile choice; the brief and its link; rules, fit checks and logo slots; all five graphic pieces in both profiles; the studio at `design.ieee.lk`; the local renderer; goldens and review sheets; the `ieee-graphics` skill | nothing | written |
+| 2. Documents | paged-media engine; letter, guide, report, programme, proposal in both profiles; pagination checks; vector PDF through print; the `ieee-documents` skill; studio documents mode | Plan 1 engine, studio, renderer | after Plan 1 |
+| 3. Slides | box-model layouts (13); HTML preview and PDF; `.pptx` writer in the browser; two-font fit check; PPTX reader tests and LibreOffice smoke render; the `ieee-slides` skill; studio decks mode | Plan 1 engine, studio; Plan 2 print path | after Plan 2 |
+| 4. Website | master floor, Section craft, SEO, accessibility and motion guidance; reference components; the checker; the `ieee-web` skill; the checker run against `design.ieee.lk` | Plan 1 studio deployed | can run beside 2 and 3 |
+| 5. Packaging and release | adapter generator; Claude Code marketplace; Claude.ai zips; GPT pack with republishing notes; `AGENTS.md`; README; the six-piece guide flyer series made with the kit (spec 7.5b), approved by Sachintha; v1.0.0 release; ieee.lk follow-up PR pointing the handbook at the kit | Plans 1 to 4 | last |
+
+Plan 1 also builds the `design.ieee.lk` website around the studio (spec 7.5a, Task 16a); Plans 2 and 3 add their guide pages to it.
+
+Plans 2 to 5 are written when the plan before them lands, against the interfaces it
+actually produced.
