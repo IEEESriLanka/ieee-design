@@ -3,7 +3,7 @@
 // put the cut-out on the ExCom gradient; master treatments are new and never use it.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, fit, icon, spark, detailRows, splitName, logo, partnerBand, focalPosition } from './parts.js';
+import { esc, headline, fit, icon, spark, detailRows, splitName, logo, partnerBand, focalPosition } from './parts.js';
 
 /** The copy every person treatment shares, escaped. */
 function copy(ctx) {
@@ -15,7 +15,7 @@ function copy(ctx) {
     role: `<div class="role">${esc(brief.role)}</div>`,
     aff: brief.affiliation ? `<div class="aff">${esc(brief.affiliation)}</div>` : '',
     kicker: brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '',
-    topic: (max) => (brief.topic ? `<section class="topic">${label}${fit(max, 'topic-title', esc(brief.topic))}</section>` : ''),
+    topic: (max) => (brief.topic ? `<section class="topic">${label}${fit(max, 'topic-title', headline(brief.topic))}</section>` : ''),
     photoSrc: esc(ctx.assets.photo?.src ?? ''),
   };
 }
@@ -71,13 +71,14 @@ function halo(ctx) {
   const c = copy(ctx);
   const framed = onGradient(ctx);
   const lg = logo(ctx, { width: 430 });
-  const year = brief.year ? `<div class="year">${esc(brief.year)}</div>` : '';
+  // The ieee.lk halo set the year as a giant numeral behind the head, where the halo hid most
+  // of it. The year now joins the gold kicker, where it reads whole.
+  const kicker = [brief.kicker, brief.year].filter(Boolean).map(esc).join(' &#183; ');
   return `<main class="flyer navy halo-poster">
   <div class="bloom b1"></div>
   <header class="top">${lg.html}</header>
-  ${brief.kicker ? `<div class="gold-kicker"><i></i><span>${esc(brief.kicker)}</span><i></i></div>` : ''}
+  ${kicker ? `<div class="gold-kicker"><i></i><span>${kicker}</span><i></i></div>` : ''}
   <section class="halo-stage">
-    ${year}
     <div class="halo"></div>
     <svg class="ring" viewBox="0 0 600 600" fill="none" aria-hidden="true"><path d="M72,380 A240,240 0 1,1 528,380" stroke="#D4A84B" stroke-width="4" stroke-linecap="round"/></svg>
     ${spark('spark s1')}${spark('spark s2')}
@@ -100,7 +101,7 @@ const masterImg = (ctx, c) => (isCutout(ctx)
   ? `<img class="photo" src="${c.photoSrc}" alt="">`
   : `<img class="photo" src="${c.photoSrc}" alt="" style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}">`);
 /** The unit's logo slot: at most 400 by 100 px, aspect kept. */
-const masterLogo = (ctx) => logo(ctx, { width: 400, height: 100 });
+const masterLogo = (ctx, align = 'start') => logo(ctx, { width: 400, height: 100, align });
 
 /** The event under the person, as one line of title and details. */
 function eventLine(ctx) {
@@ -112,7 +113,7 @@ function eventLine(ctx) {
 
 function portrait(ctx) {
   const c = copy(ctx);
-  const lg = masterLogo(ctx);
+  const lg = masterLogo(ctx, 'center');
   const img = masterImg(ctx, c);
   const stage = isCutout(ctx) ? `<div class="disc"></div><div class="cut">${img}</div>` : `<div class="round">${img}</div>`;
   const talk = [c.topic(170), eventLine(ctx)].filter(Boolean).join('');
@@ -147,10 +148,10 @@ function stage(ctx) {
 function card2(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
-  const lg = masterLogo(ctx);
+  const lg = masterLogo(ctx, 'center');
   const cut = isCutout(ctx);
   const label = brief.topicLabel !== '' ? `<div class="topic-label">${esc(brief.topicLabel ?? 'Speaking on')}</div>` : '';
-  const band = brief.topic ? `<div class="talkband">${label}${fit(130, 'topic-title', esc(brief.topic))}</div>` : '';
+  const band = brief.topic ? `<div class="talkband">${label}${fit(130, 'topic-title', headline(brief.topic))}</div>` : '';
   return `<main class="flyer m-light m-pcard">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top center">${lg.html}</header>

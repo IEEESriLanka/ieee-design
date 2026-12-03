@@ -41,8 +41,8 @@
     "affiliation": { "type": "string", "description": "Flyer person: the line under the role." },
     "topic": { "type": "string", "description": "Flyer person: the talk title." },
     "topicLabel": { "type": "string", "description": "Flyer person: the label above the topic (default Speaking on; an empty string hides it)." },
-    "eventTitle": { "type": "string", "description": "Flyer person: the event the person speaks at." },
-    "year": { "type": "string", "description": "Flyer person and award: the year, shown large behind the Section halo and after the awarding body." },
+    "eventTitle": { "type": "string", "description": "Flyer person: the event the person speaks at. Flyer recap: the event's name, shown under a title that already says thank you." },
+    "year": { "type": "string", "description": "Flyer person and award: the year, shown after the Section halo kicker and after the awarding body." },
     "photoOnGradient": { "type": "boolean", "description": "Section person and award: the photo is an ExCom headshot already on the gradient, so it is framed rather than cut out." },
     "awardingBody": { "type": "string", "description": "Flyer award: who gives the award." },
     "lead": { "type": "string", "description": "Flyer award: the line between recipient and award name (default on receiving the)." },
@@ -128,6 +128,7 @@
         "optional": [
           "headline",
           "thanks",
+          "eventTitle",
           "date",
           "logo",
           "logos",

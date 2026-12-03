@@ -30,6 +30,8 @@ for (const c of cases) {
         const r = await page.evaluate((b) => window.__inspectPiece(b), built);
         expect(r.problems, `${t.id}: inspectPage`).toEqual([]);
         expect(r.clear, `${t.id}: logo clear space`).toEqual([]);
+        // A unit logo on the left of its column: its visible mark, not its file's padding, is on the column.
+        if (r.ink !== null) expect(Math.abs(r.ink), `${t.id}: logo mark on the column`).toBeLessThanOrEqual(1.5);
         if (c.profile === 'ieee-sri-lanka-section' && SURNAME_DEPTH[t.id]) {
           expect(r.surname, `${t.id}: surname on the dark end of the gradient`).toBeGreaterThanOrEqual(SURNAME_DEPTH[t.id]);
         }

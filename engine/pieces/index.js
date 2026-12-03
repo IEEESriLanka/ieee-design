@@ -60,6 +60,29 @@ const FIT_SCRIPT = `<script>
   await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
   void document.documentElement.offsetHeight;
   await document.fonts.ready;
+  // A unit logo on the left of the column: shift it left by its own transparent margin, read
+  // from its alpha, so the mark lines up with the copy. A file the page cannot read (another
+  // origin) stays where it is.
+  for (const img of document.querySelectorAll('img.logo[data-ink="start"]')) {
+    try {
+      await img.decode();
+      const w = Math.min(img.naturalWidth, 512);
+      if (!w) continue;
+      const h = Math.max(1, Math.round((img.naturalHeight * w) / img.naturalWidth));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const g = canvas.getContext('2d', { willReadFrequently: true });
+      g.drawImage(img, 0, 0, w, h);
+      const px = g.getImageData(0, 0, w, h).data;
+      let left = w;
+      for (let y = 0; y < h; y++) for (let x = 0; x < left; x++) if (px[(y * w + x) * 4 + 3] >= 128) { left = x; break; }
+      if (left > 0 && left < w) {
+        img.style.marginLeft = (-(left / w) * img.getBoundingClientRect().width).toFixed(2) + 'px';
+        img.dataset.inset = String(left / w);
+      }
+    } catch (e) { /* unreadable: leave the logo in place */ }
+  }
   for (const el of document.querySelectorAll('[data-fit]')) {
     const max = Number(el.dataset.fit);
     let size = parseFloat(getComputedStyle(el).fontSize);
@@ -68,6 +91,15 @@ const FIT_SCRIPT = `<script>
       size -= 2;
       el.style.fontSize = size + 'px';
     }
+  }
+  // A wrapping row of pills is shrunk to its widest line, so a centred group keeps one left
+  // edge for every row.
+  for (const el of document.querySelectorAll('[data-wrap-tight]')) {
+    const kids = [...el.children];
+    if (!kids.length) continue;
+    const left = Math.min(...kids.map((k) => k.getBoundingClientRect().left));
+    const right = Math.max(...kids.map((k) => k.getBoundingClientRect().right));
+    el.style.width = Math.ceil(right - left + 1) + 'px';
   }
   const main = document.querySelector('.flyer');
   const fixed = (el) => getComputedStyle(el).position === 'absolute'

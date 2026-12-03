@@ -5,7 +5,7 @@
 // inspectPage and the page script know (wall-area, wall-tile, navy-band, thanks-head).
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, fit, focalPosition, logo, partnerBand, PARTNER_BAND } from './parts.js';
+import { esc, headline, fit, focalPosition, logo, partnerBand, PARTNER_BAND } from './parts.js';
 import { wallLayout } from '../../wall.js';
 
 const GUTTER = 8;
@@ -38,7 +38,7 @@ function wall(ctx) {
   return `<main class="flyer wall">
   <section class="wall-area" style="height:${height - bandH}px">
     ${photoTags(rects, photos)}
-    <div class="wall-tile" style="left:0;top:0;width:${t.w}px;height:${t.h}px">${lg.html}${fit(t.h - 60 - lg.box.height - 56 - 60, 'tile-title', esc(brief.title))}</div>
+    <div class="wall-tile" style="left:0;top:0;width:${t.w}px;height:${t.h}px">${lg.html}${fit(t.h - 60 - lg.box.height - 56 - 60, 'tile-title', headline(brief.title))}</div>
   </section>
   ${partnerBand(ctx, lg.box)}
 </main>`;
@@ -58,7 +58,7 @@ function band(ctx) {
   <section class="navy-band" style="height:${bandHeight}px">
     <div class="nb-left">${lg.html}</div>
     <i class="nb-rule"></i>
-    <div class="nb-right">${fit(170, 'nb-title', esc(brief.title))}${brief.thanks ? fit(90, 'nb-thanks', esc(brief.thanks)) : ''}${brief.date ? `<div class="nb-date">${esc(brief.date)}</div>` : ''}</div>
+    <div class="nb-right">${fit(170, 'nb-title', headline(brief.title))}${brief.thanks ? fit(90, 'nb-thanks', esc(brief.thanks)) : ''}${brief.date ? `<div class="nb-date">${esc(brief.date)}</div>` : ''}</div>
   </section>
   ${partnerBand(ctx, lg.box)}
 </main>`;
@@ -71,13 +71,19 @@ function thanks(ctx) {
   const headH = size === 'story' ? 720 : 560;
   const wallH = height - headH - bandH;
   const { photos: rects } = wallLayout(aspects, { width, height: wallH, gutter: GUTTER });
+  // The thank-you is the hero. A title that already opens with it is not repeated in the line
+  // under it; the event's name (eventTitle) and the date stand there instead.
+  const word = brief.headline ?? 'Thank you';
+  const plain = (t) => String(t ?? '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  const repeats = plain(brief.title).startsWith(plain(word));
+  const line = [repeats ? brief.eventTitle : brief.title, brief.date].filter(Boolean).map(esc).join(' &#183; ');
   return `<main class="flyer light thanks-recap">
   <div class="glow g1"></div>
   <section class="thanks-head" style="height:${headH}px">
     ${lg.html}
-    <div class="thanks-word">${esc(brief.headline ?? 'Thank you')}</div>
+    <div class="thanks-word">${esc(word)}</div>
     ${brief.thanks ? fit(110, 'thanks-line', esc(brief.thanks)) : ''}
-    <div class="thanks-title">${esc(brief.title)}${brief.date ? ` &#183; ${esc(brief.date)}` : ''}</div>
+    ${line ? `<div class="thanks-title">${line}</div>` : ''}
   </section>
   <section class="wall-area white-gutter" style="height:${wallH}px">
     ${photoTags(rects, photos)}
@@ -92,7 +98,8 @@ function masterWall(ctx) {
   const { brief, width, height, size } = ctx;
   const { photos, aspects, bandH } = photosOf(ctx);
   const lg = logo(ctx, { width: 360, height: 90 });
-  const reserve = { width: 500, height: size === 'story' ? 540 : 460 };
+  // Wide enough for a four-word title to set in two lines beside the logo's column.
+  const reserve = { width: 560, height: size === 'story' ? 540 : 460 };
   const { photos: rects, tile } = wallLayout(aspects, { width, height: height - bandH, gutter: GUTTER, reserve });
   const t = tile ?? { w: reserve.width, h: reserve.height };
   const date = brief.date ? `<div class="tile-date">${esc(brief.date)}</div>` : '';
@@ -101,7 +108,7 @@ function masterWall(ctx) {
   return `<main class="flyer m-recap m-wall">
   <section class="wall-area" style="height:${height - bandH}px">
     ${photoTags(rects, photos)}
-    <div class="wall-tile" style="left:0;top:0;width:${t.w}px;height:${t.h}px">${lg.html}${fit(room, 'tile-title', esc(brief.title))}${date}</div>
+    <div class="wall-tile" style="left:0;top:0;width:${t.w}px;height:${t.h}px">${lg.html}${fit(room, 'tile-title', headline(brief.title))}${date}</div>
   </section>
   ${partnerBand(ctx, lg.box)}
 </main>`;
@@ -118,7 +125,7 @@ function caption(ctx) {
   <section class="thanks-head" style="height:${headH}px">
     ${lg.html}
     <div class="kicker headline">${esc(brief.headline ?? 'Thank you')}</div>
-    ${fit(size === 'story' ? 300 : 200, 'cap-title', esc(brief.title))}
+    ${fit(size === 'story' ? 300 : 200, 'cap-title', headline(brief.title))}
     ${brief.thanks ? fit(90, 'thanks-line', esc(brief.thanks)) : ''}
     ${brief.date ? `<div class="cap-date">${esc(brief.date)}</div>` : ''}
   </section>
@@ -143,7 +150,7 @@ function masterBand(ctx) {
   <section class="navy-band" style="height:${bandHeight}px">
     <div class="nb-left">${lg.html}</div>
     <i class="nb-rule"></i>
-    <div class="nb-right">${fit(130, 'nb-title', esc(brief.title))}${brief.thanks ? fit(110, 'nb-thanks', esc(brief.thanks)) : ''}${brief.date ? `<div class="nb-date">${esc(brief.date)}</div>` : ''}</div>
+    <div class="nb-right">${fit(130, 'nb-title', headline(brief.title))}${brief.thanks ? fit(110, 'nb-thanks', esc(brief.thanks)) : ''}${brief.date ? `<div class="nb-date">${esc(brief.date)}</div>` : ''}</div>
   </section>
   ${partnerBand(ctx, lg.box)}
 </main>`;

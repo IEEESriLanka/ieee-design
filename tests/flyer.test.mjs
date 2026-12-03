@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
-import { IDENTIFIER_SIZE, parseDate, splitName } from '../engine/pieces/flyer/parts.js';
+import { IDENTIFIER_SIZE, parseDate, splitName, headline } from '../engine/pieces/flyer/parts.js';
 import { STYLES } from '../engine/pieces/flyer/styles.js';
 import { stylesModule, CSS_PATH, MODULE_PATH } from '../scripts/build-styles.mjs';
 import { wallLayout } from '../engine/wall.js';
@@ -154,7 +154,8 @@ test('the brief font is used when the profile allows it, else the profile defaul
 test('copy is escaped', () => {
   const c = cases.find((x) => x.profile === MASTER && x.brief.template === 'event');
   const { html } = buildPiece({ brief: { ...c.brief, title: 'Tea & <b>talks</b>' }, profile: MASTER, assets: c.assets });
-  assert.ok(html.includes('Tea &amp; &lt;b&gt;talks&lt;/b&gt;'));
+  // Headlines bind short words with a no-break space (see headline below).
+  assert.ok(html.includes('Tea &amp;\u00A0&lt;b&gt;talks&lt;/b&gt;'));
   assert.ok(!html.includes('<b>talks</b>'));
 });
 
@@ -357,4 +358,52 @@ test('the page script always marks the piece ready, and records a failure', () =
   assert.match(html, /<body data-ready="0" class=/);
   assert.match(html, /\} catch \(e\) \{\s*document\.body\.dataset\.fitError = /);
   assert.match(html, /\} finally \{\s*document\.body\.dataset\.ready = '1';/);
+});
+
+// ------------------------------------------------------------------ polish before review
+
+const NB = '\u00A0';
+
+test('headlines keep short words and the last two words off the line ends', () => {
+  assert.equal(headline('Thank you for a great Open Day'), `Thank you for a${NB}great Open${NB}Day`);
+  assert.equal(headline('Outstanding Volunteer of the Year'), `Outstanding Volunteer of${NB}the${NB}Year`);
+  assert.equal(headline('Robotics Build Night'), 'Robotics Build Night');
+  assert.equal(headline('Unit awards 2026'), 'Unit awards 2026');
+  assert.equal(headline('Mentoring'), 'Mentoring');
+  assert.equal(headline('Two words'), 'Two words');
+  assert.equal(headline('Tea & <talks> on 13 May'), `Tea &amp;${NB}&lt;talks&gt; on${NB}13${NB}May`);
+});
+
+test('event titles and their accent are two balanced block lines, never split by a forced break', () => {
+  for (const b of built.filter((x) => x.brief.template === 'event')) {
+    const title = b.out.html.match(/<h1 class="title"[^>]*>([\s\S]*?)<\/h1>/)[1];
+    assert.ok(!title.includes('<br>'), label(b));
+  }
+  for (const part of [SECTION, MASTER]) assert.match(STYLES[part], /\.title > \* \{ display: block; text-wrap: balance; \}/, part);
+});
+
+test('the Section halo shows the year in its kicker, with no hidden watermark', () => {
+  const b = built.find((x) => x.profile === SECTION && x.treatment.id === 'halo' && x.brief.year);
+  assert.ok(b);
+  assert.ok(!b.out.html.includes('class="year"'));
+  assert.match(b.out.html, new RegExp(`<span>${b.brief.kicker} &#183; ${b.brief.year}</span>`));
+});
+
+test('a thank-you title is not repeated in the line under the hero', () => {
+  const c = cases.find((x) => x.profile === SECTION && x.brief.template === 'recap');
+  const line = (brief) => buildPiece({ brief, treatment: 'thanks', profile: SECTION, assets: c.assets }).html.match(/<div class="thanks-title">([^<]*)<\/div>/)?.[1];
+  assert.match(c.brief.title, /^Thank you/);
+  assert.equal(line(c.brief), `${c.brief.eventTitle} &#183; ${c.brief.date}`);
+  assert.equal(line({ ...c.brief, title: 'Open Day 2027' }), `Open Day 2027 &#183; ${c.brief.date}`);
+  assert.equal(line({ ...c.brief, eventTitle: undefined }), c.brief.date);
+});
+
+test('start-aligned unit logos and pill rows are marked for the page script', () => {
+  const feature = built.find((x) => x.name === 'ieee-master event' && x.treatment.id === 'feature');
+  assert.match(feature.out.html, /<img class="logo" src="[^"]+" alt="" data-clear="[\d.]+" data-ink="start"/);
+  const portrait = built.find((x) => x.name === 'ieee-master person' && x.treatment.id === 'portrait');
+  assert.doesNotMatch(portrait.out.html, /<img class="logo"[^>]*data-ink=/);
+  const light = built.find((x) => x.name === 'ieee-sri-lanka-section event' && x.treatment.id === 'light');
+  assert.match(light.out.html, /<ul class="chips" data-wrap-tight>/);
+  for (const hook of ['img.logo[data-ink="start"]', '[data-wrap-tight]']) assert.ok(feature.out.html.includes(hook), hook);
 });

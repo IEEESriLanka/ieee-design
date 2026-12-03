@@ -18,6 +18,22 @@ export const IDENTIFIER_SIZE = { horizontal: [7405, 1111], stacked: [3608, 2023]
 export const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+/**
+ * A display headline, escaped, with each word of one or two characters bound to the next by
+ * a no-break space ("for a great" never breaks after "a", "13 March" stays together), and
+ * the last two words of a headline of four or more words kept together, so no line holds one
+ * word alone.
+ * The CSS balances the lines (text-wrap: balance); this keeps short words off the line ends.
+ */
+export function headline(s) {
+  let t = String(s ?? '').trim().replace(/\s+/g, ' ').replace(/(?<=^|\s)(\S{1,2}) +(?=\S)/g, '$1 ');
+  // No widow: in a headline of four or more words, the last two stay together. (With three,
+  // balancing alone picks the better split; binding would strand the first word.)
+  const words = t.split(' ');
+  if (words.length >= 4 && words[words.length - 1].length <= 10) t = `${words.slice(0, -1).join(' ')} ${words[words.length - 1]}`;
+  return esc(t);
+}
+
 /** Text the page script shrinks until it fits `max` px high (see index.js). */
 export const fit = (max, cls, html, tag = 'div') => `<${tag} class="${cls}" data-fit="${Math.round(max)}">${html}</${tag}>`;
 
@@ -88,11 +104,14 @@ export function sectionIdentifier(profile, ground, layout = 'horizontal') {
  * filtered, cropped or stretched: the box keeps the file's aspect and sits inside
  * `width` x `height`. Without a file for the ground, a marked placeholder fills the box.
  * `data-clear` carries the clear space (profile.logo.clearSpace.screen) the layout keeps.
+ * A unit logo set on the left of a column (align 'start') is marked data-ink="start": the page
+ * script shifts it left by its own transparent margin, so the mark, not the file's padding,
+ * lines up with the copy. The clear space stays measured from the whole file.
  * @param {object} ctx the build context (index.js)
- * @param {{width: number, height?: number, layout?: 'horizontal'|'stacked', cls?: string}} slot
+ * @param {{width: number, height?: number, layout?: 'horizontal'|'stacked', cls?: string, align?: 'start'|'center'}} slot
  * @returns {{html: string, box: {width: number, height: number}, clear: number}}
  */
-export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls = 'logo' }) {
+export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls = 'logo', align = 'start' }) {
   const { profile, ground, assets, base } = ctx;
   const rule = profile.logo.clearSpace.screen;
   const sized = (aspect) => {
@@ -128,7 +147,7 @@ export function logo(ctx, { width, height = Infinity, layout = 'horizontal', cls
   const box = sized(aspect);
   const clear = round(clearSpace(box.height, rule));
   return {
-    html: `<img class="${cls}" src="${esc(file.src)}" alt="" data-clear="${clear}" style="width:${box.width}px;height:${box.height}px">`,
+    html: `<img class="${cls}" src="${esc(file.src)}" alt="" data-clear="${clear}"${align === 'start' ? ' data-ink="start"' : ''} style="width:${box.width}px;height:${box.height}px">`,
     box,
     clear,
   };

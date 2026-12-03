@@ -81,12 +81,23 @@ function surnameDepth(doc) {
   return (last.getBoundingClientRect().top - g.top) / g.height;
 }
 
+/** For a unit logo set on the left of its column: how far its visible mark sits from the column. */
+function inkOffset(doc) {
+  const img = doc.querySelector('img.logo[data-ink="start"]');
+  if (!img) return null;
+  const parent = img.parentElement;
+  const columnLeft = parent.getBoundingClientRect().left + parseFloat(doc.defaultView.getComputedStyle(parent).paddingLeft);
+  const r = img.getBoundingClientRect();
+  return r.left + Number(img.dataset.inset ?? 0) * r.width - columnLeft;
+}
+
 window.__inspectPiece = async (built) => {
   const doc = await window.__loadPiece(built);
   return {
     problems: inspectPage(doc),
     clear: clearSpaceProblems(doc),
     surname: surnameDepth(doc),
+    ink: inkOffset(doc),
     zoom: doc.body.dataset.zoom ?? null,
   };
 };

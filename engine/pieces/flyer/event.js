@@ -3,14 +3,15 @@
 // (handbook/flyer/templates.mjs, eventFlyer); master treatments are new.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand } from './parts.js';
+import { esc, headline, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand } from './parts.js';
 
 /** The copy every event treatment shares, escaped. */
 function copy(ctx) {
   const { brief, assets } = ctx;
   return {
-    title: esc(brief.title),
-    accent: brief.accent ? `<span class="accent">${esc(brief.accent)}</span>` : '',
+    title: headline(brief.title),
+    accent: brief.accent ? `<span class="accent">${headline(brief.accent)}</span>` : '',
+    // Title and accent as two lines. A forced <br> would stop the browser balancing the title.
     kicker: brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '',
     highlights: (brief.highlights ?? []).slice(0, 4),
     qr: assets.qr ? `<div class="qr"><img src="${esc(assets.qr.src)}" alt=""></div>` : '',
@@ -33,7 +34,7 @@ function navy(ctx) {
   return `<main class="flyer navy">
   <div class="bloom b1"></div><div class="bloom b2"></div>
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(330, 'title', `${c.title}${c.accent ? `<br>${c.accent}` : ''}`, 'h1')}${sub}</section>
+  <section class="head">${c.kicker}${fit(330, 'title', `<span class="tl">${c.title}</span>${c.accent}`, 'h1')}${sub}</section>
   ${list}
   <section class="panel">
     <div class="panel-text">${rowsHtml(detailRows(brief))}${cta}${c.link}</div>${c.qr}
@@ -48,11 +49,11 @@ function light(ctx) {
   const lg = logo(ctx, { width: 430 });
   const sub = brief.description ? fit(130, 'sub', esc(brief.description)) : '';
   const cta = brief.cta ? `<div class="cta">${esc(brief.cta)}${c.hasQr ? ' <span class="arrow">&#8594;</span>' : ''}</div>` : '';
-  const list = c.highlights.length ? `<ul class="chips">${c.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : '';
+  const list = c.highlights.length ? `<ul class="chips" data-wrap-tight>${c.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : '';
   return `<main class="flyer light">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(320, 'title', `${c.title}${c.accent ? `<br>${c.accent}` : ''}`, 'h1')}${sub}</section>
+  <section class="head">${c.kicker}${fit(320, 'title', `<span class="tl">${c.title}</span>${c.accent}`, 'h1')}${sub}</section>
   ${list}
   <section class="card">
     <div class="card-text">${rowsHtml(detailRows(brief))}</div>${c.qr}
@@ -106,7 +107,7 @@ function feature(ctx) {
   return `<main class="flyer m-light m-feature">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(340, 'title', `${c.title}${c.accent ? `<br>${c.accent}` : ''}`, 'h1')}${sub}</section>
+  <section class="head">${c.kicker}${fit(340, 'title', `<span class="tl">${c.title}</span>${c.accent}`, 'h1')}${sub}</section>
   ${ticks(c)}
   <section class="feature-card">
     <div class="rows">${rowsHtml(detailRows(brief))}</div>${c.qr}

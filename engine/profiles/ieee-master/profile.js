@@ -53,9 +53,9 @@ const TEXT_PAIRS = [
   ['darkBlue', 'blue10'], ['blue', 'blue10'],
   // labels and secondary lines on IEEE Blue cards and bands
   ['blue20', 'blue'], ['blue10', 'blue'],
-  // the dark grounds: IEEE Blue at 20 per cent is the only text tint on a glowing ground (it
-  // passes on every glow stop, IEEE Blue included); Cyan is text only on the flat wall tile
-  ['blue20', 'darkBlue'], ['cyan', 'darkBlue'],
+  // the dark grounds: IEEE Blue at 20 per cent is the only text tint (it passes on every glow
+  // stop, IEEE Blue included); Cyan and Dark Yellow are decoration only
+  ['blue20', 'darkBlue'],
 ];
 
 // Clear space and minimum width for the unit's identifier, from the IEEE Geographic

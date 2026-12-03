@@ -4,7 +4,10 @@
 // (handbook/flyer/templates.mjs, awardFlyer); master treatments are new.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, fit, icon, logo, partnerBand, focalPosition } from './parts.js';
+import { esc, headline, fit, icon, logo, partnerBand, focalPosition } from './parts.js';
+
+/** A fit box height for the hero lines, taller in a story, where the type is set larger. */
+const tall = (ctx, px) => (ctx.size === 'story' ? Math.round(px * 1.45) : px);
 
 /** The copy every award treatment shares, escaped. */
 function copy(ctx) {
@@ -37,13 +40,13 @@ function navyGold(ctx) {
   const lg = logo(ctx, { width: 430 });
   const photo = sectionPhoto(ctx, c);
   const citation = brief.citation ? fit(120, 'citation', esc(brief.citation)) : '';
-  const heading = brief.title ? fit(200, 'list-title', esc(brief.title)) : '';
+  const heading = brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title)) : '';
   const main = c.single
     ? `${photo}
   <section class="recipient">${fit(150, 'recipient-name', esc(c.a.recipient))}<div class="lead">${c.lead}</div></section>
-  <section class="hero">${fit(photo ? 260 : 360, 'award-name', esc(c.a.award))}${c.body ? `<div class="body">${c.body}</div>` : ''}</section>
+  <section class="hero">${fit(tall(ctx, photo ? 260 : 360), 'award-name', headline(c.a.award))}${c.body ? `<div class="body">${c.body}</div>` : ''}</section>
   ${citation}`
-    : `${heading}<ol class="award-list">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award">${esc(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></li>`).join('')}</ol>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
+    : `${heading}<ol class="award-list">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></li>`).join('')}</ol>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
   return `<main class="flyer navy award-navy${c.single ? '' : ' multi'}">
   <div class="bloom b1"></div><div class="bloom b2"></div>
   <header class="top">${lg.html}</header>
@@ -60,14 +63,14 @@ function lightBand(ctx) {
   const c = copy(ctx);
   const lg = logo(ctx, { width: 430 });
   const photo = sectionPhoto(ctx, c);
-  const heading = brief.title ? fit(200, 'list-title', esc(brief.title)) : '';
+  const heading = brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title)) : '';
   const main = c.single
     ? `${photo}
   <section class="recipient">${fit(150, 'recipient-name', esc(c.a.recipient))}<div class="lead">${c.lead}</div></section>
-  <section class="band">${fit(230, 'award-name', esc(c.a.award))}</section>
+  <section class="band">${fit(tall(ctx, 230), 'award-name', headline(c.a.award))}</section>
   ${c.body ? `<div class="body">${c.body}</div>` : ''}
   ${brief.citation ? `<div class="citation-pill">${esc(brief.citation)}</div>` : ''}`
-    : `${heading}<section class="bands">${c.awards.map((x) => `<div class="band small"><div class="li-award">${esc(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div>`).join('')}</section>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
+    : `${heading}<section class="bands">${c.awards.map((x) => `<div class="band small"><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div>`).join('')}</section>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
   return `<main class="flyer light award-light${c.single ? '' : ' multi'}">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
@@ -88,22 +91,22 @@ function frame(ctx) {
   // Two-tone title, ink line then IEEE blue line, as on Achievement Series 03.
   const words = String(brief.title ?? (c.body || c.kicker)).split(/\s+/);
   const half = Math.ceil(words.length / 2);
-  const title2 = `<span class="t-ink">${esc(words.slice(0, half).join(' '))}</span><br><span class="t-blue">${esc(words.slice(half).join(' '))}</span>`;
+  const title2 = `<span class="t-ink">${headline(words.slice(0, half).join(' '))}</span><br><span class="t-blue">${headline(words.slice(half).join(' '))}</span>`;
   const card = c.single
     ? `<section class="frame-card single">
     <div class="tile">${icon('ribbon')}</div>
     <div class="fc-kicker">${c.kicker}</div>
     ${fit(160, 'recipient-name', esc(c.a.recipient))}
     <div class="lead">${c.lead}</div>
-    ${fit(220, 'award-name', esc(c.a.award))}
+    ${fit(tall(ctx, 220), 'award-name', headline(c.a.award))}
     ${c.body ? `<div class="body">${c.body}</div>` : ''}
   </section>${citation}`
-    : `<section class="frame-card">${c.awards.map((x, i) => `<div class="fc-row"><div class="tile">${icon('ribbon')}</div><div class="fc-text"><div class="li-award">${esc(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div><span class="pill">${c.num(i)}</span></div>`).join('')}</section>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
+    : `<section class="frame-card">${c.awards.map((x, i) => `<div class="fc-row"><div class="tile">${icon('ribbon')}</div><div class="fc-text"><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div><span class="pill">${c.num(i)}</span></div>`).join('')}</section>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
   return `<main class="flyer light award-frame${c.single ? '' : ' multi'}">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   <section class="stack">
-  ${c.single ? '' : fit(220, 'frame-title', title2, 'h1')}
+  ${c.single ? '' : fit(tall(ctx, 220), 'frame-title', title2, 'h1')}
   ${card}
   </section>
   ${partnerBand(ctx, lg.box)}
@@ -114,7 +117,7 @@ function frame(ctx) {
 // ------------------------------------------------------------------ master
 
 /** The unit's logo slot: at most 400 by 100 px, aspect kept. */
-const masterLogo = (ctx) => logo(ctx, { width: 400, height: 100 });
+const masterLogo = (ctx, align = 'start') => logo(ctx, { width: 400, height: 100, align });
 
 /** A cut-out rises from a tinted disc; an ordinary photo is cropped to the circle. */
 function masterPhoto(ctx, c) {
@@ -127,16 +130,16 @@ function masterPhoto(ctx, c) {
 function hero(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
-  const lg = masterLogo(ctx);
+  const lg = masterLogo(ctx, 'center');
   const photo = masterPhoto(ctx, c);
   const body = c.body ? `<div class="body">${c.body}</div>` : '';
   const main = c.single
     ? `${photo}
   ${fit(150, 'recipient-name', esc(c.a.recipient))}<div class="lead">${c.lead}</div>
-  ${fit(photo ? 250 : 370, 'award-name', esc(c.a.award))}${body}
+  ${fit(tall(ctx, photo ? 250 : 370), 'award-name', headline(c.a.award))}${body}
   ${brief.citation ? fit(130, 'citation', esc(brief.citation)) : ''}`
-    : `${brief.title ? fit(170, 'list-title', esc(brief.title)) : ''}
-  <ol class="rows">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award">${esc(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></li>`).join('')}</ol>${body}`;
+    : `${brief.title ? fit(tall(ctx, 170), 'list-title', headline(brief.title)) : ''}
+  <ol class="rows">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></li>`).join('')}</ol>${body}`;
   return `<main class="flyer m-dark m-hero${c.single ? '' : ' multi'}">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top center">${lg.html}</header>
@@ -156,10 +159,10 @@ function featureAward(ctx) {
   const body = c.body ? `<div class="body">${c.body}</div>` : '';
   const main = c.single
     ? `<div class="recipient">${photo}<div class="recipient-text">${fit(220, 'recipient-name', esc(c.a.recipient))}<div class="lead">${c.lead}</div></div></div>
-  <div class="award-card">${fit(300, 'award-name', esc(c.a.award))}${body}</div>
+  <div class="award-card">${fit(tall(ctx, 300), 'award-name', headline(c.a.award))}${body}</div>
   ${brief.citation ? fit(130, 'citation', esc(brief.citation)) : ''}`
-    : `${brief.title ? fit(200, 'list-title', esc(brief.title)) : ''}
-  <div class="award-card list">${c.awards.map((x, i) => `<div class="row"><span class="num">${c.num(i)}</span><div><div class="li-award">${esc(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
+    : `${brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title)) : ''}
+  <div class="award-card list">${c.awards.map((x, i) => `<div class="row"><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
   return `<main class="flyer m-light m-afeature${c.single ? '' : ' multi'}">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
@@ -179,20 +182,20 @@ function roll(ctx) {
   // Two-tone title, Dark Blue then IEEE Blue.
   const words = String(brief.title ?? c.kicker).split(/\s+/);
   const half = Math.ceil(words.length / 2);
-  const title = `<span class="t-dark">${esc(words.slice(0, half).join(' '))}</span> <span class="t-blue">${esc(words.slice(half).join(' '))}</span>`;
+  const title = `<span class="t-dark">${headline(words.slice(0, half).join(' '))}</span> <span class="t-blue">${headline(words.slice(half).join(' '))}</span>`;
   const main = c.single
     ? `<div class="roll-single">${masterPhoto(ctx, c)}
     <div class="tile">${icon('ribbon')}</div>
     <div class="kicker">${c.kicker}</div>
     ${fit(140, 'recipient-name', esc(c.a.recipient))}
     <div class="lead">${c.lead}</div>
-    ${fit(280, 'award-name', esc(c.a.award))}
+    ${fit(tall(ctx, 280), 'award-name', headline(c.a.award))}
     ${body}
   </div>
   ${brief.citation ? fit(130, 'citation', esc(brief.citation)) : ''}`
     : `<div class="kicker">${c.kicker}</div>
-  ${fit(210, 'two-tone', title, 'h1')}
-  <div class="cards">${c.awards.map((x) => `<div class="roll-card"><div class="tile">${icon('ribbon')}</div><div><div class="li-award">${esc(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
+  ${fit(tall(ctx, 210), 'two-tone', title, 'h1')}
+  <div class="cards">${c.awards.map((x) => `<div class="roll-card"><div class="tile">${icon('ribbon')}</div><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
   return `<main class="flyer m-light m-roll${c.single ? '' : ' multi'}">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
