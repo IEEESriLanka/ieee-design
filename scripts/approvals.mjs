@@ -14,14 +14,19 @@ const cells = (line) => line.trim().replace(/^\|/, '').replace(/\|$/, '').split(
  * @returns {{piece: string, profile: string, template: string, treatment: string, approvedOn: string, by: string}[]}
  */
 export function parseApprovals(text) {
-  const lines = text.split(/\r?\n/);
-  const at = lines.findIndex((l) => l.trim().startsWith('|'));
-  if (at < 0 || lines[at].trim() !== APPROVALS_HEADER) {
+  const lines = text.split(/\r?\n/).map((l) => l.trim());
+  const at = lines.findIndex((l) => l.startsWith('|'));
+  if (at < 0 || lines[at] !== APPROVALS_HEADER) {
     throw new Error(`approvals: the table must start with the header ${APPROVALS_HEADER}`);
   }
+  if (!/^\|[\s:|-]+\|?$/.test(lines[at + 1] ?? '')) {
+    throw new Error('approvals: the separator line must follow the header directly');
+  }
+  // Only the run of pipe lines directly under the separator is the table: a second table, a
+  // pipe line in a code block or a comment further down never approves anything.
   const rows = [];
-  for (const line of lines.slice(at + 1)) {
-    if (!line.trim().startsWith('|') || /^\|[\s:|-]+\|?$/.test(line.trim())) continue;
+  for (const line of lines.slice(at + 2)) {
+    if (!line.startsWith('|')) break;
     const c = cells(line);
     if (c.length !== 6 || c.some((x) => !x)) throw new Error(`approvals: a row needs six filled columns: ${line.trim()}`);
     rows.push({ piece: c[0], profile: c[1], template: c[2], treatment: c[3], approvedOn: c[4], by: c[5] });

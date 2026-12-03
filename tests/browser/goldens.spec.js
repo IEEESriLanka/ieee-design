@@ -6,17 +6,20 @@ import { isApproved, readApprovals } from '../../scripts/approvals.mjs';
 import { buildPiece } from '../../engine/pieces/index.js';
 import { loadImages } from '../../render/render.mjs';
 import { sampleAssets } from '../helpers/samples.mjs';
+import { startPreview } from '../../render/server.mjs';
 import { diffRatio } from './helpers/diff.js';
 
 // Goldens: every catalog entry is exported through the studio (window.__studio.download, the
-// same call the Download button makes) on the Vite dev server that Playwright starts, and
-// compared with its committed golden at pixelmatch threshold 0.1, at most 0.2 percent of
-// pixels differing. An entry nobody approved has no golden and fails with "not yet approved":
-// until every entry is approved this spec fails by design. Chromium only (R8).
+// same call the Download button makes) from the BUILT studio (dist/, served by `vite preview`
+// as render/render.mjs does; global-setup.mjs builds it first when stale), so a golden is
+// compared with the same pipeline that wrote it. Comparison: pixelmatch threshold 0.1, at most
+// 0.2 percent of pixels differing. An entry nobody approved fails with "not yet approved"; a
+// golden with no approval row fails too, so a hand-added golden cannot bypass the rule. Until
+// every entry is approved this spec fails by design. Chromium only (R8).
 //
 // Second check (spec section 9): the studio's export of a treatment is compared with a plain
 // Playwright screenshot of the same treatment built into an iframe (tests/fixtures/
-// flyer-host.html), same tolerance, so the export path matches what Chrome draws.
+// flyer-host.html, on the dev server), so the export path matches what Chrome draws.
 
 const MAX_DIFF = 0.002;
 // Export against a plain Chrome screenshot uses the export path's limit that Task 2 accepted
@@ -25,6 +28,15 @@ const MAX_DIFF = 0.002;
 const EXPORT_PATH_MAX_DIFF = 0.005;
 const approvals = readApprovals();
 const entries = loadCatalog();
+let preview;
+let origin;
+test.beforeAll(async () => {
+  preview = await startPreview();
+  origin = preview.origin;
+});
+test.afterAll(async () => {
+  await preview?.close();
+});
 const rel = (p) => relative(ROOT, p).split('\\').join('/');
 
 /** Entries grouped by sample brief and size: one studio load serves every treatment of the group. */
@@ -37,7 +49,7 @@ for (const e of entries) {
 /** Opens the studio with the sample brief and its images, as render/render.mjs does. */
 async function openStudio(page, briefFile, size) {
   const brief = JSON.parse(readFileSync(briefFile, 'utf8'));
-  await page.goto('/studio/');
+  await page.goto(`${origin}/studio/`);
   await page.waitForFunction(() => Boolean(window.__studio));
   await page.evaluate((b) => window.__studio.loadBrief(b), { ...brief, size });
   for (const img of loadImages(brief, briefFile, () => {})) {
@@ -77,6 +89,10 @@ for (const [id, group] of groups) {
         expect.soft(false, isApproved(approvals, e)
           ? `${e.key}: approved but no golden; run goldens:update`
           : `${e.key}: not yet approved (no row in docs/approvals.md, no golden)`).toBe(true);
+        continue;
+      }
+      if (!isApproved(approvals, e)) {
+        expect.soft(false, `${e.key}: golden without approval (no row in docs/approvals.md); a golden only exists once approved`).toBe(true);
         continue;
       }
       const out = await exportTreatment(page, e.treatment);

@@ -5,6 +5,7 @@ const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: 'tests/browser',
+  globalSetup: './tests/browser/global-setup.mjs',
   reporter: 'list',
   // Each worker drives a browser that lays out and exports full-size pieces (1080 x 1920
   // frames, three at a time in the studio tests). At Playwright's default of half the logical

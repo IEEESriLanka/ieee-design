@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { relative } from 'node:path';
-import { loadCatalog, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
+import { loadCatalog, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
 import { APPROVALS_HEADER, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
+import { updateGoldens } from '../scripts/goldens-update.mjs';
 
 test('the catalog lists every flyer treatment of every sample at both sizes', () => {
   const entries = loadCatalog({ piece: 'flyer' });
@@ -37,4 +38,60 @@ test('the approvals file has the exact header and parses', () => {
   assert.equal(isApproved(rows, { piece: 'flyer', profile: 'ieee-master', template: 'event', treatment: 'feature' }), false);
   assert.throws(() => parseApprovals('| piece | profile |\n|---|---|\n'), /header/);
   assert.throws(() => parseApprovals(`${APPROVALS_HEADER}\n|---|---|---|---|---|---|\n| flyer | x |\n`), /six/);
+});
+
+const ROW = (piece, profile, template, treatment) => `| ${piece} | ${profile} | ${template} | ${treatment} | 2027-01-05 | Sachintha |`;
+const TABLE = (...rows) => `${APPROVALS_HEADER}\n|---|---|---|---|---|---|\n${rows.join('\n')}\n`;
+const flyer = () => loadCatalog({ piece: 'flyer' });
+const noRender = () => assert.fail('nothing is approved, so nothing may be rendered');
+
+test('only the run of pipe lines directly under the header counts', () => {
+  const real = ROW('flyer', 'ieee-master', 'event', 'block');
+  const other = ROW('flyer', 'ieee-master', 'event', 'feature');
+  const second = '| piece | profile | template | treatment | rejected on | by |\n|---|---|---|---|---|---|';
+  assert.equal(parseApprovals(`${TABLE(real)}\nNot approved yet\n\n${second}\n${other}\n`).length, 1);
+  assert.equal(parseApprovals(`${TABLE(real)}\n<!--\n${other}\n-->\n`).length, 1);
+  assert.equal(parseApprovals(`${TABLE(real)}\n\n\`\`\`\n${other}\n\`\`\`\n`).length, 1);
+  assert.throws(() => parseApprovals(`${APPROVALS_HEADER}\n${real}\n`), /separator/);
+});
+
+test('near-miss rows do not approve anything', () => {
+  const entries = flyer();
+  const near = [
+    ROW('flyer', 'ieee-master', 'event', 'feat'), // prefix of a treatment id
+    ROW('flyer', 'ieee-master', 'event', 'Feature'), // wrong case
+    ROW('Flyer', 'ieee-master', 'event', 'feature'),
+    ROW('flyer', 'ieee-master', 'event', 'fea ture'), // whitespace inside a cell
+    ROW('flyer', 'ieee-master', 'events', 'feature'),
+    ROW('flyer', 'ieee-master-2', 'event', 'feature'),
+  ];
+  const rows = parseApprovals(TABLE(...near));
+  assert.equal(rows.length, near.length);
+  assert.equal(entries.filter((e) => isApproved(rows, e)).length, 0);
+  const second = '| piece | profile | template | treatment | rejected on | by |\n|---|---|---|---|---|---|';
+  const fromSecond = parseApprovals(`${TABLE(ROW('flyer', 'ieee-master', 'event', 'nothing'))}\n\n${second}\n${ROW('flyer', 'ieee-master', 'event', 'feature')}\n`);
+  assert.equal(entries.filter((e) => isApproved(fromSecond, e)).length, 0);
+});
+
+test('goldens:update writes nothing for unapproved entries and fails on an approved entry the studio refuses', async () => {
+  const entries = flyer();
+  assert.ok(entries.length > 0);
+  const before = entries.filter(hasGolden).length;
+
+  const none = await updateGoldens('flyer', () => {}, { approvals: parseApprovals(TABLE()), render: noRender });
+  assert.deepEqual({ written: none.written.length, skipped: none.skipped.length, failed: none.failed.length }, { written: 0, skipped: entries.length, failed: 0 });
+
+  const near = await updateGoldens('flyer', () => {}, { approvals: parseApprovals(TABLE(ROW('flyer', 'ieee-master', 'event', 'feat'))), render: noRender });
+  assert.equal(near.written.length, 0);
+  assert.equal(near.skipped.length, entries.length);
+
+  // Approved, but the studio writes nothing: listed as failed, no golden written.
+  const real = entries[0];
+  const refused = await updateGoldens('flyer', () => {}, {
+    approvals: parseApprovals(TABLE(ROW(real.piece, real.profile, real.template, real.treatment))),
+    render: async () => new Map(),
+  });
+  assert.equal(refused.written.length, 0);
+  assert.ok(refused.failed.includes(real.key));
+  assert.equal(entries.filter(hasGolden).length, before, 'no golden file appeared');
 });
