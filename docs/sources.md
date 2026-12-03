@@ -37,9 +37,11 @@ All from github.com/IEEESriLanka/ieee.lk at commit `2b275ea4c7d48a0f105707369686
 | Grounds, palette roles, type, layout, award and person rules | `handbook/brand/flyer-look.md` |
 | The 11 sections of www.ieee.lk/brand-guidelines, including size and clear space (`logo`) | `pages/BrandGuidelines.tsx` |
 
-Identifier files: the official pack from the identifier folder linked under Brand assets on
-www.ieee.lk/brand-guidelines, placed in `engine/profiles/ieee-sri-lanka-section/identifiers/`
-byte for byte, each listed with its SHA-256 in `identifiers/manifest.json`.
+Identifier files: the Section's official identifier pack (seven SVGs: horizontal and vertical
+logos in Original, White and Black, and the "SL Section Flag" banner), added 2026-12-03. They
+ship byte for byte in `engine/profiles/ieee-sri-lanka-section/identifiers/`, each listed with
+its SHA-256 in `identifiers/manifest.json`. The pack comes from the identifier folder linked
+under Brand assets on www.ieee.lk/brand-guidelines.
 
 ## Fonts
 
