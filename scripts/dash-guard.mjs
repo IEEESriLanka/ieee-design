@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { trackedTextFiles } from './guard-files.mjs';
+import { guardedTextFiles } from './guard-files.mjs';
 
 // Escapes only: this file must never contain a literal en or em dash.
 const DASH = /[\u2013\u2014]/g;
@@ -14,7 +14,7 @@ export function findDashes(text) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const failures = [];
-  for (const [path, text] of trackedTextFiles()) {
+  for (const [path, text] of guardedTextFiles()) {
     for (const f of findDashes(text)) failures.push(`${path}:${f.line}:${f.column}: em or en dash`);
   }
   if (failures.length) {

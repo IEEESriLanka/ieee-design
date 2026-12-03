@@ -1,5 +1,5 @@
 import { pathToFileURL } from 'node:url';
-import { trackedTextFiles } from './guard-files.mjs';
+import { guardedTextFiles } from './guard-files.mjs';
 
 const PLACEHOLDER = /^(?:\s*|\[.*\]|<.*>|(?:YOUR_|REPLACE_|replace-with-|CHANGE_ME|EXAMPLE_|TEST_ONLY_|test-only-|placeholder)[\w\s.-]*)$/i;
 const ASSIGNMENT = /\b[\w]*(?:PASSWORD|APP_PASS|API_KEY|API_SECRET|SECRET_KEY|ACCESS_TOKEN|AUTH_TOKEN|CLIENT_SECRET|PRIVATE_KEY)['"]?\s*[=:]\s*(['"`])([^'"`]+)\1/i;
@@ -28,7 +28,7 @@ export function findSecrets(text, file) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const failures = [];
-  for (const [path, text] of trackedTextFiles()) {
+  for (const [path, text] of guardedTextFiles()) {
     for (const f of findSecrets(text, path)) failures.push(`${path}:${f.line}: ${f.kind} (value not printed)`);
   }
   if (failures.length) {

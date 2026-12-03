@@ -1,7 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { findSecrets } from '../scripts/secret-guard.mjs';
+
+const DASH_GUARD = fileURLToPath(new URL('../scripts/dash-guard.mjs', import.meta.url));
+
+// Builds a throwaway git repo outside this repo, runs the guard inside it.
+function runGuardInScratchRepo(setup) {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-scope-'));
+  try {
+    const git = (...args) => execFileSync('git', args, { cwd: dir, stdio: 'ignore' });
+    const write = (name, text) => writeFileSync(join(dir, name), text);
+    git('init', '-q');
+    setup({ git, write, remove: (name) => unlinkSync(join(dir, name)) });
+    return spawnSync(process.execPath, [DASH_GUARD], { cwd: dir, encoding: 'utf8' });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 
 test('findDashes reports em and en dashes with positions', () => {
   assert.deepEqual(findDashes('ok\nA \u2014 B'), [{ line: 2, column: 3 }]);
@@ -34,4 +55,27 @@ test('findSecrets skips the phone check for SVG path data but still scans SVG fo
 
 test('findSecrets skips phone check for package-lock.json', () => {
   assert.equal(findSecrets('"size": 12345' + '67890123', 'package-lock.json').length, 0);
+});
+
+test('guards scan new untracked files and skip ignored ones', () => {
+  const result = runGuardInScratchRepo(({ git, write }) => {
+    write('.gitignore', 'ignored.txt\n');
+    write('tracked.md', 'clean\n');
+    git('add', '.gitignore', 'tracked.md');
+    write('fresh.md', 'new \u2014 unstaged dash\n');
+    write('ignored.txt', 'ignored \u2014 dash\n');
+  });
+  assert.equal(result.status, 1, result.stdout + result.stderr);
+  assert.match(result.stderr, /fresh\.md:1:5: em or en dash/);
+  assert.doesNotMatch(result.stderr, /ignored\.txt/);
+});
+
+test('guards skip tracked files deleted from the working tree', () => {
+  const result = runGuardInScratchRepo(({ git, write, remove }) => {
+    write('gone.md', 'clean\n');
+    git('add', 'gone.md');
+    remove('gone.md');
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.match(result.stdout, /PASS dash guard/);
 });

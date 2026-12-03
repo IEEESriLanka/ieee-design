@@ -1,10 +1,23 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const BINARY = /\.(?:png|jpe?g|webp|gif|ico|woff2?|ttf|otf|pdf|heic|zip)$/i;
 
-// Git-tracked text files only, as [path, content] pairs.
-export function trackedTextFiles() {
-  const out = execFileSync('git', ['ls-files', '-z'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  return out.split('\0').filter(Boolean).filter((p) => !BINARY.test(p)).map((p) => [p, readFileSync(p, 'utf8')]);
+function gitPaths(args, cwd) {
+  const out = execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  return out.split('\0').filter(Boolean);
+}
+
+// Text files the guards scan, as [path, content] pairs: git-tracked files plus
+// new files that git does not ignore. Binary extensions and files missing from
+// the working tree are skipped.
+export function guardedTextFiles({ cwd = process.cwd() } = {}) {
+  const paths = new Set([
+    ...gitPaths(['ls-files', '-z'], cwd),
+    ...gitPaths(['ls-files', '--others', '--exclude-standard', '-z'], cwd),
+  ]);
+  return [...paths]
+    .filter((p) => !BINARY.test(p) && existsSync(join(cwd, p)))
+    .map((p) => [p, readFileSync(join(cwd, p), 'utf8')]);
 }
