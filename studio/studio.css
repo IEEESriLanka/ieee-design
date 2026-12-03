@@ -532,10 +532,10 @@ legend { padding: 0; }
 .fields .field:last-child { margin-bottom: 0; }
 .more-fields { border-top: 1px solid var(--hair); padding-top: 12px; margin-top: 4px; }
 .more-fields summary { cursor: pointer; font-weight: 700; color: var(--link); padding: 6px 0 12px; }
-.awards-field, .agenda-field, .signatures-field { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 14px; }
-.award-row, .agenda-row, .signature-row { display: grid; gap: 0 12px; border-top: 1px solid var(--hair); padding-top: 12px; margin-bottom: 8px; }
-.award-row:first-of-type, .agenda-row:first-of-type, .signature-row:first-of-type { border-top: 0; padding-top: 0; }
-.award-row .btn, .agenda-row .btn, .signature-row .btn { justify-self: start; margin-top: -8px; margin-bottom: 4px; }
+.awards-field, .agenda-field, .signatures-field, .speakers-field { border: 1px solid var(--hair); border-radius: var(--radius-sm); padding: 14px; }
+.award-row, .agenda-row, .signature-row, .speaker-row { display: grid; gap: 0 12px; border-top: 1px solid var(--hair); padding-top: 12px; margin-bottom: 8px; }
+.award-row:first-of-type, .agenda-row:first-of-type, .signature-row:first-of-type, .speaker-row:first-of-type { border-top: 0; padding-top: 0; }
+.award-row .btn, .agenda-row .btn, .signature-row .btn, .speaker-row .btn { justify-self: start; margin-top: -8px; margin-bottom: 4px; }
 
 /* ------------------------------------------------------------------ brand rules panel
    A side panel over the page, opaque, with no dimmed backdrop. */

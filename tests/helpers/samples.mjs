@@ -93,8 +93,9 @@ export function sampleAssets(briefFile, brief, urlBase = '/') {
  * Each sample plus the variants that reach the other branches of a template: an award
  * sample with one award becomes several and the other way round; a person sample gets an
  * ordinary photo (master) or an ExCom headshot on the gradient (Section); one master brief
- * has no logo at all (any event piece, and the participation certificate); a LinkedIn award
- * card also comes without its photo, and with the other kind of photo.
+ * has no logo at all (any event piece, the participation certificate and the slide cover); a
+ * LinkedIn award card also comes without its photo, and with the other kind of photo; a slide
+ * cover also comes with two speakers, without its photo, and with the other kind of photo.
  * @param {string} [urlBase]
  * @param {string} [piece] default flyer
  * @returns {{name: string, profile: string, brief: object, assets: object}[]}
@@ -130,7 +131,17 @@ export function sampleCases(urlBase = '/', piece = 'flyer') {
       const brief = { ...s.brief, ...other };
       cases.push({ name: `${s.profile} award ${master ? 'cut-out' : 'on gradient'}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }
-    if (s.profile === 'ieee-master' && (s.template === 'event' || (piece === 'certificate' && s.template === 'participation'))) {
+    if (piece === 'slide') {
+      const two = { ...s.brief, speakers: [...s.brief.speakers, SECOND_SPEAKER] };
+      cases.push({ name: `${s.profile} talk two speakers`, profile: s.profile, brief: two, assets: sampleAssets(s.file, two, urlBase) });
+      const { photo, ...bare } = s.brief;
+      cases.push({ name: `${s.profile} talk no photo`, profile: s.profile, brief: bare, assets: sampleAssets(s.file, bare, urlBase) });
+      const master = s.profile === 'ieee-master';
+      const other = master ? { photo: '../assets/person-photo.png' } : { photo: '../assets/person-on-gradient.png', photoOnGradient: true };
+      const brief = { ...s.brief, ...other };
+      cases.push({ name: `${s.profile} talk ${master ? 'ordinary photo' : 'on gradient'}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
+    }
+    if (s.profile === 'ieee-master' && (s.template === 'event' || s.template === 'talk' || (piece === 'certificate' && s.template === 'participation'))) {
       const { logos, ...brief } = s.brief;
       cases.push({ name: `ieee-master ${s.template} no logo`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }
@@ -224,4 +235,39 @@ export function fullLinkedin(c) {
   const brief = { ...c.brief, ...FULL_LINKEDIN[c.brief.template], partnersLabel: 'With thanks to', partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'] };
   const file = join(SAMPLES, c.profile, `linkedin-${c.brief.template}.json`);
   return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
+}
+
+/** The second speaker a slide cover sample gets. */
+const SECOND_SPEAKER = { name: 'Riley Placeholder', role: 'Senior Lecturer', affiliation: 'Sample Institute of Technology' };
+
+/**
+ * The longest copy a slide cover is likely to get: a title of three lines beside the photo, a
+ * long subtitle, two speakers with long roles, a long event and venue, the unit (a Section
+ * committee, or a master unit's full name), and a labelled partner card of three logos.
+ */
+const FULL_SLIDE = {
+  kicker: 'Distinguished lecture series',
+  title: 'Designing Trustworthy Machine Learning Systems',
+  subtitle: 'What it takes to test a model before it reaches the people who rely on it',
+  speakers: [
+    { name: 'Prof. Alexandra Samplewright', role: 'Professor of Electrical Engineering', affiliation: 'Sample University of Technology' },
+    { name: 'Dr. Jordan Example', role: 'Principal Research Scientist', affiliation: 'Example Research Laboratories' },
+  ],
+  eventTitle: 'Sample Leadership and Technology Forum 2027',
+  date: 'Saturday, 10 April 2027',
+  venue: 'Main Auditorium, Sample University of Technology',
+};
+const FULL_UNIT = { 'ieee-master': 'IEEE Sample Society Student Branch Chapter, Sample University', 'ieee-sri-lanka-section': 'Educational Activities Committee' };
+
+/**
+ * A slide cover sample case with every field at its longest likely length and a labelled
+ * partner card of three logos: the fullest a slide takes. With one speaker (the speaker-led
+ * treatment takes only one), the first of the two.
+ * @param {{name: string, profile: string, brief: object, assets: object}} c a sampleCases case
+ * @param {1|2} [speakers]
+ */
+export function fullSlide(c, speakers = 2) {
+  const brief = { ...c.brief, ...FULL_SLIDE, speakers: FULL_SLIDE.speakers.slice(0, speakers), unit: FULL_UNIT[c.profile], partnersLabel: 'With thanks to', partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'] };
+  const file = join(SAMPLES, c.profile, 'slide-talk.json');
+  return { ...c, name: `${c.name} fullest${speakers === 1 ? ' one speaker' : ''}`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
 }

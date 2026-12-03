@@ -1,10 +1,14 @@
 // The Section's treatments per piece and template, default first, with the ground each sets
 // (which identifier file it takes) and a one-line note for the studio. The flyer ids and
 // notes are ieee.lk TREATMENTS and TREATMENT_NOTES (handbook/flyer/templates.mjs); the
-// poster, certificate and LinkedIn card treatments are new in the same look. The drawing code is in engine/pieces/<piece>/.
+// poster, certificate, LinkedIn card and slide cover treatments are new in the same look. The drawing code is in engine/pieces/<piece>/.
 // Plain ES module, no Node APIs.
 
-/** @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean}} TreatmentMeta */
+/**
+ * needsPhoto: the treatment draws the person's photo, so it is offered once one is added;
+ * oneSpeaker: it is led by one speaker, so it is not offered for a slide that names two.
+ * @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean, needsPhoto?: boolean, oneSpeaker?: boolean}} TreatmentMeta
+ */
 
 /** @type {Record<string, Record<string, TreatmentMeta[]>>} */
 export const treatments = {
@@ -74,5 +78,13 @@ export const treatments = {
       { id: 'light', ground: 'light', note: 'Pale Section wash with the headline in deep blue, one line of body, a blue button and the footer strip.' },
     ],
   },
-  slide: {},
+  // Slide covers: the horizontal identifier top left, everything 80 px inside the edges; a
+  // dark cover for a dim room and a light one for a bright screen.
+  slide: {
+    talk: [
+      { id: 'navy', ground: 'dark', note: 'Navy ground with one blue bloom, the title large in white and the speaker under a gold rule. Holds up in a dim room.' },
+      { id: 'light', ground: 'light', note: 'Pale Section wash with the title in deep blue and the speaker on a navy feature band across the foot. Clear on a bright screen.' },
+      { id: 'speaker', ground: 'dark', needsPhoto: true, oneSpeaker: true, note: 'Led by the speaker: their cut-out on the ExCom gradient on the right, the name in two tones beside the title.' },
+    ],
+  },
 };

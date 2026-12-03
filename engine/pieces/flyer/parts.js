@@ -217,6 +217,26 @@ export function partnerBand(ctx, identifierBox, row = { width: 960, height: 80, 
   return `<footer class="partners">${label}<div class="partners-row" style="width:${band.width}px;height:${band.height}px">${imgs.join('')}${rules.join('')}</div></footer>`;
 }
 
+/**
+ * The partners as a small white card inside the copy, only when supplied (the LinkedIn card
+ * and the slide cover): the white band above, cut to the width its logos take at their common
+ * size, so the card hugs them and no gap opens after the label. It sits inside a wrapper
+ * (.partner-card, the name inspectPage reports it by), so the page script and inspectPage
+ * measure it like any other block (a bare .partners band would be a full-bleed footer to them).
+ * @param {object} ctx
+ * @param {{width: number, height: number}} identifierBox the logo slot's box
+ * @param {{width: number, height: number, labelled: number, gap: number}} row the widest row
+ */
+export function partnerCard(ctx, identifierBox, row) {
+  const partners = Array.isArray(ctx.assets.partners) ? ctx.assets.partners : [];
+  if (!partners.length) return '';
+  // The logos' size does not change when the row is cut to their own width (fitPartners takes
+  // the smallest of the width, height and identifier limits, and the width one then equals it).
+  const boxes = fitPartners(partners, row, identifierBox);
+  const used = boxes.reduce((sum, b) => sum + b.width, 0) + row.gap * (boxes.length - 1);
+  return `<div class="partner-card">${partnerBand(ctx, identifierBox, { ...row, width: Math.min(row.width, Math.ceil(used)) })}</div>`;
+}
+
 /** CSS object-position for a photo's focal point, {x, y} from 0 to 1. */
 export function focalPosition(photo, fallback = '50% 40%') {
   const f = photo?.focal;

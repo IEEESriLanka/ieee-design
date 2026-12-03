@@ -72,7 +72,9 @@ export function loadCatalog({ piece, profile } = {}) {
       for (const s of samples) perTemplate.set(s.brief.template, (perTemplate.get(s.brief.template) ?? 0) + 1);
       for (const s of samples) {
         const logos = (Array.isArray(s.brief.logos) ? s.brief.logos : []).map((l) => ({ src: l.src ?? l, ground: l.ground, confirmed: true }));
-        const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos).filter((t) => t.ok);
+        // A photo the sample names is one the renderer loads (a photo-led treatment needs it).
+        const photo = s.brief.photo ? { photo: { src: String(s.brief.photo.src ?? s.brief.photo) } } : {};
+        const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos, photo).filter((t) => t.ok);
         for (const t of treatments) {
           for (const size of sizes) {
             const stem = `${s.brief.template}-${t.id}-${size}${perTemplate.get(s.brief.template) > 1 ? `-${s.sample}` : ''}`;

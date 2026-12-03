@@ -33,6 +33,8 @@ export const MAX_AWARDS = 6;
 export const MAX_AGENDA = 8;
 /** Signatures a certificate takes (engine/pieces/certificate/layout.js draws no more). */
 export const MAX_SIGNATURES = 3;
+/** Speakers a slide cover names (engine/pieces/slide/talk.js draws no more). */
+export const MAX_SPEAKERS = 2;
 
 export function mentionsPrize(text) {
   return PRIZE.test(String(text));
@@ -66,10 +68,16 @@ export const REQUIRED = {
     award: ['recipient', 'award'],
     announcement: ['title'],
   },
+  slide: {
+    talk: ['title', 'speakers', 'eventTitle', 'date'],
+  },
 };
 
-/** The person template of each piece that takes the cut-out rule. */
-const PERSON = { flyer: 'person', linkedin: 'person' };
+/**
+ * The template of each piece whose photo is a person, held to the cut-out rule (the slide
+ * cover's speaker photo too). The studio reads it for the photo slot's wording.
+ */
+export const PERSON_TEMPLATE = { flyer: 'person', linkedin: 'person', slide: 'talk' };
 
 /** Every string in the brief with a dotted path, so a finding can say where it is. */
 export function textFields(value, path = '') {
@@ -192,6 +200,14 @@ export function checkBrief(brief, profile, images = {}) {
     });
   }
 
+  // validateBriefShape has already checked that speakers is a list of objects.
+  if (Array.isArray(brief.speakers)) {
+    if (brief.speakers.length > MAX_SPEAKERS) refusals.push(`speakers: a slide cover names at most ${MAX_SPEAKERS} speakers; put the others on a slide of their own`);
+    brief.speakers.forEach((s, i) => {
+      if (isEmpty(s.name)) refusals.push(`speakers[${i}].name: each speaker needs a name, exactly as they write it`);
+    });
+  }
+
   if (piece === 'flyer' && template === 'recap') {
     const n = Array.isArray(brief.photos) ? brief.photos.length : 0;
     if (n && n < 3) refusals.push('photos: a recap needs at least 3 photos for a photo wall');
@@ -199,7 +215,7 @@ export function checkBrief(brief, profile, images = {}) {
   }
 
   // Cut-out rule. Without an ImageInfo (not uploaded yet) or with a placeholder, nothing to judge.
-  if (PERSON[piece] === template && profile.rules.cutout === 'required' && brief.photoOnGradient !== true) {
+  if (PERSON_TEMPLATE[piece] === template && profile.rules.cutout === 'required' && brief.photoOnGradient !== true) {
     const info = images?.photo;
     if (info && !isEmpty(brief.photo) && !isPlaceholder(brief.photo)) {
       if (!isCutout(info)) {

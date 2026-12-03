@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "slide",
+  "template": "talk",
+  "kicker": "Distinguished lecture",
+  "title": "Designing Machine Learning Systems People Can Trust",
+  "subtitle": "Testing models before they reach the people who rely on them",
+  "speakers": [
+    {
+      "name": "Dr. Jordan Example",
+      "role": "Professor of Sample Engineering",
+      "affiliation": "University of Example"
+    }
+  ],
+  "eventTitle": "Sample Leadership Forum 2027",
+  "date": "Saturday, 10 April 2027",
+  "venue": "Example Hall, Colombo",
+  "photo": "../assets/person-cutout.png"
+}

@@ -19,6 +19,7 @@
  * @property {ImageSlot} [photo]
  * @property {ImageSlot[]} [photos]
  * @property {{name: string, role: string, image?: ImageSlot}[]} [signatures] certificate signers
+ * @property {{name: string, role?: string, affiliation?: string}[]} [speakers] slide cover speakers
  */
 
 export const PROFILES = ['ieee-master', 'ieee-sri-lanka-section'];
@@ -99,6 +100,16 @@ export function validateBriefShape(brief) {
       b.signatures.forEach((s, i) => {
         if (!isObject(s)) errors.push(`signatures[${i}] must be {name, role} with an optional image`);
         else if (s.image !== undefined) checkSlot(s.image, `signatures[${i}].image`, errors);
+      });
+    }
+  }
+  // Slide cover speakers: {name, role, affiliation}, each a string when given.
+  if (b.speakers !== undefined) {
+    if (!Array.isArray(b.speakers)) errors.push('speakers must be a list of speakers, each {name} with an optional role and affiliation');
+    else {
+      b.speakers.forEach((s, i) => {
+        if (!isObject(s)) errors.push(`speakers[${i}] must be {name} with an optional role and affiliation`);
+        else for (const key of ['name', 'role', 'affiliation']) if (s[key] !== undefined && typeof s[key] !== 'string') errors.push(`speakers[${i}].${key} must be text`);
       });
     }
   }

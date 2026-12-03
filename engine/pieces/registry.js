@@ -2,7 +2,7 @@
 // whether it is a print piece. The engine, the studio, the local renderer, the catalog and the
 // review sheets all read this one table. Plain ES module, no Node or DOM APIs.
 //
-// To add a piece (Task 15), every step:
+// To add a piece, every step:
 //   1. An entry here: name, noun, sizes (with mm for a print piece), formats, pngScale, pdf,
 //      medium, fit, and check when its safe area is not inspectPage's default.
 //   2. Its folder engine/pieces/<piece>/: one module per template exporting
@@ -110,6 +110,25 @@ export const PIECES = {
     // The 60 px safe area on every side: inspectPage's floor sits safeBottom - 8 above the
     // bottom, and safeEdge holds every word and logo 60 px from the left, right and top too.
     check: { safeBottom: 68, safeEdge: 60 },
+  },
+  slide: {
+    name: 'Slide cover',
+    noun: 'slide cover',
+    // The title slide of a 16:9 deck, read from the back of a room on a projector: titles about
+    // 96 px and up, the speaker line about 36 px and up.
+    sizes: { slide: { width: 1920, height: 1080, label: '16:9 slide' } },
+    formats: ['png'],
+    pngScale: 1,
+    pdf: null,
+    medium: 'screen',
+    // Copy zooms no lower than 0.94 (a 38 px speaker line is still 36 px, a 104 px title 98 px)
+    // and ends 88 px above the bottom edge (or the feature band's foot), 8 px clear of the 80 px
+    // safe area.
+    fit: { root: '.piece', zoomFloor: 0.95, safeBottom: 88 },
+    // The 80 px safe area on every side, as a projector may crop the edge of the picture: the
+    // floor inspectPage checks sits safeBottom - 8 above the bottom, and safeEdge holds every
+    // word and logo 80 px from the left, right and top too.
+    check: { safeBottom: 88, safeEdge: 80 },
   },
 };
 

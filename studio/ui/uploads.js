@@ -43,11 +43,14 @@ const fileRow = (key, e, label, { checker = false } = {}) => `<div class="file-r
 function photoSlot(v) {
   const p = v.photo;
   const person = v.template === 'person';
-  const lead = person
-    ? (v.master
-      ? 'A cut-out is best. An ordinary photo works too; it is cropped to a circle or a rounded frame.'
-      : 'A cut-out: a PNG with a transparent background. It goes on the ExCom blue gradient.')
-    : 'Optional: a photo of the recipient.';
+  // A slide cover's speaker: optional, drawn by the speaker-led treatment.
+  const speaker = v.brief.piece === 'slide';
+  const kind = v.master
+    ? 'A cut-out is best. An ordinary photo works too; it is cropped to a circle or a rounded frame.'
+    : 'A cut-out: a PNG with a transparent background. It goes on the ExCom blue gradient.';
+  const lead = person ? kind
+    : speaker ? `Optional: the speaker-led treatment draws it, for a slide with one speaker. ${kind}`
+      : 'Optional: a photo of the recipient.';
   let body = '';
   if (ok(p)) {
     body = fileRow('photo', p, v.photoLabel, { checker: true }) + refuse(v.errors.get('photo'));
@@ -60,7 +63,7 @@ function photoSlot(v) {
   } else {
     body = refuse(v.errors.get('photo')) + dropZone('photo', pickButton('photo', v.photoLabel));
   }
-  const gradient = !v.master && (person || v.template === 'award')
+  const gradient = !v.master && (person || speaker || v.template === 'award')
     ? `<label class="check"><input type="checkbox" data-on-gradient data-key="on-gradient"${v.brief.photoOnGradient === true ? ' checked' : ''}> This headshot already sits on the ExCom blue gradient</label>`
     : '';
   return `<section class="slot" aria-labelledby="slot-photo">

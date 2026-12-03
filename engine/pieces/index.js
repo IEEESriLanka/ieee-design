@@ -10,6 +10,7 @@ import { STYLES as FLYER_STYLES } from './flyer/styles.js';
 import { STYLES as POSTER_STYLES } from './poster/styles.js';
 import { STYLES as CERTIFICATE_STYLES } from './certificate/styles.js';
 import { STYLES as LINKEDIN_STYLES } from './linkedin/styles.js';
+import { STYLES as SLIDE_STYLES } from './slide/styles.js';
 import { esc, parseDate } from './flyer/parts.js';
 import * as event from './flyer/event.js';
 import * as person from './flyer/person.js';
@@ -23,6 +24,7 @@ import * as linkedinEvent from './linkedin/event.js';
 import * as linkedinPerson from './linkedin/person.js';
 import * as linkedinAward from './linkedin/award.js';
 import * as announcement from './linkedin/announcement.js';
+import * as talk from './slide/talk.js';
 
 /** Builders by piece, template, then profile id and treatment id. */
 const BUILDERS = {
@@ -30,9 +32,10 @@ const BUILDERS = {
   poster: { event: posterEvent },
   certificate: { participation, appreciation, award: certificateAward },
   linkedin: { event: linkedinEvent, person: linkedinPerson, award: linkedinAward, announcement },
+  slide: { talk },
 };
 /** Each piece's CSS: "shared", then one part per profile id (scripts/build-styles.mjs). */
-const STYLES = { flyer: FLYER_STYLES, poster: POSTER_STYLES, certificate: CERTIFICATE_STYLES, linkedin: LINKEDIN_STYLES };
+const STYLES = { flyer: FLYER_STYLES, poster: POSTER_STYLES, certificate: CERTIFICATE_STYLES, linkedin: LINKEDIN_STYLES, slide: SLIDE_STYLES };
 
 /**
  * A logo the user supplied. `ground` names the ground the file sits ON (a white logo is a
@@ -200,13 +203,16 @@ ${fitScript(spec.fit)}
  * Every treatment of the brief's template, default first, with whether it can be used now.
  * Master pieces need the unit's logo (download stays blocked without one) and a logo for the
  * treatment's ground; the Section has every variation in its pack. Date-led treatments need
- * a date with a day and a month.
+ * a date with a day and a month; photo-led ones (the slide cover's speaker) need the photo,
+ * and one led by one speaker is not offered for a slide that names two.
  * @param {object} brief
  * @param {object|string} profile
  * @param {LogoFile[]} [logoFiles]
+ * @param {{photo?: object}} [assets] the images in hand (buildPiece's assets); only whether
+ *   there is a photo is read
  * @returns {{id: string, note: string, ok: boolean, reason?: string}[]}
  */
-export function availableTreatments(brief, profile, logoFiles = []) {
+export function availableTreatments(brief, profile, logoFiles = [], assets = {}) {
   const prof = resolveProfile(profile);
   const files = Array.isArray(logoFiles) ? logoFiles : [];
   return treatmentsFor({ ...brief, piece: brief.piece ?? 'flyer' }, prof).map((t) => {
@@ -218,6 +224,12 @@ export function availableTreatments(brief, profile, logoFiles = []) {
     }
     if (t.needsDate && !parseDate(brief.date)) {
       return { ...base, ok: false, reason: 'this one needs a date with a day and a month, such as 13 March' };
+    }
+    if (t.oneSpeaker && Array.isArray(brief.speakers) && brief.speakers.length > 1) {
+      return { ...base, ok: false, reason: 'this one is led by one speaker and their photo; the slide names two, so use another treatment' };
+    }
+    if (t.needsPhoto && !assets?.photo) {
+      return { ...base, ok: false, reason: 'this one needs the speaker\'s photo; add it under Your images' };
     }
     return { ...base, ok: true };
   });

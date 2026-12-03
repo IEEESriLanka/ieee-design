@@ -17,6 +17,9 @@ export const PHOTO_BOX = {
   // engine/pieces/linkedin/linkedin.css: a person photo is at most 470 by 567 px (the master
   // stage panel) and 440 px wide in the Section arch; an award photo fills a 420 px circle.
   linkedin: { photo: { width: 480, height: 580 } },
+  // engine/pieces/slide/slide.css: the speaker's photo fills an arch 600 px wide and up to about
+  // 800 px tall (the Section), or a circle up to 560 px across (master).
+  slide: { photo: { width: 640, height: 860 } },
 };
 
 /**

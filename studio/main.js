@@ -251,7 +251,7 @@ async function renderNow() {
   const { refusals, warnings } = checkBrief(slots.checkedBrief(brief), p, slots.infos());
   refusals.push(...slots.blockers());
   const metas = p.treatments[brief.piece][brief.template];
-  const items = availableTreatments(brief, p, assets.logo ?? []).map((t) => {
+  const items = availableTreatments(brief, p, assets.logo ?? [], assets).map((t) => {
     const ground = metas.find((m) => m.id === t.id)?.ground ?? 'light';
     const base = { id: t.id, note: t.note, ground, ok: t.ok, reason: t.reason };
     try {

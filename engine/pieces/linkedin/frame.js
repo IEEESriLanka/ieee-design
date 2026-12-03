@@ -4,8 +4,7 @@
 // drawing parts themselves (escaping, headlines, fit boxes, the logo slot, the partner band)
 // are the flyer's, from engine/pieces/flyer/parts.js.
 
-import { esc, headline, icon, logo, partnerBand, detailRows, rowsHtml } from '../flyer/parts.js';
-import { fitPartners } from '../../slots.js';
+import { esc, headline, icon, logo, partnerCard as fittedPartnerCard, detailRows, rowsHtml } from '../flyer/parts.js';
 
 /**
  * The Section identifier, horizontal, 340 px wide (51 px high, its clear space 51 px), so its
@@ -29,23 +28,12 @@ const ROW = {
 
 /**
  * The partners, only when supplied: the flyer's white band, set as a small white card at the
- * foot of the copy, inside the safe area, its label beside the logos. It sits inside a wrapper
- * (.partner-card, the name inspectPage reports it by), so the page script and inspectPage measure the card's bottom against the safe area like any
- * other block (a bare .partners band would be a full-bleed footer to them).
+ * foot of the copy, inside the safe area, its label beside the logos (parts.js partnerCard).
  * @param {object} ctx
  * @param {{box: {width: number, height: number}}} lg the logo slot
  * @param {'wide'|'narrow'} [row]
  */
-export function partnerCard(ctx, lg, row = 'wide') {
-  const r = ROW[row];
-  const partners = Array.isArray(ctx.assets.partners) ? ctx.assets.partners : [];
-  if (!partners.length) return '';
-  // The logos' size does not change when the row is cut to their own width (fitPartners takes
-  // the smallest of the width, height and identifier limits, and the width one then equals it).
-  const boxes = fitPartners(partners, r, lg.box);
-  const used = boxes.reduce((sum, b) => sum + b.width, 0) + r.gap * (boxes.length - 1);
-  return `<div class="partner-card">${partnerBand(ctx, lg.box, { ...r, width: Math.min(r.width, Math.ceil(used)) })}</div>`;
-}
+export const partnerCard = (ctx, lg, row = 'wide') => fittedPartnerCard(ctx, lg.box, ROW[row]);
 
 /** The small tracked label over a title, when the brief has one. */
 export const kicker = (brief) => (brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '');

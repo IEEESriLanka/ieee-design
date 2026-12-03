@@ -14,8 +14,8 @@
     "treatment": { "type": "string" },
     "size": { "enum": ["post", "story"], "description": "Flyer only." },
     "font": { "type": "string" },
-    "title": { "type": "string", "description": "The title of the piece. LinkedIn announcement: the short headline, such as Nominations are open." },
-    "subtitle": { "type": "string" },
+    "title": { "type": "string", "description": "The title of the piece. LinkedIn announcement: the short headline, such as Nominations are open. Slide cover: the talk's title, the hero of the slide." },
+    "subtitle": { "type": "string", "description": "Slide cover: one line under the title, such as what the talk covers." },
     "date": { "type": "string" },
     "time": { "type": "string" },
     "venue": { "type": "string" },
@@ -54,8 +54,18 @@
       }
     },
     "agendaTitle": { "type": "string", "description": "Poster event: the label over the agenda (default Programme)." },
-    "speakers": { "type": "array", "items": { "type": "string" } },
-    "kicker": { "type": "string", "description": "Flyer, poster and LinkedIn card: the small tracked label above the title, or the award kicker (default Congratulations)." },
+    "speakers": {
+      "type": "array",
+      "maxItems": 2,
+      "description": "Slide cover: one or two speakers, each a name exactly as they write it, with an optional role and affiliation.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "affiliation": { "type": "string" } }
+      }
+    },
+    "unit": { "type": "string", "description": "Slide cover: the unit giving the talk, such as IEEE Student Branch, Example University. Master: set beside the unit's logo after a dividing line, the unit lockup. Section: a label over the event, since the identifier already names the Section." },
+    "kicker": { "type": "string", "description": "Flyer, poster, LinkedIn card and slide cover: the small tracked label above the title, or the award kicker (default Congratulations)." },
     "accent": { "type": "string", "description": "Flyer, poster and LinkedIn event: a second title part set in the accent colour, such as the year." },
     "description": { "type": "string", "description": "Flyer and poster event: one or two lines under the title. LinkedIn announcement: the one line of body under the headline." },
     "highlights": { "type": "array", "items": { "type": "string" }, "maxItems": 4, "description": "Flyer and poster event: up to four short points." },
@@ -65,18 +75,18 @@
     "affiliation": { "type": "string", "description": "Flyer and LinkedIn person: the line under the role." },
     "topic": { "type": "string", "description": "Flyer and LinkedIn person: the talk title." },
     "topicLabel": { "type": "string", "description": "Flyer and LinkedIn person: the label above the topic (default Speaking on; an empty string hides it)." },
-    "eventTitle": { "type": "string", "description": "Flyer and LinkedIn person: the event the person speaks at. Flyer recap: the event's name, shown under a title that already says thank you. Certificate: the event or programme it was earned at." },
+    "eventTitle": { "type": "string", "description": "Flyer and LinkedIn person: the event the person speaks at. Flyer recap: the event's name, shown under a title that already says thank you. Certificate: the event or programme it was earned at. Slide cover: the event the talk is part of." },
     "year": { "type": "string", "description": "Flyer person and award: the year, shown after the Section halo kicker and after the awarding body. LinkedIn award: after the awarding body." },
-    "photoOnGradient": { "type": "boolean", "description": "Section person and award: the photo is an ExCom headshot already on the gradient, so it is framed rather than cut out." },
+    "photoOnGradient": { "type": "boolean", "description": "Section person and award, and the Section slide cover's speaker: the photo is an ExCom headshot already on the gradient, so it is framed rather than cut out." },
     "awardingBody": { "type": "string", "description": "Flyer and LinkedIn award: who gives the award." },
     "lead": { "type": "string", "description": "Flyer and LinkedIn award: the line between recipient and award name (default on receiving the). Certificate: the line above the recipient's name (default Presented to)." },
     "headline": { "type": "string", "description": "Flyer recap: the thank-you word (default Thank you)." },
     "thanks": { "type": "string", "description": "Flyer recap: one line of thanks." },
-    "partnersLabel": { "type": "string", "description": "Any flyer, poster or LinkedIn card: a label above (on a card, beside) the partner logos, such as With thanks to." },
+    "partnersLabel": { "type": "string", "description": "Any flyer, poster, LinkedIn card or slide cover: a label above (on a card or a slide, beside) the partner logos, such as With thanks to." },
     "logo": { "$ref": "#/$defs/imageSlot" },
     "logos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
     "partners": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
-    "photo": { "$ref": "#/$defs/imageSlot" },
+    "photo": { "$ref": "#/$defs/imageSlot", "description": "The person's photo. Slide cover: the speaker's photo, drawn by the speaker-led treatment, which is for a slide with one speaker." },
     "photos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } }
   },
   "x-templates": {
@@ -216,6 +226,12 @@
       "announcement": {
         "required": ["title"],
         "optional": ["kicker", "description", "cta", "link", "logo", "logos", "partners", "partnersLabel"]
+      }
+    },
+    "slide": {
+      "talk": {
+        "required": ["title", "speakers", "eventTitle", "date"],
+        "optional": ["kicker", "subtitle", "venue", "unit", "photo", "photoOnGradient", "logo", "logos", "partners", "partnersLabel"]
       }
     }
   },

@@ -131,11 +131,22 @@ test('the catalog lists every LinkedIn card treatment of every template, at its 
   }
 });
 
+test('the catalog lists every slide cover treatment at its one size, the speaker-led one too (the samples have a photo)', () => {
+  assert.deepEqual(PIECE_SIZES.slide, ['slide']);
+  const entries = loadCatalog({ piece: 'slide' });
+  assert.deepEqual(entries.map((e) => e.key), [
+    'slide/ieee-master/talk-feature-slide', 'slide/ieee-master/talk-glow-slide', 'slide/ieee-master/talk-speaker-slide',
+    'slide/ieee-sri-lanka-section/talk-navy-slide', 'slide/ieee-sri-lanka-section/talk-light-slide', 'slide/ieee-sri-lanka-section/talk-speaker-slide',
+  ]);
+});
+
 test('rendering an entry at a size its piece does not have is refused before anything starts', async () => {
   const [poster] = loadCatalog({ piece: 'poster' });
   await assert.rejects(renderEntries([{ ...poster, size: 'story' }]), /poster\/ieee-master\/event-feature-a4: an A4 poster has no "story" size; use a4/);
   const [card] = loadCatalog({ piece: 'linkedin' });
   await assert.rejects(renderEntries([{ ...card, size: 'post' }]), /linkedin\/ieee-master\/announcement-feature-card: a LinkedIn card has no "post" size; use card/);
+  const [slide] = loadCatalog({ piece: 'slide' });
+  await assert.rejects(renderEntries([{ ...slide, size: 'card' }]), /slide\/ieee-master\/talk-feature-slide: a slide cover has no "card" size; use slide/);
   const [flyerEntry] = flyer();
   await assert.rejects(renderEntries([{ ...flyerEntry, size: 'a4' }]), /a flyer has no "a4" size; use post or story/);
 });

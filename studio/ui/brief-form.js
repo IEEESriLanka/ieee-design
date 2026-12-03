@@ -3,10 +3,10 @@
 // changes need no chatbot. Edits change the studio's brief in place and call back.
 
 import schema from '../../engine/brief.schema.json' with { type: 'json' };
-import { briefFromFragment, TEMPLATES } from '../../engine/brief.js';
+import { briefFromFragment, TEMPLATES, PIECES as BRIEF_PIECES } from '../../engine/brief.js';
 import { FONTS } from '../../engine/fonts.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
-import { MAX_AGENDA, MAX_SIGNATURES } from '../../engine/rules.js';
+import { MAX_AGENDA, MAX_SIGNATURES, MAX_SPEAKERS } from '../../engine/rules.js';
 import { esc } from './html.js';
 
 
@@ -19,11 +19,11 @@ const PROFILE_OPTIONS = [
 export const profileName = (id) => (id === SECTION ? 'IEEE Sri Lanka Section profile' : 'IEEE master profile');
 /**
  * Every piece of the brief format. The studio draws those in engine/pieces/registry.js and
- * names them from it; the others are listed as coming later under these names.
+ * names them from it; a piece of the format with no entry there yet would be listed as coming
+ * later under its id.
  */
-const LATER = { slide: 'Slide cover' };
 const isReady = (piece) => Object.hasOwn(PIECES, piece);
-const PIECE_NAMES = Object.fromEntries(['flyer', 'poster', 'certificate', 'linkedin', 'slide'].map((id) => [id, isReady(id) ? PIECES[id].name : LATER[id]]));
+const PIECE_NAMES = Object.fromEntries(BRIEF_PIECES.map((id) => [id, isReady(id) ? PIECES[id].name : id]));
 
 /** Image fields have their own controls (uploads.js); photoOnGradient sits with the photo. */
 const NOT_FIELDS = new Set(['logo', 'logos', 'partners', 'photo', 'photos', 'qr', 'photoOnGradient']);
@@ -61,6 +61,9 @@ const FIELDS = {
   issuer: { label: 'Issued by', hint: 'The issuing unit, in the foot of the page.' },
   certificateId: { label: 'Certificate ID', hint: 'Printed small in the foot, such as SLS-2027-0142.' },
   signatures: { label: 'Signatures', kind: 'signatures' },
+  subtitle: { label: 'Subtitle', hint: 'One line under the title.', kind: 'long' },
+  speakers: { label: 'Speakers', kind: 'speakers' },
+  unit: { label: 'Unit', hint: 'The unit giving the talk, such as IEEE Student Branch, Example University.' },
 };
 /** Where a piece reads a field differently, its own label and hint. */
 const PIECE_FIELDS = {
@@ -75,6 +78,12 @@ const PIECE_FIELDS = {
     description: { label: 'Body line', hint: 'One line under the headline.', kind: 'long' },
     recipient: { label: 'Recipient', hint: 'Exactly as the person or team writes it, set above the award name.' },
     award: { label: 'Award name', hint: 'The hero of the card. Name what it recognises, never a prize.' },
+  },
+  // Read from the back of a room: few words.
+  slide: {
+    title: { label: 'Talk title', hint: 'The hero of the slide. Three lines at most beside a photo.' },
+    eventTitle: { label: 'Event', hint: 'The event the talk is part of.' },
+    unit: { label: 'Unit', hint: 'The unit giving the talk. On a master slide it is set beside your logo after a dividing line; on a Section slide, over the event.' },
   },
 };
 const fieldSpec = (brief, field) => PIECE_FIELDS[brief.piece]?.[field] ?? FIELDS[field] ?? { label: titleCase(field) };
@@ -255,6 +264,7 @@ function control(field, brief, required) {
   if (spec.kind === 'awards') return awardsControl(brief);
   if (spec.kind === 'agenda') return agendaControl(brief);
   if (spec.kind === 'signatures') return signaturesControl(brief);
+  if (spec.kind === 'speakers') return speakersControl(brief);
   let input;
   if (spec.kind === 'lines') {
     input = `<textarea id="${id}" class="input" rows="4" data-field="${field}" data-kind="lines"${described}>${esc(Array.isArray(value) ? value.join('\n') : value ?? '')}</textarea>`;
@@ -313,6 +323,22 @@ function signaturesControl(brief) {
     <p class="field-hint">Up to ${MAX_SIGNATURES} signers, each a name and a role, such as Branch Chair. Add their scanned signatures under Your images.</p>
     ${list}
     ${rows.length < MAX_SIGNATURES ? '<button type="button" class="btn btn-secondary btn-small" data-add-signature>Add a signer</button>' : ''}
+  </fieldset>`;
+}
+
+/** A slide cover's speakers: one row per speaker, a name, a role and an affiliation, up to MAX_SPEAKERS. */
+function speakersControl(brief) {
+  // With no speakers, one empty row to fill. Every row has Remove, the last one too.
+  const rows = Array.isArray(brief.speakers) && brief.speakers.length ? brief.speakers : [{}];
+  const part = (i, key, label) => `<div class="field"><label class="field-label" for="f-speaker-${key}-${i}">${label} ${i + 1}</label><input id="f-speaker-${key}-${i}" class="input" type="text" data-speaker="${i}" data-part="${key}" value="${esc(rows[i]?.[key] ?? '')}"></div>`;
+  const list = rows.map((_, i) => `<div class="speaker-row" role="group" aria-label="Speaker ${i + 1}">
+      ${part(i, 'name', 'Speaker\'s name')}${part(i, 'role', 'Role')}${part(i, 'affiliation', 'Affiliation')}
+      <button type="button" class="btn btn-quiet btn-small" data-remove-speaker="${i}" aria-label="Remove speaker ${i + 1}">Remove</button>
+    </div>`).join('');
+  return `<fieldset class="field speakers-field"><legend class="field-label">Speakers<span class="req" aria-hidden="true"> *</span></legend>
+    <p class="field-hint">Required. One or two, each a name exactly as they write it, with a role and an affiliation, such as Senior Lecturer, Example University.</p>
+    ${list}
+    ${rows.length < MAX_SPEAKERS ? '<button type="button" class="btn btn-secondary btn-small" data-add-speaker>Add a speaker</button>' : ''}
   </fieldset>`;
 }
 
@@ -381,6 +407,14 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
       brief.agenda[i] = row;
       // A row cleared to nothing is no row: it would only be refused as missing its time.
       if (blank(row.time) && blank(row.item) && blank(row.who)) dropRow('agenda', i, el.id);
+    } else if (el.dataset.speaker !== undefined) {
+      const i = Number(el.dataset.speaker);
+      if (!Array.isArray(brief.speakers)) brief.speakers = [];
+      const s = { ...(brief.speakers[i] ?? {}), [el.dataset.part]: el.value };
+      for (const key of ['role', 'affiliation']) if (blank(s[key])) delete s[key];
+      brief.speakers[i] = s;
+      // A speaker cleared to nothing is no speaker: it would only be refused as missing its name.
+      if (blank(s.name) && blank(s.role) && blank(s.affiliation)) dropRow('speakers', i, el.id);
     } else if (el.dataset.signature !== undefined) {
       const i = Number(el.dataset.signature);
       if (!Array.isArray(brief.signatures)) brief.signatures = [];
@@ -419,6 +453,15 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
     } else if (b.dataset.removeAgenda !== undefined) {
       // On the empty starting row there is nothing in the brief: Remove only clears the inputs.
       if (Array.isArray(brief.agenda)) dropRow('agenda', Number(b.dataset.removeAgenda));
+      else render(brief);
+      onEdit();
+    } else if (b.hasAttribute('data-add-speaker')) {
+      brief.speakers = [...(Array.isArray(brief.speakers) && brief.speakers.length ? brief.speakers : [{ name: '' }]), { name: '' }];
+      render(brief);
+      root.querySelector(`#f-speaker-name-${brief.speakers.length - 1}`)?.focus();
+      onEdit();
+    } else if (b.dataset.removeSpeaker !== undefined) {
+      if (Array.isArray(brief.speakers)) dropRow('speakers', Number(b.dataset.removeSpeaker));
       else render(brief);
       onEdit();
     } else if (b.hasAttribute('data-add-signature')) {

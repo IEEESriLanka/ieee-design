@@ -1,0 +1,31 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "slide",
+  "template": "talk",
+  "kicker": "Technical talk",
+  "title": "Getting Started in Research as a Student",
+  "subtitle": "Finding a question, a supervisor and your first paper",
+  "speakers": [
+    {
+      "name": "Alex Sample",
+      "role": "Research Engineer",
+      "affiliation": "Example Labs"
+    }
+  ],
+  "eventTitle": "Sample Research Evening",
+  "date": "Thursday, 4 March 2027",
+  "venue": "Room 101, Example University",
+  "unit": "IEEE Student Branch, Example University",
+  "photo": "../assets/person-cutout.png",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ]
+}

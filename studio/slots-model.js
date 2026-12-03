@@ -5,7 +5,7 @@
 // as the rules should judge it, and what still blocks a download. No DOM here; ui/uploads.js
 // draws the panel.
 
-import { isCutout, MAX_PARTNERS, MAX_SIGNATURES } from '../engine/rules.js';
+import { isCutout, MAX_PARTNERS, MAX_SIGNATURES, PERSON_TEMPLATE } from '../engine/rules.js';
 import { placeholderSlots } from '../engine/brief.js';
 import { ingest, release, PHOTO_BOX } from './images.js';
 
@@ -30,8 +30,8 @@ export const namedFile = (v) => {
 };
 const ok = (e) => Boolean(e && !e.error && e.url);
 const SLOT = /^(photos|partners|logos|signatures)\[(\d+)\]$/;
-/** The templates that take a photo, by piece. */
-const PHOTO_SLOT = { flyer: ['person', 'award'], linkedin: ['person', 'award'] };
+/** The templates that take a photo, by piece (the slide cover's is the speaker's). */
+const PHOTO_SLOT = { flyer: ['person', 'award'], linkedin: ['person', 'award'], slide: ['talk'] };
 /** The templates that draw a QR code, by piece (a LinkedIn card is tapped, not scanned). */
 const QR_SLOT = { flyer: ['event'], poster: ['event'] };
 
@@ -59,7 +59,9 @@ export function createSlots() {
   const hasQrSlot = () => Boolean(QR_SLOT[brief.piece]?.includes(template()));
   /** A certificate's signers, at most MAX_SIGNATURES: each has a slot for a scanned signature. */
   const signers = () => (brief.piece === 'certificate' && Array.isArray(brief.signatures) ? brief.signatures.slice(0, MAX_SIGNATURES) : []);
-  const needsCutout = () => profile.rules.cutout === 'required' && template() === 'person' && brief.photoOnGradient !== true;
+  /** The photo is a person's (a person piece, a slide cover's speaker), held to the cut-out rule. */
+  const isPerson = () => PERSON_TEMPLATE[brief.piece] === template();
+  const needsCutout = () => profile.rules.cutout === 'required' && isPerson() && brief.photoOnGradient !== true;
 
   // ---------------------------------------------------------------- slots and labels
 
@@ -89,7 +91,9 @@ export function createSlots() {
     return labels.length === 1 ? labels[0] : fallback;
   }
   function photoLabel() {
-    return placeholderLabel(brief.photo) || (template() === 'person' && !isMaster() ? 'cut-out photo' : 'photo');
+    if (placeholderLabel(brief.photo)) return placeholderLabel(brief.photo);
+    if (brief.piece === 'slide') return isMaster() ? "speaker's photo" : "speaker's cut-out";
+    return isPerson() && !isMaster() ? 'cut-out photo' : 'photo';
   }
   const qrLabel = () => placeholderLabel(brief.qr) || 'QR code';
   const signatureLabel = (s, i) => placeholderLabel(s?.image) || `signature ${i + 1}`;

@@ -210,6 +210,22 @@ test('a LinkedIn card gives one 1200 x 627 PNG per treatment and no PDF, --vecto
   await assert.rejects(render(briefPath, { story: true }), /a LinkedIn card has no "story" size; use card/);
 });
 
+test('a slide cover gives one 1920 x 1080 PNG per treatment and no PDF, --vector-pdf or not', { timeout: TIMEOUT }, async () => {
+  const briefPath = join(SAMPLES, 'ieee-sri-lanka-section/slide-talk.json');
+  const logs = [];
+  const files = await render(briefPath, { vectorPdf: true, log: (m) => logs.push(m) });
+  // The sample names the speaker's cut-out, so the speaker-led one is written too.
+  assert.deepEqual(files.map((f) => basename(f)), [
+    'ieee-sri-lanka-section-talk-navy-slide.png',
+    'ieee-sri-lanka-section-talk-light-slide.png',
+    'ieee-sri-lanka-section-talk-speaker-slide.png',
+    'options.png',
+  ]);
+  for (const f of pieces(files)) assert.equal(dims(f), '1920x1080', basename(f));
+  assert.ok(logs.includes('--vector-pdf is for print pieces; a slide cover is a PNG only, so the flag is ignored.'), logs.join('\n'));
+  await assert.rejects(render(briefPath, { story: true }), /a slide cover has no "story" size; use slide/);
+});
+
 test('a missing image file gives a clear error that names the file and the field', { timeout: TIMEOUT }, async () => {
   const sample = JSON.parse(readFileSync(join(SAMPLES, 'ieee-sri-lanka-section/flyer-event.json'), 'utf8'));
   const briefPath = join(outDir, 'missing-image.json');

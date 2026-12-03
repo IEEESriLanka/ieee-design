@@ -3,7 +3,11 @@
 // New work in the IEEE palette; the drawing code is in engine/pieces/<piece>/. Every template
 // has at least one light and one dark treatment. Plain ES module, no Node APIs.
 
-/** @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean}} TreatmentMeta */
+/**
+ * needsPhoto: the treatment draws the person's photo, so it is offered once one is added;
+ * oneSpeaker: it is led by one speaker, so it is not offered for a slide that names two.
+ * @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean, needsPhoto?: boolean, oneSpeaker?: boolean}} TreatmentMeta
+ */
 
 /** @type {Record<string, Record<string, TreatmentMeta[]>>} */
 export const treatments = {
@@ -73,5 +77,13 @@ export const treatments = {
       { id: 'block', ground: 'dark', note: 'An IEEE Blue ground with two rings: the headline in white, one line of body and a white button.' },
     ],
   },
-  slide: {},
+  // Slide covers: the unit logo and its lockup line top left, everything 80 px inside the
+  // edges; a light cover for a bright screen and a dark one for a dim room.
+  slide: {
+    talk: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, the title strong in Dark Blue and the speaker on a deep IEEE Blue card. Clear on a bright screen.' },
+      { id: 'glow', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow and a Cyan ring, the title in white over the speaker line. Holds up in a dim room.' },
+      { id: 'speaker', ground: 'light', needsPhoto: true, oneSpeaker: true, note: 'Led by the speaker: their photo in a circle or on a soft blue disc on the right, the name strong in Dark Blue beside the title.' },
+    ],
+  },
 };
