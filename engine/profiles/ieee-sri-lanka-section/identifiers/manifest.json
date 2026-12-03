@@ -1,0 +1,4 @@
+{
+  "source": "Official IEEE Sri Lanka Section identifier pack, from the identifier folder linked under Brand assets on www.ieee.lk/brand-guidelines. Files are placed here byte for byte; never edit, recolour or re-export them. Run node scripts/identifier-manifest.mjs --write after adding files, then set variation, ground and layout by hand.",
+  "files": []
+}
