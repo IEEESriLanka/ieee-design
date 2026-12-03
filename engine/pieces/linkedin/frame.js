@@ -4,7 +4,7 @@
 // drawing parts themselves (escaping, headlines, fit boxes, the logo slot, the partner band)
 // are the flyer's, from engine/pieces/flyer/parts.js.
 
-import { esc, headline, icon, logo, partnerCard as fittedPartnerCard, detailRows, rowsHtml } from '../flyer/parts.js';
+import { esc, titleAccent, icon, logo, partnerCard as fittedPartnerCard, detailRows, rowsHtml } from '../flyer/parts.js';
 
 /**
  * The Section identifier, horizontal, 340 px wide (51 px high, its clear space 51 px), so its
@@ -19,11 +19,15 @@ export const masterLogo = (ctx) => logo(ctx, { width: 340, height: 64 });
 /**
  * The partner row on a card: at most 620 px under a full-width layout, 300 px beside a photo,
  * then cut to the width its logos take at their common size, so the card hugs them and no gap
- * opens after the label.
+ * opens after the label. Rows 68 and 60 px high (76 in a column), half as tall again as before
+ * the review, as high as the fullest card still fits, so a partner's own wordmark reads larger
+ * when a feed shows the card at 46 per cent.
  */
 const ROW = {
-  wide: { width: 620, height: 44, labelled: 44, gap: 32 },
-  narrow: { width: 300, height: 40, labelled: 40, gap: 24 },
+  wide: { width: 620, height: 68, labelled: 68, gap: 36 },
+  narrow: { width: 300, height: 60, labelled: 60, gap: 28 },
+  // Under the title in a column beside a card: as wide as the column holds, the label above.
+  column: { width: 460, height: 76, labelled: 76, gap: 36 },
 };
 
 /**
@@ -31,15 +35,15 @@ const ROW = {
  * foot of the copy, inside the safe area, its label beside the logos (parts.js partnerCard).
  * @param {object} ctx
  * @param {{box: {width: number, height: number}}} lg the logo slot
- * @param {'wide'|'narrow'} [row]
+ * @param {'wide'|'narrow'|'column'} [row]
  */
 export const partnerCard = (ctx, lg, row = 'wide') => fittedPartnerCard(ctx, lg.box, ROW[row]);
 
 /** The small tracked label over a title, when the brief has one. */
 export const kicker = (brief) => (brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '');
 
-/** The title, with the accent as its own balanced line when given. */
-export const titleHtml = (brief) => `<span class="tl">${headline(brief.title)}</span>${brief.accent ? `<span class="accent">${headline(brief.accent)}</span>` : ''}`;
+/** The title, the accent (a year) running on after its last word, so it never sits alone. */
+export const titleHtml = (brief) => titleAccent(brief.title, brief.accent);
 
 /**
  * A web address that may break only before a slash: each part is an unbreakable inline block,

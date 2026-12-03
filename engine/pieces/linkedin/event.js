@@ -63,6 +63,7 @@ function date(ctx) {
 
 // ------------------------------------------------------------------ master
 
+/** The partners sit under the title, beside the feature card, so the card's height is the copy's. */
 function feature(ctx) {
   const { brief } = ctx;
   const lg = masterLogo(ctx);
@@ -70,10 +71,9 @@ function feature(ctx) {
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
-    <div class="col-main">${kicker(brief)}${title(brief)}</div>
+    <div class="col-main">${kicker(brief)}${title(brief)}${partnerCard(ctx, lg, 'column')}</div>
     <aside class="feature-card">${details(brief)}${actions(brief, true)}</aside>
   </div></section>
-  ${partnerCard(ctx, lg)}
 </main>`;
 }
 

@@ -98,6 +98,11 @@ function hero(ctx) {
 </main>`;
 }
 
+/**
+ * The recipient and their photo on the left, the award on the feature card beside them, the
+ * two set to one top and bottom; "on receiving the" leads into the award name on the card, so
+ * the card reads on from the name.
+ */
 function feature(ctx) {
   const c = copy(ctx);
   const lg = masterLogo(ctx);
@@ -106,8 +111,8 @@ function feature(ctx) {
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
-    <div class="col-main">${medal}<div class="kicker">${c.kicker}</div>${c.recipient}${c.lead}</div>
-    <div class="award-card">${c.award(150)}${byLine(c)}</div>
+    <div class="col-main">${medal}<div class="kicker">${c.kicker}</div>${c.recipient}</div>
+    <div class="award-card">${c.lead}${c.award(150)}${byLine(c)}</div>
   </div></section>
   ${partnerCard(ctx, lg)}
 </main>`;

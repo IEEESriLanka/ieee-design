@@ -11,12 +11,13 @@ import { sectionLogo, masterLogo, partnerCard, kicker } from './frame.js';
  * The copy every person treatment shares, escaped. A card is read at half size, so under the
  * name and role it carries one supporting line, not two: the event (its title, date, time or
  * venue) when the brief names one, since a speaker card is about the talk; the affiliation
- * only when there is no event.
+ * only when there is no event. With a talk, the event is its row of date, time and venue only:
+ * the topic says what it is, and a line is cut rather than every line shrunk.
  */
 function copy(ctx) {
   const { brief } = ctx;
   const label = brief.topicLabel !== '' ? `<div class="topic-label">${esc(brief.topicLabel ?? 'Speaking on')}</div>` : '';
-  const event = eventLine(ctx);
+  const event = eventLine(ctx, !brief.topic);
   return {
     kicker: kicker(brief),
     role: `<div class="role">${esc(brief.role)}</div>`,
@@ -26,13 +27,14 @@ function copy(ctx) {
   };
 }
 
-/** The event under the person, as its title and one row of date, time and venue. */
-function eventLine(ctx) {
+/** The event under the person: its title (when `titled`) and one row of date, time and venue. */
+function eventLine(ctx, titled) {
   const { brief } = ctx;
   const parts = [['calendar', brief.date], ['clock', brief.time], ['pin', brief.venue]].filter(([, v]) => v);
-  if (!brief.eventTitle && !parts.length) return '';
+  const title = titled && brief.eventTitle;
+  if (!title && !parts.length) return '';
   const row = parts.map(([i, t]) => `<span class="drow">${icon(i)}<span>${esc(t)}</span></span>`).join('');
-  return `<div class="event-line">${brief.eventTitle ? `<div class="event-title">${esc(brief.eventTitle)}</div>` : ''}${row ? `<div class="event-row">${row}</div>` : ''}</div>`;
+  return `<div class="event-line">${title ? `<div class="event-title">${esc(title)}</div>` : ''}${row ? `<div class="event-row">${row}</div>` : ''}</div>`;
 }
 
 // ------------------------------------------------------------------ Section

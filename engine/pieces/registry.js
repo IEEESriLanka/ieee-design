@@ -104,7 +104,7 @@ export const PIECES = {
     pngScale: 1,
     pdf: null,
     medium: 'screen',
-    // Copy zooms no lower than 0.85, so the smallest label (20 px) is still 17 px, and ends
+    // Copy zooms no lower than 0.85, so the smallest label (22 px) is still 19 px, and ends
     // 68 px above the bottom edge (or the footer strip), 8 px clear of the 60 px safe area.
     fit: { root: '.piece', zoomFloor: 0.86, safeBottom: 68 },
     // The 60 px safe area on every side: inspectPage's floor sits safeBottom - 8 above the

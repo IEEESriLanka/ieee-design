@@ -1,7 +1,7 @@
 /* The LinkedIn card, 1200 x 627 CSS px, downloaded as a PNG at that size. Split at the
    @profile markers by scripts/build-styles.mjs: "shared" goes in every card, each profile part
    only in that profile's. Read in a feed about 550 px wide, so every size here holds up at
-   half size: titles 56 px and up, details and body lines 22 px and up, nothing under 20 px.
+   half size: titles 56 px and up, details and body lines 22 px and up, nothing under 22 px.
    Every word and logo stays 60 px inside every edge (registry.js check). The same rules as
    the flyer: no rgba, opacity, filter, blur or blurred shadow; glows are radial gradients
    between opaque colours that end on the ground. */
@@ -29,10 +29,14 @@ img { display: block; }
 .body > :last-child { margin-bottom: auto; }
 .cols { align-self: stretch; flex: none; display: flex; align-items: center; gap: 48px; }
 .col-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+/* A headline whose words are bound together (headline()) never runs past its column: held to
+   it, it overflows its own box, so the page script sets it smaller instead. */
+.col-main > [data-fit] { max-width: 100%; }
 .icon { width: 26px; height: 26px; flex: none; }
-.kicker { flex: none; margin-bottom: 14px; font-size: 20px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; line-height: 1.2; }
+.kicker { flex: none; margin-bottom: 14px; font-size: 22px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; line-height: 1.2; }
+/* Title and accent are one balanced headline (titleAccent): the accent year runs on after the
+   title's last word, never alone on a line. */
 .title { font-size: 68px; line-height: 1.02; text-wrap: balance; }
-.title > * { display: block; text-wrap: balance; }
 .sub { font-size: 26px; line-height: 1.35; text-wrap: balance; }
 .rows { display: flex; flex-direction: column; gap: 10px; }
 .drow { display: flex; align-items: center; gap: 12px; font-size: 24px; font-weight: 600; line-height: 1.25; }
@@ -49,10 +53,10 @@ img { display: block; }
 /* People: the name, the role and the talk. */
 .who { flex: none; display: flex; flex-direction: column; gap: 6px; }
 .name { font-size: 56px; line-height: 1.02; text-wrap: balance; }
-.role { font-size: 20px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.3; }
+.role { font-size: 22px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; line-height: 1.3; }
 .aff { font-size: 22px; line-height: 1.3; }
 .topic { flex: none; margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
-.topic-label { font-size: 20px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.topic-label { font-size: 22px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
 .topic-title { font-size: 30px; font-weight: 700; line-height: 1.18; letter-spacing: -.01em; text-wrap: balance; }
 .event-line { flex: none; margin-top: 14px; display: flex; flex-direction: column; gap: 4px; }
 .event-title { font-size: 22px; font-weight: 700; }
@@ -61,18 +65,21 @@ img { display: block; }
 .event-row .icon { width: 22px; height: 22px; }
 /* Awards: the award name is the hero, the recipient above it. */
 .recipient-name { font-size: 40px; font-weight: 600; line-height: 1.1; letter-spacing: -.01em; }
-.lead { margin-top: 8px; font-size: 20px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
+.lead { margin-top: 8px; font-size: 22px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; }
 .award-name { margin-top: 14px; font-size: 64px; line-height: 1.04; text-wrap: balance; }
-.by { margin-top: 16px; font-size: 20px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.by { margin-top: 16px; font-size: 22px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
 .side.medal { right: 110px; top: 124px; width: 380px; height: 380px; }
 /* The partner card: the flyer's white band, as a card at the foot of the copy, the label
    beside the logos. */
-.partner-card { flex: none; margin-top: 18px; align-self: flex-start; }
-.partners { display: flex; align-items: center; gap: 22px; background: #FFFFFF; border-radius: 14px; padding: 10px 22px; }
+.partner-card { flex: none; margin-top: 14px; align-self: flex-start; }
+.partners { display: flex; align-items: center; gap: 22px; background: #FFFFFF; border-radius: 14px; padding: 6px 22px; }
 .partners-row { position: relative; flex: none; }
 .partner { position: absolute; object-fit: contain; }
 .partners-rule { position: absolute; top: 4px; bottom: 4px; width: 1px; display: block; }
-.partners-label { flex: none; font-size: 20px; line-height: 1.2; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; }
+/* In a column the label sits above the logos, so the card is never wider than the column. */
+.col-main .partner-card { margin-top: 28px; }
+.col-main .partners { flex-direction: column; align-items: flex-start; gap: 8px; }
+.partners-label { flex: none; font-size: 22px; line-height: 1.2; letter-spacing: .16em; text-transform: uppercase; font-weight: 600; }
 
 /* @profile ieee-sri-lanka-section */
 /* The Section look, as the flyer sets it: navy and IEEE Blue grounds with opaque blooms, the
@@ -114,7 +121,7 @@ html, body { background: #05223E; }
 .when { flex: none; display: flex; flex-direction: column; align-items: flex-start; padding-right: 44px; margin-right: 44px; border-right: 4px solid #D4A84B; }
 .when .day { order: -1; font-weight: 700; font-size: 176px; line-height: .8; letter-spacing: -.05em; color: #58B0EC; }
 .when .month { margin-top: 18px; font-weight: 700; font-size: 52px; line-height: 1; letter-spacing: .02em; }
-.when .weekday { margin-top: 10px; font-size: 20px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #A9C4DD; }
+.when .weekday { margin-top: 10px; font-size: 22px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #A9C4DD; }
 .when.text { max-width: 340px; font-weight: 700; font-size: 44px; line-height: 1.1; }
 .sl-date .title { font-size: 60px; }
 .sl-date .rows { margin-top: 20px; }
@@ -174,7 +181,7 @@ html, body { background: #05223E; }
 /* ---------- award / navy-gold: the award name in gold, the photo in a gold ring */
 .sl-award { --beside: 540px; }
 .gold-kicker { flex: none; display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
-.gold-kicker span { font-size: 20px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: #D4A84B; }
+.gold-kicker span { font-size: 22px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: #D4A84B; }
 .gold-kicker i { display: block; width: 80px; height: 3px; background: #D4A84B; border-radius: 2px; }
 .sl-award .lead { color: #58B0EC; }
 .sl-award .award-name { font-weight: 700; letter-spacing: -.025em; color: #F2D58C; }
@@ -191,7 +198,7 @@ html, body { background: #05223E; }
 
 /* award / light-band: the award name across a dark band edged in gold */
 .sl-band .recipient { flex: none; display: flex; align-items: center; gap: 26px; }
-.sl-band .congrats { font-size: 20px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #00629B; margin-bottom: 8px; }
+.sl-band .congrats { font-size: 22px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #00629B; margin-bottom: 8px; }
 .sl-band .recipient-name { font-weight: 700; color: #0B1220; }
 .sl-band .lead { color: #46566B; }
 /* The box holds the head that rises 22 px above the disc, so nothing sits on it. */
@@ -202,7 +209,7 @@ html, body { background: #05223E; }
 .mini.round img { left: 0; top: 22px; width: 128px; height: 128px; border-radius: 50%; object-fit: cover; }
 /* The band runs edge to edge: its ground is a pseudo-element far wider than the card, so it
    stays full bleed however far the page script zooms the copy. */
-.band { position: relative; isolation: isolate; flex: none; align-self: stretch; margin-top: 26px; padding: 24px 0; }
+.band { position: relative; isolation: isolate; flex: none; align-self: stretch; margin-top: 22px; padding: 20px 0; }
 .band::before { content: ""; position: absolute; z-index: -1; top: 0; bottom: 0; left: -100vw; right: -100vw; background: #0B1220; border-top: 5px solid #D4A84B; border-bottom: 5px solid #D4A84B; }
 .band .award-name { margin-top: 0; color: #FFFFFF; font-weight: 700; font-size: 50px; line-height: 1.08; letter-spacing: .01em; text-transform: uppercase; }
 .sl-band .by { color: #00629B; }
@@ -224,7 +231,7 @@ html, body { background: #F1F2F2; }
 .partners { border: 1px solid #D6D7D7; }
 .partners-label { color: #00629B; }
 .partners-rule { background: #D6D7D7; }
-.logo-placeholder { display: flex; align-items: center; justify-content: center; border: 2px dashed #75787B; font-size: 20px; font-weight: 600; color: #002855; }
+.logo-placeholder { display: flex; align-items: center; justify-content: center; border: 2px dashed #75787B; font-size: 22px; font-weight: 600; color: #002855; }
 .logo-placeholder.on-dark { border-color: #CCE0EB; color: #FFFFFF; }
 .kicker { display: flex; align-items: center; gap: 14px; color: #00629B; }
 .kicker::before { content: ""; display: block; width: 36px; height: 5px; background: currentColor; flex: none; }
@@ -290,7 +297,7 @@ html, body { background: #F1F2F2; }
 .cal { flex: none; width: 210px; display: flex; flex-direction: column; align-items: center; overflow: hidden; border-radius: 24px; background: #00629B; color: #FFFFFF; text-align: center; box-shadow: 0 8px 0 0 #CCE0EB; }
 .cal .month { align-self: stretch; padding: 10px 0 8px .24em; background: #002855; font-weight: 800; font-size: 30px; letter-spacing: .24em; }
 .cal .day { padding-top: 8px; font-weight: 800; font-size: 120px; line-height: 1; letter-spacing: -.05em; }
-.cal .weekday { padding: 2px 8px 18px .2em; font-size: 20px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #CCE0EB; }
+.cal .weekday { padding: 2px 8px 18px .2em; font-size: 22px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #CCE0EB; }
 .cal.text { padding: 22px 20px; font-weight: 800; font-size: 30px; line-height: 1.15; text-align: left; }
 .m-calendar .title { font-size: 60px; }
 .m-calendar .rows { margin-top: 20px; }
@@ -313,13 +320,15 @@ html, body { background: #F1F2F2; }
 .side.stage.is-cut::after { content: ""; position: absolute; right: -150px; top: -170px; width: 440px; height: 440px; border-radius: 50%; border: 3px solid #00B5E2; }
 .side.stage.is-cut .photo { position: relative; z-index: 1; height: 92%; width: auto; max-width: 100%; object-fit: contain; object-position: 50% 100%; }
 .side.stage.framed .photo { width: 100%; height: 100%; object-fit: cover; }
-.m-stage .topic { padding-left: 20px; border-left: 5px solid #00B5E2; }
+/* The talk's accent bar hangs in the margin, so the words stay on the column. */
+.m-stage .topic { position: relative; }
+.m-stage .topic::before { content: ""; position: absolute; left: -25px; top: 4px; bottom: 4px; width: 5px; background: #00B5E2; }
 .m-stage .event-row .icon { stroke: #00B5E2; }
 
 /* ---------- award / hero: Dark Blue, the award name in white */
 .m-hero.has-side { --beside: 540px; }
 .m-hero .gold { flex: none; display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
-.m-hero .gold span { font-size: 20px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #CCE0EB; }
+.m-hero .gold span { font-size: 22px; font-weight: 700; letter-spacing: .3em; text-transform: uppercase; color: #CCE0EB; }
 .m-hero .gold i { display: block; width: 70px; height: 4px; background: #FFC72C; }
 .m-hero .deco.ring { border-radius: 50%; border: 3px solid #00B5E2; }
 .m-hero .deco.r1 { right: -230px; bottom: -300px; width: 620px; height: 620px; }
@@ -330,16 +339,19 @@ html, body { background: #F1F2F2; }
 .medal .round { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; }
 .medal .round img { width: 100%; height: 100%; object-fit: cover; }
 
-/* award / feature: the recipient on the left, the award name on the feature card */
-.m-afeature .cols { gap: 40px; }
-.m-afeature .col-main { flex: none; width: 430px; }
+/* award / feature: the recipient and photo on the left, the award on the feature card beside
+   them, both set to one top and bottom (the card's words centred in it), "on receiving the"
+   leading into the award name on the card. */
+.m-afeature .cols { gap: 40px; align-items: stretch; }
+.m-afeature .col-main { flex: none; width: 430px; justify-content: center; }
 /* As the mini medal: the box holds the head rising 22 px above the disc. */
-.medal.inline { position: relative; flex: none; width: 140px; height: 162px; margin-bottom: 22px; }
+.medal.inline { position: relative; flex: none; width: 184px; height: 206px; margin-bottom: 22px; }
 .medal.inline .ring, .medal.inline .round { top: 22px; }
 .medal.inline .ring { background: radial-gradient(closest-side, #E6EFF5 0%, #CCE0EB 100%); box-shadow: 0 0 0 5px #00629B; }
-.medal.inline .cut { height: 162px; border-radius: 0 0 70px 70px; }
+.medal.inline .cut { height: 206px; border-radius: 0 0 92px 92px; }
 .m-afeature .recipient-name { font-weight: 800; font-size: 44px; line-height: 1.04; letter-spacing: -.03em; }
-.award-card { flex: 1 1 0; min-width: 0; background: #00629B; color: #FFFFFF; border-radius: 28px; padding: 36px 38px 32px; box-shadow: 0 8px 0 0 #CCE0EB; }
+.award-card { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; justify-content: center; background: #00629B; color: #FFFFFF; border-radius: 28px; padding: 36px 38px 32px; box-shadow: 0 8px 0 0 #CCE0EB; }
+.award-card .lead { margin-top: 0; margin-bottom: 12px; color: #CCE0EB; }
 .award-card .award-name { margin-top: 0; font-size: 58px; }
 .award-card .by { margin-top: 18px; padding-top: 16px; border-top: 1px solid #CCE0EB; color: #CCE0EB; }
 
@@ -347,4 +359,6 @@ html, body { background: #F1F2F2; }
 .m-news .title { font-size: 72px; }
 .m-block.m-news .sub { margin-top: 18px; max-width: 860px; }
 .m-block.m-news .acts { margin-top: 28px; }
-.m-light.m-news .feature-card { width: 440px; }
+/* The headline keeps a 72 px gutter to the card (titles end short of their box). */
+.m-light.m-news .cols { gap: 72px; }
+.m-light.m-news .feature-card { width: 420px; }

@@ -268,9 +268,9 @@ test('the event card has no QR code and leads with the title', () => {
 
 // ------------------------------------------------------------------ craft
 
-test('type holds up at half size: nothing set under 20 px, details and body lines at 22 px and up', () => {
+test('type holds up at half size: nothing set under 22 px, details and body lines at 22 px and up', () => {
   for (const [part, css] of Object.entries(STYLES)) {
-    for (const [decl, px] of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) assert.ok(Number(px) >= 20, `${part}: ${decl}`);
+    for (const [decl, px] of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) assert.ok(Number(px) >= 22, `${part}: ${decl}`);
   }
   for (const cls of ['sub', 'drow']) {
     const sizes = Object.values(STYLES).flatMap((css) => [...css.matchAll(new RegExp(`\\.${cls}\\b[^{]*\\{[^}]*font-size:\\s*(\\d+)px`, 'g'))].map((m) => Number(m[1])));
@@ -354,4 +354,29 @@ test('the fullest brief (longest copy, a labelled partner card) still builds eve
       assert.match(html, /<div class="partners-label">With thanks to<\/div>/, `${c.name} ${t.id}`);
     }
   }
+});
+
+// ------------------------------------------------------------------ polish before review
+
+test('the accent year runs on after the title, bound to its last word', () => {
+  for (const b of built.filter((x) => x.brief.accent)) assert.match(b.out.html, /<\/span>&nbsp;<span class="accent">/, label(b));
+  assert.doesNotMatch(STYLES.shared, /\.title > \* \{ display: block/);
+});
+
+test('the award feature card leads with "on receiving the", and the person card with a talk cuts the event title', () => {
+  for (const b of built.filter((x) => x.profile === MASTER && x.brief.template === 'award' && x.treatment.id === 'feature')) {
+    assert.match(b.out.html, /<div class="award-card"><div class="lead">/, label(b));
+  }
+  for (const b of built.filter((x) => x.brief.template === 'person' && x.brief.topic)) {
+    assert.ok(!b.out.html.includes('class="event-title"'), label(b));
+  }
+});
+
+test('partner logos stand 64 to 76 px high on a card, and the stage card hangs its talk bar in the margin', () => {
+  const c = cases.find((x) => x.assets.partners?.length);
+  const { html } = buildPiece({ brief: c.brief, treatment: treatmentsOf(c.profile, c.brief.template)[0].id, profile: c.profile, assets: c.assets });
+  const heights = [...html.matchAll(/class="partner"[^>]*height:([\d.]+)px/g)].map((m) => Number(m[1]));
+  assert.ok(heights.length && Math.max(...heights) >= 64, String(heights));
+  assert.match(STYLES[MASTER], /\.m-stage \.topic::before \{[^}]*left: -25px;/);
+  assert.doesNotMatch(STYLES[MASTER], /\.m-stage \.topic \{[^}]*padding-left/);
 });
