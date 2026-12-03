@@ -1,0 +1,139 @@
+// Brand rules, checked against a brief before anything is drawn. Ported from the ieee.lk
+// handbook flyer rules. Plain ES module, no Node APIs. Every message starts with the field
+// or rule it is about, so the studio can show it to a volunteer and tests can match it.
+
+import { validateBriefShape } from './brief.js';
+
+/** @typedef {{width?: number, height?: number, hasAlpha: boolean, edgeAlpha: number}} ImageInfo */
+
+// Award instruments: anything a recipient is given rather than recognised for. Verbatim.
+const PRIZE = /\b(?:prizes?|cash|money|monetary|USD|LKR|rupees?|dollars?|plaques?|trophy|trophies|medals?|certificates?|cheques?|vouchers?|gift\s?cards?|stipends?|scholarships?|fee\s+waivers?|subsid(?:y|ies|ised|ized)|reimburse(?:d|ment|ments)?|award\s+instruments?|worth)\b|\bRs\.?\s?\d|US\s?\$|\$\s?\d/i;
+const DASH = new RegExp('[\\u2013\\u2014]');
+
+/**
+ * A photo counts as a cut-out when it has an alpha channel and its border is
+ * (nearly) transparent: edgeAlpha is the mean alpha along the image border, 0 to 1.
+ */
+export const CUTOUT_EDGE_ALPHA_MAX = 0.1;
+export const MAX_PARTNERS = 6;
+export const MAX_AWARDS = 6;
+
+export function mentionsPrize(text) {
+  return PRIZE.test(String(text));
+}
+export function hasDash(text) {
+  return DASH.test(String(text));
+}
+
+/**
+ * Required fields by piece, then template. Other pieces add their entries in their own tasks.
+ * A missing entry means nothing is required yet.
+ */
+export const REQUIRED = {
+  flyer: {
+    event: ['title', 'date', 'venue'],
+    person: ['name', 'role', 'photo'],
+    award: ['awards'],
+    recap: ['title', 'photos'],
+  },
+};
+
+/** The person template of each piece that takes the cut-out rule. */
+const PERSON = { flyer: 'person', linkedin: 'person' };
+
+/** Every string in the brief with a dotted path, so a finding can say where it is. */
+export function textFields(value, path = '') {
+  if (typeof value === 'string') return [[path, value]];
+  if (Array.isArray(value)) return value.flatMap((v, i) => textFields(v, `${path}[${i}]`));
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => textFields(v, path ? `${path}.${k}` : k));
+  }
+  return [];
+}
+
+// Paths, file names and identifiers are not shown as copy, so they are not held to copy rules.
+const NOT_COPY = /(^|\.)(profile|piece|template|size|font|treatment|focal|ground|photo|photos|src|qr|logo|logos|partners)(\[\d+\])?(\.|$)/;
+export function copyFields(brief) {
+  return textFields(brief).filter(([path]) => !NOT_COPY.test(path));
+}
+
+const isEmpty = (v) =>
+  v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && v.length === 0);
+
+const slotSrc = (slot) => (typeof slot === 'string' ? slot : slot?.src);
+const isPlaceholder = (slot) => String(slotSrc(slot) ?? '').startsWith('upload:');
+
+/**
+ * @param {Record<string, any>} brief
+ * @param {import('./profiles/index.js').Profile} profile
+ * @param {Record<string, ImageInfo>} [images] keyed by brief field, e.g. "photo"
+ * @returns {{refusals: string[], warnings: string[]}}
+ */
+export function checkBrief(brief, profile, images = {}) {
+  const refusals = [];
+  const warnings = [];
+
+  const shape = validateBriefShape(brief);
+  if (!shape.ok) return { refusals: shape.errors.map((e) => `brief: ${e}`), warnings };
+
+  const { piece, template } = brief;
+  if (brief.profile !== profile.id) {
+    refusals.push(`profile: the brief names ${brief.profile} but ${profile.id} is being checked`);
+  }
+
+  if (brief.font !== undefined && !profile.fonts.allowed.includes(brief.font)) {
+    refusals.push(`font: "${brief.font}" is not allowed in ${profile.id}; use one of ${profile.fonts.allowed.join(', ')}`);
+  }
+
+  for (const key of REQUIRED[piece]?.[template] ?? []) {
+    if (isEmpty(brief[key])) refusals.push(`${key}: the ${template} ${piece} needs "${key}"`);
+  }
+
+  // Copy rule: no em or en dashes in anything a reader sees, in either profile.
+  for (const [path, text] of copyFields(brief)) {
+    if (hasDash(text)) refusals.push(`${path}: copy rule, no em or en dash; write "12 to 14 May", or use a comma or colon`);
+  }
+
+  // Prize rule: the Section refuses, master warns. Award templates only; elsewhere a mention warns.
+  for (const [path, text] of copyFields(brief)) {
+    const hit = text.match(PRIZE);
+    if (!hit) continue;
+    if (template === 'award') {
+      const msg = `${path}: prize rule, award pieces never mention prizes or award instruments ("${hit[0]}"); say what the award recognises instead`;
+      (profile.rules.prize === 'refuse' ? refusals : warnings).push(msg);
+    } else {
+      warnings.push(`${path}: mentions "${hit[0]}"; if this is about an award, leave the award instrument out`);
+    }
+  }
+
+  if (piece === 'flyer' && template === 'award') {
+    const awards = Array.isArray(brief.awards) ? brief.awards : [];
+    if (awards.length > MAX_AWARDS) refusals.push(`awards: a flyer takes at most ${MAX_AWARDS} awards; split the rest into a second flyer`);
+    awards.forEach((a, i) => {
+      if (!a || isEmpty(a.award)) refusals.push(`awards[${i}].award: needs the award's name, which is the hero`);
+      if (!a || isEmpty(a.recipient)) refusals.push(`awards[${i}].recipient: needs a recipient`);
+    });
+  }
+
+  if (piece === 'flyer' && template === 'recap') {
+    const n = Array.isArray(brief.photos) ? brief.photos.length : 0;
+    if (n && n < 3) refusals.push('photos: a recap needs at least 3 photos for a photo wall');
+    if (n > 30) refusals.push('photos: a recap takes at most 30 photos');
+  }
+
+  // Cut-out rule. Without an ImageInfo (not uploaded yet) or with a placeholder, nothing to judge.
+  if (PERSON[piece] === template && profile.rules.cutout === 'required' && brief.photoOnGradient !== true) {
+    const info = images.photo;
+    if (info && !isEmpty(brief.photo) && !isPlaceholder(brief.photo)) {
+      if (!info.hasAlpha || info.edgeAlpha > CUTOUT_EDGE_ALPHA_MAX) {
+        refusals.push('photo: cut-out rule, person pieces need a cut-out (a PNG with a transparent background), or set "photoOnGradient": true if it is already on the ExCom blue gradient');
+      }
+    }
+  }
+
+  if (Array.isArray(brief.partners) && brief.partners.length > MAX_PARTNERS) {
+    refusals.push(`partners takes at most ${MAX_PARTNERS} logos`);
+  }
+
+  return { refusals, warnings };
+}

@@ -1,0 +1,91 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { getProfile } from '../engine/profiles/index.js';
+import { checkBrief, mentionsPrize, hasDash, copyFields } from '../engine/rules.js';
+
+const S = getProfile('ieee-sri-lanka-section');
+const M = getProfile('ieee-master');
+const DASH = '–';
+const opaque = { photo: { width: 800, height: 800, hasAlpha: false, edgeAlpha: 1 } };
+const cutout = { photo: { width: 800, height: 800, hasAlpha: true, edgeAlpha: 0 } };
+
+test('prizes refuse in the Section, warn in master', () => {
+  const b = { v: 1, piece: 'flyer', template: 'award', awards: [{ award: 'Best Paper', recipient: 'A' }], citation: 'wins LKR 50,000' };
+  const s = checkBrief({ ...b, profile: S.id }, S);
+  assert.equal(s.refusals.length, 1);
+  assert.match(s.refusals[0], /^citation: .*prize/);
+  const m = checkBrief({ ...b, profile: M.id }, M);
+  assert.equal(m.refusals.length, 0);
+  assert.equal(m.warnings.length, 1);
+});
+
+test('prize rule reaches award templates of other pieces', () => {
+  const b = { v: 1, profile: S.id, piece: 'certificate', template: 'award', citation: 'with a trophy' };
+  assert.equal(checkBrief(b, S).refusals.length, 1);
+});
+
+test('dashes refuse in any copy field, in both profiles', () => {
+  for (const p of [S, M]) {
+    const b = { v: 1, profile: p.id, piece: 'flyer', template: 'event', title: `A ${DASH} B`, date: '1 May', venue: 'Hall' };
+    const r = checkBrief(b, p).refusals;
+    assert.equal(r.length, 1);
+    assert.match(r[0], /^title: /);
+  }
+});
+
+test('file names and paths are not held to copy rules', () => {
+  const b = { v: 1, profile: M.id, piece: 'flyer', template: 'event', title: 'T', date: 'D', venue: 'V', photo: `a${DASH}b.jpg` };
+  assert.deepEqual(checkBrief(b, M).refusals, []);
+});
+
+test('Section person needs a cut-out unless photoOnGradient', () => {
+  const b = { v: 1, profile: S.id, piece: 'flyer', template: 'person', name: 'A B', role: 'Chair', photo: 'p.jpg' };
+  const r = checkBrief(b, S, opaque).refusals;
+  assert.equal(r.length, 1);
+  assert.match(r[0], /^photo: /);
+  assert.equal(checkBrief({ ...b, photoOnGradient: true }, S, opaque).refusals.length, 0);
+  assert.equal(checkBrief({ ...b, profile: M.id }, M, opaque).refusals.length, 0);
+  assert.equal(checkBrief(b, S, cutout).refusals.length, 0);
+  // alpha present but the edges are opaque: not a cut-out
+  assert.equal(checkBrief(b, S, { photo: { hasAlpha: true, edgeAlpha: 0.9 } }).refusals.length, 1);
+});
+
+test('no ImageInfo yet, or a placeholder photo, is not a refusal', () => {
+  const b = { v: 1, profile: S.id, piece: 'flyer', template: 'person', name: 'A B', role: 'Chair', photo: 'p.jpg' };
+  assert.equal(checkBrief(b, S).refusals.length, 0);
+  assert.equal(checkBrief({ ...b, photo: 'upload: headshot' }, S, opaque).refusals.length, 0);
+});
+
+test('seven partners refuse', () => {
+  const partners = Array.from({ length: 7 }, (_, i) => `p${i}.png`);
+  const b = { v: 1, profile: M.id, piece: 'flyer', template: 'event', title: 'T', date: 'D', venue: 'V', partners };
+  assert.deepEqual(checkBrief(b, M).refusals, ['partners takes at most 6 logos']);
+  assert.deepEqual(checkBrief({ ...b, partners: partners.slice(0, 6) }, M).refusals, []);
+});
+
+test('a font outside the profile refuses, naming the profile', () => {
+  const b = { v: 1, profile: M.id, piece: 'flyer', template: 'event', title: 'T', date: 'D', venue: 'V', font: 'outfit' };
+  const r = checkBrief(b, M).refusals;
+  assert.equal(r.length, 1);
+  assert.match(r[0], /^font: .*ieee-master/);
+  assert.equal(checkBrief({ ...b, profile: S.id, font: 'outfit' }, S).refusals.length, 0);
+});
+
+test('required flyer fields refuse by name', () => {
+  const r = checkBrief({ v: 1, profile: M.id, piece: 'flyer', template: 'event', title: 'T' }, M).refusals;
+  assert.deepEqual(r, ['date: the event flyer needs "date"', 'venue: the event flyer needs "venue"']);
+});
+
+test('schema errors become refusals; profile mismatch refuses', () => {
+  const r = checkBrief({ v: 2, profile: M.id, piece: 'flyer', template: 'event' }, M).refusals;
+  assert.ok(r.length >= 1 && r.every((x) => x.startsWith('brief: ')));
+  const mm = checkBrief({ v: 1, profile: S.id, piece: 'flyer', template: 'event', title: 'T', date: 'D', venue: 'V' }, M).refusals;
+  assert.match(mm[0], /^profile: /);
+});
+
+test('ported helpers', () => {
+  assert.equal(mentionsPrize('a cash prize'), true);
+  assert.equal(mentionsPrize('Best Paper'), false);
+  assert.equal(hasDash(`a${DASH}b`), true);
+  assert.deepEqual(copyFields({ title: 'x', photo: 'y', awards: [{ award: 'z' }] }).map(([p]) => p), ['title', 'awards[0].award']);
+});
