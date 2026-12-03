@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://design.ieee.lk/engine/brief.schema.json",
+  "title": "IEEE Design Kit brief",
+  "description": "What a chatbot writes and the studio reads. Content fields are open: later tasks add template fields. Brand rules (partner cap, award wording) are enforced elsewhere, not here.",
+  "type": "object",
+  "required": ["v", "profile", "piece", "template"],
+  "additionalProperties": true,
+  "properties": {
+    "v": { "const": 1 },
+    "profile": { "enum": ["ieee-master", "ieee-sri-lanka-section"] },
+    "piece": { "enum": ["flyer", "poster", "certificate", "linkedin", "slide"] },
+    "template": { "type": "string" },
+    "treatment": { "type": "string" },
+    "size": { "enum": ["post", "story"], "description": "Flyer only." },
+    "font": { "type": "string" },
+    "title": { "type": "string" },
+    "subtitle": { "type": "string" },
+    "date": { "type": "string" },
+    "time": { "type": "string" },
+    "venue": { "type": "string" },
+    "name": { "type": "string" },
+    "role": { "type": "string" },
+    "citation": { "type": "string" },
+    "awards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "award": { "type": "string" }, "recipient": { "type": "string" } }
+      }
+    },
+    "agenda": { "type": "array", "items": { "type": "string" } },
+    "speakers": { "type": "array", "items": { "type": "string" } },
+    "logo": { "$ref": "#/$defs/imageSlot" },
+    "logos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
+    "partners": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
+    "photo": { "$ref": "#/$defs/imageSlot" },
+    "photos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "piece": { "const": "flyer" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["event", "person", "award", "recap"] } } }
+    },
+    {
+      "if": { "properties": { "piece": { "const": "poster" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["event"] } }, "not": { "required": ["size"] } }
+    },
+    {
+      "if": { "properties": { "piece": { "const": "certificate" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["participation", "appreciation", "award"] } }, "not": { "required": ["size"] } }
+    },
+    {
+      "if": { "properties": { "piece": { "const": "linkedin" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["event", "person", "award", "announcement"] } }, "not": { "required": ["size"] } }
+    },
+    {
+      "if": { "properties": { "piece": { "const": "slide" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["talk"] } }, "not": { "required": ["size"] } }
+    }
+  ],
+  "$defs": {
+    "imageSlot": {
+      "description": "A path, an \"upload: label\" placeholder, or an object with src, optional focal point and ground.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["src"],
+          "properties": {
+            "src": { "type": "string" },
+            "focal": {
+              "type": "object",
+              "required": ["x", "y"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            },
+            "ground": { "enum": ["light", "dark"] }
+          }
+        }
+      ]
+    }
+  }
+}
