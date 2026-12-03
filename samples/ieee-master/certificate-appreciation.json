@@ -11,7 +11,7 @@
   "issuer": "IEEE Sample Unit Student Branch",
   "signatures": [
     { "name": "Riley Sample", "role": "Branch Chair", "image": "../assets/signature-2.png" },
-    { "name": "Morgan Example", "role": "Conference Chair" }
+    { "name": "Morgan Example", "role": "Conference Chair", "image": "../assets/signature-3.png" }
   ],
   "logos": [
     { "src": "../assets/sample-unit-logo.png", "ground": "light" },

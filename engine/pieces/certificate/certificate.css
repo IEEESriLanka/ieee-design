@@ -49,8 +49,9 @@ img { display: block; }
 .strip { flex: none; align-self: stretch; margin: 60px calc(-1 * var(--side)) 0; display: flex; flex-direction: column; align-items: stretch; padding: 0 var(--side) 46px; background: #FFFFFF; color: var(--ink); }
 .sig-row { display: flex; justify-content: space-evenly; align-items: flex-start; }
 .sig { width: 236px; display: flex; flex-direction: column; align-items: center; }
-/* A scanned signature stands on its line, its aspect kept, never stretched or recoloured. */
-.sig-ink { align-self: stretch; height: 52px; margin-bottom: 8px; border-bottom: 1px solid var(--ink); }
+/* A scanned signature stands on its line, its aspect kept, never stretched or recoloured. It is
+   capped 6 px under the top of its slot, so a tall scribble never reaches what sits above. */
+.sig-ink { align-self: stretch; height: 52px; padding-top: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--ink); }
 .sig-img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .sig-name { max-width: 100%; font-size: 17px; font-weight: 700; line-height: 1.3; }
 .sig-role { max-width: 100%; margin-top: 1px; font-size: 15px; line-height: 1.3; }
@@ -97,7 +98,8 @@ img { display: block; }
 .s-navy .bloom.b2 { left: -340px; top: 220px; width: 820px; height: 700px;
   background: radial-gradient(closest-side, #0A4FA0 0%, #04205E 48%, #000A27 100%); }
 .s-navy .frame { inset: 20px; border: 2px solid #000A27; }
-.s-navy .strip { margin: 60px calc(22px - var(--side)) 22px; padding: 0 calc(var(--side) - 22px) 24px; border-top: 4px solid #D4A84B; }
+/* The signatures start 16 px under the gold rule, clear of it. */
+.s-navy .strip { margin: 60px calc(22px - var(--side)) 22px; padding: 16px calc(var(--side) - 22px) 24px; border-top: 4px solid #D4A84B; }
 /* With no signatures and no foot line there is no band: the navy runs to the frame. */
 .s-navy .strip:empty { padding: 0; border: 0; }
 .s-navy .h-main { color: #FFFFFF; }
@@ -147,7 +149,17 @@ img { display: block; }
 .m-band .ring.r2 { left: -86px; bottom: -106px; width: 304px; height: 304px; border-color: #CCE0EB; }
 .m-band .frame { inset: 20px; border: 1px solid #D6D7D7; }
 .m-band .top { position: absolute; left: 64px; top: 64px; padding: 0; justify-content: flex-start; }
+/* The words sit low beside the band, a little more open than on the sheet: the room left goes
+   above the title, none under the date, so the date and the signatures read as one group, not
+   across a gap; the signatures stand taller. */
 .m-band .body { max-width: 680px; }
+.m-band .body::before { content: ""; flex: 1 1 0; }
+.m-band .heading { margin-bottom: 30px; }
+.m-band .lead { margin-bottom: 8px; }
+.m-band .rule { margin: 20px 0 22px; }
+.m-band .event { margin-top: 20px; }
+.m-band .when { margin-top: 10px; }
 .m-band .name { font-size: 58px; }
 .m-band .strip { margin: 60px calc(21px - var(--side)) 21px calc(-1 * var(--side)); padding: 0 calc(var(--side) - 21px) 25px var(--side); }
 .m-band .sig { width: 200px; }
+.m-band .sig-ink { height: 64px; }
