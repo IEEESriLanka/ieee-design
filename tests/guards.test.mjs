@@ -25,6 +25,13 @@ test('findSecrets flags literal credential assignments but not placeholders', ()
   assert.equal(findSecrets('const API_SECRET = "replace-with-yours";', 'x.js').length, 0);
 });
 
+test('findSecrets skips the phone check for SVG path data but still scans SVG for tokens', () => {
+  const path = '<path d="M 10 20 30 ' + '40 50 60 ' + '70 80 90 ' + '100"/>';
+  assert.equal(findSecrets(path, 'logo.svg').length, 0);
+  assert.equal(findSecrets(path, 'x.md').length, 1);
+  assert.equal(findSecrets('<!-- ghp_' + 'a'.repeat(36) + ' -->', 'logo.svg').length, 1);
+});
+
 test('findSecrets skips phone check for package-lock.json', () => {
   assert.equal(findSecrets('"size": 12345' + '67890123', 'package-lock.json').length, 0);
 });

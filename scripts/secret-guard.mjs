@@ -14,7 +14,7 @@ const PHONE_EXEMPT = new Set(['docs/plans/plan-1-graphics.md']);
 
 export function findSecrets(text, file) {
   const findings = [];
-  const skipPhone = /(?:^|\/)package-lock\.json$/.test(file) || PHONE_EXEMPT.has(file);
+  const skipPhone = /(?:^|\/)package-lock\.json$/.test(file) || /\.svg$/i.test(file) || PHONE_EXEMPT.has(file);
   text.split(/\r?\n/).forEach((line, i) => {
     const n = i + 1;
     if (PRIVATE_KEY.test(line)) findings.push({ line: n, kind: 'private key' });
