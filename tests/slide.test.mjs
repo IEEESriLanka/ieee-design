@@ -255,7 +255,7 @@ test('the title is the hero, then the speaker line and the event, all escaped', 
     const brief = { ...c.brief, profile, title: 'Signals <and> systems', speakers: [{ name: 'Dr. A <Sample>', role: 'Chair', affiliation: 'X & Y' }, { name: 'B Sample' }] };
     for (const t of treatmentsOf(profile)) {
       const html = page(buildPiece({ brief, treatment: t.id, profile, assets }).html);
-      assert.match(html, /<h1 class="title" data-fit-floor="10[24]" data-fit="(380|340)">Signals &lt;and&gt; systems<\/h1>/, `${profile} ${t.id}`);
+      assert.match(html, /<h1 class="title" data-fit-floor="10[24]" data-fit="(380|340)"><!--headline-->Signals &lt;and&gt; systems<\/h1>/, `${profile} ${t.id}`);
       assert.match(html, /<section class="foot n-2"><div class="speakers"><div class="speaker">/, `${profile} ${t.id}`);
       assert.ok(html.includes('<div class="sp-role">Chair</div><div class="sp-aff">X &amp; Y</div></div><div class="speaker">'), `${profile} ${t.id}`);
       // A speaker with only a name has no empty role or affiliation lines.

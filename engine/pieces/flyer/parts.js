@@ -18,11 +18,19 @@ export const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
+ * The mark headline() puts before its text: an HTML comment, which has no box, matches no
+ * selector and is left out of the export's clone, so it changes nothing drawn. The page script
+ * (index.js) balances every marked headline and inspectPage (engine/checks.js) checks each one
+ * for a short word alone on a line, so no template can leave either out.
+ */
+export const HEADLINE_MARK = 'headline';
+
+/**
  * A display headline, escaped, with each word of one or two characters bound to the next by
  * a no-break space ("for a great" never breaks after "a", "13 March" stays together), and
  * the last two words of a headline of four or more words kept together, so no line holds one
- * word alone.
- * The CSS balances the lines (text-wrap: balance); this keeps short words off the line ends.
+ * word alone. It starts with HEADLINE_MARK, so the page script balances its lines (text-wrap:
+ * balance, where the CSS sets no wrap style of its own) and inspectPage checks them.
  */
 export function headline(s) {
   let t = String(s ?? '').trim().replace(/\s+/g, ' ').replace(/(?<=^|\s)(\S{1,2}) +(?=\S)/g, '$1 ');
@@ -30,7 +38,32 @@ export function headline(s) {
   // balancing alone picks the better split; binding would strand the first word.)
   const words = t.split(' ');
   if (words.length >= 4 && words[words.length - 1].length <= 10) t = `${words.slice(0, -1).join(' ')} ${words[words.length - 1]}`;
-  return esc(t);
+  return `<!--${HEADLINE_MARK}-->${esc(t)}`;
+}
+
+/**
+ * A title and its accent as one headline: the accent runs on after the title's last word,
+ * bound to it by a no-break space, so a short accent (a year) always sits with at least one
+ * word, and the whole is balanced as one. For the pieces whose accent is not a line of its own
+ * (the flyer's accent line, set apart on purpose, is marked data-accent-line instead).
+ * @param {string} title
+ * @param {string} [accent]
+ */
+export function titleAccent(title, accent) {
+  const t = `<span class="tl">${headline(title)}</span>`;
+  return accent ? `${t}&nbsp;<span class="accent">${headline(accent)}</span>` : t;
+}
+
+/**
+ * A date line that never leaves its year or month alone: the spaces inside "19 February 2027"
+ * (or "February 19, 2027") become no-break spaces. A break can still fall after a weekday
+ * ("Friday, / 19 February 2027"). Plain text, escaped later (rowsHtml).
+ * @param {string} s
+ */
+export function wholeDate(s) {
+  const words = String(s ?? '').trim().split(/\s+/);
+  const datePart = (w) => /^(\d{1,4}(st|nd|rd|th)?,?|[A-Za-z]{3,9}\.?,?)$/.test(w) && !/^(mon|tues|wednes|thurs|fri|satur|sun)day,?$/i.test(w);
+  return words.reduce((out, w, i) => (i === 0 ? w : `${out}${datePart(words[i - 1]) && datePart(w) ? ' ' : ' '}${w}`), '');
 }
 
 /**

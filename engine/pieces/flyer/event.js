@@ -11,7 +11,10 @@ function copy(ctx) {
   return {
     title: headline(brief.title),
     accent: brief.accent ? `<span class="accent">${headline(brief.accent)}</span>` : '',
-    // Title and accent as two lines. A forced <br> would stop the browser balancing the title.
+    // Title and accent as two lines (the treatments whose CSS sets the accent as a block of its
+    // own), the accent line marked as set on its own on purpose (inspectPage, data-accent-line).
+    // A forced <br> would stop the browser balancing the title.
+    accentLine: brief.accent ? `<span class="accent" data-accent-line>${headline(brief.accent)}</span>` : '',
     kicker: brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '',
     highlights: (brief.highlights ?? []).slice(0, 4),
     qr: assets.qr ? `<div class="qr"><img src="${esc(assets.qr.src)}" alt=""></div>` : '',
@@ -34,7 +37,7 @@ function navy(ctx) {
   return `<main class="flyer navy">
   <div class="bloom b1"></div><div class="bloom b2"></div>
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(330, 'title', `<span class="tl">${c.title}</span>${c.accent}`, 'h1')}${sub}</section>
+  <section class="head">${c.kicker}${fit(330, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
   ${list}
   <section class="panel">
     <div class="panel-text">${rowsHtml(detailRows(brief))}${cta}${c.link}</div>${c.qr}
@@ -53,7 +56,7 @@ function light(ctx) {
   return `<main class="flyer light">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(320, 'title', `<span class="tl">${c.title}</span>${c.accent}`, 'h1')}${sub}</section>
+  <section class="head">${c.kicker}${fit(320, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
   ${list}
   <section class="card">
     <div class="card-text">${rowsHtml(detailRows(brief))}</div>${c.qr}
@@ -107,7 +110,7 @@ function feature(ctx) {
   return `<main class="flyer m-light m-feature">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(340, 'title', `<span class="tl">${c.title}</span>${c.accent}`, 'h1')}${sub}</section>
+  <section class="head">${c.kicker}${fit(340, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
   ${ticks(c)}
   <section class="feature-card">
     <div class="rows">${rowsHtml(detailRows(brief))}</div>${c.qr}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
-import { IDENTIFIER_SIZE, parseDate, splitName, headline } from '../engine/pieces/flyer/parts.js';
+import { IDENTIFIER_SIZE, parseDate, splitName, headline, HEADLINE_MARK } from '../engine/pieces/flyer/parts.js';
 import { STYLES } from '../engine/pieces/flyer/styles.js';
 import { stylesModule, CSS_PATH, MODULE_PATH } from '../scripts/build-styles.mjs';
 import { wallLayout } from '../engine/wall.js';
@@ -371,13 +371,15 @@ test('the page script always marks the piece ready, and records a failure', () =
 const NB = '\u00A0';
 
 test('headlines keep short words and the last two words off the line ends', () => {
-  assert.equal(headline('Thank you for a great Open Day'), `Thank you for a${NB}great Open${NB}Day`);
-  assert.equal(headline('Outstanding Volunteer of the Year'), `Outstanding Volunteer of${NB}the${NB}Year`);
-  assert.equal(headline('Robotics Build Night'), 'Robotics Build Night');
-  assert.equal(headline('Unit awards 2026'), 'Unit awards 2026');
-  assert.equal(headline('Mentoring'), 'Mentoring');
-  assert.equal(headline('Two words'), 'Two words');
-  assert.equal(headline('Tea & <talks> on 13 May'), `Tea &amp;${NB}&lt;talks&gt; on${NB}13${NB}May`);
+  // Each starts with the mark the page script balances and inspectPage checks.
+  const M = `<!--${HEADLINE_MARK}-->`;
+  assert.equal(headline('Thank you for a great Open Day'), `${M}Thank you for a${NB}great Open${NB}Day`);
+  assert.equal(headline('Outstanding Volunteer of the Year'), `${M}Outstanding Volunteer of${NB}the${NB}Year`);
+  assert.equal(headline('Robotics Build Night'), `${M}Robotics Build Night`);
+  assert.equal(headline('Unit awards 2026'), `${M}Unit awards 2026`);
+  assert.equal(headline('Mentoring'), `${M}Mentoring`);
+  assert.equal(headline('Two words'), `${M}Two words`);
+  assert.equal(headline('Tea & <talks> on 13 May'), `${M}Tea &amp;${NB}&lt;talks&gt; on${NB}13${NB}May`);
 });
 
 test('event titles and their accent are two balanced block lines, never split by a forced break', () => {

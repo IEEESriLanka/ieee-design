@@ -39,6 +39,16 @@ test('safeEdge holds every word that far inside each edge; without it nothing mo
   expect(await inspect(page, 'clean', { safeEdge: 0 })).toEqual([]);
 });
 
+test('with loneWords, a short word alone on a headline line is reported; an accent line, a long word, a one-word headline and plain text are not', async ({ page }) => {
+  const tail = 'reword or shorten the headline so it sits with another word';
+  expect(await inspect(page, 'lone-word', { loneWords: true })).toEqual([
+    `"2027" sits alone on a line of the headline in .stranded; ${tail}`,
+    `"now" sits alone on a line of the headline in .marked; ${tail}`,
+  ]);
+  // Off by default: no piece runs it yet.
+  expect(await inspect(page, 'lone-word')).toEqual([]);
+});
+
 // The studio calls inspectPage on a template iframe's contentDocument, so test that route.
 // The page is built in an iframe from inline markup; fonts are awaited inside the iframe.
 async function inspectInFrame(page, css, body) {

@@ -11,7 +11,7 @@ import { STYLES as POSTER_STYLES } from './poster/styles.js';
 import { STYLES as CERTIFICATE_STYLES } from './certificate/styles.js';
 import { STYLES as LINKEDIN_STYLES } from './linkedin/styles.js';
 import { STYLES as SLIDE_STYLES } from './slide/styles.js';
-import { esc, parseDate } from './flyer/parts.js';
+import { esc, parseDate, HEADLINE_MARK } from './flyer/parts.js';
 import * as event from './flyer/event.js';
 import * as person from './flyer/person.js';
 import * as award from './flyer/award.js';
@@ -67,7 +67,8 @@ function treatmentsFor(brief, profile) {
 
 /**
  * The page script, ported from the ieee.lk flyer templates (handbook/flyer/templates.mjs).
- * Once the photos and fonts are in, it shrinks any [data-fit] text until it fits its box (to
+ * Once the photos and fonts are in, it balances every headline (HEADLINE_MARK) whose CSS sets
+ * no wrap style of its own, then shrinks any [data-fit] text until it fits its box (to
  * half its size, or to its data-fit-floor in px), then, if the stacked blocks of the piece's
  * root (`fit.root` in registry.js) still reach into the bottom safe area (`fit.safeBottom`
  * px above the partner band, the strip or the bottom edge; SAFE_BOTTOM for the flyer), zooms the copy blocks down together,
@@ -84,6 +85,16 @@ const fitScript = ({ root, zoomFloor, safeBottom }) => `<script>
   await new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', r, { once: true })));
   void document.documentElement.offsetHeight;
   await document.fonts.ready;
+  // Every headline (headline() marks its text) is balanced: the block that holds it gets
+  // text-wrap: balance unless the piece's CSS already sets a wrap style there. Done first, so
+  // the fit below measures the balanced lines.
+  const marks = document.createTreeWalker(document.body, NodeFilter.SHOW_COMMENT);
+  for (let n = marks.nextNode(); n; n = marks.nextNode()) {
+    if (n.data !== '${HEADLINE_MARK}') continue;
+    let el = n.parentElement;
+    while (el && /^(inline|contents)$/.test(getComputedStyle(el).display)) el = el.parentElement;
+    if (el && 'textWrapStyle' in el.style && getComputedStyle(el).textWrapStyle === 'auto') el.style.textWrapStyle = 'balance';
+  }
   // A unit logo on the left of the column: shift it left by its own transparent margin, read
   // from its alpha, so the mark lines up with the copy. A file the page cannot read (another
   // origin) stays where it is.

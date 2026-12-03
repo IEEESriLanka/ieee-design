@@ -1,6 +1,9 @@
 // In-page layout checks: copy that does not fit and blocks that collide.
 // Ported from the ieee.lk flyer renderer (handbook/flyer/render.mjs, layoutProblems).
-// Pure DOM: takes the template iframe's Document, needs no Node API.
+// Pure DOM: takes the template iframe's Document, needs no Node API. Also a short word left
+// alone on a line of a headline.
+
+import { HEADLINE_MARK } from './pieces/flyer/parts.js';
 
 /**
  * Default for opts.safeBottom. The checked floor sits safeBottom - 8 px above the bottom band
@@ -19,14 +22,17 @@ const TOLERANCE = 2;
  * whenReady (studio/export.js) first, so fonts and images are settled.
  *
  * @param {Document} doc The template document (its root block is `.flyer` or `.piece`, else the body).
- * @param {{safeBottom?: number, safeEdge?: number}} [opts] safeBottom defaults to SAFE_BOTTOM;
+ * @param {{safeBottom?: number, safeEdge?: number, loneWords?: boolean}} [opts] safeBottom defaults to SAFE_BOTTOM;
  *   the checked floor sits safeBottom - 8 px above the bottom band (the template already keeps
  *   8 px clear), matching the ieee.lk renderer. safeEdge, when given (the LinkedIn card's 60),
  *   also holds every line of text, the logo and the partner logos that far inside every edge
- *   of the root block; without it nothing more is checked.
+ *   of the root block; without it nothing more is checked. loneWords, off by default and
+ *   used by no piece yet, also reports a short word alone on a line of a headline (loneWords
+ *   below); the approved flyer's master award stories still set a year alone, so it waits for
+ *   the editor's call before it can block a download.
  * @returns {string[]} One plain-language message per problem; empty when clean.
  */
-export function inspectPage(doc, { safeBottom = SAFE_BOTTOM, safeEdge } = {}) {
+export function inspectPage(doc, { safeBottom = SAFE_BOTTOM, safeEdge, loneWords: lone = false } = {}) {
   // The ieee.lk code is handed SAFE_BOTTOM - 8, so the same floor is kept here (see JSDoc).
   const safe = safeBottom - 8;
   const view = doc.defaultView;
@@ -70,7 +76,73 @@ export function inspectPage(doc, { safeBottom = SAFE_BOTTOM, safeEdge } = {}) {
     if (el.scrollHeight > el.clientHeight + TOLERANCE) out.push(`${label(el)} is too full; shorten the title`);
   }
   if (safeEdge) out.push(...edgeProblems(main, safeEdge, what));
+  if (lone) out.push(...loneWords(main));
   return out;
+}
+
+/** A word of this many letters or digits or fewer, alone on a line of a headline, reads as stranded. */
+export const LONE_WORD_MAX = 6;
+
+/**
+ * Headline lines that hold one short word (LONE_WORD_MAX) alone, in a headline of two or more
+ * words. A headline is the element marked data-headline, or the one that holds text headline()
+ * marked (engine/pieces/flyer/parts.js, HEADLINE_MARK): its [data-fit] box, else the block that
+ * holds the text. A word inside [data-accent-line], a line the design sets on its own on
+ * purpose (the approved flyer's accent year), is never reported.
+ */
+function loneWords(main) {
+  const doc = main.ownerDocument;
+  const view = doc.defaultView;
+  const blockOf = (el) => {
+    while (el.parentElement && /^(inline|contents)$/.test(view.getComputedStyle(el).display)) el = el.parentElement;
+    return el;
+  };
+  const found = new Set(main.querySelectorAll('[data-headline]'));
+  const marks = doc.createTreeWalker(main, 128 /* NodeFilter.SHOW_COMMENT */);
+  for (let n = marks.nextNode(); n; n = marks.nextNode()) {
+    if (n.data !== HEADLINE_MARK || !n.parentElement) continue;
+    found.add(n.parentElement.closest('[data-headline], [data-fit]') ?? blockOf(n.parentElement));
+  }
+  // A headline inside another is read with it. In page order.
+  const titles = [...found]
+    .filter((t) => ![...found].some((o) => o !== t && o.contains(t)))
+    .sort((a, b) => (a.compareDocumentPosition(b) & 4 /* Node.DOCUMENT_POSITION_FOLLOWING */ ? -1 : 1));
+  const range = doc.createRange();
+  const out = [];
+  for (const title of titles) {
+    const words = [];
+    const walker = doc.createTreeWalker(title, 4 /* NodeFilter.SHOW_TEXT */);
+    for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+      if (t.parentElement.closest('svg, script, style')) continue;
+      const exempt = Boolean(t.parentElement.closest('[data-accent-line]'));
+      for (const m of t.data.matchAll(/\S+/g)) {
+        range.setStart(t, m.index);
+        range.setEnd(t, m.index + m[0].length);
+        const rect = [...range.getClientRects()].find((r) => r.width && r.height);
+        if (rect) words.push({ text: m[0], rect, exempt });
+      }
+    }
+    if (words.length < 2) continue;
+    const lines = [];
+    for (const w of words) {
+      const line = lines[lines.length - 1];
+      const prev = line?.[line.length - 1].rect;
+      if (prev && !newLine(prev, w.rect)) line.push(w);
+      else lines.push([w]);
+    }
+    for (const [w, ...rest] of lines) {
+      const letters = w.text.replace(/[^\p{L}\p{N}]/gu, '').length;
+      if (rest.length || w.exempt || !letters || letters > LONE_WORD_MAX) continue;
+      out.push(`"${w.text}" sits alone on a line of the headline in .${title.className.split(' ')[0] || title.tagName.toLowerCase()}; reword or shorten the headline so it sits with another word`);
+    }
+  }
+  return out;
+}
+
+/** Whether b, the word after a, starts a new line: it starts before a ends and sits lower (as studio/export-lock.js reads lines). */
+function newLine(a, b) {
+  const lower = (b.top + b.height / 2) - (a.top + a.height / 2) > Math.min(a.height, b.height) / 4;
+  return b.left < a.right - 0.5 && lower;
 }
 
 /**

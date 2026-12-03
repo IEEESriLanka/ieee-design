@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checks fixture: lone words</title>
+<link rel="stylesheet" href="/engine/fonts.css">
+<style>
+  html, body { margin: 0; }
+  body { font-family: "Open Sans", sans-serif; color: #0B1220; background: #FFFFFF; }
+  .flyer { position: relative; width: 1080px; height: 1350px; overflow: hidden; background: #FFFFFF; }
+  /* Out of the flow, so only the headline check has anything to say. */
+  .flyer > * { position: absolute; left: 60px; width: 900px; margin: 0; font-size: 64px; font-weight: 700; line-height: 1.1; }
+  .stranded { top: 60px; }
+  .accented { top: 260px; }
+  .accented > * { display: block; }
+  .long { top: 460px; }
+  .single { top: 660px; }
+  .marked { top: 800px; }
+  .plain { top: 1000px; }
+</style>
+</head>
+<body>
+<main class="flyer">
+  <!-- A headline whose year is left alone on its last line: reported. -->
+  <h1 class="stranded" data-fit="400"><!--headline-->Volunteer Open Day<br>2027</h1>
+  <!-- The same year as an accent line set on its own on purpose: not reported. -->
+  <h1 class="accented" data-fit="400"><span class="tl"><!--headline-->Volunteer Open Day</span><span class="accent" data-accent-line><!--headline-->2027</span></h1>
+  <!-- A word longer than six characters alone on a line: not reported. -->
+  <h1 class="long" data-fit="400"><!--headline-->Robotics Build<br>Conference</h1>
+  <!-- A one-word headline: nothing to sit with, not reported. -->
+  <h1 class="single" data-fit="400"><!--headline-->Gala</h1>
+  <!-- A headline marked by attribute: reported. -->
+  <div class="marked" data-headline>Join us<br>now</div>
+  <!-- Text that is not a headline: not reported. -->
+  <div class="plain">Tea and<br>talks</div>
+</main>
+</body>
+</html>
