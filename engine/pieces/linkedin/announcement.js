@@ -1,0 +1,71 @@
+// The announcement card, new for the LinkedIn card: news such as "Nominations are open" or "A
+// new chapter is formed". A short headline, one line of body and an optional call to action,
+// nothing else, so it reads at half size in a feed. Each builder takes the build context from
+// index.js and returns the <main> markup.
+
+import { esc, fit, headline } from '../flyer/parts.js';
+import { sectionLogo, masterLogo, partnerCard, kicker, actions } from './frame.js';
+
+/** The headline, in a fit box two lines high at its resting size. */
+const head = (brief, max = 170) => fit(max, 'title', headline(brief.title), 'h1', 48);
+/** The one line of body: up to two lines across the card, three in the narrower feature card. */
+const sub = (brief, max = 80) => (brief.description ? fit(max, 'sub', esc(brief.description), 'p', 22) : '');
+
+// ------------------------------------------------------------------ Section
+
+function navy(ctx) {
+  const { brief } = ctx;
+  const lg = sectionLogo(ctx);
+  return `<main class="piece linkedin sl-navy sl-news">
+  <div class="bloom b1"></div><div class="bloom b2"></div>
+  <header class="top">${lg.html}</header>
+  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${actions(brief)}</section>
+  ${partnerCard(ctx, lg)}
+</main>`;
+}
+
+function light(ctx) {
+  const { brief } = ctx;
+  const lg = sectionLogo(ctx);
+  return `<main class="piece linkedin sl-light sl-news">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <header class="top">${lg.html}</header>
+  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${actions(brief)}</section>
+  ${partnerCard(ctx, lg)}
+  <div class="strip"></div>
+</main>`;
+}
+
+// ------------------------------------------------------------------ master
+
+function feature(ctx) {
+  const { brief } = ctx;
+  const lg = masterLogo(ctx);
+  const side = sub(brief, 112) + actions(brief, true);
+  return `<main class="piece linkedin m-light m-news">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <header class="top">${lg.html}</header>
+  <section class="body"><div class="cols">
+    <div class="col-main">${kicker(brief)}${head(brief)}</div>
+    ${side ? `<aside class="feature-card">${side}</aside>` : ''}
+  </div></section>
+  ${partnerCard(ctx, lg)}
+</main>`;
+}
+
+function block(ctx) {
+  const { brief } = ctx;
+  const lg = masterLogo(ctx);
+  return `<main class="piece linkedin m-block m-news">
+  <div class="deco ring r1"></div><div class="deco ring r2"></div>
+  <header class="top">${lg.html}</header>
+  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${actions(brief, true)}</section>
+  ${partnerCard(ctx, lg)}
+</main>`;
+}
+
+/** Builders by profile id, then treatment id. */
+export const builders = {
+  'ieee-sri-lanka-section': { navy, light },
+  'ieee-master': { feature, block },
+};

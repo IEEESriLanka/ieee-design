@@ -21,7 +21,7 @@ export const profileName = (id) => (id === SECTION ? 'IEEE Sri Lanka Section pro
  * Every piece of the brief format. The studio draws those in engine/pieces/registry.js and
  * names them from it; the others are listed as coming later under these names.
  */
-const LATER = { linkedin: 'LinkedIn card', slide: 'Slide cover' };
+const LATER = { slide: 'Slide cover' };
 const isReady = (piece) => Object.hasOwn(PIECES, piece);
 const PIECE_NAMES = Object.fromEntries(['flyer', 'poster', 'certificate', 'linkedin', 'slide'].map((id) => [id, isReady(id) ? PIECES[id].name : LATER[id]]));
 
@@ -68,6 +68,13 @@ const PIECE_FIELDS = {
     lead: { label: 'Lead line', hint: 'Above the recipient\'s name. Leave empty for Presented to.' },
     citation: { label: 'Reason', hint: 'One or two lines on what the certificate is for.', kind: 'long' },
     eventTitle: { label: 'Event or programme', hint: 'Where it was earned.' },
+  },
+  // A card in a feed is read at half size: few words.
+  linkedin: {
+    title: { label: 'Title', hint: 'A few words. On an announcement, the headline, such as Nominations are open.' },
+    description: { label: 'Body line', hint: 'One line under the headline.', kind: 'long' },
+    recipient: { label: 'Recipient', hint: 'Exactly as the person or team writes it, set above the award name.' },
+    award: { label: 'Award name', hint: 'The hero of the card. Name what it recognises, never a prize.' },
   },
 };
 const fieldSpec = (brief, field) => PIECE_FIELDS[brief.piece]?.[field] ?? FIELDS[field] ?? { label: titleCase(field) };

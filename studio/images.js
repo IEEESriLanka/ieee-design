@@ -14,6 +14,9 @@ import { probeImage } from './image-probe.js';
  */
 export const PHOTO_BOX = {
   flyer: { photo: { width: 1080, height: 1260 }, photos: { width: 1080, height: 1920 } },
+  // engine/pieces/linkedin/linkedin.css: a person photo is at most 470 by 567 px (the master
+  // stage panel) and 440 px wide in the Section arch; an award photo fills a 420 px circle.
+  linkedin: { photo: { width: 480, height: 580 } },
 };
 
 /**

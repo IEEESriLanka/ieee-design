@@ -1,0 +1,11 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "linkedin",
+  "template": "award",
+  "recipient": "Alex Sample",
+  "award": "Outstanding Volunteer of the Year",
+  "awardingBody": "IEEE Example Region",
+  "year": "2026",
+  "photo": "../assets/person-cutout.png"
+}

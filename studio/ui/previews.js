@@ -16,7 +16,8 @@ export const treatmentTitle = (id) => {
 };
 
 /**
- * @typedef {{id: string, note: string, ground: 'light'|'dark', html?: string, width: number, height: number, error?: string}} PreviewItem
+ * @typedef {{id: string, note: string, ground: 'light'|'dark', html?: string, width: number, height: number, check?: {safeBottom?: number, safeEdge?: number}, error?: string}} PreviewItem
+ *   check: the piece's own safe area for inspectPage (buildPiece's check)
  * @typedef {{problems: string[], error: string|null}} PreviewResult
  */
 
@@ -115,7 +116,7 @@ export function createPreviews(root) {
     const doc = c.frame.contentDocument;
     try {
       await whenReady(doc);
-      c.result = { problems: inspectPage(doc), error: null };
+      c.result = { problems: inspectPage(doc, item.check), error: null };
     } catch (e) {
       c.result = { problems: [], error: `this treatment could not be drawn (${e instanceof Error ? e.message : e})` };
     }

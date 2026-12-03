@@ -93,7 +93,8 @@ export function sampleAssets(briefFile, brief, urlBase = '/') {
  * Each sample plus the variants that reach the other branches of a template: an award
  * sample with one award becomes several and the other way round; a person sample gets an
  * ordinary photo (master) or an ExCom headshot on the gradient (Section); one master brief
- * has no logo at all (any event piece, and the participation certificate).
+ * has no logo at all (any event piece, and the participation certificate); a LinkedIn award
+ * card also comes without its photo, and with the other kind of photo.
  * @param {string} [urlBase]
  * @param {string} [piece] default flyer
  * @returns {{name: string, profile: string, brief: object, assets: object}[]}
@@ -118,6 +119,16 @@ export function sampleCases(urlBase = '/', piece = 'flyer') {
       const src = master ? '../assets/person-photo.png' : '../assets/person-on-gradient.png';
       const brief = { ...s.brief, photo: src, ...(master ? {} : { photoOnGradient: true }) };
       cases.push({ name: `${s.profile} person ${master ? 'ordinary photo' : 'on gradient'}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
+    }
+    if (piece === 'linkedin' && s.template === 'award') {
+      const { photo, ...bare } = s.brief;
+      cases.push({ name: `${s.profile} award no photo`, profile: s.profile, brief: bare, assets: sampleAssets(s.file, bare, urlBase) });
+      const master = s.profile === 'ieee-master';
+      const other = master
+        ? { photo: '../assets/person-cutout.png' }
+        : { photo: '../assets/person-on-gradient.png', photoOnGradient: true };
+      const brief = { ...s.brief, ...other };
+      cases.push({ name: `${s.profile} award ${master ? 'cut-out' : 'on gradient'}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }
     if (s.profile === 'ieee-master' && (s.template === 'event' || (piece === 'certificate' && s.template === 'participation'))) {
       const { logos, ...brief } = s.brief;
@@ -161,4 +172,57 @@ export function fullAgenda(brief) {
       ...(i % 2 ? { who: 'Dr. Jordan Example' } : {}),
     })),
   };
+}
+
+/**
+ * The longest copy a LinkedIn card is likely to get, by template. A person card with a long
+ * two-line name, a two-line talk, the event and a labelled partner card is already full, so its
+ * fullest brief leaves the affiliation out (a card that adds it too is refused as too full).
+ */
+const FULL_LINKEDIN = {
+  event: {
+    kicker: 'Workshop series',
+    title: 'Embedded Systems and Internet of Things Workshop',
+    accent: '2027',
+    date: 'Saturday, 13 March 2027',
+    time: '9.30 am to 4.30 pm',
+    venue: 'Main Auditorium, Sample University of Technology',
+    cta: 'Register by 6 March',
+    link: 'example.org/iot-workshop-2027',
+  },
+  person: {
+    kicker: 'Keynote speaker',
+    name: 'Dr. Alexandra Placeholder-Samplewright',
+    role: 'Professor of Electrical Engineering',
+    affiliation: undefined,
+    topic: 'Designing trustworthy systems for the next generation of engineers',
+    eventTitle: 'Sample Leadership Forum 2027',
+    date: 'Saturday, 10 April 2027',
+    time: '9.00 am',
+    venue: 'Example Hall, Colombo',
+  },
+  award: {
+    recipient: 'The Sample Robotics and Automation Team',
+    award: 'Outstanding Student Branch Project of the Year',
+    awardingBody: 'IEEE Example Region',
+    year: '2026',
+  },
+  announcement: {
+    kicker: 'Section news',
+    title: 'Nominations are open for the 2027 volunteer recognitions',
+    description: 'Put forward a volunteer whose work this year deserves to be recognised by the whole Section.',
+    cta: 'Nominate by 30 June',
+    link: 'example.org/nominations-2027',
+  },
+};
+
+/**
+ * A LinkedIn sample case with every field of its template at its longest likely length and a
+ * labelled partner card of three logos: the fullest a card takes.
+ * @param {{name: string, profile: string, brief: object, assets: object}} c a sampleCases case
+ */
+export function fullLinkedin(c) {
+  const brief = { ...c.brief, ...FULL_LINKEDIN[c.brief.template], partnersLabel: 'With thanks to', partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'] };
+  const file = join(SAMPLES, c.profile, `linkedin-${c.brief.template}.json`);
+  return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
 }

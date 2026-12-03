@@ -3,15 +3,14 @@
 // put the cut-out on the ExCom gradient; master treatments are new and never use it.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, headline, fit, icon, spark, detailRows, splitName, logo, partnerBand, focalPosition } from './parts.js';
+import { esc, headline, fit, icon, spark, detailRows, logo, partnerBand, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg } from './parts.js';
 
 /** The copy every person treatment shares, escaped. */
 function copy(ctx) {
   const { brief } = ctx;
-  const { first, last } = splitName(brief.name);
   const label = brief.topicLabel !== '' ? `<div class="topic-label">${esc(brief.topicLabel ?? 'Speaking on')}</div>` : '';
   return {
-    twoTone: `${first ? `<span class="first">${esc(first)}</span> ` : ''}<span class="last">${esc(last)}</span>`,
+    twoTone: twoToneName(brief.name),
     role: `<div class="role">${esc(brief.role)}</div>`,
     aff: brief.affiliation ? `<div class="aff">${esc(brief.affiliation)}</div>` : '',
     kicker: brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '',
@@ -30,9 +29,6 @@ function eventRow(ctx, tone) {
 
 // ------------------------------------------------------------------ Section
 
-// An ExCom headshot already on the gradient (photoOnGradient) is framed, not cut out.
-const onGradient = (ctx) => ctx.brief.photoOnGradient === true;
-
 function spotlight(ctx) {
   const c = copy(ctx);
   const framed = onGradient(ctx);
@@ -40,7 +36,7 @@ function spotlight(ctx) {
   return `<main class="flyer spotlight">
   <header class="top">${lg.html}</header>
   <section class="head">${c.kicker}${c.topic(170)}</section>
-  <section class="stage"><div class="photo-box${framed ? ' framed' : ''}"><img class="photo${framed ? ' opaque' : ''}" src="${c.photoSrc}" alt=""></div></section>
+  <section class="stage"><div class="photo-box${framed ? ' framed' : ''}">${sectionPhotoImg(ctx)}</div></section>
   <section class="who">${fit(170, 'name', c.twoTone)}${c.role}${c.aff}</section>
   ${eventRow(ctx, 'on-dark')}
   ${partnerBand(ctx, lg.box)}
@@ -56,7 +52,7 @@ function card(ctx) {
   <header class="top">${lg.html}</header>
   <section class="head">${c.kicker}${c.topic(170)}</section>
   <section class="excard${framed ? ' framed' : ''}">
-    <div class="excard-photo"><img class="photo${framed ? ' opaque' : ''}" src="${c.photoSrc}" alt=""></div>
+    <div class="excard-photo">${sectionPhotoImg(ctx)}</div>
     <div class="excard-text">${fit(140, 'name', c.twoTone)}${c.role}</div>
   </section>
   ${c.aff ? `<section class="aff-line">${c.aff}</section>` : ''}
@@ -94,12 +90,7 @@ function halo(ctx) {
 // ------------------------------------------------------------------ master
 
 // A cut-out is preferred; an ordinary photo is framed (circle or rounded) instead, never on
-// the ExCom gradient. The studio sets assets.photo.cutout from the image probe.
-const isCutout = (ctx) => ctx.assets.photo?.cutout === true;
-/** The photo tag: a cut-out sits on its bottom edge, an ordinary photo is cropped at its focal point. */
-const masterImg = (ctx, c) => (isCutout(ctx)
-  ? `<img class="photo" src="${c.photoSrc}" alt="">`
-  : `<img class="photo" src="${c.photoSrc}" alt="" style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}">`);
+// the ExCom gradient (parts.js isCutoutPhoto, masterPhotoImg).
 /** The unit's logo slot: at most 400 by 100 px, aspect kept. */
 const masterLogo = (ctx, align = 'start') => logo(ctx, { width: 400, height: 100, align });
 
@@ -114,8 +105,8 @@ function eventLine(ctx) {
 function portrait(ctx) {
   const c = copy(ctx);
   const lg = masterLogo(ctx, 'center');
-  const img = masterImg(ctx, c);
-  const stage = isCutout(ctx) ? `<div class="disc"></div><div class="cut">${img}</div>` : `<div class="round">${img}</div>`;
+  const img = masterPhotoImg(ctx);
+  const stage = isCutoutPhoto(ctx) ? `<div class="disc"></div><div class="cut">${img}</div>` : `<div class="round">${img}</div>`;
   const talk = [c.topic(170), eventLine(ctx)].filter(Boolean).join('');
   return `<main class="flyer m-light m-portrait">
   <div class="glow g1"></div><div class="glow g2"></div>
@@ -131,13 +122,13 @@ function portrait(ctx) {
 function stage(ctx) {
   const c = copy(ctx);
   const lg = masterLogo(ctx);
-  const img = masterImg(ctx, c);
-  const inner = isCutout(ctx) ? `<div class="panel"></div><div class="cut">${img}</div>` : `<div class="framed">${img}</div>`;
+  const img = masterPhotoImg(ctx);
+  const inner = isCutoutPhoto(ctx) ? `<div class="panel"></div><div class="cut">${img}</div>` : `<div class="framed">${img}</div>`;
   return `<main class="flyer m-dark m-stage">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   ${c.kicker ? `<section class="head">${c.kicker}</section>` : ''}
-  <section class="stage${isCutout(ctx) ? '' : ' framed-stage'}">${inner}</section>
+  <section class="stage${isCutoutPhoto(ctx) ? '' : ' framed-stage'}">${inner}</section>
   <section class="who">${fit(180, 'name', esc(ctx.brief.name))}${c.role}${c.aff}</section>
   ${c.topic(170)}
   ${eventLine(ctx)}
@@ -149,7 +140,7 @@ function card2(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = masterLogo(ctx, 'center');
-  const cut = isCutout(ctx);
+  const cut = isCutoutPhoto(ctx);
   const label = brief.topicLabel !== '' ? `<div class="topic-label">${esc(brief.topicLabel ?? 'Speaking on')}</div>` : '';
   const band = brief.topic ? `<div class="talkband">${label}${fit(130, 'topic-title', headline(brief.topic))}</div>` : '';
   return `<main class="flyer m-light m-pcard">
@@ -157,7 +148,7 @@ function card2(ctx) {
   <header class="top center">${lg.html}</header>
   ${c.kicker ? `<section class="head">${c.kicker}</section>` : ''}
   <section class="pcard">
-    <div class="pcard-photo${cut ? '' : ' framed'}">${masterImg(ctx, c)}</div>
+    <div class="pcard-photo${cut ? '' : ' framed'}">${masterPhotoImg(ctx)}</div>
     <div class="who">${fit(140, 'name', esc(brief.name))}${c.role}${c.aff}</div>
     ${band}
   </section>

@@ -71,6 +71,8 @@ const TEXT_PAIRS = [
   ['haze', 'navy0'], ['haze', 'navy'], ['haze', 'navyPanel'],
   // the poster's link on the deep IEEE Blue details card
   ['wash', 'blue'],
+  // the LinkedIn person arch: the kicker and topic label on the dark foot of the gradient
+  ['exLabel', 'exBot'],
 ];
 
 // Clear space and minimum width for the Section identifier, from the Section's guide

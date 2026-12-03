@@ -334,8 +334,14 @@ test('each template declares exactly the fields its module reads, in brief.schem
   for (const template of ['event', 'person', 'award', 'recap']) {
     const src = readFileSync(join(ROOT, `engine/pieces/flyer/${template}.js`), 'utf8');
     const own = read(src);
-    // Every template uses the logo slot and the partner band; detailRows reads date, time and venue.
-    const shared = [...parts.assets, 'partnersLabel', ...(/detailRows\(brief\)/.test(src) ? ['date', 'time', 'venue'] : [])];
+    // Every template uses the logo slot and the partner band; detailRows reads date, time and
+    // venue; the person photo parts read the photo and photoOnGradient.
+    const shared = [
+      ...parts.assets.filter((f) => ['logo', 'logos', 'partners'].includes(f)), 'partnersLabel',
+      ...(/detailRows\(brief\)/.test(src) ? ['date', 'time', 'venue'] : []),
+      ...(/\bonGradient\(/.test(src) ? ['photoOnGradient'] : []),
+      ...(/PhotoImg\(|isCutoutPhoto\(/.test(src) ? ['photo'] : []),
+    ];
     const used = new Set([...own.brief, ...own.assets, ...shared]);
     const { required, optional } = schema['x-templates'].flyer[template];
     assert.deepEqual([...required, ...optional].sort(), [...used].sort(), template);

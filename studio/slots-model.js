@@ -31,7 +31,9 @@ export const namedFile = (v) => {
 const ok = (e) => Boolean(e && !e.error && e.url);
 const SLOT = /^(photos|partners|logos|signatures)\[(\d+)\]$/;
 /** The templates that take a photo, by piece. */
-const PHOTO_SLOT = { flyer: ['person', 'award'] };
+const PHOTO_SLOT = { flyer: ['person', 'award'], linkedin: ['person', 'award'] };
+/** The templates that draw a QR code, by piece (a LinkedIn card is tapped, not scanned). */
+const QR_SLOT = { flyer: ['event'], poster: ['event'] };
 
 export function createSlots() {
   let brief = null;
@@ -54,6 +56,7 @@ export function createSlots() {
   const isMaster = () => !profile.identifiers.length;
   const template = () => brief.template;
   const hasPhotoSlot = () => Boolean(PHOTO_SLOT[brief.piece]?.includes(template()));
+  const hasQrSlot = () => Boolean(QR_SLOT[brief.piece]?.includes(template()));
   /** A certificate's signers, at most MAX_SIGNATURES: each has a slot for a scanned signature. */
   const signers = () => (brief.piece === 'certificate' && Array.isArray(brief.signatures) ? brief.signatures.slice(0, MAX_SIGNATURES) : []);
   const needsCutout = () => profile.rules.cutout === 'required' && template() === 'person' && brief.photoOnGradient !== true;
@@ -254,7 +257,7 @@ export function createSlots() {
       out.photos = photos.filter(ok).map((e) => ({ src: e.url, width: e.width, height: e.height, ...(e.focal ? { focal: e.focal } : {}) }));
     }
     const qr = singles.get('qr');
-    if (template() === 'event' && ok(qr)) out.qr = { src: qr.url, width: qr.width, height: qr.height };
+    if (hasQrSlot() && ok(qr)) out.qr = { src: qr.url, width: qr.width, height: qr.height };
     if (partners.some(ok)) out.partners = partners.filter(ok).map((e) => ({ src: e.url, width: e.width, height: e.height }));
     // By signer, so each scan stays with its name; a signer without one signs by hand.
     const scans = signers().map((_, i) => singles.get(`signatures[${i}]`));
@@ -352,6 +355,7 @@ export function createSlots() {
       master: isMaster(),
       template: template(),
       hasPhotoSlot: hasPhotoSlot(),
+      hasQrSlot: hasQrSlot(),
       photo: singles.get('photo') ?? null,
       photoLabel: photoLabel(),
       photoRefused: photoRefused(),

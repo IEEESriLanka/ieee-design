@@ -2,9 +2,9 @@
 // whether it is a print piece. The engine, the studio, the local renderer, the catalog and the
 // review sheets all read this one table. Plain ES module, no Node or DOM APIs.
 //
-// To add a piece (Tasks 14 and 15), every step:
+// To add a piece (Task 15), every step:
 //   1. An entry here: name, noun, sizes (with mm for a print piece), formats, pngScale, pdf,
-//      medium and fit.
+//      medium, fit, and check when its safe area is not inspectPage's default.
 //   2. Its folder engine/pieces/<piece>/: one module per template exporting
 //      builders[profileId][treatmentId], and <piece>.css split by @profile markers; run
 //      node scripts/build-styles.mjs to write its styles.js.
@@ -18,6 +18,9 @@
 //   7. Samples samples/<profile>/<piece>-<template>.json, from samples/assets/.
 //   8. Tests: tests/<piece>.test.mjs and tests/browser/<piece>.spec.js (every sample builds and
 //      fits every treatment; print pieces have no blurred effects), then npm run sheet -- <piece>.
+//   9. The studio's per-piece lists: studio/slots-model.js PHOTO_SLOT and QR_SLOT, studio/
+//      images.js PHOTO_BOX, studio/ui/brief-form.js PIECE_FIELDS (labels and hints) and
+//      studio/ui/uploads.js NO_PARTNERS.
 
 /**
  * @typedef {object} PieceSize
@@ -42,6 +45,9 @@
  *   is above zoomFloor, so it stops at the first step at or below it (0.77 stops at 0.76), and
  *   a print piece keeps its type at a readable size; and how far above the bottom band the copy
  *   must end (inspectPage checks SAFE_BOTTOM - 8, so a larger value here leaves a margin).
+ * @property {{safeBottom?: number, safeEdge?: number}} [check] the options inspectPage
+ *   (engine/checks.js) takes for this piece, which buildPiece hands back with the document;
+ *   none for the flyer, the poster and the certificate (inspectPage's defaults)
  */
 
 /** @type {Record<string, PieceSpec>} */
@@ -87,6 +93,23 @@ export const PIECES = {
     // As the poster: the copy zooms no lower than 0.88 (17 px is still 11 pt) and ends 60 px
     // above the signature band, 12 px clear of what inspectPage checks.
     fit: { root: '.piece', zoomFloor: 0.89, safeBottom: 60 },
+  },
+  linkedin: {
+    name: 'LinkedIn card',
+    noun: 'LinkedIn card',
+    // LinkedIn's link and image card, 1.91 to 1. Read in a feed about 550 px wide, so every size
+    // in it holds up at half size.
+    sizes: { card: { width: 1200, height: 627, label: 'Feed card' } },
+    formats: ['png'],
+    pngScale: 1,
+    pdf: null,
+    medium: 'screen',
+    // Copy zooms no lower than 0.85, so the smallest label (20 px) is still 17 px, and ends
+    // 68 px above the bottom edge (or the footer strip), 8 px clear of the 60 px safe area.
+    fit: { root: '.piece', zoomFloor: 0.86, safeBottom: 68 },
+    // The 60 px safe area on every side: inspectPage's floor sits safeBottom - 8 above the
+    // bottom, and safeEdge holds every word and logo 60 px from the left, right and top too.
+    check: { safeBottom: 68, safeEdge: 60 },
   },
 };
 

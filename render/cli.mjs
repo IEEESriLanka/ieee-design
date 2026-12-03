@@ -14,7 +14,7 @@ Options:
   --story           flyer: story size (1080 x 1920) instead of post (1080 x 1350)
   --both            flyer: post and story
   --vector-pdf      also write a vector PDF with selectable text, <name>-vector.pdf (print
-                    pieces only; ignored for flyers)
+                    pieces only; ignored for flyers and LinkedIn cards)
   --build           rebuild the studio first (otherwise only when dist/ is missing or stale)`;
 
 function parse(argv) {

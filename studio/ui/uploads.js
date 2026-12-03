@@ -205,7 +205,7 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     if (v.hasPhotoSlot) parts.push(photoSlot(v));
     if (v.template === 'recap') parts.push(photosSlot(v));
     parts.push(logoSlot(v));
-    if (v.template === 'event') parts.push(qrSlot(v));
+    if (v.hasQrSlot) parts.push(qrSlot(v));
     if (v.brief.piece === 'certificate') parts.push(signaturesSlot(v));
     if (!NO_PARTNERS.has(v.brief.piece)) parts.push(partnersSlot(v));
     root.innerHTML = `<div class="card-head">

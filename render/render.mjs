@@ -278,7 +278,7 @@ export async function renderBrief(briefPath, opts = {}) {
               written.push(pdf);
               log(`Wrote ${pdf}`);
             } else {
-              log(`--vector-pdf is for print pieces; a ${brief.piece} is a PNG only, so the flag is ignored.`);
+              log(`--vector-pdf is for print pieces; a ${spec.noun} is a PNG only, so the flag is ignored.`);
               opts = { ...opts, vectorPdf: false };
             }
           }

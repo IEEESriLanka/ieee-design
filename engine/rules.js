@@ -3,6 +3,7 @@
 // or rule it is about, so the studio can show it to a volunteer and tests can match it.
 
 import { validateBriefShape } from './brief.js';
+import { PIECES } from './pieces/registry.js';
 
 /** @typedef {{width?: number, height?: number, hasAlpha: boolean, edgeAlpha: number}} ImageInfo */
 
@@ -58,6 +59,12 @@ export const REQUIRED = {
     participation: ['recipient'],
     appreciation: ['recipient'],
     award: ['recipient', 'award'],
+  },
+  linkedin: {
+    event: ['title', 'date', 'venue'],
+    person: ['name', 'role', 'photo'],
+    award: ['recipient', 'award'],
+    announcement: ['title'],
   },
 };
 
@@ -132,7 +139,8 @@ export function checkBrief(brief, profile, images = {}) {
   }
 
   for (const key of REQUIRED[piece]?.[template] ?? []) {
-    if (isEmpty(brief[key])) refusals.push(`${key}: the ${template} ${piece} needs "${key}"`);
+    // The piece as it reads in a sentence (registry.js noun): "the person LinkedIn card".
+    if (isEmpty(brief[key])) refusals.push(`${key}: the ${template} ${PIECES[piece]?.noun ?? piece} needs "${key}"`);
   }
 
   // Copy rule: no em or en dashes in anything a reader sees, in either profile.

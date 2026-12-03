@@ -1,0 +1,120 @@
+// The award card: one award, its name the hero, bigger than anything else on the card, the
+// recipient above it, and no prize or award instrument ever named (engine/rules.js: the
+// Section refuses, master warns). A photo is optional and stands on the right. Each builder
+// takes the build context from index.js and returns the <main> markup.
+
+import { esc, headline, fit, icon, onGradient, isCutoutPhoto, focalPosition } from '../flyer/parts.js';
+import { sectionLogo, masterLogo, partnerCard } from './frame.js';
+
+/** The copy every award treatment shares, escaped. */
+function copy(ctx) {
+  const { brief, assets } = ctx;
+  return {
+    kicker: esc(brief.kicker ?? 'Congratulations'),
+    recipient: fit(96, 'recipient-name', esc(brief.recipient), 'div', 30),
+    lead: `<div class="lead">${esc(brief.lead ?? 'on receiving the')}</div>`,
+    award: (max) => fit(max, 'award-name', headline(brief.award), 'div', 44),
+    by: [brief.awardingBody, brief.year].filter(Boolean).map(esc).join(' &#183; '),
+    photoSrc: assets.photo ? esc(assets.photo.src) : '',
+  };
+}
+
+const byLine = (c) => (c.by ? `<div class="by">${c.by}</div>` : '');
+
+// ------------------------------------------------------------------ Section
+
+/**
+ * The photo on the right: a cut-out rising from a blue disc ringed in gold, or an ExCom
+ * headshot (photoOnGradient) cropped to the disc. With no photo the disc carries a gold
+ * ribbon, so the right of the card still holds.
+ */
+function sectionMedal(ctx, c) {
+  if (!c.photoSrc) return `<div class="side medal emblem"><div class="halo"></div>${icon('ribbon', 'emblem-icon')}</div>`;
+  return `<div class="side medal${onGradient(ctx) ? ' round' : ''}"><div class="halo"></div><div class="medal-photo"><img src="${c.photoSrc}" alt=""></div></div>`;
+}
+
+function navyGold(ctx) {
+  const c = copy(ctx);
+  const lg = sectionLogo(ctx);
+  return `<main class="piece linkedin sl-navy sl-award has-side">
+  <div class="bloom b1"></div><div class="bloom b2"></div>
+  ${sectionMedal(ctx, c)}
+  <header class="top">${lg.html}</header>
+  <section class="body">
+    <div class="gold-kicker"><span>${c.kicker}</span><i></i></div>
+    ${c.recipient}${c.lead}
+    ${c.award(150)}
+    ${byLine(c)}
+  </section>
+  ${partnerCard(ctx, lg, 'narrow')}
+</main>`;
+}
+
+function lightBand(ctx) {
+  const c = copy(ctx);
+  const lg = sectionLogo(ctx);
+  const photo = c.photoSrc
+    ? `<div class="mini${onGradient(ctx) ? ' round' : ''}"><div class="halo"></div><img src="${c.photoSrc}" alt=""></div>`
+    : '';
+  return `<main class="piece linkedin sl-light sl-band">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <header class="top">${lg.html}</header>
+  <section class="body">
+    <div class="recipient">${photo}<div class="recipient-text"><div class="congrats">${c.kicker}</div>${c.recipient}${c.lead}</div></div>
+    <div class="band">${c.award(130)}</div>
+    ${byLine(c)}
+  </section>
+  ${partnerCard(ctx, lg)}
+  <div class="strip"></div>
+</main>`;
+}
+
+// ------------------------------------------------------------------ master
+
+/** A cut-out rises from a tinted disc; an ordinary photo is cropped to the circle. */
+function masterMedal(ctx, c, cls = 'side medal') {
+  if (!c.photoSrc) return '';
+  const img = isCutoutPhoto(ctx)
+    ? `<div class="cut"><img src="${c.photoSrc}" alt=""></div>`
+    : `<div class="round"><img src="${c.photoSrc}" alt="" style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}"></div>`;
+  return `<div class="${cls}"><div class="ring"></div>${img}</div>`;
+}
+
+function hero(ctx) {
+  const c = copy(ctx);
+  const lg = masterLogo(ctx);
+  const medal = masterMedal(ctx, c);
+  return `<main class="piece linkedin m-dark m-hero${medal ? ' has-side' : ''}">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  ${medal || '<div class="deco ring r1"></div><div class="deco ring r2"></div>'}
+  <header class="top">${lg.html}</header>
+  <section class="body">
+    <div class="gold"><span>${c.kicker}</span><i></i></div>
+    ${c.recipient}${c.lead}
+    ${c.award(150)}
+    ${byLine(c)}
+  </section>
+  ${partnerCard(ctx, lg, medal ? 'narrow' : 'wide')}
+</main>`;
+}
+
+function feature(ctx) {
+  const c = copy(ctx);
+  const lg = masterLogo(ctx);
+  const medal = masterMedal(ctx, c, 'medal inline');
+  return `<main class="piece linkedin m-light m-afeature">
+  <div class="glow g1"></div><div class="glow g2"></div>
+  <header class="top">${lg.html}</header>
+  <section class="body"><div class="cols">
+    <div class="col-main">${medal}<div class="kicker">${c.kicker}</div>${c.recipient}${c.lead}</div>
+    <div class="award-card">${c.award(150)}${byLine(c)}</div>
+  </div></section>
+  ${partnerCard(ctx, lg)}
+</main>`;
+}
+
+/** Builders by profile id, then treatment id. */
+export const builders = {
+  'ieee-sri-lanka-section': { 'navy-gold': navyGold, 'light-band': lightBand },
+  'ieee-master': { hero, feature },
+};

@@ -160,7 +160,8 @@ function openBrief(raw) {
   const b = /** @type {Record<string, any>} */ (structuredClone(raw));
   const p = getProfile(b.profile);
   if (!Object.hasOwn(PIECES, b.piece) || !p.treatments?.[b.piece]?.[b.template]?.length) {
-    const made = Object.values(PIECES).map((x) => `${x.noun}s`).join(' and ');
+    const nouns = Object.values(PIECES).map((x) => `${x.noun}s`);
+    const made = `${nouns.slice(0, -1).join(', ')} and ${nouns[nouns.length - 1]}`;
     const error = `This brief is for a ${b.template} ${b.piece}. The studio makes ${made} today; the other pieces arrive in a later version.`;
     showOpener({ error });
     return { ok: false, error };
@@ -256,7 +257,7 @@ async function renderNow() {
     try {
       const built = buildPiece({ brief, treatment: t.id, size, profile: p, assets, base: '/' });
       for (const w of built.warnings) if (!warnings.includes(w)) warnings.push(w);
-      return { ...base, html: built.html, width: built.width, height: built.height };
+      return { ...base, html: built.html, width: built.width, height: built.height, check: built.check };
     } catch (e) {
       return { ...base, error: `this treatment could not be built (${e instanceof Error ? e.message : e})`, ...frameSize(brief) };
     }

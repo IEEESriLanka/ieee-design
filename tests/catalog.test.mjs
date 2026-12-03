@@ -119,9 +119,23 @@ test('the catalog lists every certificate treatment of every template, at A4, fr
   }
 });
 
+test('the catalog lists every LinkedIn card treatment of every template, at its one size, from the registry', () => {
+  assert.deepEqual(PIECE_SIZES.linkedin, ['card']);
+  const entries = loadCatalog({ piece: 'linkedin' });
+  for (const profile of ['ieee-master', 'ieee-sri-lanka-section']) {
+    for (const template of ['event', 'person', 'award', 'announcement']) {
+      const mine = entries.filter((e) => e.profile === profile && e.template === template);
+      assert.ok(mine.length >= 2, `${profile} ${template}`);
+      for (const e of mine) assert.equal(e.key, `linkedin/${profile}/${template}-${e.treatment}-card`);
+    }
+  }
+});
+
 test('rendering an entry at a size its piece does not have is refused before anything starts', async () => {
   const [poster] = loadCatalog({ piece: 'poster' });
   await assert.rejects(renderEntries([{ ...poster, size: 'story' }]), /poster\/ieee-master\/event-feature-a4: a poster has no "story" size; use a4/);
+  const [card] = loadCatalog({ piece: 'linkedin' });
+  await assert.rejects(renderEntries([{ ...card, size: 'post' }]), /a linkedin has no "post" size; use card/);
   const [flyerEntry] = flyer();
   await assert.rejects(renderEntries([{ ...flyerEntry, size: 'a4' }]), /a flyer has no "a4" size; use post or story/);
 });

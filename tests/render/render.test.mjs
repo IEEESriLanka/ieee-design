@@ -195,6 +195,21 @@ test('a certificate gives a 2x PNG, the studio\'s landscape PDF, and --vector-pd
   }
 });
 
+test('a LinkedIn card gives one 1200 x 627 PNG per treatment and no PDF, --vector-pdf or not', { timeout: TIMEOUT }, async () => {
+  const briefPath = join(SAMPLES, 'ieee-sri-lanka-section/linkedin-event.json');
+  const logs = [];
+  const files = await render(briefPath, { vectorPdf: true, log: (m) => logs.push(m) });
+  assert.deepEqual(files.map((f) => basename(f)), [
+    'ieee-sri-lanka-section-event-navy-card.png',
+    'ieee-sri-lanka-section-event-light-card.png',
+    'ieee-sri-lanka-section-event-date-card.png',
+    'options.png',
+  ]);
+  for (const f of pieces(files)) assert.equal(dims(f), '1200x627', basename(f));
+  assert.ok(logs.includes('--vector-pdf is for print pieces; a LinkedIn card is a PNG only, so the flag is ignored.'), logs.join('\n'));
+  await assert.rejects(render(briefPath, { story: true }), /a linkedin has no "story" size; use card/);
+});
+
 test('a missing image file gives a clear error that names the file and the field', { timeout: TIMEOUT }, async () => {
   const sample = JSON.parse(readFileSync(join(SAMPLES, 'ieee-sri-lanka-section/flyer-event.json'), 'utf8'));
   const briefPath = join(outDir, 'missing-image.json');

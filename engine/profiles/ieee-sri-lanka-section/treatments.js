@@ -1,7 +1,7 @@
 // The Section's treatments per piece and template, default first, with the ground each sets
 // (which identifier file it takes) and a one-line note for the studio. The flyer ids and
 // notes are ieee.lk TREATMENTS and TREATMENT_NOTES (handbook/flyer/templates.mjs); the
-// poster and certificate treatments are new in the same look. The drawing code is in engine/pieces/<piece>/.
+// poster, certificate and LinkedIn card treatments are new in the same look. The drawing code is in engine/pieces/<piece>/.
 // Plain ES module, no Node APIs.
 
 /** @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean}} TreatmentMeta */
@@ -53,6 +53,26 @@ export const treatments = {
       { id: 'navy', ground: 'dark', note: 'Navy and gold: the award name in gold above the recipient in white, the signatures on white under a gold rule.' },
     ],
   },
-  linkedin: {},
+  // LinkedIn cards: the horizontal identifier top left, the words on the left and any photo
+  // on the right, everything 60 px inside the edges.
+  linkedin: {
+    event: [
+      { id: 'navy', ground: 'dark', note: 'Navy ground with one blue bloom, the title on the left and the details in a navy panel beside it.' },
+      { id: 'light', ground: 'light', note: 'Pale Section wash with a strong uppercase title, the details on a white card and the blue footer strip.' },
+      { id: 'date', ground: 'dark', needsDate: true, note: 'Led by the date: the day large in blue beside the title. Good when the date is the news.' },
+    ],
+    person: [
+      { id: 'arch', ground: 'dark', note: 'The cut-out in an ExCom gradient arch on the right, the name in two tones on the dark ground beside it.' },
+      { id: 'card', ground: 'light', note: 'Light ground with the person on an ExCom gradient card, like the Executive Committee line-up, the name in two tones.' },
+    ],
+    award: [
+      { id: 'navy-gold', ground: 'dark', note: 'Navy and gold, with the award name as the hero in gold and the photo in a gold ring.' },
+      { id: 'light-band', ground: 'light', note: 'Light ground with the award name across a dark band edged in gold, the recipient above it.' },
+    ],
+    announcement: [
+      { id: 'navy', ground: 'dark', note: 'Navy ground with one blue bloom: a short headline, one line of body and the call to action in gold.' },
+      { id: 'light', ground: 'light', note: 'Pale Section wash with the headline in deep blue, one line of body, a blue button and the footer strip.' },
+    ],
+  },
   slide: {},
 };

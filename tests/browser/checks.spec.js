@@ -29,6 +29,16 @@ test('a larger safeBottom pushes the floor up and flags a block that sat inside 
   expect(await inspect(page, 'clean', { safeBottom: 1100 })).toEqual(['.lede runs into the bottom of the flyer; shorten the copy or drop an optional field']);
 });
 
+test('safeEdge holds every word that far inside each edge; without it nothing more is checked', async ({ page }) => {
+  // The title sits at the very top of the page, 60 px in from the left; the lede is 160 px down.
+  expect(await inspect(page, 'clean', { safeEdge: 60 })).toEqual(['"Annual General Meeting" sits inside the 60 px safe area at the top of the flyer; shorten the copy']);
+  expect(await inspect(page, 'clean', { safeEdge: 80 })).toEqual([
+    '"Annual General Meeting" sits inside the 80 px safe area at the left of the flyer; shorten the copy',
+    '"Join us on the evening of the " sits inside the 80 px safe area at the left of the flyer; shorten the copy',
+  ]);
+  expect(await inspect(page, 'clean', { safeEdge: 0 })).toEqual([]);
+});
+
 // The studio calls inspectPage on a template iframe's contentDocument, so test that route.
 // The page is built in an iframe from inline markup; fonts are awaited inside the iframe.
 async function inspectInFrame(page, css, body) {

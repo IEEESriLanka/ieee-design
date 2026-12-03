@@ -223,3 +223,32 @@ export function focalPosition(photo, fallback = '50% 40%') {
   if (f && typeof f.x === 'number' && typeof f.y === 'number') return `${round(f.x * 100)}% ${round(f.y * 100)}%`;
   return fallback;
 }
+
+/** A name in two tones, ExCom style: the first part, then the surname in its own span. */
+export function twoToneName(name) {
+  const { first, last } = splitName(name);
+  return `${first ? `<span class="first">${esc(first)}</span> ` : ''}<span class="last">${esc(last)}</span>`;
+}
+
+/** Section: an ExCom headshot already on the gradient (photoOnGradient) is framed, not cut out. */
+export const onGradient = (ctx) => ctx.brief.photoOnGradient === true;
+
+/** The Section person photo tag: a cut-out, or (photoOnGradient) an opaque headshot, framed. */
+export const sectionPhotoImg = (ctx) => `<img class="photo${onGradient(ctx) ? ' opaque' : ''}" src="${esc(ctx.assets.photo?.src ?? '')}" alt="">`;
+
+/**
+ * Master: a cut-out is preferred; an ordinary photo is framed (circle or rounded) instead,
+ * never on the ExCom gradient. The studio sets assets.photo.cutout from the image probe.
+ */
+export const isCutoutPhoto = (ctx) => ctx.assets.photo?.cutout === true;
+
+/**
+ * The master person photo tag: a cut-out sits on its bottom edge, an ordinary photo is
+ * cropped at its focal point.
+ */
+export function masterPhotoImg(ctx) {
+  const src = esc(ctx.assets.photo?.src ?? '');
+  return isCutoutPhoto(ctx)
+    ? `<img class="photo" src="${src}" alt="">`
+    : `<img class="photo" src="${src}" alt="" style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}">`;
+}

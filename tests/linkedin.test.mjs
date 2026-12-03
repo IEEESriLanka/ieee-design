@@ -1,0 +1,319 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { PIECES, pieceSize } from '../engine/pieces/registry.js';
+import { STYLES } from '../engine/pieces/linkedin/styles.js';
+import { stylesModule, cssPath, modulePath } from '../scripts/build-styles.mjs';
+import { getProfile, contrastRatio } from '../engine/profiles/index.js';
+import { validateBriefShape, TEMPLATES } from '../engine/brief.js';
+import { checkBrief, REQUIRED } from '../engine/rules.js';
+import { PARTNER_AREA_SHARE } from '../engine/slots.js';
+import { loadSamples, sampleCases, fullLinkedin, ROOT } from './helpers/samples.mjs';
+
+const SECTION = 'ieee-sri-lanka-section';
+const MASTER = 'ieee-master';
+const EXCOM = ['exTop', 'exMid', 'exBot', 'surname'].map((t) => getProfile(SECTION).tokens[t]);
+
+const cases = sampleCases('/', 'linkedin');
+const treatmentsOf = (profile, template) => getProfile(profile).treatments.linkedin[template];
+
+const built = cases.flatMap((c) => treatmentsOf(c.profile, c.brief.template).map((t) => ({
+  ...c, treatment: t, out: buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets: c.assets }),
+})));
+const label = (b) => `${b.name} ${b.treatment.id}`;
+
+// ------------------------------------------------------------------ the piece
+
+test('the LinkedIn card is 1200 x 627, a PNG at its native size, with a 60 px safe area all round', () => {
+  const { width, height, mm } = pieceSize('linkedin', 'card');
+  assert.deepEqual([width, height, mm], [1200, 627, undefined]);
+  const spec = PIECES.linkedin;
+  assert.deepEqual([spec.formats, spec.pngScale, spec.pdf, spec.medium], [['png'], 1, null, 'screen']);
+  assert.deepEqual([spec.name, spec.noun], ['LinkedIn card', 'LinkedIn card']);
+  // inspectPage's floor sits safeBottom - 8 above the bottom; 68 holds the copy 60 px clear,
+  // and safeEdge holds the other three sides. The page script ends the copy no lower.
+  assert.deepEqual(spec.check, { safeBottom: 68, safeEdge: 60 });
+  assert.ok(spec.fit.safeBottom >= spec.check.safeBottom);
+  // The other pieces keep inspectPage's defaults.
+  for (const id of ['flyer', 'poster', 'certificate']) assert.equal(PIECES[id].check, undefined, id);
+});
+
+test('buildPiece hands back the safe area to check, and nothing for the other pieces', () => {
+  assert.deepEqual(built[0].out.check, { safeBottom: 68, safeEdge: 60 });
+  const flyer = sampleCases('/', 'flyer')[0];
+  assert.deepEqual(buildPiece({ brief: flyer.brief, profile: flyer.profile, assets: flyer.assets }).check, {});
+});
+
+// ------------------------------------------------------------------ samples
+
+test('there is a sample per template per profile, and each passes the schema and the brand rules', () => {
+  const found = loadSamples('linkedin');
+  const want = [MASTER, SECTION].flatMap((p) => [...TEMPLATES.linkedin].sort().map((t) => `${p}/${t}`));
+  assert.deepEqual(found.map((s) => `${s.profile}/${s.template}`), want);
+  for (const s of found) {
+    assert.deepEqual(validateBriefShape(s.brief).errors, [], s.file);
+    const r = checkBrief(s.brief, getProfile(s.profile));
+    assert.deepEqual([r.refusals, r.warnings], [[], []], s.file);
+    assert.equal(s.brief.size, undefined, 'a LinkedIn brief names no size');
+    assert.equal(s.brief.qr, undefined, 'a card in a feed takes no QR code');
+  }
+});
+
+// ------------------------------------------------------------------ building
+
+test('every sample builds every treatment at 1200 x 627', () => {
+  assert.ok(built.length >= 2 * 4 * 2, `${built.length} documents`);
+  for (const b of built) {
+    const { html, width, height, ground } = b.out;
+    assert.deepEqual([width, height], [1200, 627], label(b));
+    assert.equal(ground, b.treatment.ground, label(b));
+    assert.match(html, /<main class="piece linkedin /, label(b));
+    assert.match(html, /--w: 1200px; --h: 627px;/, label(b));
+    assert.match(html, /<body data-ready="0" class="t-\w+ v-[\w-]+ s-card /, label(b));
+    assert.match(html, /document\.querySelector\('\.piece'\)/, label(b));
+    assert.match(html, /: main\.clientHeight\) - 68;/, label(b));
+  }
+  assert.throws(() => buildPiece({ brief: cases[0].brief, size: 'post', profile: cases[0].profile, assets: cases[0].assets }), /no "post" size; use card/);
+});
+
+test('no card uses rgba, opacity, blur, filters, masks or a blurred box-shadow', () => {
+  for (const b of built) {
+    const { html } = b.out;
+    for (const word of ['rgba(', 'opacity', 'blur']) assert.ok(!html.toLowerCase().includes(word), `${label(b)} contains ${word}`);
+    const page = html.replace(/<script>[\s\S]*?<\/script>/g, '').toLowerCase();
+    for (const word of ['hsla(', 'filter', 'mask', 'text-shadow', 'transparent', 'whitelogo']) {
+      assert.ok(!page.includes(word), `${label(b)} contains ${word}`);
+    }
+    for (const [, value] of html.matchAll(/box-shadow:\s*([^;}]+)/g)) {
+      for (const shadow of value.split(',')) {
+        const lengths = shadow.trim().split(/\s+/).filter((t) => /^-?\d*\.?\d+(px)?$/.test(t));
+        assert.ok(lengths.length < 3 || parseFloat(lengths[2]) === 0, `${label(b)}: blurred box-shadow "${shadow.trim()}"`);
+      }
+    }
+  }
+});
+
+test('every gradient in the card CSS has a full stop list of opaque colours', () => {
+  for (const [part, css] of Object.entries(STYLES)) {
+    const gradients = [...css.matchAll(/(?:linear|radial)-gradient\(/g)].length;
+    const plain = [...css.matchAll(/(?:linear|radial)-gradient\([^()]*\)/g)];
+    assert.equal(plain.length, gradients, `${part}: every gradient is plain (no nested functions to hide a stop)`);
+    for (const [g] of plain) {
+      const args = g.slice(g.indexOf('(') + 1, -1).split(',').map((a) => a.trim());
+      assert.ok(args.filter((a) => /#[0-9A-F]{6}/i.test(a)).length >= 2 && args.every(Boolean), `${part}: ${g}`);
+    }
+  }
+});
+
+test('master cards never carry ExCom tokens or the Section identifier', () => {
+  for (const b of built.filter((x) => x.profile === MASTER)) {
+    const html = b.out.html.toUpperCase();
+    for (const hex of EXCOM) assert.ok(!html.includes(hex.toUpperCase()), `${label(b)} contains ${hex}`);
+    assert.ok(!html.includes('IEEE SL LOGO'), label(b));
+  }
+});
+
+test('Section cards set the horizontal identifier from the pack top left: White on dark, Original on light', () => {
+  for (const b of built.filter((x) => x.profile === SECTION)) {
+    const want = b.treatment.ground === 'dark' ? 'IEEE%20SL%20Logo%20-%20Horizontal%20-%20White.svg' : 'IEEE%20SL%20Logo%20-%20Horizontal%20-%20Original.svg';
+    assert.match(b.out.html, new RegExp(`<header class="top"><img class="logo" src="/engine/profiles/${SECTION}/identifiers/${want.replace(/[.%]/g, '\\$&')}"`), label(b));
+    assert.ok(!b.out.html.includes('sample-unit-logo'), label(b));
+  }
+});
+
+test('the logo keeps the screen clear space and reads at half size in a feed', () => {
+  for (const b of built.filter((x) => !x.name.endsWith('no logo'))) {
+    const m = b.out.html.match(/<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*style="width:([\d.]+)px;height:([\d.]+)px"/);
+    assert.ok(m, label(b));
+    const [clear, width, height] = m.slice(1).map(Number);
+    const rule = getProfile(b.profile).logo;
+    assert.equal(clear, Math.round(height * rule.clearSpace.screen.factor * 100) / 100, label(b));
+    // Half size in a feed: at least 120 px wide (the Section's screen minimum is 100 px).
+    assert.ok(width / 2 >= 120 * 0.5 && width >= (rule.minWidth.screen.px ?? 0), `${label(b)}: ${width} px`);
+  }
+});
+
+test('master without a logo shows the marked placeholder, and nothing can be downloaded', () => {
+  const c = cases.find((x) => x.name === 'ieee-master event no logo');
+  assert.ok(c);
+  for (const t of treatmentsOf(MASTER, 'event')) {
+    const { html } = buildPiece({ brief: c.brief, treatment: t.id, profile: MASTER, assets: c.assets });
+    assert.ok(html.includes('Your unit logo'), t.id);
+    assert.ok(!/<img class="logo"/.test(html), t.id);
+  }
+  for (const t of availableTreatments(c.brief, MASTER, [])) assert.deepEqual([t.ok, t.reason], [false, 'add your unit logo to download']);
+});
+
+test('partners only when supplied, on a white card inside the copy, each smaller than the identifier', () => {
+  for (const b of built) {
+    const band = b.out.html.match(/<div class="co"><footer class="partners">([\s\S]*?)<\/footer><\/div>/);
+    if (!b.assets.partners?.length) {
+      assert.ok(!b.out.html.includes('class="partners"'), `${label(b)}: no partners, no band`);
+      continue;
+    }
+    assert.ok(band, label(b));
+    const boxes = [...band[1].matchAll(/<img class="partner"[^>]*width:([\d.]+)px;height:([\d.]+)px/g)].map((m) => Number(m[1]) * Number(m[2]));
+    assert.equal(boxes.length, b.assets.partners.length, label(b));
+    const logo = b.out.html.match(/class="logo[^"]*"[^>]*style="width:([\d.]+)px;height:([\d.]+)px"/);
+    for (const area of boxes) assert.ok(area <= PARTNER_AREA_SHARE * Number(logo[1]) * Number(logo[2]) + 1, label(b));
+  }
+  assert.match(STYLES.shared, /\.partners \{[^}]*background: #FFFFFF;/);
+});
+
+// ------------------------------------------------------------------ templates
+
+test('Section person cards put the photo on the ExCom gradient and set the name in two tones', () => {
+  for (const b of built.filter((x) => x.profile === SECTION && x.brief.template === 'person')) {
+    assert.match(b.out.html, /<div class="side [\w ]*excom">/, label(b));
+    assert.match(b.out.html, /<span class="first">Dr\.( Alexandra)? Jordan<\/span> <span class="last">Example<\/span>|<span class="last">/, label(b));
+    if (b.brief.photoOnGradient) assert.match(b.out.html, /<div class="photo-box framed"><img class="photo opaque"/, label(b));
+  }
+  // The ExCom gradient is the Section's own: in the Section part only.
+  assert.match(STYLES[SECTION], /\.excom \{[^}]*linear-gradient\(180deg, #0F6092/);
+});
+
+test('master person cards take an ordinary photo, framed in a circle or a rounded panel, at its focal point', () => {
+  const c = cases.find((x) => x.name === 'ieee-master person ordinary photo');
+  assert.ok(c);
+  for (const t of treatmentsOf(MASTER, 'person')) {
+    const { html } = buildPiece({ brief: c.brief, treatment: t.id, profile: MASTER, assets: { ...c.assets, photo: { ...c.assets.photo, focal: { x: 0.5, y: 0.3 } } } });
+    assert.match(html, /<div class="(round|side stage framed)">?.*<img class="photo" src="[^"]+person-photo\.png" alt="" style="object-position:50% 30%">/s, t.id);
+  }
+});
+
+test('the award name is the hero, the recipient second, and no card names a prize', () => {
+  for (const id of [SECTION, MASTER]) {
+    const css = STYLES.shared + STYLES[id];
+    const px = (cls) => Math.max(...[...css.matchAll(new RegExp(`\\.${cls} \\{[^}]*font-size: (\\d+)px`, 'g'))].map((m) => Number(m[1])));
+    const award = px('award-name');
+    assert.ok(award > px('recipient-name'), `${id}: award ${award}`);
+    for (const cls of ['recipient-name', 'lead', 'by', 'kicker']) assert.ok(award > px(cls) || px(cls) === -Infinity, `${id} ${cls}`);
+  }
+  for (const b of built.filter((x) => x.brief.template === 'award')) {
+    assert.ok(b.out.html.includes('class="award-name"'), label(b));
+    assert.ok(!/prize|trophy|plaque|cash/i.test(b.out.html.replace(/<style>[\s\S]*?<\/style>/, '')), label(b));
+  }
+  const s = loadSamples('linkedin').find((x) => x.profile === SECTION && x.template === 'award').brief;
+  const prize = { ...s, award: 'Volunteer of the Year and a cash prize' };
+  assert.match(checkBrief(prize, getProfile(SECTION)).refusals.join(), /^award: prize rule/);
+  const m = loadSamples('linkedin').find((x) => x.profile === MASTER && x.template === 'award').brief;
+  const r = checkBrief({ ...m, award: 'Mentor of the Year trophy' }, getProfile(MASTER));
+  assert.deepEqual(r.refusals, []);
+  assert.match(r.warnings.join(), /^award: prize rule/);
+});
+
+test('an announcement is a headline, one line of body and an optional call to action', () => {
+  const c = cases.find((x) => x.profile === SECTION && x.brief.template === 'announcement');
+  for (const profile of [SECTION, MASTER]) {
+    for (const t of treatmentsOf(profile, 'announcement')) {
+      const brief = { ...c.brief, profile, title: 'Chapter <news> formed', description: undefined, cta: undefined, link: undefined, kicker: undefined };
+      const { html } = buildPiece({ brief, treatment: t.id, profile, assets: profile === MASTER ? cases.find((x) => x.profile === MASTER).assets : {} });
+      assert.ok(html.includes('<h1 class="title" data-fit-floor="48" data-fit="170">Chapter &lt;news&gt; formed</h1>'), `${profile} ${t.id}`);
+      for (const cls of ['sub', 'cta', 'link', 'kicker', 'feature-card']) assert.ok(!html.includes(`class="${cls}"`), `${profile} ${t.id} ${cls}`);
+    }
+  }
+  for (const b of built.filter((x) => x.brief.template === 'announcement')) {
+    assert.ok(b.out.html.includes('<p class="sub"'), label(b));
+    assert.ok(b.out.html.includes('<div class="cta">'), label(b));
+  }
+});
+
+test('the event card has no QR code and leads with the title', () => {
+  for (const b of built.filter((x) => x.brief.template === 'event')) {
+    assert.ok(!b.out.html.includes('class="qr"'), label(b));
+    assert.match(b.out.html, /<h1 class="title"/, label(b));
+  }
+});
+
+// ------------------------------------------------------------------ craft
+
+test('type holds up at half size: nothing set under 20 px, details and body lines at 22 px and up', () => {
+  for (const [part, css] of Object.entries(STYLES)) {
+    for (const [decl, px] of css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)) assert.ok(Number(px) >= 20, `${part}: ${decl}`);
+  }
+  for (const cls of ['sub', 'drow']) {
+    const sizes = Object.values(STYLES).flatMap((css) => [...css.matchAll(new RegExp(`\\.${cls}\\b[^{]*\\{[^}]*font-size:\\s*(\\d+)px`, 'g'))].map((m) => Number(m[1])));
+    assert.ok(sizes.length, cls);
+    for (const s of sizes) assert.ok(s >= 22, `.${cls} at ${s}px`);
+  }
+  // Every title is at least twice the smallest label.
+  for (const [part, css] of Object.entries(STYLES)) {
+    for (const [, px] of css.matchAll(/\.title \{[^}]*font-size: (\d+)px/g)) assert.ok(Number(px) >= 56, `${part}: title ${px}`);
+  }
+});
+
+test('the card is padded 60 px from every edge and the copy rests 68 px above the bottom', () => {
+  assert.match(STYLES.shared, /\.piece \{[^}]*--edge: 60px;[^}]*--pb: 68px;/);
+  assert.match(STYLES.shared, /\.piece \{[^}]*padding: var\(--edge\) var\(--edge\) var\(--pb\);/);
+});
+
+test('text and ground pairs on cards pass AA in each profile', () => {
+  for (const id of [SECTION, MASTER]) {
+    const p = getProfile(id);
+    for (const [fg, bg] of p.textPairs) assert.ok(contrastRatio(p.tokens[fg], p.tokens[bg]) >= 4.5, `${id}: ${fg} on ${bg}`);
+  }
+  assert.ok(getProfile(SECTION).textPairs.some(([fg, bg]) => fg === 'exLabel' && bg === 'exBot'));
+});
+
+// ------------------------------------------------------------------ in step
+
+test('every card treatment has a builder and a note, and each template has a light and a dark one', () => {
+  for (const p of [SECTION, MASTER].map(getProfile)) {
+    for (const template of TEMPLATES.linkedin) {
+      const list = p.treatments.linkedin[template];
+      assert.ok(list.length >= 2 && list.length <= 3, `${p.id} ${template}`);
+      assert.deepEqual(p.pieces.linkedin[template], list.map((t) => t.id));
+      assert.ok(list.some((t) => t.ground === 'light') && list.some((t) => t.ground === 'dark'), `${p.id} ${template}`);
+      for (const t of list) {
+        assert.ok(t.note.length > 20 && !/[\u2013\u2014]/.test(t.note), `${p.id} ${t.id}`);
+        const c = cases.find((x) => x.profile === p.id && x.brief.template === template);
+        assert.doesNotThrow(() => buildPiece({ brief: c.brief, treatment: t.id, profile: p }), `${p.id} ${template} ${t.id}`);
+      }
+    }
+  }
+});
+
+test('each template declares exactly the fields its module reads, in brief.schema.json and rules.js', () => {
+  const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
+  const slotOf = { photo: ['photo'], partners: ['partners'], logo: ['logo', 'logos'] };
+  // What the shared helpers read (frame.js and the flyer parts), by the call that reads it.
+  const helpers = {
+    'kicker(': ['kicker'], 'titleHtml(': ['title', 'accent'], 'actions(': ['cta', 'link'], 'details(': ['date', 'time', 'venue'],
+    'partnerCard(': ['partners', 'partnersLabel'], 'Logo(': ['logo', 'logos'], 'onGradient(': ['photoOnGradient'],
+    'sectionPhotoImg(': ['photo'], 'masterPhotoImg(': ['photo'], 'isCutoutPhoto(': ['photo'],
+  };
+  const read = (src) => [
+    ...[...src.matchAll(/\bbrief\.([A-Za-z]+)/g)].map((x) => x[1]),
+    ...[...src.matchAll(/\bassets\.([A-Za-z]+)/g)].flatMap((x) => slotOf[x[1]] ?? [`assets.${x[1]}`]),
+    ...Object.entries(helpers).filter(([call]) => src.includes(call)).flatMap(([, fields]) => fields),
+  ];
+  for (const template of TEMPLATES.linkedin) {
+    const file = template === 'announcement' ? 'announcement' : template;
+    const used = new Set(read(readFileSync(join(ROOT, `engine/pieces/linkedin/${file}.js`), 'utf8')));
+    const { required, optional } = schema['x-templates'].linkedin[template];
+    assert.deepEqual([...required, ...optional].sort(), [...used].sort(), template);
+    assert.deepEqual(REQUIRED.linkedin[template], required, template);
+  }
+});
+
+test('styles.js is linkedin.css as built by scripts/build-styles.mjs', () => {
+  assert.equal(readFileSync(modulePath('linkedin'), 'utf8'), stylesModule(readFileSync(cssPath('linkedin'), 'utf8'), 'linkedin'));
+  assert.deepEqual(Object.keys(STYLES).sort(), [MASTER, SECTION, 'shared'].sort());
+  for (const hex of EXCOM) {
+    assert.ok(!STYLES[MASTER].toUpperCase().includes(hex.toUpperCase()), hex);
+    assert.ok(!STYLES.shared.toUpperCase().includes(hex.toUpperCase()), hex);
+  }
+});
+
+test('the fullest brief (longest copy, a labelled partner card) still builds every treatment', () => {
+  for (const c of cases.filter((x) => x.name === `${x.profile} ${x.brief.template}`).map(fullLinkedin)) {
+    assert.deepEqual(checkBrief(c.brief, getProfile(c.profile)).refusals, [], c.name);
+    for (const t of treatmentsOf(c.profile, c.brief.template)) {
+      const { html } = buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets: c.assets });
+      assert.equal([...html.matchAll(/<img class="partner"/g)].length, 3, `${c.name} ${t.id}`);
+      assert.match(html, /<div class="partners-label">With thanks to<\/div>/, `${c.name} ${t.id}`);
+    }
+  }
+});

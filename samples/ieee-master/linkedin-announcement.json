@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "linkedin",
+  "template": "announcement",
+  "kicker": "Unit news",
+  "title": "A new student chapter is formed",
+  "description": "The Sample Robotics Chapter welcomes its first twenty members this term.",
+  "cta": "Join the chapter",
+  "link": "example.org/robotics",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ]
+}

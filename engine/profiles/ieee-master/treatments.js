@@ -52,6 +52,26 @@ export const treatments = {
       { id: 'band', ground: 'dark', note: 'A deep IEEE Blue band down the left carries the reversed logo; the award name and the recipient sit centred on white.' },
     ],
   },
-  linkedin: {},
+  // LinkedIn cards: the unit logo top left, the words on the left and any photo on the right,
+  // everything 60 px inside the edges.
+  linkedin: {
+    event: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, a strong title on the left and a deep IEEE Blue card for the details.' },
+      { id: 'block', ground: 'dark', note: 'An IEEE Blue top carries the title; a pale grey sheet below holds the details and the button.' },
+      { id: 'calendar', ground: 'light', needsDate: true, note: 'Led by the date: a calendar tile in IEEE Blue beside the title. Good when the date is the news.' },
+    ],
+    person: [
+      { id: 'portrait', ground: 'light', note: 'Pale grey ground, the person in a circle or on a soft blue disc on the right, the name strong in Dark Blue.' },
+      { id: 'stage', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow, the person on an IEEE Blue panel, the name in white.' },
+    ],
+    award: [
+      { id: 'hero', ground: 'dark', note: 'Dark Blue ground with the award name as the hero in white and Dark Yellow rules used sparingly.' },
+      { id: 'feature', ground: 'light', note: 'Pale grey ground, the recipient on the left and the award name on a deep IEEE Blue feature card.' },
+    ],
+    announcement: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with the headline strong in Dark Blue and the body and button on a deep IEEE Blue card.' },
+      { id: 'block', ground: 'dark', note: 'An IEEE Blue ground with two rings: the headline in white, one line of body and a white button.' },
+    ],
+  },
   slide: {},
 };

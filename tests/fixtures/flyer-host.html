@@ -76,7 +76,7 @@ function clearSpaceProblems(doc) {
 function surnameDepth(doc) {
   const last = doc.querySelector('.last');
   if (!last) return null;
-  const ground = last.closest('.excard') ?? doc.querySelector('.flyer');
+  const ground = last.closest('.excard') ?? doc.querySelector('.flyer, .piece');
   const g = ground.getBoundingClientRect();
   return (last.getBoundingClientRect().top - g.top) / g.height;
 }
@@ -94,7 +94,8 @@ function inkOffset(doc) {
 window.__inspectPiece = async (built) => {
   const doc = await window.__loadPiece(built);
   return {
-    problems: inspectPage(doc),
+    // The piece's own safe area (buildPiece's check: the LinkedIn card's 60 px all round).
+    problems: inspectPage(doc, built.check),
     clear: clearSpaceProblems(doc),
     surname: surnameDepth(doc),
     ink: inkOffset(doc),
