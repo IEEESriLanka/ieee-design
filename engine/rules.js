@@ -1,0 +1,238 @@
+// Brand rules, checked against a brief before anything is drawn. Ported from the ieee.lk
+// handbook flyer rules. Plain ES module, no Node APIs. Every message starts with the field
+// or rule it is about, so the studio can show it to a volunteer and tests can match it.
+
+import { validateBriefShape } from './brief.js';
+import { PIECES } from './pieces/registry.js';
+
+/** @typedef {{width?: number, height?: number, hasAlpha: boolean, edgeAlpha: number}} ImageInfo */
+
+// Award instruments: anything a recipient is given rather than recognised for. Verbatim.
+const PRIZE = /\b(?:prizes?|cash|money|monetary|USD|LKR|rupees?|dollars?|plaques?|trophy|trophies|medals?|certificates?|cheques?|vouchers?|gift\s?cards?|stipends?|scholarships?|fee\s+waivers?|subsid(?:y|ies|ised|ized)|reimburse(?:d|ment|ments)?|award\s+instruments?|worth)\b|\bRs\.?\s?\d|US\s?\$|\$\s?\d/i;
+const DASH = new RegExp('[\\u2013\\u2014]');
+
+/**
+ * A photo counts as a cut-out when it has an alpha channel and its border is
+ * (nearly) transparent: edgeAlpha is the mean alpha along the image border, 0 to 1.
+ */
+export const CUTOUT_EDGE_ALPHA_MAX = 0.1;
+
+/**
+ * Whether an image is a cut-out: it has an alpha channel and its border is see-through.
+ * Fails closed: a missing or non-numeric edgeAlpha is not a cut-out. The one place the rule
+ * is coded; the studio uses it to set assets.photo.cutout for the flyer templates.
+ * @param {ImageInfo|null|undefined} info
+ * @returns {boolean}
+ */
+export function isCutout(info) {
+  return Boolean(info?.hasAlpha) && info.edgeAlpha <= CUTOUT_EDGE_ALPHA_MAX;
+}
+export const MAX_PARTNERS = 6;
+export const MAX_AWARDS = 6;
+/** Highlights a flyer or poster event draws (engine/pieces/flyer/event.js, poster/event.js take no more). */
+export const MAX_HIGHLIGHTS = 4;
+/** Agenda rows a poster takes (engine/pieces/poster/event.js draws no more). */
+export const MAX_AGENDA = 8;
+/** Signatures a certificate takes (engine/pieces/certificate/layout.js draws no more). */
+export const MAX_SIGNATURES = 3;
+/** Speakers a slide cover names (engine/pieces/slide/talk.js draws no more). */
+export const MAX_SPEAKERS = 2;
+
+export function mentionsPrize(text) {
+  return PRIZE.test(String(text));
+}
+export function hasDash(text) {
+  return DASH.test(String(text));
+}
+
+/**
+ * Required fields by piece, then template. Other pieces add their entries in their own tasks.
+ * A missing entry means nothing is required yet.
+ */
+export const REQUIRED = {
+  flyer: {
+    event: ['title', 'date', 'venue'],
+    person: ['name', 'role', 'photo'],
+    award: ['awards'],
+    recap: ['title', 'photos'],
+  },
+  poster: {
+    event: ['title', 'date', 'venue'],
+  },
+  certificate: {
+    participation: ['recipient'],
+    appreciation: ['recipient'],
+    award: ['recipient', 'award'],
+  },
+  linkedin: {
+    event: ['title', 'date', 'venue'],
+    person: ['name', 'role', 'photo'],
+    award: ['recipient', 'award'],
+    announcement: ['title'],
+  },
+  slide: {
+    talk: ['title', 'speakers', 'eventTitle', 'date'],
+  },
+};
+
+/**
+ * The template of each piece whose photo is a person, held to the cut-out rule (the slide
+ * cover's speaker photo too). The studio reads it for the photo slot's wording.
+ */
+export const PERSON_TEMPLATE = { flyer: 'person', linkedin: 'person', slide: 'talk' };
+
+/** Every string in the brief with a dotted path, so a finding can say where it is. */
+export function textFields(value, path = '') {
+  if (typeof value === 'string') return [[path, value]];
+  if (Array.isArray(value)) return value.flatMap((v, i) => textFields(v, `${path}[${i}]`));
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([k, v]) => textFields(v, path ? `${path}.${k}` : k));
+  }
+  return [];
+}
+
+// Paths, file names and identifiers are not shown as copy, so they are not held to copy rules.
+const NOT_COPY = /(^|\.)(profile|piece|template|size|font|treatment|focal|ground|photo|photos|src|qr|logo|logos|partners|image)(\[\d+\])?(\.|$)/;
+export function copyFields(brief) {
+  return textFields(brief).filter(([path]) => !NOT_COPY.test(path));
+}
+
+const isEmpty = (v) =>
+  v === undefined || v === null || (typeof v === 'string' && !v.trim()) || (Array.isArray(v) && v.length === 0);
+
+const slotSrc = (slot) => (typeof slot === 'string' ? slot : slot?.src);
+const isPlaceholder = (slot) => String(slotSrc(slot) ?? '').startsWith('upload:');
+
+/** The words on an award certificate that name the award itself, held to the prize rule. */
+const CERTIFICATE_AWARD_COPY = new Set(['award', 'citation', 'title', 'subtitle']);
+const CERTIFICATE_WORD = /\bcertificates?\b/gi;
+
+/**
+ * The prize rule on a certificate. The page is a certificate, so the word itself is no award
+ * instrument on a participation or appreciation certificate, and signer roles, the issuing unit
+ * and the event only ever warn. On the award certificate the award's own words (the award
+ * name, the citation) are held to the rule as on any award piece, the word "certificate"
+ * included: the certificate is the record, not the award.
+ */
+function certificatePrize(path, text, template, profile, refusals, warnings) {
+  const other = text.replace(CERTIFICATE_WORD, '').match(PRIZE);
+  if (template === 'award' && CERTIFICATE_AWARD_COPY.has(path)) {
+    const msg = other
+      ? `${path}: prize rule, award pieces never mention prizes or award instruments ("${other[0]}"); say what the award recognises instead`
+      : `${path}: prize rule, the award is not the certificate ("${text.match(CERTIFICATE_WORD)[0]}"): the page is the certificate; name what it recognises`;
+    (profile.rules.prize === 'refuse' ? refusals : warnings).push(msg);
+  } else if (other) {
+    warnings.push(`${path}: mentions "${other[0]}"; if this is about an award, leave the award instrument out`);
+  }
+}
+
+/**
+ * @param {Record<string, any>} brief
+ * @param {import('./profiles/index.js').Profile} profile
+ * @param {Record<string, ImageInfo>} [images] keyed by brief field, e.g. "photo"
+ * @returns {{refusals: string[], warnings: string[]}}
+ */
+export function checkBrief(brief, profile, images = {}) {
+  const refusals = [];
+  const warnings = [];
+
+  const shape = validateBriefShape(brief);
+  if (!shape.ok) return { refusals: shape.errors.map((e) => `brief: ${e}`), warnings };
+
+  const { piece, template } = brief;
+  if (brief.profile !== profile.id) {
+    refusals.push(`profile: the brief names ${brief.profile} but ${profile.id} is being checked`);
+  }
+
+  if (brief.font !== undefined && !profile.fonts.allowed.includes(brief.font)) {
+    refusals.push(`font: "${brief.font}" is not allowed in ${profile.id}; use one of ${profile.fonts.allowed.join(', ')}`);
+  }
+
+  for (const key of REQUIRED[piece]?.[template] ?? []) {
+    // The piece as it reads in a sentence (registry.js noun): "the person LinkedIn card".
+    if (isEmpty(brief[key])) refusals.push(`${key}: the ${template} ${PIECES[piece]?.noun ?? piece} needs "${key}"`);
+  }
+
+  // Copy rule: no em or en dashes in anything a reader sees, in either profile.
+  for (const [path, text] of copyFields(brief)) {
+    if (hasDash(text)) refusals.push(`${path}: copy rule, no em or en dash; write "12 to 14 May", or use a comma or colon`);
+  }
+
+  // Prize rule: the Section refuses, master warns. Award templates only; elsewhere a mention warns.
+  for (const [path, text] of copyFields(brief)) {
+    const hit = text.match(PRIZE);
+    if (!hit) continue;
+    if (piece === 'certificate') {
+      certificatePrize(path, text, template, profile, refusals, warnings);
+    } else if (template === 'award') {
+      const msg = `${path}: prize rule, award pieces never mention prizes or award instruments ("${hit[0]}"); say what the award recognises instead`;
+      (profile.rules.prize === 'refuse' ? refusals : warnings).push(msg);
+    } else {
+      warnings.push(`${path}: mentions "${hit[0]}"; if this is about an award, leave the award instrument out`);
+    }
+  }
+
+  if (piece === 'flyer' && template === 'award') {
+    const awards = Array.isArray(brief.awards) ? brief.awards : [];
+    if (awards.length > MAX_AWARDS) refusals.push(`awards: a flyer takes at most ${MAX_AWARDS} awards; split the rest into a second flyer`);
+    awards.forEach((a, i) => {
+      if (!a || isEmpty(a.award)) refusals.push(`awards[${i}].award: needs the award's name, which is the hero`);
+      if (!a || isEmpty(a.recipient)) refusals.push(`awards[${i}].recipient: needs a recipient`);
+    });
+  }
+
+  if (brief.agenda !== undefined) {
+    const rows = Array.isArray(brief.agenda) ? brief.agenda : null;
+    if (!rows) refusals.push('agenda: must be a list of rows, each {time, item} with an optional who');
+    else {
+      if (rows.length > MAX_AGENDA) refusals.push(`agenda: agenda takes at most ${MAX_AGENDA} rows; merge some, or link the full programme from the QR code`);
+      rows.forEach((r, i) => {
+        if (!r || isEmpty(r.time)) refusals.push(`agenda[${i}].time: each agenda row needs a time, such as 9.30 am`);
+        if (!r || isEmpty(r.item)) refusals.push(`agenda[${i}].item: each agenda row needs what happens`);
+      });
+    }
+  }
+
+  // validateBriefShape has already checked that signatures is a list of objects.
+  if (Array.isArray(brief.signatures)) {
+    if (brief.signatures.length > MAX_SIGNATURES) refusals.push(`signatures: signatures takes at most ${MAX_SIGNATURES}; keep the signers the certificate needs`);
+    brief.signatures.forEach((s, i) => {
+      if (isEmpty(s.name)) refusals.push(`signatures[${i}].name: each signature needs the signer's name`);
+      if (isEmpty(s.role)) refusals.push(`signatures[${i}].role: each signature needs the signer's role, such as Branch Chair`);
+    });
+  }
+
+  // validateBriefShape has already checked that speakers is a list of objects.
+  if (Array.isArray(brief.speakers)) {
+    if (brief.speakers.length > MAX_SPEAKERS) refusals.push(`speakers: a slide cover names at most ${MAX_SPEAKERS} speakers; put the others on a slide of their own`);
+    brief.speakers.forEach((s, i) => {
+      if (isEmpty(s.name)) refusals.push(`speakers[${i}].name: each speaker needs a name, exactly as they write it`);
+    });
+  }
+
+  if (piece === 'flyer' && template === 'recap') {
+    const n = Array.isArray(brief.photos) ? brief.photos.length : 0;
+    if (n && n < 3) refusals.push('photos: a recap needs at least 3 photos for a photo wall');
+    if (n > 30) refusals.push('photos: a recap takes at most 30 photos');
+  }
+
+  // Cut-out rule. Without an ImageInfo (not uploaded yet) or with a placeholder, nothing to judge.
+  if (PERSON_TEMPLATE[piece] === template && profile.rules.cutout === 'required' && brief.photoOnGradient !== true) {
+    const info = images?.photo;
+    if (info && !isEmpty(brief.photo) && !isPlaceholder(brief.photo)) {
+      if (!isCutout(info)) {
+        // A slide cover draws its photo in the speaker-led treatment only: say so, so the
+        // volunteer knows removing it frees the others.
+        refusals.push(piece === 'slide'
+          ? 'photo: cut-out rule, the speaker-led slide needs a cut-out (a PNG with a transparent background), or set "photoOnGradient": true if it is already on the ExCom blue gradient; only that treatment uses the photo, so remove it to download the others'
+          : 'photo: cut-out rule, person pieces need a cut-out (a PNG with a transparent background), or set "photoOnGradient": true if it is already on the ExCom blue gradient');
+      }
+    }
+  }
+
+  if (Array.isArray(brief.partners) && brief.partners.length > MAX_PARTNERS) {
+    refusals.push(`partners takes at most ${MAX_PARTNERS} logos`);
+  }
+
+  return { refusals, warnings };
+}

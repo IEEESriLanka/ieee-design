@@ -1,0 +1,4 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com 'sha256-8qmigeKS+eNYWnCdL+TCjlwuAdqq4PAECQ3cSkxHFyo=' 'sha256-Dwoje7BtPrVJLE/v4L4LUe3TChe5MLgSwJkFNBF/ITk=' 'sha256-VWOYdjTT3zHj5668otA90Awt/LWe9DU5Jpy9eJkbHPU=' 'sha256-ny9z9hhRptQ5DZgwzGsfEBoTa8Zc+nK3maGcsdUq8zU='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' blob: data:; connect-src 'self' blob: https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff

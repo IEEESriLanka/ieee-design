@@ -1,0 +1,150 @@
+// Every treatment side by side. Each preview is an iframe whose srcdoc is the built piece at
+// its TRUE pixel size (no sandbox: the piece's fit script must run, and export reads the
+// frame's document). Preview scaling is a CSS transform on a wrapper, never on the piece, so
+// export captures true size. After each load: whenReady (fonts, images, fit script), then
+// inspectPage.
+
+import { whenReady } from '../export.js';
+import { inspectPage } from '../../engine/checks.js';
+import { esc } from './html.js';
+
+
+/** "navy-gold" reads as "Navy gold". */
+export const treatmentTitle = (id) => {
+  const words = String(id).split('-');
+  return [words[0][0].toUpperCase() + words[0].slice(1), ...words.slice(1)].join(' ');
+};
+
+/**
+ * @typedef {{id: string, note: string, ground: 'light'|'dark', html?: string, width: number, height: number, check?: {safeBottom?: number, safeEdge?: number}, error?: string}} PreviewItem
+ *   check: the piece's own safe area for inspectPage (buildPiece's check)
+ * @typedef {{problems: string[], error: string|null, cut: string}} PreviewResult
+ *   cut: the fields of the lines the piece left out to fit (its body[data-cut]), '' for none
+ */
+
+/** @param {HTMLElement} root the grid that holds the cards */
+export function createPreviews(root) {
+  /** @type {Map<string, {el: HTMLElement, frame: HTMLIFrameElement, stage: HTMLElement, scaler: HTMLElement, width: number, height: number, html: string|null, result: PreviewResult|null}>} */
+  const cards = new Map();
+
+  const fit = (c) => {
+    const s = c.stage.clientWidth / c.width;
+    if (!s) return;
+    c.scaler.style.transform = `scale(${s})`;
+    c.stage.style.height = `${Math.round(c.height * s)}px`;
+  };
+  const fitAll = () => cards.forEach(fit);
+  new ResizeObserver(fitAll).observe(root);
+
+  function make(item) {
+    const el = document.createElement('article');
+    el.className = 'treatment card';
+    el.dataset.id = item.id;
+    el.innerHTML = `<div class="stage"><div class="scaler"><iframe data-treatment="${esc(item.id)}" title="Preview of the ${esc(treatmentTitle(item.id))} treatment" tabindex="-1" scrolling="no"></iframe></div></div>
+  <div class="treatment-body">
+    <div class="treatment-head"><h3 class="treatment-title">${esc(treatmentTitle(item.id))}</h3><span class="ground-tag"></span></div>
+    <p class="note"></p>
+    <div class="treatment-status" aria-live="polite"></div>
+    <div class="treatment-actions"></div>
+  </div>`;
+    return {
+      el,
+      frame: el.querySelector('iframe'),
+      stage: el.querySelector('.stage'),
+      scaler: el.querySelector('.scaler'),
+      width: item.width,
+      height: item.height,
+      html: null,
+      result: null,
+    };
+  }
+
+  /** Makes the cards match the items, in order, reusing cards whose id stays. */
+  function setItems(items) {
+    const ids = new Set(items.map((i) => i.id));
+    for (const [id, c] of cards) {
+      if (!ids.has(id)) {
+        c.el.remove();
+        cards.delete(id);
+      }
+    }
+    items.forEach((item, i) => {
+      let c = cards.get(item.id);
+      if (!c) {
+        c = make(item);
+        cards.set(item.id, c);
+      }
+      // Keep the items' order, moving a card only when it is out of place: a moved iframe reloads.
+      const at = root.children[i] ?? null;
+      if (at !== c.el) root.insertBefore(c.el, at);
+      c.width = item.width;
+      c.height = item.height;
+      c.frame.style.width = `${item.width}px`;
+      c.frame.style.height = `${item.height}px`;
+      c.scaler.style.width = `${item.width}px`;
+      c.scaler.style.height = `${item.height}px`;
+      c.el.querySelector('.note').textContent = item.note;
+      c.el.querySelector('.ground-tag').textContent = item.ground === 'dark' ? 'Dark ground' : 'Light ground';
+      fit(c);
+    });
+  }
+
+  /** Resolves on the load of the srcdoc document, not the about:blank a new frame starts with. */
+  const srcdocLoaded = (frame) => new Promise((resolve) => {
+    const on = () => {
+      if (frame.contentWindow?.location.href !== 'about:srcdoc') return;
+      frame.removeEventListener('load', on);
+      resolve();
+    };
+    frame.addEventListener('load', on);
+  });
+
+  /** @returns {Promise<PreviewResult>} */
+  async function load(item) {
+    const c = cards.get(item.id);
+    if (item.error || !item.html) {
+      c.html = null;
+      c.result = null;
+      c.frame.removeAttribute('srcdoc');
+      return { problems: [], error: item.error ?? 'this treatment could not be built', cut: '' };
+    }
+    if (c.html === item.html && c.result) return c.result;
+    c.html = item.html;
+    c.result = null;
+    const loaded = srcdocLoaded(c.frame);
+    c.frame.srcdoc = item.html;
+    await loaded;
+    const doc = c.frame.contentDocument;
+    try {
+      await whenReady(doc);
+      c.result = { problems: inspectPage(doc, item.check), error: null, cut: doc.body.dataset.cut ?? '' };
+    } catch (e) {
+      c.result = { problems: [], error: `this treatment could not be drawn (${e instanceof Error ? e.message : e})`, cut: '' };
+    }
+    return c.result;
+  }
+
+  return {
+    /**
+     * @param {PreviewItem[]} items
+     * @returns {Promise<PreviewResult[]>}
+     */
+    async render(items) {
+      setItems(items);
+      return Promise.all(items.map(load));
+    },
+    /** @param {string} id */
+    frame: (id) => cards.get(id)?.frame ?? null,
+    /** The ids of the cards shown, in order. */
+    ids: () => [...cards.keys()],
+    /** The card's status and actions areas, for main.js to fill. */
+    parts: (id) => {
+      const el = cards.get(id)?.el;
+      return el ? { card: el, status: el.querySelector('.treatment-status'), actions: el.querySelector('.treatment-actions') } : null;
+    },
+    clear() {
+      cards.forEach((c) => c.el.remove());
+      cards.clear();
+    },
+  };
+}

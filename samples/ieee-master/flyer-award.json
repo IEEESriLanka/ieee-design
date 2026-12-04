@@ -1,0 +1,35 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "flyer",
+  "template": "award",
+  "size": "post",
+  "kicker": "Congratulations",
+  "title": "Unit awards 2026",
+  "awards": [
+    {
+      "award": "Outstanding Volunteer",
+      "recipient": "Sam Example"
+    },
+    {
+      "award": "Best New Project",
+      "recipient": "The Example Project Team"
+    },
+    {
+      "award": "Mentor of the Year",
+      "recipient": "Dr. Riley Sample"
+    }
+  ],
+  "awardingBody": "IEEE Sample Unit",
+  "year": "2026",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ]
+}

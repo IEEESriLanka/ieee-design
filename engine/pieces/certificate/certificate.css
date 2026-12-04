@@ -1,0 +1,165 @@
+/* The certificate, A4 landscape, 1123 x 794 CSS px (A4 at 96 px per inch), printed at 300 dpi.
+   Split at the @profile markers by scripts/build-styles.mjs: "shared" goes in every
+   certificate, each profile part only in that profile's. Print rules: no rgba, opacity, filter,
+   blur or blurred shadow (they print as grey boxes on iPhone PDFs); glows are radial gradients
+   between opaque colours that end on the ground. Nothing under 14 px, body copy at 17 px and
+   up, every word at least 12 mm (46 px) from the trim. Each page keeps a white margin of 20 px
+   (5 mm) outside its frame, so it prints the same on an office printer that cannot print to
+   the edge. The signatures always sit on white. */
+
+/* @profile shared */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: var(--w); height: var(--h); background: #FFFFFF; }
+body { font-family: var(--font); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+/* Three blocks in a column: the header, the words, and the signature band at the foot, which
+   is as tall as its signatures and keeps 60 px (fit.safeBottom, registry.js) clear above it. */
+.piece { --side: 80px; --logo-top: 68px; position: relative; width: var(--w); height: var(--h); overflow: hidden; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 var(--side); background: #FFFFFF; }
+.piece > * { position: relative; }
+.piece > .frame, .piece > .mast, .piece > .field, .piece > .band { position: absolute; }
+img { display: block; }
+.logo { flex: none; object-fit: contain; }
+/* The identifier's print clear space is its own height: the header keeps one logo height under
+   it, and --logo-top keeps one above it inside the frame. */
+.top { flex: none; align-self: stretch; display: flex; justify-content: center; padding-top: var(--logo-top); padding-bottom: 40px; }
+/* The words fill the room between the header and the band, centred in it by auto margins, so
+   words that do not fit run downwards, where the page script sees them and zooms them down
+   (no lower than 0.88), never up into the logo's clear space. */
+.body { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; max-width: 900px; }
+.body > * { flex: none; }
+.body > :first-child { margin-top: auto; }
+.body > :last-child { margin-bottom: auto; }
+.heading { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-bottom: 20px; font-weight: 700; }
+.h-main { display: block; font-size: 30px; line-height: 1.1; letter-spacing: .3em; padding-left: .3em; text-transform: uppercase; }
+.h-sub { display: flex; align-items: center; gap: 16px; font-size: 15px; line-height: 1.3; letter-spacing: .32em; text-transform: uppercase; }
+.h-sub::before, .h-sub::after { content: ""; display: block; width: 44px; height: 1px; background: var(--accent); }
+.h-sub::before { margin-right: .32em; }
+.award-name { display: block; max-width: 820px; font-size: 38px; line-height: 1.15; letter-spacing: -.01em; text-wrap: balance; }
+.lead { font-size: 17px; line-height: 1.3; letter-spacing: .04em; margin-bottom: 4px; }
+.name { max-width: 100%; font-size: 62px; font-weight: 700; line-height: 1.1; letter-spacing: -.01em; text-wrap: balance; }
+.rule { display: block; flex: none; width: 120px; height: 3px; margin: 14px 0 16px; background: var(--accent); }
+.citation { max-width: 760px; font-size: 19px; line-height: 1.45; text-wrap: pretty; }
+.event { max-width: 800px; margin-top: 12px; font-size: 21px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.when { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.when.stacked { display: block; }
+.when.stacked > span { display: block; }
+.sep { display: block; flex: none; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+/* The signature band: at the foot, the full width of the page, white, its words 46 px (12 mm)
+   above the trim. It is the page's bottom band (class strip), which the page script and
+   inspectPage measure the copy against. */
+.strip { flex: none; align-self: stretch; margin: 60px calc(-1 * var(--side)) 0; display: flex; flex-direction: column; align-items: stretch; padding: 0 var(--side) 46px; background: #FFFFFF; color: var(--ink); }
+.sig-row { display: flex; justify-content: space-evenly; align-items: flex-start; }
+.sig { width: 236px; display: flex; flex-direction: column; align-items: center; }
+/* A scanned signature stands on its line, its aspect kept, never stretched or recoloured. It is
+   capped 6 px under the top of its slot, so a tall scribble never reaches what sits above. */
+.sig-ink { align-self: stretch; height: 52px; padding-top: 6px; margin-bottom: 8px; border-bottom: 1px solid var(--ink); }
+.sig-img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.sig-name { max-width: 100%; font-size: 17px; font-weight: 700; line-height: 1.3; }
+.sig-role { max-width: 100%; margin-top: 1px; font-size: 15px; line-height: 1.3; }
+.sig-row + .foot { padding-top: 12px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 28px; font-size: 14px; line-height: 1.4; }
+.issuer { font-weight: 600; }
+.cert-id { font-size: 14px; letter-spacing: .04em; font-variant-numeric: tabular-nums; }
+.cert-k { margin-right: 7px; font-weight: 700; letter-spacing: .06em; }
+
+/* @profile ieee-sri-lanka-section */
+.piece { --ink: #0B1220; --accent: #D4A84B; }
+.foot { color: #46566B; }
+
+/* classic: white paper in a fine double rule, navy outside and IEEE Blue inside, with soft
+   opaque glows in the top corners that end on white, away from the signatures */
+.s-classic { color: #0B1220; }
+.s-classic .field { inset: 20px; overflow: hidden; }
+.s-classic .glow { position: absolute; }
+.s-classic .glow.g1 { left: -300px; top: -330px; width: 820px; height: 720px;
+  background: radial-gradient(closest-side, #D9ECFA 0%, #E6F2FB 40%, #F3F8FD 72%, #FFFFFF 100%); }
+.s-classic .glow.g2 { right: -320px; top: -300px; width: 780px; height: 680px;
+  background: radial-gradient(closest-side, #DDEEFA 0%, #EEF6FC 55%, #FFFFFF 100%); }
+.s-classic .frame { inset: 20px; border: 2px solid #05223E; }
+.s-classic .frame::after { content: ""; position: absolute; inset: 4px; border: 1px solid #00629B; }
+/* The band stays inside the double rule. */
+.s-classic .strip { margin: 60px calc(27px - var(--side)) 27px; padding: 0 calc(var(--side) - 27px) 19px; }
+.s-classic .h-main { color: #0B4F8A; }
+.s-classic .h-sub { color: #00629B; }
+.s-classic .award-name { color: #00629B; }
+.s-classic .lead { color: #46566B; }
+.s-classic .name { color: #0B4F8A; }
+.s-classic .citation { color: #46566B; }
+.s-classic .event { color: #0B1220; }
+.s-classic .when { color: #00629B; }
+
+/* navy: the flyer's navy ground and bloom on a panel down to the white signature band, which
+   carries a gold rule along its top (so the rule moves up with a taller band); a navy rule
+   frames the whole page */
+.s-navy { --logo-top: 64px; color: #FFFFFF; }
+.s-navy .mast { inset: 20px; overflow: hidden; background: #000A27; }
+.s-navy .bloom { position: absolute; }
+.s-navy .bloom.b1 { right: -300px; top: -360px; width: 900px; height: 760px;
+  background: radial-gradient(closest-side, #1C86D6 0%, #0B57A8 26%, #06307A 52%, #021650 76%, #000A27 100%); }
+.s-navy .bloom.b2 { left: -340px; top: 220px; width: 820px; height: 700px;
+  background: radial-gradient(closest-side, #0A4FA0 0%, #04205E 48%, #000A27 100%); }
+.s-navy .frame { inset: 20px; border: 2px solid #000A27; }
+/* The signatures start 16 px under the gold rule, clear of it. */
+.s-navy .strip { margin: 60px calc(22px - var(--side)) 22px; padding: 16px calc(var(--side) - 22px) 24px; border-top: 4px solid #D4A84B; }
+/* With no signatures and no foot line there is no band: the navy runs to the frame. */
+.s-navy .strip:empty { padding: 0; border: 0; }
+.s-navy .h-main { color: #FFFFFF; }
+.s-navy .h-sub { color: #D4A84B; }
+.s-navy .award-name { color: #D4A84B; }
+.s-navy .lead { color: #A9C4DD; }
+.s-navy .name { color: #FFFFFF; }
+.s-navy .citation { color: #C9D8E8; }
+.s-navy .event { color: #FFFFFF; }
+.s-navy .when { color: #58B0EC; }
+
+/* @profile ieee-master */
+.piece { --ink: #002855; --accent: #00629B; --logo-top: 70px; color: #002855; }
+.top { padding-bottom: 46px; }
+.logo-placeholder { display: flex; align-items: center; justify-content: center; border: 2px dashed #75787B; font-size: 16px; font-weight: 600; color: #002855; }
+.logo-placeholder.on-dark { border-color: #CCE0EB; color: #FFFFFF; }
+.heading { font-weight: 800; }
+.h-main { color: #002855; }
+.h-sub { color: #00629B; }
+.h-sub::before, .h-sub::after { width: 30px; height: 4px; }
+.award-name { color: #00629B; font-weight: 800; letter-spacing: -.02em; }
+.lead { color: #00629B; }
+.name { font-weight: 800; letter-spacing: -.025em; color: #002855; }
+.citation { color: #002855; }
+.event { color: #00629B; }
+.when { color: #002855; }
+.foot { color: #00629B; }
+
+/* sheet: pale grey inside a hairline frame, soft blue glows that end on the grey, and the
+   signatures on a white card with a hairline border */
+.m-sheet .field { inset: 20px; overflow: hidden; background: #F1F2F2; border: 1px solid #D6D7D7; }
+.m-sheet .glow { position: absolute; }
+.m-sheet .glow.g1 { right: -320px; top: -380px; width: 900px; height: 800px;
+  background: radial-gradient(closest-side, #CCE0EB 0%, #D9E8F0 34%, #E6EFF5 62%, #F1F2F2 100%); }
+.m-sheet .glow.g2 { left: -380px; bottom: -420px; width: 860px; height: 780px;
+  background: radial-gradient(closest-side, #E6EFF5 0%, #ECF0F3 55%, #F1F2F2 100%); }
+.m-sheet .strip { background: none; margin: 60px calc(21px - var(--side)) 21px; padding: 0 calc(var(--side) - 21px) 25px; }
+.m-sheet .sig-row { padding: 14px 20px 12px; background: #FFFFFF; border: 1px solid #D6D7D7; border-radius: 16px; }
+.m-sheet .sig-row + .foot { padding-top: 12px; }
+
+/* band: a deep IEEE Blue band down the left with the reversed logo at its top and two opaque
+   rings, a hairline frame round the white page beside it */
+.m-band { --side: 64px; padding-left: calc(310px + var(--side)); padding-top: 52px; }
+.m-band .band { left: 20px; top: 20px; bottom: 20px; width: 290px; overflow: hidden; background: #00629B; }
+.m-band .ring { position: absolute; border-radius: 50%; border: 2px solid #00B5E2; }
+.m-band .ring.r1 { left: -170px; bottom: -190px; width: 470px; height: 470px; }
+.m-band .ring.r2 { left: -86px; bottom: -106px; width: 304px; height: 304px; border-color: #CCE0EB; }
+.m-band .frame { inset: 20px; border: 1px solid #D6D7D7; }
+.m-band .top { position: absolute; left: 64px; top: 64px; padding: 0; justify-content: flex-start; }
+/* The words sit low beside the band, a little more open than on the sheet: the room left goes
+   above the title, none under the date, so the date and the signatures read as one group, not
+   across a gap; the signatures stand taller. */
+.m-band .body { max-width: 680px; }
+.m-band .body::before { content: ""; flex: 1 1 0; }
+.m-band .heading { margin-bottom: 30px; }
+.m-band .lead { margin-bottom: 8px; }
+.m-band .rule { margin: 20px 0 22px; }
+.m-band .event { margin-top: 20px; }
+.m-band .when { margin-top: 10px; }
+.m-band .name { font-size: 58px; }
+.m-band .strip { margin: 60px calc(21px - var(--side)) 21px calc(-1 * var(--side)); padding: 0 calc(var(--side) - 21px) 25px var(--side); }
+.m-band .sig { width: 200px; }
+.m-band .sig-ink { height: 64px; }

@@ -1,0 +1,88 @@
+// The site build (site/build.mjs) without a browser: the non-strict build (ensureBuilt's, for
+// the local renderer and the tests) warns and leaves out what it cannot show, and never throws;
+// the strict build (npm run build) refuses the same problems.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { buildSite } from '../site/build.mjs';
+import { assetProblems } from '../site/asset-manifest.mjs';
+import { readApprovals } from '../scripts/approvals.mjs';
+import { loadCatalog } from '../scripts/catalog.mjs';
+
+/** A dist/ as Vite leaves it, as far as the site build reads it. */
+function fakeDist() {
+  const dir = mkdtempSync(join(tmpdir(), 'site-build-'));
+  mkdirSync(join(dir, '.vite'), { recursive: true });
+  mkdirSync(join(dir, 'studio'), { recursive: true });
+  writeFileSync(join(dir, '.vite/manifest.json'), JSON.stringify({ 'site/site.js': { file: 'assets/site-x.js', css: ['assets/site-x.css'] } }));
+  writeFileSync(join(dir, 'studio/index.html'), '<!doctype html><html><head><title>Studio</title>\n<meta name="description" content="x"></head><body></body></html>');
+  return dir;
+}
+
+const HERO = 'flyer/ieee-sri-lanka-section/event-navy.webp';
+const withoutHero = () => readApprovals().filter((r) => !(r.piece === 'flyer' && r.profile === 'ieee-sri-lanka-section' && r.template === 'event' && r.treatment === 'navy'));
+
+test('a hero treatment pulled for re-approval: the non-strict build leaves it out and still writes every page', () => {
+  const dir = fakeDist();
+  try {
+    const logs = [];
+    const routes = buildSite({ outDir: dir, strict: false, log: (m) => logs.push(m), approvals: withoutHero() });
+    assert.equal(routes.length, 18);
+    const home = readFileSync(join(dir, 'index.html'), 'utf8');
+    assert.ok(!home.includes(HERO), 'the pulled treatment is not in the hero');
+    assert.ok(home.includes('flyer/ieee-master/person-portrait.webp'), 'the other hero images stay');
+    assert.match(home, /aria-label="Two designs made with the kit: a speaker flyer and a LinkedIn event card"/, 'the label counts the designs shown');
+    assert.ok(logs.some((m) => m.includes('hero images that are not approved') && m.includes(HERO)), logs.join('\n'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a hero treatment pulled for re-approval: the strict build refuses', () => {
+  const dir = fakeDist();
+  try {
+    // With the derived images reported current, so the build gets as far as the hero check.
+    assert.throws(() => buildSite({ outDir: dir, strict: true, approvals: withoutHero(), checkAssets: () => [] }), /hero images that are not approved/);
+    // Left alone, it refuses earlier: the pulled treatment's thumbnail is no longer needed.
+    assert.throws(() => buildSite({ outDir: dir, strict: true, approvals: withoutHero() }), /no longer needed/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a share card treatment with no golden: the non-strict build leaves the share image out and still writes every page', () => {
+  const dir = fakeDist();
+  try {
+    const logs = [];
+    const routes = buildSite({ outDir: dir, strict: false, log: (m) => logs.push(m), shareGoldenOf: () => join(dir, 'no-such-golden.png') });
+    assert.equal(routes.length, 18);
+    const home = readFileSync(join(dir, 'index.html'), 'utf8');
+    assert.ok(!home.includes('og:image'), 'no share image tag points at a card that cannot be made');
+    assert.match(home, /<meta name="twitter:card" content="summary">/);
+    assert.match(readFileSync(join(dir, 'studio/index.html'), 'utf8'), /<link rel="canonical" href="https:\/\/design\.ieee\.lk\/studio\/">/);
+    assert.ok(logs.some((m) => m.includes('cannot be made')), logs.join('\n'));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a share card treatment with no golden: the strict build refuses', () => {
+  const dir = fakeDist();
+  try {
+    assert.throws(() => buildSite({ outDir: dir, strict: true, shareGoldenOf: () => join(dir, 'no-such-golden.png') }), /cannot be made/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an approved treatment with no golden is reported, not silently left out of the gallery', () => {
+  const catalog = loadCatalog();
+  const i = catalog.findIndex((e) => e.piece === 'slide' && e.profile === 'ieee-master' && e.treatment === 'glow');
+  const missing = [...catalog];
+  missing[i] = { ...catalog[i], golden: join(tmpdir(), 'no-such-golden.png') };
+  const problems = assetProblems({ catalog: missing });
+  assert.ok(problems.some((p) => p.includes('slide ieee-master talk glow is approved but has no golden')), problems.join('\n'));
+  assert.deepEqual(assetProblems(), []);
+});

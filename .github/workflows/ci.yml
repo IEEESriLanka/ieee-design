@@ -1,0 +1,38 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+  # The browser invariants: the studio and site specs, the CSP under real headers and the
+  # local renderer, in Chromium. Everything tagged @goldens is left out (npm run
+  # test:browser:quick skips it): the goldens were made with Windows Chromium, and the
+  # per-entry export check shares their spec, so both run locally only. Firefox and WebKit
+  # run locally too.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser:quick -- --project=chromium
+      - run: npm run test:render
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 7

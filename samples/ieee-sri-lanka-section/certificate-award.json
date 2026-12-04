@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "certificate",
+  "template": "award",
+  "award": "Outstanding Volunteer of the Year",
+  "recipient": "Alex Sample",
+  "citation": "For leading the Section's school outreach programme and welcoming every new volunteer.",
+  "eventTitle": "Annual General Meeting 2026",
+  "date": "Saturday, 12 December 2026",
+  "venue": "Colombo",
+  "certificateId": "SLS-2026-AW-007",
+  "signatures": [
+    { "name": "Dr. Riley Sample", "role": "Section Chair", "image": "../assets/signature-1.png" }
+  ]
+}

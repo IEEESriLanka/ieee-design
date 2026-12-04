@@ -1,0 +1,21 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "linkedin",
+  "template": "award",
+  "recipient": "Sam Example",
+  "award": "Outstanding Volunteer",
+  "awardingBody": "IEEE Sample Unit",
+  "year": "2026",
+  "photo": "../assets/person-photo.png",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ]
+}

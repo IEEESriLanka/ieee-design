@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export sample</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #FFFFFF; }
+  #frame { display: block; border: 0; width: 1080px; height: 1350px; }
+</style>
+</head>
+<body>
+<iframe id="frame" title="Export sample frame"></iframe>
+
+<!-- The frame's document, written into the iframe the way the studio renders a treatment. -->
+<script type="text/html" id="sample">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face {
+    font-family: 'Open Sans'; font-style: normal; font-weight: 400; font-display: block;
+    src: url('/engine/fonts/open-sans/open-sans-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: 'Open Sans'; font-style: normal; font-weight: 700; font-display: block;
+    src: url('/engine/fonts/open-sans/open-sans-latin-700-normal.woff2') format('woff2');
+  }
+  html, body { margin: 0; padding: 0; width: 1080px; height: 1350px; overflow: hidden; }
+  body {
+    position: relative;
+    font-family: 'Open Sans', sans-serif;
+    color: #FFFFFF;
+    background-color: #011F32;
+    background-image: radial-gradient(circle at 78% 22%, #0F6092 0%, #011F32 560px);
+  }
+  .kicker { position: absolute; left: 80px; top: 96px; font-size: 24px; font-weight: 700; letter-spacing: 0.08em; }
+  h1 { position: absolute; left: 80px; top: 150px; width: 880px; margin: 0; font-size: 96px; line-height: 1.05; font-weight: 700; }
+  .lede { position: absolute; left: 80px; top: 420px; width: 560px; margin: 0; font-size: 48px; line-height: 1.2; font-weight: 400; }
+  .cutout { position: absolute; left: 680px; top: 430px; width: 320px; height: 320px; }
+  .card { position: absolute; left: 80px; top: 800px; width: 918px; padding: 32px 40px; border: 1px solid #FFFFFF; box-sizing: border-box; }
+  .card p { margin: 0; font-size: 24px; line-height: 1.5; font-weight: 400; }
+  .band { position: absolute; left: 0; bottom: 0; width: 1080px; height: 220px; background: #FFFFFF; }
+  #probe { position: absolute; left: 80px; top: 64px; width: 920px; margin: 0; font-size: 64px; line-height: 1; font-weight: 700; color: #0F172A; white-space: nowrap; }
+</style>
+</head>
+<body>
+  <div class="kicker">SAMPLE UNIT</div>
+  <h1>Annual Summit on Sample Topics</h1>
+  <p class="lede">A day of talks, demos and workshops for members.</p>
+  <img class="cutout" src="/tests/fixtures/sample-alpha.png" alt="" width="320" height="320">
+  <div class="card">
+    <p>Saturday 14 March, 9.00 am to 4.00 pm</p>
+    <p>Main Hall, Sample Institute of Technology</p>
+  </div>
+  <div class="band"><p id="probe">Hamburgefonstiv Quick</p></div>
+</body>
+</html>
+</script>
+
+<script type="module">
+  import { exportPng, whenReady } from '/studio/export.js';
+
+  const SIZE = { width: 1080, height: 1350 };
+  const frame = document.getElementById('frame');
+  const doc = frame.contentDocument;
+  doc.open();
+  doc.write(document.getElementById('sample').textContent);
+  doc.close();
+
+  // ?export=now starts an export at once, before the fonts can have arrived.
+  const early = new URLSearchParams(location.search).get('export') === 'now' ? exportPng(frame, SIZE) : null;
+
+  // What fonts and images looked like at the moment whenReady resolved.
+  window.__sampleReady = false;
+  whenReady(doc).then(() => {
+    window.__readyState = {
+      faces: [...doc.fonts].map((f) => `${f.family.replace(/["']/g, '')} ${f.weight} ${f.status}`).sort(),
+      images: [...doc.images].map((img) => img.complete && img.naturalWidth > 0),
+    };
+    window.__sampleReady = true;
+  });
+
+  async function toBase64(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+
+  window.__exportSample = async () => toBase64(await exportPng(frame, SIZE));
+  // Says which face drew the probe line in the exported PIXELS: measures the ink width of
+  // the probe run in the bitmap and compares it with the ink width canvas text gives for
+  // Open Sans and for the fallback. document.fonts saying "loaded" is not enough.
+  window.__fontUsedInExport = async () => {
+    const blob = await (early ?? exportPng(frame, SIZE));
+    await whenReady(doc);
+    const probe = doc.getElementById('probe');
+    const r = probe.getBoundingClientRect();
+    const bitmap = await createImageBitmap(blob);
+    const canvas = doc.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0);
+    const x0 = Math.floor(r.left), y0 = Math.floor(r.top);
+    const w = Math.ceil(r.width), h = Math.ceil(r.height);
+    const px = ctx.getImageData(x0, y0, w, h).data;
+    let minX = Infinity, maxX = -Infinity;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        if (px[i] < 160 && px[i + 1] < 160 && px[i + 2] < 160) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); }
+      }
+    }
+    if (minX === Infinity) return 'no ink in the probe area';
+    const measured = maxX - minX + 1;
+    const style = getComputedStyle(probe);
+    const inkWidth = (family) => {
+      ctx.font = `${style.fontWeight} ${style.fontSize} ${family}`;
+      const m = ctx.measureText(probe.textContent);
+      return m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+    };
+    const openSans = inkWidth('"Open Sans"');
+    const fallback = inkWidth('sans-serif');
+    const detail = `ink ${measured}px, Open Sans ${openSans.toFixed(1)}px, fallback ${fallback.toFixed(1)}px`;
+    if (Math.abs(openSans - fallback) < openSans * 0.03) return `indeterminate (${detail})`;
+    const off = Math.abs(measured - openSans);
+    if (off <= Math.max(3, openSans * 0.01) && off < Math.abs(measured - fallback)) return 'Open Sans';
+    return `not Open Sans (${detail})`;
+  };
+</script>
+</body>
+</html>

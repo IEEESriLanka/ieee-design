@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "linkedin",
+  "template": "person",
+  "kicker": "Keynote speaker",
+  "name": "Dr. Jordan Example",
+  "role": "Professor of Sample Engineering",
+  "affiliation": "University of Example",
+  "topic": "Designing systems people can trust",
+  "eventTitle": "Sample Leadership Forum 2027",
+  "date": "Saturday, 10 April 2027",
+  "venue": "Example Hall, Colombo",
+  "photo": "../assets/person-cutout.png"
+}

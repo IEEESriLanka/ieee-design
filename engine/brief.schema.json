@@ -1,0 +1,284 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://design.ieee.lk/engine/brief.schema.json",
+  "title": "IEEE Design Kit brief",
+  "description": "What a chatbot writes and the studio reads. Content fields are open: later tasks add template fields. Brand rules (partner cap, award wording) are enforced elsewhere, not here. x-templates lists each template's required and optional fields by piece (an annotation: engine/rules.js REQUIRED enforces the required ones, and validateBriefShape ignores it).",
+  "type": "object",
+  "required": ["v", "profile", "piece", "template"],
+  "additionalProperties": true,
+  "properties": {
+    "v": { "const": 1 },
+    "profile": { "enum": ["ieee-master", "ieee-sri-lanka-section"] },
+    "piece": { "enum": ["flyer", "poster", "certificate", "linkedin", "slide"] },
+    "template": { "type": "string" },
+    "treatment": { "type": "string" },
+    "size": { "enum": ["post", "story"], "description": "Flyer only." },
+    "font": { "type": "string" },
+    "title": { "type": "string", "description": "The title of the piece. LinkedIn announcement: the short headline, such as Nominations are open. Slide cover: the talk's title, the hero of the slide." },
+    "subtitle": { "type": "string", "description": "Slide cover: one line under the title, such as what the talk covers." },
+    "date": { "type": "string" },
+    "time": { "type": "string" },
+    "venue": { "type": "string" },
+    "name": { "type": "string" },
+    "role": { "type": "string" },
+    "citation": { "type": "string", "description": "Flyer award: what the award recognises. Certificate: the reason line under the recipient's name." },
+    "recipient": { "type": "string", "description": "Certificate: the person (or team) the certificate is for, exactly as they write it. The hero of the page. LinkedIn award: who receives the award, set above the award name." },
+    "award": { "type": "string", "description": "Certificate award: the award's name, the second hero and the certificate's title. LinkedIn award: the award's name, the hero of the card. Name what it recognises, never a prize." },
+    "issuer": { "type": "string", "description": "Certificate: the issuing unit line in the foot of the page, such as Educational Activities Committee." },
+    "certificateId": { "type": "string", "description": "Certificate: an identifier printed small in the foot of the page, such as SLS-2027-0142." },
+    "signatures": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Certificate: up to three signers, each a name and role under a signature line, with an optional scanned signature (ideally a PNG with a transparent background; it is placed as it is, never recoloured). Without an image the line is left to sign by hand.",
+      "items": {
+        "type": "object",
+        "required": ["name", "role"],
+        "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "image": { "$ref": "#/$defs/imageSlot" } }
+      }
+    },
+    "awards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "award": { "type": "string" }, "recipient": { "type": "string" } }
+      }
+    },
+    "agenda": {
+      "type": "array",
+      "maxItems": 8,
+      "description": "Poster event: the programme, up to eight rows, each a time, what happens and, optionally, who leads it.",
+      "items": {
+        "type": "object",
+        "required": ["time", "item"],
+        "properties": { "time": { "type": "string" }, "item": { "type": "string" }, "who": { "type": "string" } }
+      }
+    },
+    "agendaTitle": { "type": "string", "description": "Poster event: the label over the agenda (default Programme)." },
+    "speakers": {
+      "type": "array",
+      "maxItems": 2,
+      "description": "Slide cover: one or two speakers, each a name exactly as they write it, with an optional role and affiliation.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "affiliation": { "type": "string" } }
+      }
+    },
+    "unit": { "type": "string", "description": "Slide cover: the unit giving the talk, such as IEEE Student Branch, Example University. Master: set beside the unit's logo after a dividing line, the unit lockup. Section: a label over the event, since the identifier already names the Section." },
+    "kicker": { "type": "string", "description": "Flyer, poster, LinkedIn card and slide cover: the small tracked label above the title, or the award kicker (default Congratulations)." },
+    "accent": { "type": "string", "description": "Flyer, poster and LinkedIn event: a second title part set in the accent colour, such as the year." },
+    "description": { "type": "string", "description": "Flyer and poster event: one or two lines under the title. LinkedIn announcement: the one line of body under the headline." },
+    "highlights": { "type": "array", "items": { "type": "string" }, "maxItems": 4, "description": "Flyer and poster event: up to four short points." },
+    "cta": { "type": "string", "description": "Flyer, poster and LinkedIn event: the call to action, such as Register by 6 March. LinkedIn announcement: an optional one, such as Nominate by 30 June." },
+    "link": { "type": "string", "description": "Flyer, poster and LinkedIn event and announcement: a short web address shown as text." },
+    "qr": { "$ref": "#/$defs/imageSlot", "description": "Flyer and poster event: a QR code image. A poster prints it 30 mm square, so it scans." },
+    "affiliation": { "type": "string", "description": "Flyer and LinkedIn person: the line under the role." },
+    "topic": { "type": "string", "description": "Flyer and LinkedIn person: the talk title." },
+    "topicLabel": { "type": "string", "description": "Flyer and LinkedIn person: the label above the topic (default Speaking on; an empty string hides it)." },
+    "eventTitle": { "type": "string", "description": "Flyer and LinkedIn person: the event the person speaks at. Flyer recap: the event's name, shown under a title that already says thank you. Certificate: the event or programme it was earned at. Slide cover: the event the talk is part of." },
+    "year": { "type": "string", "description": "Flyer person and award: the year, shown after the Section halo kicker and after the awarding body. LinkedIn award: after the awarding body." },
+    "photoOnGradient": { "type": "boolean", "description": "Section person and award, and the Section slide cover's speaker: the photo is an ExCom headshot already on the gradient, so it is framed rather than cut out." },
+    "awardingBody": { "type": "string", "description": "Flyer and LinkedIn award: who gives the award." },
+    "lead": { "type": "string", "description": "Flyer and LinkedIn award: the line between recipient and award name (default on receiving the). Certificate: the line above the recipient's name (default Presented to)." },
+    "headline": { "type": "string", "description": "Flyer recap: the thank-you word (default Thank you)." },
+    "thanks": { "type": "string", "description": "Flyer recap: one line of thanks." },
+    "partnersLabel": { "type": "string", "description": "Any flyer, poster, LinkedIn card or slide cover: a label above (on a card or a slide, beside) the partner logos, such as With thanks to." },
+    "logo": { "$ref": "#/$defs/imageSlot" },
+    "logos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
+    "partners": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
+    "photo": { "$ref": "#/$defs/imageSlot", "description": "The person's photo. Slide cover: the speaker's photo, drawn by the speaker-led treatment, which is for a slide with one speaker." },
+    "photos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } }
+  },
+  "x-templates": {
+    "flyer": {
+      "event": {
+        "required": [
+          "title",
+          "date",
+          "venue"
+        ],
+        "optional": [
+          "kicker",
+          "accent",
+          "description",
+          "highlights",
+          "time",
+          "cta",
+          "link",
+          "qr",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      },
+      "person": {
+        "required": [
+          "name",
+          "role",
+          "photo"
+        ],
+        "optional": [
+          "kicker",
+          "affiliation",
+          "topic",
+          "topicLabel",
+          "eventTitle",
+          "date",
+          "time",
+          "venue",
+          "year",
+          "photoOnGradient",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      },
+      "award": {
+        "required": [
+          "awards"
+        ],
+        "optional": [
+          "kicker",
+          "title",
+          "lead",
+          "awardingBody",
+          "year",
+          "citation",
+          "photo",
+          "photoOnGradient",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      },
+      "recap": {
+        "required": [
+          "title",
+          "photos"
+        ],
+        "optional": [
+          "headline",
+          "thanks",
+          "eventTitle",
+          "date",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      }
+    },
+    "poster": {
+      "event": {
+        "required": [
+          "title",
+          "date",
+          "venue"
+        ],
+        "optional": [
+          "kicker",
+          "accent",
+          "description",
+          "highlights",
+          "time",
+          "cta",
+          "link",
+          "qr",
+          "agenda",
+          "agendaTitle",
+          "logo",
+          "logos",
+          "partners",
+          "partnersLabel"
+        ]
+      }
+    },
+    "certificate": {
+      "participation": {
+        "required": ["recipient"],
+        "optional": ["lead", "citation", "eventTitle", "date", "venue", "issuer", "certificateId", "signatures", "logo", "logos"]
+      },
+      "appreciation": {
+        "required": ["recipient"],
+        "optional": ["lead", "citation", "eventTitle", "date", "venue", "issuer", "certificateId", "signatures", "logo", "logos"]
+      },
+      "award": {
+        "required": ["recipient", "award"],
+        "optional": ["lead", "citation", "eventTitle", "date", "venue", "issuer", "certificateId", "signatures", "logo", "logos"]
+      }
+    },
+    "linkedin": {
+      "event": {
+        "required": ["title", "date", "venue"],
+        "optional": ["kicker", "accent", "time", "cta", "link", "logo", "logos", "partners", "partnersLabel"]
+      },
+      "person": {
+        "required": ["name", "role", "photo"],
+        "optional": ["kicker", "affiliation", "topic", "topicLabel", "eventTitle", "date", "time", "venue", "photoOnGradient", "logo", "logos", "partners", "partnersLabel"]
+      },
+      "award": {
+        "required": ["recipient", "award"],
+        "optional": ["kicker", "lead", "awardingBody", "year", "photo", "photoOnGradient", "logo", "logos", "partners", "partnersLabel"]
+      },
+      "announcement": {
+        "required": ["title"],
+        "optional": ["kicker", "description", "cta", "link", "logo", "logos", "partners", "partnersLabel"]
+      }
+    },
+    "slide": {
+      "talk": {
+        "required": ["title", "speakers", "eventTitle", "date"],
+        "optional": ["kicker", "subtitle", "venue", "unit", "photo", "photoOnGradient", "logo", "logos", "partners", "partnersLabel"]
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "piece": { "const": "flyer" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["event", "person", "award", "recap"] } } }
+    },
+    {
+      "if": { "properties": { "piece": { "const": "poster" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["event"] } }, "not": { "required": ["size"] } }
+    },
+    {
+      "if": { "properties": { "piece": { "const": "certificate" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["participation", "appreciation", "award"] } }, "not": { "required": ["size"] } }
+    },
+    {
+      "if": { "properties": { "piece": { "const": "linkedin" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["event", "person", "award", "announcement"] } }, "not": { "required": ["size"] } }
+    },
+    {
+      "if": { "properties": { "piece": { "const": "slide" } }, "required": ["piece"] },
+      "then": { "properties": { "template": { "enum": ["talk"] } }, "not": { "required": ["size"] } }
+    }
+  ],
+  "$defs": {
+    "imageSlot": {
+      "description": "A path, an \"upload: label\" placeholder, or an object with src, optional focal point and ground.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["src"],
+          "properties": {
+            "src": { "type": "string" },
+            "focal": {
+              "type": "object",
+              "required": ["x", "y"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            },
+            "ground": { "enum": ["light", "dark"] }
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Checks fixture: lone words in Sinhala and Tamil, and a word broken across lines</title>
+<link rel="stylesheet" href="/engine/fonts.css">
+<style>
+  html, body { margin: 0; }
+  body { font-family: "Open Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif; color: #0B1220; background: #FFFFFF; }
+  .flyer { position: relative; width: 1080px; height: 1350px; overflow: hidden; background: #FFFFFF; }
+  /* Out of the flow, so only the headline check has anything to say. */
+  .flyer > * { position: absolute; left: 60px; width: 900px; margin: 0; font-size: 48px; font-weight: 700; line-height: 1.2; }
+  .ta-short { top: 60px; }
+  .si-long { top: 260px; }
+  .si-short { top: 460px; }
+  .broken { top: 660px; width: 700px; }
+</style>
+</head>
+<body>
+<main class="flyer">
+  <!-- A Tamil word of two graphemes alone on the last line: reported. -->
+  <h1 class="ta-short" data-fit="400"><!--headline-->பல்கலைக்கழக நிகழ்ச்சி<br>விழா</h1>
+  <!-- A Sinhala word of eight graphemes alone on a line: not reported. -->
+  <h1 class="si-long" data-fit="400"><!--headline-->වාර්ෂික උළෙල<br>විශ්වවිද්‍යාලය</h1>
+  <!-- A Sinhala word of three graphemes alone on the last line: reported. -->
+  <h1 class="si-short" data-fit="400"><!--headline-->විශ්වවිද්‍යාලය ක්‍රීඩා<br>උළෙල</h1>
+  <!-- A long word broken across two lines at its soft hyphen: its tail shares the second line
+       with "now", so "now" is not alone and nothing is reported. -->
+  <h1 class="broken" data-fit="400"><!--headline-->Supercalifragilistic&shy;expialidocious now</h1>
+</main>
+</body>
+</html>

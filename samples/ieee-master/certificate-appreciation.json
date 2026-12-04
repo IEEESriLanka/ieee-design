@@ -1,0 +1,20 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "certificate",
+  "template": "appreciation",
+  "recipient": "Dr. Casey Placeholder",
+  "citation": "In appreciation of a keynote that opened the conference and of mentoring its student authors.",
+  "eventTitle": "Sample Unit Student Conference 2026",
+  "date": "Thursday, 26 November 2026",
+  "venue": "Example University",
+  "issuer": "IEEE Sample Unit Student Branch",
+  "signatures": [
+    { "name": "Riley Sample", "role": "Branch Chair", "image": "../assets/signature-2.png" },
+    { "name": "Morgan Example", "role": "Conference Chair", "image": "../assets/signature-3.png" }
+  ],
+  "logos": [
+    { "src": "../assets/sample-unit-logo.png", "ground": "light" },
+    { "src": "../assets/sample-unit-logo-reversed.png", "ground": "dark" }
+  ]
+}

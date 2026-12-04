@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Studio | IEEE Design Kit</title>
+<meta name="description" content="Make on-brand IEEE flyers, posters, certificates, LinkedIn cards and slide covers in your browser: open a brief, add your logos and photos, check every brand rule and download the finished design. Your images never leave your device.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="./studio.css">
+<script type="module" src="./main.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to the studio</a>
+<div id="site-top"></div>
+<main id="main" class="studio" tabindex="-1">
+  <div class="wrap">
+    <section class="feature" aria-labelledby="studio-title">
+      <div class="feature-text">
+        <p class="eyebrow" id="feature-eyebrow">Studio</p>
+        <h1 id="studio-title">Make it on brand, right in your browser</h1>
+        <p class="feature-lead" id="feature-lead">Open the brief your AI assistant wrote, add your logos and photos, and download the finished design.</p>
+      </div>
+      <ul class="promises">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg><span>Your images never leave this device</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 12.5l4.5 4.5 10.5-10.5"/></svg><span>Brand rules checked before you download</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v5l3 2"/></svg><span>No account, no AI in the page</span></li>
+      </ul>
+    </section>
+
+    <div id="opener" class="opener" hidden></div>
+
+    <div id="workspace" class="workspace" hidden>
+      <div id="toolbar" class="toolbar card"></div>
+      <div id="profile-note"></div>
+      <div class="workspace-grid">
+        <div class="col-side">
+          <section id="uploads" class="card col-uploads" aria-labelledby="uploads-title"></section>
+          <section id="brief-form" class="card col-form" aria-labelledby="form-title"></section>
+        </div>
+        <section class="col-previews" aria-labelledby="previews-title">
+          <div class="previews-head">
+            <h2 id="previews-title" class="section-title">Treatments</h2>
+            <p id="previews-lead" class="section-lead"></p>
+          </div>
+          <div id="problems" class="problems" hidden></div>
+          <div id="previews" class="previews"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+<div id="site-bottom"></div>
+<dialog id="brand-rules" class="rules-dialog"></dialog>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "flyer",
+  "template": "person",
+  "size": "post",
+  "kicker": "Guest speaker",
+  "name": "Alex Sample",
+  "role": "Research Engineer, Example Labs",
+  "affiliation": "Member, IEEE Sample Unit",
+  "topic": "Getting started in research as a student",
+  "eventTitle": "Sample Research Evening",
+  "date": "Thursday, 4 March 2027",
+  "time": "6.30 pm",
+  "venue": "Room 101, Example University",
+  "photo": "../assets/person-cutout.png",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ]
+}

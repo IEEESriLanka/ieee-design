@@ -1,0 +1,264 @@
+/* The A4 event poster, 794 x 1123 CSS px (A4 at 96 px per inch), printed at 300 dpi.
+   Split at the @profile markers by scripts/build-styles.mjs: "shared" goes in every poster,
+   each profile part only in that profile's. Print rules: no rgba, opacity, filter, blur or
+   blurred shadow (they print as grey boxes on iPhone PDFs); glows are radial gradients
+   between opaque colours that end on the ground. Every size is for arm's length: nothing
+   under 15 px (11 pt), body copy at 17 px and up, a 56 px (15 mm) safe area for the trim. */
+
+/* @profile shared */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: var(--w); height: var(--h); }
+body { font-family: var(--font); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+.piece { --side: 56px; --pb: 60px; position: relative; width: var(--w); height: var(--h); overflow: hidden; display: flex; flex-direction: column; padding: 0 var(--side) var(--pb); }
+.piece > * { position: relative; }
+.piece > .bloom, .piece > .glow, .piece > .deco { position: absolute; }
+img { display: block; }
+.logo { flex: none; object-fit: contain; }
+/* The identifier's clear space is its own height (print rule, 45 px for the Section's, at most
+   44 px for a unit logo), so the header keeps 50 px above it and 46 px under it. */
+.top { flex: none; display: flex; padding-top: 50px; padding-bottom: 46px; }
+.icon { width: 22px; height: 22px; flex: none; }
+.head { flex: none; display: flex; flex-direction: column; gap: 14px; }
+.kicker { font-size: 15px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
+/* Title and accent are one balanced headline (titleAccent): the accent year runs on after the
+   title's last word, never alone on a line. */
+.title { font-size: 60px; line-height: 1.02; text-wrap: balance; }
+.sub { font-size: 19px; line-height: 1.45; text-wrap: pretty; }
+.drow { display: flex; align-items: flex-start; gap: 12px; font-size: 18px; font-weight: 600; line-height: 1.3; text-align: left; }
+.drow .icon { margin-top: 1px; }
+.chips, .ticks { flex: none; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li, .ticks li { font-size: 15px; font-weight: 600; line-height: 1.2; border-radius: 999px; padding: 6px 15px; }
+.agenda-block { flex: none; text-align: left; }
+.agenda-title { display: flex; align-items: center; gap: 14px; margin-bottom: 6px; font-size: 15px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; }
+.agenda-title::after { content: ""; flex: 1; height: 1px; background: var(--hair); }
+.agenda { width: 100%; border-collapse: collapse; }
+.agenda td { padding: 5px 0; vertical-align: baseline; border-bottom: 1px solid var(--hair); }
+.a-time { width: 104px; padding-right: 14px; font-size: 17px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.a-item { font-size: 18px; font-weight: 500; line-height: 1.3; }
+.a-item .nobr { white-space: nowrap; }
+.a-who { display: block; font-size: 16px; font-weight: 400; line-height: 1.25; }
+/* A button label never wraps; the card that holds it grows to fit it (.col-side, .facts). */
+.cta { font-size: 17px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 4px; }
+.link { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; white-space: nowrap; }
+.link .icon { width: 20px; height: 20px; }
+/* 112 px is 30 mm on the page: it still scans zoomed to 0.88 (26 mm). Never resized per profile. */
+.qr { flex: none; background: #FFFFFF; border-radius: 12px; padding: 8px; }
+.qr img { width: 112px; height: 112px; image-rendering: pixelated; }
+/* The partner band: white, at the foot, its logos kept 46 px (12 mm) above the trim. */
+.partners { position: absolute; left: 0; right: 0; bottom: 0; background: #FFFFFF; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 0 46px; }
+.partners-row { position: relative; flex: none; }
+.partner { position: absolute; object-fit: contain; }
+.partners-rule { position: absolute; top: 4px; bottom: 4px; width: 1px; display: block; }
+.partners-label { font-size: 15px; line-height: 1.2; letter-spacing: .2em; padding-left: .2em; text-transform: uppercase; font-weight: 600; }
+/* Copy stays fit.safeBottom (60 px, registry.js) above the band: band 113 px with its
+   hairline, or 131 px with its label. */
+.piece:has(> .partners) { --pb: 173px; }
+.piece:has(> .partners .partners-label) { --pb: 191px; }
+/* Stacked treatments: the highlights and the agenda between the title and the details card,
+   which sits at the foot; at least 22 px between them however full the page is. A page with
+   little on it centres the title and the middle between the header and the card. */
+.piece > .head, .piece > .lead { margin-top: auto; }
+.mid { flex: none; display: flex; flex-direction: column; padding-bottom: 22px; margin-bottom: auto; }
+/* Two columns: the agenda, and a side column for the date, the details and the QR code. The
+   two end together: the shorter one stretches, the agenda's rows sharing the extra height and
+   the side card's QR code, button and link sitting at its foot, so no dead area opens. */
+.columns { flex: 1 1 auto; min-height: 0; display: flex; gap: 28px; align-items: stretch; }
+.col-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 22px; }
+.col-main > .agenda-block, .sheet > .agenda-block { flex: 1 1 auto; display: flex; flex-direction: column; }
+.col-main .agenda, .sheet .agenda { flex: 1 1 auto; }
+/* At least 252 px, wider when the button label needs it (min-content: the unbroken label). */
+.col-side { flex: none; width: min-content; min-width: 252px; display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
+.col-side > .side-rows, .facts > .facts-rows { margin-bottom: auto; }
+.col-side > .qr, .facts > .qr { align-self: center; }
+.side-rows .drow span, .facts-rows .drow span { text-wrap: balance; }
+/* In a narrow side card a long address wraps rather than runs out of the card, and the call to
+   action is a full-width button. */
+.col-side .link, .facts .link { white-space: normal; overflow-wrap: anywhere; font-size: 16px; }
+.col-side .link .icon, .facts .link .icon { display: none; }
+.col-side .cta, .facts .cta { align-self: stretch; text-align: center; border-radius: 12px; padding: 9px 14px; }
+.when { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; row-gap: 8px; }
+.when .day { font-weight: 700; font-size: 72px; line-height: .82; letter-spacing: -.04em; }
+.when .month { font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: .02em; }
+.when .weekday { flex-basis: 100%; font-size: 15px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+.when.text { font-weight: 700; font-size: 24px; line-height: 1.2; }
+.side-rows { align-self: stretch; display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--hair); }
+.side-rows .drow { font-size: 17px; }
+
+/* @profile ieee-sri-lanka-section */
+html, body { background: #05223E; }
+.partners { border-top: 1px solid #D3DEEA; }
+.partners-label { color: #46566B; }
+.partners-rule { background: #D3DEEA; }
+.title { font-weight: 700; letter-spacing: -.025em; }
+.strip { position: absolute; left: 0; right: 0; bottom: 0; height: 12px; background: #1663BF; }
+
+/* navy: the flyer's navy ground and bloom, the agenda on hairline rules, a navy details panel */
+.p-navy { --hair: #1C3F66; background: #000A27; color: #FFFFFF; align-items: center; text-align: center; }
+.p-navy .bloom.b1 { left: -300px; top: -330px; width: 980px; height: 840px;
+  background: radial-gradient(closest-side, #1C86D6 0%, #0B57A8 26%, #06307A 52%, #021650 76%, #000A27 100%); }
+.p-navy .bloom.b2 { right: -330px; bottom: -240px; width: 760px; height: 700px;
+  background: radial-gradient(closest-side, #0A4FA0 0%, #04205E 48%, #000A27 100%); }
+.p-navy .top { align-self: stretch; justify-content: center; }
+.p-navy .head { align-items: center; max-width: 660px; }
+.p-navy .kicker { color: #58B0EC; padding-left: .24em; }
+.p-navy .title .accent { color: #58B0EC; }
+.p-navy .sub { color: #C9D8E8; max-width: 600px; }
+.p-navy .mid { align-self: stretch; margin-top: 22px; gap: 26px; }
+.p-navy .chips { justify-content: center; }
+.p-navy .chips li { color: #FFFFFF; background: #071B36; border: 1px solid #1C3F66; }
+.p-navy .agenda-title { color: #D4A84B; }
+.p-navy .agenda-title::before { content: ""; flex: 1; height: 1px; background: var(--hair); }
+.p-navy .agenda tr:first-child td { border-top: 1px solid var(--hair); }
+.p-navy .a-time { color: #58B0EC; }
+.p-navy .a-who { color: #A9C4DD; }
+.p-navy .panel { align-self: stretch; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  background: #071B36; border: 1px solid #1C3F66; border-radius: 18px; padding: 18px 18px 18px 26px; text-align: left; }
+.p-navy .panel-text { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.p-navy .drow .icon { stroke: #58B0EC; }
+.p-navy .cta { color: #D4A84B; font-size: 16px; letter-spacing: .16em; text-transform: uppercase; }
+.p-navy .link { color: #A9C4DD; }
+.p-navy .link .icon { stroke: #A9C4DD; }
+
+/* light: the Section wash, the agenda on a white card, the details on a deep IEEE Blue card */
+.p-light { --hair: #D3DEEA; --pb: 72px; background: #F2F5F9; color: #0B1220; }
+.p-light .glow.g1 { right: -320px; top: -360px; width: 940px; height: 860px;
+  background: radial-gradient(closest-side, #C8E6FC 0%, #D9ECFA 42%, #E8F1F8 70%, #F2F5F9 100%); }
+.p-light .glow.g2 { left: -380px; bottom: -320px; width: 860px; height: 780px;
+  background: radial-gradient(closest-side, #D6E9F7 0%, #E6F0F7 55%, #F2F5F9 100%); }
+.p-light .kicker { color: #00629B; }
+.p-light .title { font-weight: 800; font-size: 56px; line-height: 1; letter-spacing: -.015em; text-transform: uppercase; color: #0B4F8A; }
+.p-light .title .accent { color: #00629B; }
+.p-light .sub { color: #46566B; max-width: 600px; }
+.p-light .mid { margin-top: 16px; gap: 18px; }
+.p-light .chips li { color: #0B4F8A; background: #FFFFFF; border: 1px solid #C5D7E8; }
+.p-light .agenda-block.card { background: #FFFFFF; border: 1px solid #D3DEEA; border-radius: 18px; box-shadow: 0 6px 0 0 #DCE6F1; padding: 12px 22px 2px; }
+.p-light .agenda-title { color: #00629B; }
+.p-light .agenda tr:last-child td { border-bottom: 0; }
+.p-light .a-time { color: #00629B; }
+.p-light .a-who { color: #46566B; }
+.p-light .feature { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  background: #00629B; color: #FFFFFF; border-radius: 18px; padding: 14px 14px 14px 24px; box-shadow: 0 6px 0 0 #0B4F8A; }
+.p-light .feature-text { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.p-light .drow .icon { stroke: #C8E6FC; }
+.p-light .cta { color: #00629B; background: #FFFFFF; border-radius: 999px; padding: 8px 18px; }
+.p-light .link { color: #E3F0F7; }
+.p-light .link .icon { stroke: #C8E6FC; }
+.p-light .partners { bottom: 12px; }
+.p-light:has(> .partners) { --pb: 185px; }
+.p-light:has(> .partners .partners-label) { --pb: 203px; }
+
+/* programme: a navy masthead with the title, the agenda leading on the pale ground below */
+.p-programme { --hair: #D3DEEA; background: #000A27; color: #FFFFFF; }
+.p-programme .bloom.b3 { right: -360px; top: -420px; width: 1000px; height: 900px;
+  background: radial-gradient(closest-side, #1C86D6 0%, #0B57A8 26%, #06307A 52%, #021650 76%, #000A27 100%); }
+.p-programme .kicker { color: #58B0EC; }
+.p-programme .title .accent { color: #58B0EC; }
+.p-programme .sub { color: #C9D8E8; max-width: 600px; }
+/* The pale ground runs from a gold rule to the foot, edge to edge (an outset border image). */
+/* Any room left is navy between the identifier and the title, which stays above the columns. */
+.p-programme .head { margin-bottom: 40px; }
+.p-programme .columns { flex: none; padding-top: 32px; color: #0B1220;
+  border-image: linear-gradient(#D4A84B 0 5px, #F2F5F9 5px) 0 fill / 0 / 0 100vw 100vh; }
+.p-programme .agenda-title { color: #00629B; }
+.p-programme .a-time { color: #00629B; }
+.p-programme .a-who { color: #46566B; }
+.p-programme .chips li { color: #0B4F8A; background: #FFFFFF; border: 1px solid #C5D7E8; }
+.p-programme .col-side { background: #FFFFFF; border: 1px solid #D3DEEA; border-radius: 18px; box-shadow: 0 6px 0 0 #DCE6F1; padding: 20px 18px 20px; }
+.p-programme .when .day { color: #00629B; }
+.p-programme .when .month { color: #0B4F8A; }
+.p-programme .when .weekday { color: #46566B; }
+.p-programme .when.text { color: #0B4F8A; }
+.p-programme .drow .icon { stroke: #00629B; }
+.p-programme .qr { border: 1px solid #D3DEEA; }
+.p-programme .cta { color: #FFFFFF; background: #00629B; }
+.p-programme .link { color: #0B4F8A; }
+
+/* @profile ieee-master */
+html, body { background: #F1F2F2; }
+.piece { color: #002855; }
+.partners { border-top: 1px solid #D6D7D7; }
+.partners-label { color: #00629B; }
+.partners-rule { background: #D6D7D7; }
+.logo-placeholder { display: flex; align-items: center; justify-content: center; border: 2px dashed #75787B; font-size: 16px; font-weight: 600; color: #002855; }
+.logo-placeholder.on-dark { border-color: #CCE0EB; color: #FFFFFF; }
+.kicker { display: flex; align-items: center; gap: 12px; color: #00629B; }
+.kicker::before { content: ""; display: block; width: 30px; height: 4px; background: currentColor; flex: none; }
+.title { font-weight: 800; letter-spacing: -.035em; line-height: .98; }
+.title .accent { color: #00629B; }
+.icon { stroke: currentColor; }
+.ticks li { display: flex; align-items: center; gap: 8px; background: #FFFFFF; color: #002855; border: 1px solid #D6D7D7; padding: 6px 15px 6px 12px; }
+.ticks li::before { content: ""; display: block; width: 8px; height: 8px; border-radius: 2px; background: #00629B; flex: none; }
+.cta { border-radius: 999px; padding: 9px 18px; }
+.agenda-block.card { background: #FFFFFF; border: 1px solid #D6D7D7; border-radius: 18px; padding: 18px 24px 6px; }
+.agenda-block.card .agenda tr:last-child td { border-bottom: 0; }
+.agenda-title { color: #00629B; }
+.a-time { color: #00629B; }
+.a-item { color: #002855; }
+.a-who { color: #00629B; }
+
+.m-light { --hair: #D6D7D7; background: #F1F2F2; }
+.m-light .glow.g1 { right: -340px; top: -380px; width: 960px; height: 880px;
+  background: radial-gradient(closest-side, #CCE0EB 0%, #D9E8F0 34%, #E6EFF5 62%, #F1F2F2 100%); }
+.m-light .glow.g2 { left: -400px; bottom: -360px; width: 880px; height: 820px;
+  background: radial-gradient(closest-side, #E6EFF5 0%, #ECF0F3 55%, #F1F2F2 100%); }
+
+/* feature: a strong title, the agenda on a white hairline card, a deep IEEE Blue details card */
+.m-feature .sub { max-width: 600px; }
+.m-feature .mid { margin-top: 18px; gap: 20px; }
+.feature-card { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  background: #00629B; color: #FFFFFF; border-radius: 18px; padding: 18px 18px 18px 26px; box-shadow: 0 6px 0 0 #CCE0EB; }
+.feature-card .rows { display: flex; flex-direction: column; gap: 10px; }
+.feature-card .drow .icon { stroke: #CCE0EB; }
+.feature-card .cta { background: #FFFFFF; color: #00629B; }
+.feature-card .link { color: #E6EFF5; }
+
+/* block: an IEEE Blue top with the title, white cards side by side on pale grey below */
+.m-block { --hair: #D6D7D7; background: #00629B; color: #FFFFFF; }
+.m-block .deco.ring { border-radius: 50%; border: 2px solid #00B5E2; }
+/* Two arcs round one centre above the top right corner, ending above the header's foot (128 px
+   of its 140), so they never reach the kicker or the title however high the copy sits. */
+.m-block .deco.r1 { right: -140px; top: -342px; width: 470px; height: 470px; }
+.m-block .deco.r2 { right: -94px; top: -297px; width: 380px; height: 380px; border-color: #CCE0EB; }
+.m-block .kicker { color: #CCE0EB; }
+.m-block .title { max-width: 640px; }
+.m-block .title .accent { color: #CCE0EB; }
+.m-block .sub { color: #E6EFF5; max-width: 600px; }
+.m-block .ticks { margin-top: 6px; }
+/* Any room left is IEEE Blue between the logo and the title, which stays above the sheet. */
+.m-block .head { margin-bottom: 36px; }
+.m-block .ticks li { background: #00629B; color: #FFFFFF; border-color: #CCE0EB; }
+.m-block .ticks li::before { background: #CCE0EB; }
+/* The pale sheet runs from a Dark Blue rule to the foot, edge to edge (an outset border image). */
+.sheet { flex: none; padding-top: 32px; color: #002855; display: flex; align-items: stretch; gap: 22px;
+  border-image: linear-gradient(#002855 0 6px, #F1F2F2 6px) 0 fill / 0 / 0 100vw 100vh; }
+.sheet .agenda-block { flex: 1 1 auto; min-width: 0; }
+.facts { flex: none; width: min-content; min-width: 252px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+  background: #FFFFFF; border: 1px solid #D6D7D7; border-radius: 18px; padding: 20px 18px 20px; }
+.facts-rows { align-self: stretch; display: flex; flex-direction: column; gap: 12px; }
+.facts .drow { font-size: 17px; color: #002855; }
+.facts .drow .icon { stroke: #00629B; }
+.facts .qr { margin-top: 4px; border: 1px solid #D6D7D7; }
+.facts .cta { background: #00629B; color: #FFFFFF; }
+.facts .link { color: #00629B; }
+
+/* calendar: led by the date, a calendar tile beside the title, the agenda on hairline rules */
+.m-calendar .lead { flex: none; display: flex; gap: 32px; align-items: center; }
+.cal { flex: none; width: 168px; display: flex; flex-direction: column; align-items: center; overflow: hidden; border-radius: 20px; background: #00629B; color: #FFFFFF; text-align: center; box-shadow: 0 6px 0 0 #CCE0EB; }
+.cal .month { order: -1; align-self: stretch; padding: 10px 0 8px .24em; background: #002855; font-weight: 800; font-size: 24px; letter-spacing: .24em; }
+.cal .day { padding-top: 10px; font-weight: 800; font-size: 96px; line-height: 1; letter-spacing: -.05em; }
+.cal .weekday { padding: 2px 8px 16px .2em; font-size: 15px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: #CCE0EB; }
+.cal.text { padding: 22px 18px; font-weight: 800; font-size: 24px; line-height: 1.15; text-align: left; }
+.m-calendar .lead .head { flex: 1 1 auto; min-width: 0; }
+.m-calendar .title { font-size: 56px; }
+.m-calendar .mid { margin-top: 24px; gap: 26px; }
+.m-calendar .mid > .sub { max-width: 620px; }
+.m-calendar .agenda tr:first-child td { border-top: 1px solid var(--hair); }
+.facts-card { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 24px;
+  background: #FFFFFF; border: 1px solid #D6D7D7; border-radius: 18px; padding: 18px 18px 18px 26px; }
+.facts-card .rows { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.facts-card .drow { color: #002855; }
+.facts-card .drow .icon { stroke: #00629B; }
+.facts-card .qr { border: 1px solid #D6D7D7; }
+.facts-card .cta { background: #00629B; color: #FFFFFF; }
+.facts-card .link { color: #00629B; }

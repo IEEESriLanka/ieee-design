@@ -1,0 +1,27 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "linkedin",
+  "template": "event",
+  "kicker": "Workshop",
+  "title": "Robotics Build Night",
+  "date": "Friday, 19 February 2027",
+  "time": "6.00 pm to 9.00 pm",
+  "venue": "Sample Lab, Example University",
+  "cta": "Register by 12 February",
+  "link": "example.org/build-night",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ],
+  "partners": [
+    "../assets/partner-a.png",
+    "../assets/partner-b.png"
+  ]
+}

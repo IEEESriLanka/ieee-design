@@ -1,0 +1,54 @@
+{
+  "source": "Official IEEE Sri Lanka Section identifier pack, from the identifier folder linked under Brand assets on www.ieee.lk/brand-guidelines. Files are placed here byte for byte; never edit, recolour or re-export them. Run node scripts/identifier-manifest.mjs --write after adding files, then set variation, ground and layout by hand.",
+  "files": [
+    {
+      "file": "IEEE SL Logo - Horizontal - Black.svg",
+      "sha256": "4b363667a8f2df4b9448a9b278bc9d96b876d5b70804cb22f7a7cdd1d9f94f0d",
+      "variation": "monochrome",
+      "ground": "light",
+      "layout": "horizontal"
+    },
+    {
+      "file": "IEEE SL Logo - Horizontal - Original.svg",
+      "sha256": "2012448ecc6a16caacc4961c97d0c8eafcfa2750d3d55148c4fe7b2a713c51a6",
+      "variation": "full-colour",
+      "ground": "light",
+      "layout": "horizontal"
+    },
+    {
+      "file": "IEEE SL Logo - Horizontal - White.svg",
+      "sha256": "5753a98858057b4491cd1418068e5c752407a3ec8ee63c06851bf7622c54ff9e",
+      "variation": "reversed-white",
+      "ground": "dark",
+      "layout": "horizontal"
+    },
+    {
+      "file": "IEEE SL Logo - Vertical - Black.svg",
+      "sha256": "894beca2c5d0093947582119509676d1c6445bbaafb66c015462284185eece1e",
+      "variation": "monochrome",
+      "ground": "light",
+      "layout": "stacked"
+    },
+    {
+      "file": "IEEE SL Logo - Vertical - Original.svg",
+      "sha256": "9f49db1b5b4a5615c5f2b13f2c338325ff16b86e892c65b90535b25037342f31",
+      "variation": "full-colour",
+      "ground": "light",
+      "layout": "stacked"
+    },
+    {
+      "file": "IEEE SL Logo - Vertical - White.svg",
+      "sha256": "0dc672c15536c87e425c982c4bfc442b542860436ca8b9908981bd3977d05bc8",
+      "variation": "reversed-white",
+      "ground": "dark",
+      "layout": "stacked"
+    },
+    {
+      "file": "SL Section Flag.svg",
+      "sha256": "561dd0129a2afd5d2bd8a52b601c7bdf798fa0e72e64565c3e15956c64dbbe56",
+      "variation": "full-colour",
+      "ground": "light",
+      "layout": "horizontal"
+    }
+  ]
+}

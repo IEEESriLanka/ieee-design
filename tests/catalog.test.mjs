@@ -1,0 +1,152 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { relative } from 'node:path';
+import { loadCatalog, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
+import { APPROVALS_HEADER, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
+import { updateGoldens } from '../scripts/goldens-update.mjs';
+import { renderEntries } from '../scripts/render-entries.mjs';
+
+test('the catalog lists every flyer treatment of every sample at both sizes', () => {
+  const entries = loadCatalog({ piece: 'flyer' });
+  assert.ok(entries.length > 0);
+  assert.equal(new Set(entries.map((e) => e.key)).size, entries.length, 'keys are unique');
+  assert.equal(new Set(entries.map((e) => e.golden)).size, entries.length, 'golden paths are unique');
+  for (const profile of ['ieee-master', 'ieee-sri-lanka-section']) {
+    for (const template of ['event', 'person', 'award', 'recap']) {
+      const mine = entries.filter((e) => e.profile === profile && e.template === template);
+      assert.ok(mine.length >= 2 * PIECE_SIZES.flyer.length, `${profile} ${template} has treatments at every size`);
+      for (const size of PIECE_SIZES.flyer) {
+        assert.ok(mine.some((e) => e.size === size), `${profile} ${template} at ${size}`);
+      }
+    }
+  }
+});
+
+test('entry keys and golden paths follow the layout', () => {
+  for (const e of loadCatalog()) {
+    assert.equal(e.key, `${e.piece}/${e.profile}/${e.template}-${e.treatment}-${e.size}`);
+    assert.equal(relative(GOLDENS, e.golden).split('\\').join('/'), `${e.piece}/${e.profile}/${e.template}-${e.treatment}-${e.size}.png`);
+    assert.ok(e.title && e.note);
+  }
+});
+
+test('the approvals file has the exact header and parses', () => {
+  readApprovals(); // throws on a bad header or a malformed row
+  const text = `Intro.\n\n${APPROVALS_HEADER}\n|---|---|---|---|---|---|\n| flyer | ieee-master | event | block | 2027-01-05 | Sachintha |\n`;
+  const rows = parseApprovals(text);
+  assert.deepEqual(rows, [{ piece: 'flyer', profile: 'ieee-master', template: 'event', treatment: 'block', approvedOn: '2027-01-05', by: 'Sachintha' }]);
+  assert.equal(isApproved(rows, { piece: 'flyer', profile: 'ieee-master', template: 'event', treatment: 'block', size: 'story' }), true);
+  assert.equal(isApproved(rows, { piece: 'flyer', profile: 'ieee-master', template: 'event', treatment: 'feature' }), false);
+  assert.throws(() => parseApprovals('| piece | profile |\n|---|---|\n'), /header/);
+  assert.throws(() => parseApprovals(`${APPROVALS_HEADER}\n|---|---|---|---|---|---|\n| flyer | x |\n`), /six/);
+});
+
+const ROW = (piece, profile, template, treatment) => `| ${piece} | ${profile} | ${template} | ${treatment} | 2027-01-05 | Sachintha |`;
+const TABLE = (...rows) => `${APPROVALS_HEADER}\n|---|---|---|---|---|---|\n${rows.join('\n')}\n`;
+const flyer = () => loadCatalog({ piece: 'flyer' });
+const noRender = () => assert.fail('nothing is approved, so nothing may be rendered');
+
+test('only the run of pipe lines directly under the header counts', () => {
+  const real = ROW('flyer', 'ieee-master', 'event', 'block');
+  const other = ROW('flyer', 'ieee-master', 'event', 'feature');
+  const second = '| piece | profile | template | treatment | rejected on | by |\n|---|---|---|---|---|---|';
+  assert.equal(parseApprovals(`${TABLE(real)}\nNot approved yet\n\n${second}\n${other}\n`).length, 1);
+  assert.equal(parseApprovals(`${TABLE(real)}\n<!--\n${other}\n-->\n`).length, 1);
+  assert.equal(parseApprovals(`${TABLE(real)}\n\n\`\`\`\n${other}\n\`\`\`\n`).length, 1);
+  assert.throws(() => parseApprovals(`${APPROVALS_HEADER}\n${real}\n`), /separator/);
+});
+
+test('near-miss rows do not approve anything', () => {
+  const entries = flyer();
+  const near = [
+    ROW('flyer', 'ieee-master', 'event', 'feat'), // prefix of a treatment id
+    ROW('flyer', 'ieee-master', 'event', 'Feature'), // wrong case
+    ROW('Flyer', 'ieee-master', 'event', 'feature'),
+    ROW('flyer', 'ieee-master', 'event', 'fea ture'), // whitespace inside a cell
+    ROW('flyer', 'ieee-master', 'events', 'feature'),
+    ROW('flyer', 'ieee-master-2', 'event', 'feature'),
+  ];
+  const rows = parseApprovals(TABLE(...near));
+  assert.equal(rows.length, near.length);
+  assert.equal(entries.filter((e) => isApproved(rows, e)).length, 0);
+  const second = '| piece | profile | template | treatment | rejected on | by |\n|---|---|---|---|---|---|';
+  const fromSecond = parseApprovals(`${TABLE(ROW('flyer', 'ieee-master', 'event', 'nothing'))}\n\n${second}\n${ROW('flyer', 'ieee-master', 'event', 'feature')}\n`);
+  assert.equal(entries.filter((e) => isApproved(fromSecond, e)).length, 0);
+});
+
+test('goldens:update writes nothing for unapproved entries and fails on an approved entry the studio refuses', async () => {
+  const entries = flyer();
+  assert.ok(entries.length > 0);
+  const before = entries.filter(hasGolden).length;
+
+  const none = await updateGoldens('flyer', () => {}, { approvals: parseApprovals(TABLE()), render: noRender });
+  assert.deepEqual({ written: none.written.length, skipped: none.skipped.length, failed: none.failed.length }, { written: 0, skipped: entries.length, failed: 0 });
+
+  const near = await updateGoldens('flyer', () => {}, { approvals: parseApprovals(TABLE(ROW('flyer', 'ieee-master', 'event', 'feat'))), render: noRender });
+  assert.equal(near.written.length, 0);
+  assert.equal(near.skipped.length, entries.length);
+
+  // Approved, but the studio writes nothing: listed as failed, no golden written.
+  const real = entries[0];
+  const refused = await updateGoldens('flyer', () => {}, {
+    approvals: parseApprovals(TABLE(ROW(real.piece, real.profile, real.template, real.treatment))),
+    render: async () => new Map(),
+  });
+  assert.equal(refused.written.length, 0);
+  assert.ok(refused.failed.includes(real.key));
+  assert.equal(entries.filter(hasGolden).length, before, 'no golden file appeared');
+});
+
+test('the catalog lists every poster treatment of every sample, at A4, from the registry', () => {
+  assert.deepEqual(PIECE_SIZES.poster, ['a4']);
+  const entries = loadCatalog({ piece: 'poster' });
+  for (const profile of ['ieee-master', 'ieee-sri-lanka-section']) {
+    const mine = entries.filter((e) => e.profile === profile);
+    assert.ok(mine.length >= 2, profile);
+    for (const e of mine) assert.equal(e.key, `poster/${profile}/event-${e.treatment}-a4`);
+  }
+});
+
+test('the catalog lists every certificate treatment of every template, at A4, from the registry', () => {
+  assert.deepEqual(PIECE_SIZES.certificate, ['a4']);
+  const entries = loadCatalog({ piece: 'certificate' });
+  for (const profile of ['ieee-master', 'ieee-sri-lanka-section']) {
+    for (const template of ['participation', 'appreciation', 'award']) {
+      const mine = entries.filter((e) => e.profile === profile && e.template === template);
+      assert.ok(mine.length >= 2, `${profile} ${template}`);
+      for (const e of mine) assert.equal(e.key, `certificate/${profile}/${template}-${e.treatment}-a4`);
+    }
+  }
+});
+
+test('the catalog lists every LinkedIn card treatment of every template, at its one size, from the registry', () => {
+  assert.deepEqual(PIECE_SIZES.linkedin, ['card']);
+  const entries = loadCatalog({ piece: 'linkedin' });
+  for (const profile of ['ieee-master', 'ieee-sri-lanka-section']) {
+    for (const template of ['event', 'person', 'award', 'announcement']) {
+      const mine = entries.filter((e) => e.profile === profile && e.template === template);
+      assert.ok(mine.length >= 2, `${profile} ${template}`);
+      for (const e of mine) assert.equal(e.key, `linkedin/${profile}/${template}-${e.treatment}-card`);
+    }
+  }
+});
+
+test('the catalog lists every slide cover treatment at its one size, the speaker-led one too (the samples have a photo)', () => {
+  assert.deepEqual(PIECE_SIZES.slide, ['slide']);
+  const entries = loadCatalog({ piece: 'slide' });
+  assert.deepEqual(entries.map((e) => e.key), [
+    'slide/ieee-master/talk-feature-slide', 'slide/ieee-master/talk-glow-slide', 'slide/ieee-master/talk-speaker-slide',
+    'slide/ieee-sri-lanka-section/talk-navy-slide', 'slide/ieee-sri-lanka-section/talk-light-slide', 'slide/ieee-sri-lanka-section/talk-speaker-slide',
+  ]);
+});
+
+test('rendering an entry at a size its piece does not have is refused before anything starts', async () => {
+  const [poster] = loadCatalog({ piece: 'poster' });
+  await assert.rejects(renderEntries([{ ...poster, size: 'story' }]), /poster\/ieee-master\/event-feature-a4: an A4 poster has no "story" size; use a4/);
+  const [card] = loadCatalog({ piece: 'linkedin' });
+  await assert.rejects(renderEntries([{ ...card, size: 'post' }]), /linkedin\/ieee-master\/announcement-feature-card: a LinkedIn card has no "post" size; use card/);
+  const [slide] = loadCatalog({ piece: 'slide' });
+  await assert.rejects(renderEntries([{ ...slide, size: 'card' }]), /slide\/ieee-master\/talk-feature-slide: a slide cover has no "card" size; use slide/);
+  const [flyerEntry] = flyer();
+  await assert.rejects(renderEntries([{ ...flyerEntry, size: 'a4' }]), /a flyer has no "a4" size; use post or story/);
+});

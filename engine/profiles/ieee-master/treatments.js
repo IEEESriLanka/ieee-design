@@ -1,0 +1,89 @@
+// The master profile's treatments per piece and template, default first, with the ground
+// each sets (which of the unit's logo files it takes) and a one-line note for the studio.
+// New work in the IEEE palette; the drawing code is in engine/pieces/<piece>/. Every template
+// has at least one light and one dark treatment. Plain ES module, no Node APIs.
+
+/**
+ * needsPhoto: the treatment draws the person's photo, so it is offered once one is added;
+ * oneSpeaker: it is led by one speaker, so it is not offered for a slide that names two.
+ * @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean, needsPhoto?: boolean, oneSpeaker?: boolean}} TreatmentMeta
+ */
+
+/** @type {Record<string, Record<string, TreatmentMeta[]>>} */
+export const treatments = {
+  flyer: {
+    event: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, a strong title and a deep IEEE Blue card for the details.' },
+      { id: 'block', ground: 'dark', note: 'An IEEE Blue top half carries the title; a white card on pale grey below holds the details.' },
+      { id: 'calendar', ground: 'light', needsDate: true, note: 'Led by the date: a large calendar tile in IEEE Blue beside the title. Good when the date is the news.' },
+    ],
+    person: [
+      { id: 'portrait', ground: 'light', note: 'Pale grey ground, the person large on a soft blue disc, the name strong in Dark Blue.' },
+      { id: 'stage', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow, the person on an IEEE Blue panel, the name in white.' },
+      { id: 'card', ground: 'light', note: 'The person on a white card with a hairline border, the talk set in a deep IEEE Blue band.' },
+    ],
+    award: [
+      { id: 'hero', ground: 'dark', note: 'Dark Blue ground with the award name as the hero in white, Dark Yellow rules and ring used sparingly.' },
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with the award name on a deep IEEE Blue feature card.' },
+      { id: 'roll', ground: 'light', note: 'White cards with hairline borders, one per award, under a two-tone title. Good for several awards.' },
+    ],
+    recap: [
+      { id: 'wall', ground: 'dark', note: 'Full-bleed photo wall with a Dark Blue title tile top left.' },
+      { id: 'caption', ground: 'light', note: 'A clean white heading with the title and thank-you line above a full-bleed photo wall.' },
+      { id: 'band', ground: 'dark', note: 'Photo wall above an IEEE Blue band that carries the logo, the title and the date.' },
+    ],
+  },
+  poster: {
+    event: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, the agenda on a white hairline card and the details on a deep IEEE Blue card.' },
+      { id: 'block', ground: 'dark', note: 'An IEEE Blue top carries the title; the agenda and the details sit side by side on white cards on pale grey below.' },
+      { id: 'calendar', ground: 'light', needsDate: true, note: 'Led by the date: a large calendar tile in IEEE Blue beside the title, the agenda on hairline rules below.' },
+    ],
+  },
+  // Certificates: the unit logo top centre or top left, and the signatures always on white,
+  // so a scanned signature is never on a coloured ground.
+  certificate: {
+    participation: [
+      { id: 'sheet', ground: 'light', note: 'Pale grey inside a hairline frame with soft blue glows, the name strong in Dark Blue, the signatures on a white card.' },
+      { id: 'band', ground: 'dark', note: 'A deep IEEE Blue band down the left carries the reversed logo; the words and signatures sit centred on white.' },
+    ],
+    appreciation: [
+      { id: 'sheet', ground: 'light', note: 'Pale grey inside a hairline frame with soft blue glows, the name strong in Dark Blue, the signatures on a white card.' },
+      { id: 'band', ground: 'dark', note: 'A deep IEEE Blue band down the left carries the reversed logo; the words and signatures sit centred on white.' },
+    ],
+    award: [
+      { id: 'sheet', ground: 'light', note: 'Pale grey inside a hairline frame, the award name as the title in IEEE Blue above the recipient, who is the hero.' },
+      { id: 'band', ground: 'dark', note: 'A deep IEEE Blue band down the left carries the reversed logo; the award name and the recipient sit centred on white.' },
+    ],
+  },
+  // LinkedIn cards: the unit logo top left, the words on the left and any photo on the right,
+  // everything 60 px inside the edges.
+  linkedin: {
+    event: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, a strong title on the left and a deep IEEE Blue card for the details.' },
+      { id: 'block', ground: 'dark', note: 'An IEEE Blue top carries the title; a pale grey sheet below holds the details and the button.' },
+      { id: 'calendar', ground: 'light', needsDate: true, note: 'Led by the date: a calendar tile in IEEE Blue beside the title. Good when the date is the news.' },
+    ],
+    person: [
+      { id: 'portrait', ground: 'light', note: 'Pale grey ground, the person in a circle or on a soft blue disc on the right, the name strong in Dark Blue.' },
+      { id: 'stage', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow, the person on an IEEE Blue panel, the name in white.' },
+    ],
+    award: [
+      { id: 'hero', ground: 'dark', note: 'Dark Blue ground with the award name as the hero in white and Dark Yellow rules used sparingly.' },
+      { id: 'feature', ground: 'light', note: 'Pale grey ground, the recipient on the left and the award name on a deep IEEE Blue feature card.' },
+    ],
+    announcement: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with the headline strong in Dark Blue and the body and button on a deep IEEE Blue card.' },
+      { id: 'block', ground: 'dark', note: 'An IEEE Blue ground with two rings: the headline in white, one line of body and a white button.' },
+    ],
+  },
+  // Slide covers: the unit logo and its lockup line top left, everything 80 px inside the
+  // edges; a light cover for a bright screen and a dark one for a dim room.
+  slide: {
+    talk: [
+      { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, the title strong in Dark Blue and the speaker on a deep IEEE Blue card. Clear on a bright screen.' },
+      { id: 'glow', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow, a Cyan and a pale blue ring at the right edge, the title in white over the speaker line. Holds up in a dim room.' },
+      { id: 'speaker', ground: 'light', needsPhoto: true, oneSpeaker: true, note: 'Led by the speaker: their photo in a circle or on a soft blue disc on the right, the name strong in Dark Blue beside the title.' },
+    ],
+  },
+};

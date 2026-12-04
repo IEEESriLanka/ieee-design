@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "linkedin",
+  "template": "event",
+  "kicker": "Sample event",
+  "title": "Volunteer Open Day",
+  "accent": "2027",
+  "date": "Saturday, 13 March 2027",
+  "time": "9.30 am to 1.00 pm",
+  "venue": "Example Hall, Colombo",
+  "cta": "Register by 6 March",
+  "link": "example.org/open-day",
+  "partners": [
+    "../assets/partner-a.png",
+    "../assets/partner-b.png"
+  ]
+}
