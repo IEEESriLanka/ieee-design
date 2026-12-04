@@ -177,15 +177,86 @@ function signaturesSlot(v) {
   </section>`;
 }
 
+function backgroundSlot(v) {
+  const b = v.background;
+  const style = v.brief.backgroundStyle || 'auto';
+  const lowRes = ok(b) && (b.original?.width < 600 || b.original?.height < 400)
+    ? warn('This image is under 600 px wide and may look soft at export size. A photo at least 1200 px wide looks sharper.')
+    : '';
+  let body = '';
+  if (ok(b)) {
+    const f = b.focal ?? { x: 0.5, y: 0.4 };
+    const x = Math.round(f.x * 100);
+    const y = Math.round(f.y * 100);
+    const showStyle = !(v.brief.piece === 'linkedin' || v.brief.piece === 'slide');
+    const styleControl = showStyle
+      ? `<div class="bg-style-field">
+          <label class="field-label" for="bg-style-select">Visual style</label>
+          <select id="bg-style-select" class="input" data-bg-style data-key="bg-style">
+            <option value="auto"${style === 'auto' ? ' selected' : ''}>Auto (matched to each treatment)</option>
+            <option value="atmosphere"${style === 'atmosphere' ? ' selected' : ''}>Full-bleed brand-toned backdrop</option>
+            <option value="banner"${style === 'banner' ? ' selected' : ''}>Framed full-colour editorial visual</option>
+          </select>
+        </div>`
+      : '';
+    body = `${fileRow('background', b, v.backgroundLabel)}
+      <div class="focal-single">
+        <p class="slot-hint">Drag the dot to keep the best part of the image in view.</p>
+        <div class="focal-frame" data-focal="background"><img src="${esc(b.url)}" alt="" draggable="false">
+          <span class="focal-dot" role="slider" tabindex="0" data-focal-dot="background" data-key="focal-background" aria-label="Focal point of background visual" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x}" aria-valuetext="${x} per cent across, ${y} per cent down" style="left:${x}%;top:${y}%"></span>
+        </div>
+      </div>
+      ${styleControl}${lowRes}${refuse(v.errors.get('background'))}`;
+  } else {
+    body = refuse(v.errors.get('background'))
+      + (v.namedBackground ? hint(`The brief names <code>${esc(v.namedBackground)}</code>.`) : '')
+      + dropZone('background', pickButton('background', v.backgroundLabel));
+  }
+  return `<section class="slot" aria-labelledby="slot-background">
+    <h3 class="slot-title" id="slot-background">${esc(capitalise(v.backgroundLabel))} ${optional}</h3>
+    ${hint('Add a venue photo, robotics lab, event scene or abstract artwork so your design stands out. Dark treatments blend it into the brand ground for guaranteed contrast; light treatments frame it cleanly.')}
+    ${body}
+  </section>`;
+}
+
 function speakerPhotos(v) {
-  const rows = v.speakers.map(({ key, name, entry, named }, i) => {
-    const label = name?.trim() ? 'portrait of ' + name : 'portrait for speaker ' + (i + 1);
-    const body = ok(entry) ? fileRow(key, entry, label) : dropZone(key, pickButton(key, label));
-    return '<div class="signature-slot">' + body + refuse(v.errors.get(key))
-      + (!ok(entry) && named ? hint('The brief names <code>' + esc(named) + '</code>.') : '') + '</div>';
+  const rows = v.speakers.map(({ key, index, name, role, photoOnGradient, refused, entry, named }) => {
+    const label = name?.trim() ? `portrait of ${name}` : `portrait for speaker ${index + 1}`;
+    const heading = [name?.trim() || `Speaker ${index + 1}`, role].filter(Boolean).join(' · ');
+    let body = '';
+    if (ok(entry)) {
+      const f = entry.focal ?? { x: 0.5, y: 0.22 };
+      const x = Math.round(f.x * 100);
+      const y = Math.round(f.y * 100);
+      const needsFocal = v.master || photoOnGradient;
+      const focalUi = needsFocal && !isCutout(entry.info)
+        ? `<div class="focal-single focal-compact">
+            <div class="focal-frame" data-focal="${esc(key)}"><img src="${esc(entry.url)}" alt="" draggable="false">
+              <span class="focal-dot" role="slider" tabindex="0" data-focal-dot="${esc(key)}" data-key="focal-${esc(key)}" aria-label="Focal point of ${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${x}" aria-valuetext="${x} per cent across, ${y} per cent down" style="left:${x}%;top:${y}%"></span>
+            </div>
+          </div>`
+        : '';
+      const cutMsg = refused
+        ? `<div class="msg msg-refuse" role="alert">
+            <p><span class="rule-tag">Cut-out rule</span> Section speaker portraits need a transparent PNG cut-out on the ExCom blue gradient. <a href="/guides/cut-out-photo/" target="_blank" rel="noopener">Remove the background</a>, or tick the box below if this is already an ExCom headshot.</p>
+          </div>`
+        : '';
+      body = fileRow(key, entry, label, { checker: true }) + focalUi + cutMsg + refuse(v.errors.get(key));
+    } else {
+      body = refuse(v.errors.get(key))
+        + (named ? hint(`The brief names <code>${esc(named)}</code>.`) : '')
+        + dropZone(key, pickButton(key, label));
+    }
+    const grad = !v.master
+      ? `<label class="check check-compact"><input type="checkbox" data-speaker-gradient="${index}" data-key="sp-grad-${index}"${photoOnGradient ? ' checked' : ''}> Already on the ExCom blue gradient</label>`
+      : '';
+    return `<div class="signature-slot" role="group" aria-label="${esc(heading)}"><p class="file-name">${esc(heading)}</p>${body}${grad}</div>`;
   }).join('');
-  return '<section class="slot" aria-labelledby="slot-speakers"><h3 class="slot-title" id="slot-speakers">Speaker portraits ' + optional
-    + '</h3>' + hint(v.master ? 'Use approved photos with a little room around the face.' : 'Use approved transparent PNG cut-outs. The Section gradient is added automatically.') + rows + '</section>';
+  return `<section class="slot" aria-labelledby="slot-speakers">
+    <h3 class="slot-title" id="slot-speakers">Speaker portraits ${optional}</h3>
+    ${hint(v.master ? 'Add approved headshots or transparent cut-outs. Portraits are framed cleanly around the face.' : 'Use transparent PNG cut-outs; the ExCom blue gradient is added automatically. ExCom headshots already on the gradient work too.')}
+    ${rows}
+  </section>`;
 }
 
 function partnersSlot(v) {
@@ -217,6 +288,7 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     if (v.hasPhotoSlot) parts.push(photoSlot(v));
     if (v.template === 'recap') parts.push(photosSlot(v));
     parts.push(logoSlot(v));
+    if (v.hasBackgroundSlot) parts.push(backgroundSlot(v));
     if (v.speakers.length) parts.push(speakerPhotos(v));
     if (v.hasQrSlot) parts.push(qrSlot(v));
     if (v.brief.piece === 'certificate') parts.push(signaturesSlot(v));
@@ -285,6 +357,12 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     } else if (t.matches('input[data-on-gradient]')) {
       slots.setOnGradient(t.checked);
       changed(true);
+    } else if (t.matches('input[data-speaker-gradient]')) {
+      slots.setSpeakerOnGradient(Number(t.dataset.speakerGradient), t.checked);
+      changed(true);
+    } else if (t.matches('select[data-bg-style]')) {
+      slots.setBackgroundStyle(t.value);
+      changed(true);
     }
   });
 
@@ -303,10 +381,12 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     addFiles(zone.dataset.drop, ev.dataTransfer?.files ?? []);
   });
 
-  // Focal points: drag on the photo, or use the arrow keys on the dot.
-  const moveFocal = (i, x, y) => {
-    const f = slots.setFocal(i, x, y);
-    const dot = root.querySelector(`[data-focal-dot="${i}"]`);
+  // Focal points: drag on the photo (recap index, background, or speaker portrait), or use arrow keys.
+  const parseTarget = (raw) => (/^\d+$/.test(String(raw)) ? Number(raw) : String(raw));
+  const moveFocal = (rawTarget, x, y) => {
+    const target = parseTarget(rawTarget);
+    const f = slots.setFocal(target, x, y);
+    const dot = root.querySelector(`[data-focal-dot="${CSS.escape(String(rawTarget))}"]`);
     if (!f || !dot) return;
     const px = Math.round(f.x * 100);
     const py = Math.round(f.y * 100);
@@ -315,20 +395,20 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     dot.setAttribute('aria-valuenow', String(px));
     dot.setAttribute('aria-valuetext', `${px} per cent across, ${py} per cent down`);
   };
-  const commitFocal = () => {
-    slots.commitFocal();
+  const commitFocal = (rawTarget) => {
+    slots.commitFocal(parseTarget(rawTarget));
     onBriefChange({ debounce: true });
   };
   let dragging = null;
   const at = (ev) => {
     const r = dragging.img.getBoundingClientRect();
-    moveFocal(dragging.i, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
+    moveFocal(dragging.target, (ev.clientX - r.left) / r.width, (ev.clientY - r.top) / r.height);
   };
   root.addEventListener('pointerdown', (ev) => {
     const frame = ev.target.closest('[data-focal]');
     if (!frame || ev.button !== 0) return;
     ev.preventDefault();
-    dragging = { i: Number(frame.dataset.focal), img: frame.querySelector('img'), id: ev.pointerId };
+    dragging = { target: frame.dataset.focal, img: frame.querySelector('img'), id: ev.pointerId };
     frame.setPointerCapture(ev.pointerId);
     at(ev);
     frame.querySelector('[data-focal-dot]')?.focus();
@@ -338,8 +418,9 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
   });
   const endDrag = (ev) => {
     if (!dragging || ev.pointerId !== dragging.id) return;
+    const target = dragging.target;
     dragging = null;
-    commitFocal();
+    commitFocal(target);
   };
   root.addEventListener('pointerup', endDrag);
   root.addEventListener('pointercancel', endDrag);
@@ -350,10 +431,17 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     const m = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[ev.key];
     if (!m) return;
     ev.preventDefault();
-    const i = Number(dot.dataset.focalDot);
-    const f = slots.view().photos[i]?.focal ?? { x: 0.5, y: 0.5 };
-    moveFocal(i, f.x + m[0], f.y + m[1]);
-    commitFocal();
+    const raw = dot.dataset.focalDot;
+    const v = slots.view();
+    let cur = { x: 0.5, y: 0.5 };
+    if (/^\d+$/.test(raw)) cur = v.photos[Number(raw)]?.focal ?? cur;
+    else if (raw === 'background') cur = v.background?.focal ?? { x: 0.5, y: 0.4 };
+    else {
+      const sp = v.speakers.find((s) => s.key === raw);
+      cur = sp?.entry?.focal ?? { x: 0.5, y: 0.22 };
+    }
+    moveFocal(raw, cur.x + m[0], cur.y + m[1]);
+    commitFocal(raw);
   });
 
   return {

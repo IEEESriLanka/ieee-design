@@ -318,12 +318,13 @@ test('every card treatment has a builder and a note, and each template has a lig
 
 test('each template declares exactly the fields its module reads, in brief.schema.json and rules.js', () => {
   const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
-  const slotOf = { photo: ['photo'], partners: ['partners'], logo: ['logo', 'logos'] };
+  const slotOf = { photo: ['photo'], background: ['background'], partners: ['partners'], logo: ['logo', 'logos'] };
   // What the shared helpers read (frame.js and the flyer parts), by the call that reads it.
   const helpers = {
     'kicker(': ['kicker'], 'titleHtml(': ['title', 'accent'], 'actions(': ['cta', 'link'], 'details(': ['date', 'time', 'venue'],
     'partnerCard(': ['partners', 'partnersLabel'], 'Logo(': ['logo', 'logos'], 'onGradient(': ['photoOnGradient'],
     'sectionPhotoImg(': ['photo'], 'masterPhotoImg(': ['photo'], 'isCutoutPhoto(': ['photo'],
+    'backgroundMode(': ['background', 'backgroundStyle'],
   };
   const read = (src) => [
     ...[...src.matchAll(/\bbrief\.([A-Za-z]+)/g)].map((x) => x[1]),

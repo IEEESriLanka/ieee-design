@@ -28,7 +28,8 @@ const $ = (sel) => document.querySelector(sel);
 
 $('#site-top').innerHTML = metaNav() + siteHeader({
   home: '/',
-  actions: '<button type="button" class="btn btn-quiet header-rules" data-open-rules>Brand rules</button>',
+  actions: '<nav class="site-nav studio-quick-nav" aria-label="Site"><a href="/studio/" aria-current="page">Studio</a><a href="/guides/">Guides</a><a href="/gallery/">Gallery</a><a href="/get-the-kit/">Get the kit</a></nav>',
+  cta: '<button type="button" class="btn btn-quiet header-rules" data-open-rules>Brand rules</button>',
 });
 $('#site-bottom').innerHTML = complianceFooter({
   note: '<p><strong>Private by design.</strong> The brief travels in the link\'s #fragment, which browsers never send to a server, and your images are read in this browser and never uploaded. The site uses Cloudflare Web Analytics for traffic measurement.</p>',
@@ -106,8 +107,9 @@ const form = createBriefForm($('#brief-form'), {
     writeLink();
     schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
   },
-  onSpeakers: ({ removed } = {}) => {
+  onSpeakers: ({ removed, order } = {}) => {
     if (removed !== undefined) slots.removeSpeaker(removed);
+    if (order !== undefined) slots.reorderSpeakers(order);
     uploads.render();
   },
   // A certificate's signers changed: their scanned signatures follow them in the images panel.
@@ -302,9 +304,12 @@ async function renderNow() {
     const ground = metas.find((m) => m.id === t.id)?.ground ?? 'light';
     let note = t.note;
     if (isSpeakerFlyer(brief) && brief.speakers?.length) {
-      if (t.id === 'date' || t.id === 'calendar') note = 'A featured date with a speaker lineup and registration details.';
-      else if (ground === 'dark') note = 'A navy speaker lineup with a separate event details area.';
-      else note = 'A light speaker lineup with space for names, affiliations and portraits.';
+      if (t.id === 'date') note = 'Navy date-led speaker lineup with sky-blue day numeral, gold accent bar and ExCom gradient portraits.';
+      else if (t.id === 'calendar') note = 'Pale grey speaker lineup led by an IEEE Blue calendar tile, white speaker cards and registration card.';
+      else if (t.id === 'block') note = 'IEEE Blue top masthead over a pale grey speaker sheet with crisp white cards and details.';
+      else if (t.id === 'navy') note = 'Navy ground lit by blue blooms with gold accents, ExCom gradient portrait cards and a dark logistics panel.';
+      else if (t.id === 'light') note = 'Pale Section wash with white hairline speaker cards on ExCom gradients and a deep IEEE Blue details card.';
+      else note = 'Pale grey ground with soft glows, white speaker cards and a deep IEEE Blue details feature card.';
     }
     const base = { id: t.id, note, ground, ok: t.ok, reason: t.reason };
     try {

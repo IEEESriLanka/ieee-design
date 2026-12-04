@@ -5,7 +5,7 @@
 
 import { panelEvent } from './panel.js';
 import { MAX_HIGHLIGHTS } from '../../rules.js';
-import { esc, headline, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand } from './parts.js';
+import { esc, headline, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand, backgroundBackdrop, backgroundBanner, backgroundMode } from './parts.js';
 
 /** The copy every event treatment shares, escaped. */
 function copy(ctx) {
@@ -21,6 +21,8 @@ function copy(ctx) {
     highlights: (brief.highlights ?? []).slice(0, MAX_HIGHLIGHTS),
     qr: assets.qr ? `<div class="qr"><img src="${esc(assets.qr.src)}" alt=""></div>` : '',
     hasQr: Boolean(assets.qr),
+    hasBg: Boolean(assets.background?.src),
+    bgPref: brief.backgroundStyle,
     link: brief.link ? `<div class="link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '',
   };
 }
@@ -36,10 +38,14 @@ function navy(ctx) {
   const list = c.highlights.length
     ? `<ul class="list">${c.highlights.map((h) => `<li>${icon('chevron')}<span>${esc(h)}</span></li>`).join('')}</ul>`
     : '';
-  return `<main class="flyer navy">
-  <div class="bloom b1"></div><div class="bloom b2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere' }) : '<div class="bloom b1"></div><div class="bloom b2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer navy${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(330, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
+  <section class="head">${c.kicker}${fit(mode === 'banner' ? 250 : 330, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
+  ${banner}
   ${list}
   <section class="panel">
     <div class="panel-text">${rowsHtml(detailRows(brief))}${cta}${c.link}</div>${c.qr}
@@ -55,10 +61,14 @@ function light(ctx) {
   const sub = brief.description ? fit(130, 'sub', esc(brief.description)) : '';
   const cta = brief.cta ? `<div class="cta">${esc(brief.cta)}${c.hasQr ? ' <span class="arrow">&#8594;</span>' : ''}</div>` : '';
   const list = c.highlights.length ? `<ul class="chips" data-wrap-tight>${c.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : '';
-  return `<main class="flyer light">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'banner');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionLight', { autoMode: 'banner' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'banner' }) : '';
+  return `<main class="flyer light${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(320, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
+  ${banner}
+  <section class="head">${c.kicker}${fit(mode === 'banner' ? 235 : 320, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
   ${list}
   <section class="card">
     <div class="card-text">${rowsHtml(detailRows(brief))}</div>${c.qr}
@@ -83,12 +93,16 @@ function date(ctx) {
   const rest = [];
   if (brief.time) rest.push(['clock', brief.time]);
   if (brief.venue) rest.push(['pin', brief.venue]);
-  return `<main class="flyer navy date">
-  <div class="bloom b3"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere' }) : '<div class="bloom b3"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer navy date${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="when">${when}</section>
   <i class="rule"></i>
-  <section class="head">${c.kicker}${fit(300, 'title', `${c.title}${c.accent ? ` ${c.accent}` : ''}`, 'h1')}${sub}</section>
+  <section class="head">${c.kicker}${fit(mode === 'banner' ? 220 : 300, 'title', `${c.title}${c.accent ? ` ${c.accent}` : ''}`, 'h1')}${sub}</section>
+  ${banner}
   <section class="facts">${rowsHtml(rest)}${cta}${c.link}</section>
   ${c.qr ? `<section class="qr-corner">${c.qr}</section>` : ''}
   ${partnerBand(ctx, lg.box)}
@@ -109,10 +123,14 @@ function feature(ctx) {
   const lg = masterLogo(ctx);
   const sub = brief.description ? fit(140, 'sub', esc(brief.description)) : '';
   const foot = brief.cta || brief.link ? `<div class="foot">${masterCta(brief)}${c.link}</div>` : '';
-  return `<main class="flyer m-light m-feature">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'banner');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'banner' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'banner' }) : '';
+  return `<main class="flyer m-light m-feature${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(340, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
+  ${banner}
+  <section class="head">${c.kicker}${fit(mode === 'banner' ? 245 : 340, 'title', `<span class="tl">${c.title}</span>${c.accentLine}`, 'h1')}${sub}</section>
   ${ticks(c)}
   <section class="feature-card">
     <div class="rows">${rowsHtml(detailRows(brief))}</div>${c.qr}
@@ -129,11 +147,17 @@ function block(ctx) {
   const sub = brief.description ? fit(140, 'sub', esc(brief.description)) : '';
   const facts = [['calendar', 'Date', brief.date], ['clock', 'Time', brief.time], ['pin', 'Venue', brief.venue]].filter(([, , v]) => v);
   const list = facts.map(([i, label, value]) => `<div class="fact"><div class="tile">${icon(i)}</div><div><div class="fact-label">${label}</div><div class="fact-value">${esc(value)}</div></div></div>`).join('');
-  return `<main class="flyer m-block">
-  <div class="deco ring r1"></div><div class="deco ring r2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere'
+    ? backgroundBackdrop(ctx, 'masterBlue', { autoMode: 'atmosphere', cls: 'bg-backdrop bg-top-half' })
+    : '<div class="deco ring r1"></div><div class="deco ring r2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer m-block${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
-  <section class="head">${c.kicker}${fit(340, 'title', `${c.title}${c.accent ? ` ${c.accent}` : ''}`, 'h1')}${sub}${ticks(c)}</section>
+  <section class="head">${c.kicker}${fit(mode === 'banner' ? 250 : 340, 'title', `${c.title}${c.accent ? ` ${c.accent}` : ''}`, 'h1')}${sub}${ticks(c)}</section>
   <section class="sheet">
+    ${banner}
     <div class="facts"><div class="fact-list">${list}</div>${c.qr}</div>
     ${brief.cta || brief.link ? `<div class="actions">${masterCta(brief)}${c.link}</div>` : ''}
   </section>
@@ -153,11 +177,15 @@ function calendar(ctx) {
   if (brief.time) rest.push(['clock', brief.time]);
   if (brief.venue) rest.push(['pin', brief.venue]);
   const sub = brief.description ? fit(140, 'sub', esc(brief.description)) : '';
-  return `<main class="flyer m-light m-calendar">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'banner');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'banner' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'banner' }) : '';
+  return `<main class="flyer m-light m-calendar${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
-  <section class="when">${cal}<div class="when-text">${c.kicker}${fit(400, 'title', `${c.title}${c.accent ? ` ${c.accent}` : ''}`, 'h1')}</div></section>
+  <section class="when">${cal}<div class="when-text">${c.kicker}${fit(mode === 'banner' ? 290 : 400, 'title', `${c.title}${c.accent ? ` ${c.accent}` : ''}`, 'h1')}</div></section>
   ${sub}
+  ${banner}
   <section class="facts-card">
     <div class="rows">${rowsHtml(rest)}${masterCta(brief)}${c.link}</div>${c.qr}
   </section>

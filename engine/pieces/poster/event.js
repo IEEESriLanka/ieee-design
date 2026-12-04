@@ -7,7 +7,7 @@
 // (escaping, headlines, fit boxes, the logo slot, the partner band) are the flyer's.
 
 import { MAX_AGENDA, MAX_HIGHLIGHTS } from '../../rules.js';
-import { esc, titleAccent, wholeDate, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand } from '../flyer/parts.js';
+import { esc, titleAccent, wholeDate, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand, backgroundBackdrop, backgroundBanner, backgroundMode } from '../flyer/parts.js';
 
 /** The partner row on a poster: the content width, a shorter row, a smaller gap. */
 const PARTNER_ROW = { width: 682, height: 48, labelled: 40, gap: 48 };
@@ -25,6 +25,8 @@ function copy(ctx) {
     sub: brief.description ? fit(84, 'sub', esc(brief.description), 'div', 17) : '',
     highlights: (brief.highlights ?? []).slice(0, MAX_HIGHLIGHTS),
     qr: assets.qr ? `<div class="qr"><img src="${esc(assets.qr.src)}" alt=""></div>` : '',
+    hasBg: Boolean(assets.background?.src),
+    bgPref: brief.backgroundStyle,
     cta: brief.cta ? `<div class="cta">${esc(brief.cta)}</div>` : '',
     link: brief.link ? `<div class="link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '',
   };
@@ -64,10 +66,14 @@ function navy(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = sectionLogo(ctx);
-  return `<main class="piece poster p-navy">
-  <div class="bloom b1"></div><div class="bloom b2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere' }) : '<div class="bloom b1"></div><div class="bloom b2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="piece poster p-navy${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="head">${c.kicker}${fit(200, 'title', c.title, 'h1', 44)}${c.sub}</section>
+  ${banner}
   <div class="mid">${chips(c)}${agenda(ctx)}</div>
   <section class="panel">
     <div class="panel-text">${details(brief)}${actions(c)}</div>${c.qr}
@@ -80,10 +86,14 @@ function light(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = sectionLogo(ctx);
-  return `<main class="piece poster p-light">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'banner');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionLight', { autoMode: 'banner' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'banner' }) : '';
+  return `<main class="piece poster p-light${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="head">${c.kicker}${fit(200, 'title', c.title, 'h1', 44)}${c.sub}</section>
+  ${banner}
   <div class="mid">${chips(c)}${agenda(ctx, 'agenda-block card')}</div>
   <section class="feature">
     <div class="feature-text">${details(brief)}${actions(c)}</div>${c.qr}
@@ -113,12 +123,15 @@ function programme(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = sectionLogo(ctx);
-  return `<main class="piece poster p-programme">
-  <div class="bloom b3"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere', cls: 'bg-backdrop bg-top-half' }) : '<div class="bloom b3"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="piece poster p-programme${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="head">${c.kicker}${fit(200, 'title', c.title, 'h1', 44)}${c.sub}</section>
   <section class="columns">
-    <div class="col-main">${agenda(ctx)}${chips(c)}</div>
+    <div class="col-main">${banner}${agenda(ctx)}${chips(c)}</div>
     <aside class="col-side">${dateBlock(brief)}<div class="side-rows">${timeVenue(brief)}</div>${c.qr}${c.cta}${c.link}</aside>
   </section>
   ${band(ctx, lg)}
@@ -138,10 +151,14 @@ function feature(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = masterLogo(ctx);
-  return `<main class="piece poster m-light m-feature">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'banner');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'banner' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'banner' }) : '';
+  return `<main class="piece poster m-light m-feature${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="head">${c.kicker}${fit(200, 'title', c.title, 'h1', 44)}${c.sub}</section>
+  ${banner}
   <div class="mid">${chips(c, 'ticks')}${agenda(ctx, 'agenda-block card')}</div>
   <section class="feature-card">
     <div class="rows">${details(brief)}${actions(c)}</div>${c.qr}
@@ -154,11 +171,15 @@ function block(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = masterLogo(ctx);
-  return `<main class="piece poster m-block">
-  <div class="deco ring r1"></div><div class="deco ring r2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterBlue', { autoMode: 'atmosphere', cls: 'bg-backdrop bg-top-half' }) : '<div class="deco ring r1"></div><div class="deco ring r2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="piece poster m-block${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="head">${c.kicker}${fit(200, 'title', c.title, 'h1', 44)}${c.sub}${chips(c, 'ticks')}</section>
   <section class="sheet">
+    ${banner}
     ${agenda(ctx, 'agenda-block card')}
     <aside class="facts"><div class="facts-rows">${details(brief)}</div>${c.qr}${c.cta}${c.link}</aside>
   </section>
@@ -170,10 +191,14 @@ function calendar(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = masterLogo(ctx);
-  return `<main class="piece poster m-light m-calendar">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'banner');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'banner' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'banner' }) : '';
+  return `<main class="piece poster m-light m-calendar${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="lead">${dateBlock(brief, 'cal')}<div class="head">${c.kicker}${fit(200, 'title', c.title, 'h1', 44)}</div></section>
+  ${banner}
   <div class="mid">${c.sub}${agenda(ctx)}</div>
   <section class="facts-card">
     <div class="rows">${timeVenue(brief)}${actions(c)}</div>${c.qr}

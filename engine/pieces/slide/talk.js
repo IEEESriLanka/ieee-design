@@ -9,7 +9,7 @@
 // photo) is the flyer's, from engine/pieces/flyer/parts.js.
 
 import {
-  esc, headline, fit, logo, rowsHtml, partnerCard, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg,
+  esc, headline, fit, logo, rowsHtml, partnerCard, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg, backgroundBackdrop,
 } from '../flyer/parts.js';
 import { MAX_SPEAKERS } from '../../rules.js';
 
@@ -92,15 +92,16 @@ const title = (brief, max, floor) => fit(max, 'title', headline(brief.title), 'h
  * fill the band themselves, and partners take its right side, so then the event stays top
  * right.
  */
-function page(ctx, { cls, lg, deco = '', side = '', twoTone = false, titleBox = [380, 104], footEvent = false }) {
+function page(ctx, { cls, lg, deco = '', bgTone, side = '', twoTone = false, titleBox = [380, 104], footEvent = false }) {
   const { brief } = ctx;
   const speakers = speakersOf(brief);
   const kicker = brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '';
   const sub = brief.subtitle ? fit(108, 'sub', esc(brief.subtitle), 'p', 36) : '';
   const partners = partnerCard(ctx, partnerShare(ctx, lg.box), side ? PARTNER_ROW_SIDE : PARTNER_ROW);
   const eventInFoot = footEvent && speakers.length < 2 && !partners;
-  return `<main class="piece slide ${cls}${side ? ' has-side' : ''}">
-  ${deco}${side ? `<div class="side-col"><div class="aside">${event(ctx)}</div>${side}</div>` : ''}
+  const bg = bgTone && ctx.assets?.background?.src ? backgroundBackdrop(ctx, bgTone, { autoMode: 'atmosphere' }) : deco;
+  return `<main class="piece slide ${cls}${side ? ' has-side' : ''}${bg !== deco ? ' has-bg' : ''}">
+  ${bg}${side ? `<div class="side-col"><div class="aside">${event(ctx)}</div>${side}</div>` : ''}
   <header class="top">${lg.html}${lockup(ctx, lg)}${side || eventInFoot ? '' : event(ctx)}</header>
   <section class="body">${kicker}${title(brief, ...titleBox)}${sub}</section>
   <section class="foot n-${speakers.length}"><div class="speakers">${speakers.map((s) => speaker(s, twoTone)).join('')}</div>${eventInFoot ? event(ctx) : ''}${partners}</section>
@@ -110,10 +111,10 @@ function page(ctx, { cls, lg, deco = '', side = '', twoTone = false, titleBox = 
 // ------------------------------------------------------------------ Section
 
 /** Navy ground, one blue bloom, the title in white and the speaker under a gold rule. */
-const navy = (ctx) => page(ctx, { cls: 'sl-navy', lg: sectionLogo(ctx), deco: '<div class="bloom b1"></div><div class="bloom b2"></div>' });
+const navy = (ctx) => page(ctx, { cls: 'sl-navy', lg: sectionLogo(ctx), deco: '<div class="bloom b1"></div><div class="bloom b2"></div>', bgTone: 'sectionNavy' });
 
 /** The Section wash, the title in deep blue, a navy feature band across the foot: the speaker left, the event right. */
-const light = (ctx) => page(ctx, { cls: 'sl-light', lg: sectionLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>', footEvent: true });
+const light = (ctx) => page(ctx, { cls: 'sl-light', lg: sectionLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>', bgTone: 'sectionLight', footEvent: true });
 
 /**
  * The cut-out (or an ExCom headshot, framed) in an ExCom gradient arch, the name in two tones.
@@ -122,23 +123,23 @@ const light = (ctx) => page(ctx, { cls: 'sl-light', lg: sectionLogo(ctx), deco: 
 function sectionSpeaker(ctx) {
   const framed = onGradient(ctx);
   const side = `<div class="arch excom"><div class="photo-box${framed ? ' framed' : ''}">${sectionPhotoImg(ctx)}</div></div>`;
-  return page(ctx, { cls: 'sl-navy sl-speaker', lg: sectionLogo(ctx), deco: '<div class="bloom b3"></div>', side, twoTone: true, titleBox: [340, 102] });
+  return page(ctx, { cls: 'sl-navy sl-speaker', lg: sectionLogo(ctx), deco: '<div class="bloom b3"></div>', bgTone: 'sectionNavy', side, twoTone: true, titleBox: [340, 102] });
 }
 
 // ------------------------------------------------------------------ master
 
 /** Pale grey with soft glows, the title in Dark Blue, a deep IEEE Blue feature band across the foot: the speakers left, the event right. */
-const feature = (ctx) => page(ctx, { cls: 'm-light m-feature', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>', footEvent: true });
+const feature = (ctx) => page(ctx, { cls: 'm-light m-feature', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>', bgTone: 'masterLight', footEvent: true });
 
 /** Dark Blue lit by an IEEE Blue glow and a Cyan ring, the title in white. */
-const glow = (ctx) => page(ctx, { cls: 'm-dark m-glow', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div><div class="deco ring r1"></div><div class="deco ring r2"></div>' });
+const glow = (ctx) => page(ctx, { cls: 'm-dark m-glow', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div><div class="deco ring r1"></div><div class="deco ring r2"></div>', bgTone: 'masterDark' });
 
 /** A cut-out rises from a soft disc; an ordinary photo is cropped to a circle at its focal point. */
 function masterSpeaker(ctx) {
   const cut = isCutoutPhoto(ctx);
   const photo = cut ? `<div class="disc"></div><div class="cut">${masterPhotoImg(ctx)}</div>` : `<div class="round">${masterPhotoImg(ctx)}</div>`;
   const side = `<div class="portrait${cut ? ' is-cut' : ''}">${photo}</div>`;
-  return page(ctx, { cls: 'm-light m-speaker', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>', side, titleBox: [340, 102] });
+  return page(ctx, { cls: 'm-light m-speaker', lg: masterLogo(ctx), deco: '<div class="glow g1"></div><div class="glow g2"></div>', bgTone: 'masterLight', side, titleBox: [340, 102] });
 }
 
 /** Builders by profile id, then treatment id. */

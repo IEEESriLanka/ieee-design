@@ -254,7 +254,7 @@ test('every poster treatment has a builder, a note, and each profile has a light
 
 test('the poster event declares exactly the fields its module reads, in brief.schema.json', () => {
   const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
-  const slotOf = { qr: ['qr'], partners: ['partners'], logo: ['logo', 'logos'] };
+  const slotOf = { qr: ['qr'], background: ['background'], partners: ['partners'], logo: ['logo', 'logos'] };
   const read = (src) => [
     ...[...src.matchAll(/\bbrief\.([A-Za-z]+)/g)].map((x) => x[1]),
     ...[...src.matchAll(/\bassets\.([A-Za-z]+)/g)].flatMap((x) => slotOf[x[1]] ?? [`assets.${x[1]}`]),

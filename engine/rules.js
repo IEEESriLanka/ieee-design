@@ -41,6 +41,41 @@ export const MAX_FLYER_SPEAKERS = 6;
 export const isSpeakerFlyer = (brief) => brief?.piece === 'flyer' && brief.template === 'event';
 export const speakerLimit = (brief) => isSpeakerFlyer(brief) ? MAX_FLYER_SPEAKERS : MAX_SPEAKERS;
 
+/**
+ * Protocol rank for speaker lists (Section rule): chairs and moderators first, then
+ * Professors, then Doctors, then other speakers.
+ * @param {{name?: string, role?: string}} speaker
+ */
+export function speakerOrderRank(speaker) {
+  const role = String(speaker?.role ?? '');
+  const name = String(speaker?.name ?? '');
+  if (/\b(chair|co-chair|moderator|chief\s+guest|guest\s+of\s+honou?r|host|convenor)\b/i.test(role)) return 0;
+  if (/\b(prof\.?|professor)\b/i.test(name) || /\bprofessor\b/i.test(role)) return 1;
+  if (/\b(dr\.?|doctor)\b/i.test(name)) return 2;
+  return 3;
+}
+
+/** Sorts speakers by protocol rank while keeping original order within each tier. */
+export function sortSpeakersByProtocol(speakers) {
+  return [...speakers]
+    .map((speaker, index) => ({ speaker, index, rank: speakerOrderRank(speaker) }))
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((entry) => entry.speaker);
+}
+
+/** True when a list of speakers has a higher-protocol speaker listed after a lower-protocol one. */
+export function speakersOutOfProtocol(speakers) {
+  if (!Array.isArray(speakers) || speakers.length < 2) return false;
+  let maxRank = -1;
+  for (const s of speakers) {
+    if (!s || !String(s.name ?? '').trim()) continue;
+    const rank = speakerOrderRank(s);
+    if (rank < maxRank) return true;
+    maxRank = rank;
+  }
+  return false;
+}
+
 export function mentionsPrize(text) {
   return PRIZE.test(String(text));
 }
@@ -95,7 +130,7 @@ export function textFields(value, path = '') {
 }
 
 // Paths, file names and identifiers are not shown as copy, so they are not held to copy rules.
-const NOT_COPY = /(^|\.)(profile|piece|template|size|font|treatment|focal|ground|photo|photos|src|qr|logo|logos|partners|image)(\[\d+\])?(\.|$)/;
+const NOT_COPY = /(^|\.)(profile|piece|template|size|font|treatment|focal|ground|photo|photos|src|qr|background|backgroundStyle|photoOnGradient|logo|logos|partners|image)(\[\d+\])?(\.|$)/;
 export function copyFields(brief) {
   return textFields(brief).filter(([path]) => !NOT_COPY.test(path));
 }
@@ -149,6 +184,8 @@ export function checkBrief(brief, profile, images = {}) {
 
   if (brief.font !== undefined && !profile.fonts.allowed.includes(brief.font)) {
     refusals.push(`font: "${brief.font}" is not allowed in ${profile.id}; use one of ${profile.fonts.allowed.join(', ')}`);
+  } else if (profile.id === 'ieee-master' && brief.font === 'lora') {
+    warnings.push('font: Lora is for web page headings only; graphics in the master profile use Open Sans');
   }
 
   for (const key of REQUIRED[piece]?.[template] ?? []) {
@@ -213,6 +250,9 @@ export function checkBrief(brief, profile, images = {}) {
     brief.speakers.forEach((s, i) => {
       if (isEmpty(s.name)) refusals.push(`speakers[${i}].name: each speaker needs a name, exactly as they write it`);
     });
+    if (profile.id === 'ieee-sri-lanka-section' && speakersOutOfProtocol(brief.speakers)) {
+      warnings.push('speakers: Section protocol lists chairs or moderators first, then Professors, then Doctors (keep your order if following the event programme)');
+    }
   }
 
   if (piece === 'flyer' && template === 'recap') {

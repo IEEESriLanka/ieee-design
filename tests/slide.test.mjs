@@ -89,11 +89,12 @@ test('speakers: one or two, each {name, role, affiliation}, each with a name', (
 
 test('each template declares exactly the fields its module reads, in brief.schema.json and rules.js', () => {
   const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
-  const slotOf = { photo: ['photo'], partners: ['partners'], logo: ['logo', 'logos'] };
+  const slotOf = { photo: ['photo'], background: ['background'], partners: ['partners'], logo: ['logo', 'logos'] };
   // What the shared parts read, by the call that reads it.
   const helpers = {
     'partnerCard(': ['partners', 'partnersLabel'], 'Logo(': ['logo', 'logos'], 'onGradient(': ['photoOnGradient'],
     'sectionPhotoImg(': ['photo'], 'masterPhotoImg(': ['photo'], 'isCutoutPhoto(': ['photo'],
+    'backgroundBackdrop(': ['background'],
   };
   const src = readFileSync(join(ROOT, 'engine/pieces/slide/talk.js'), 'utf8');
   const used = new Set([

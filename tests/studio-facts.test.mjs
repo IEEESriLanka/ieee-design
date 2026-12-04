@@ -8,19 +8,21 @@ import schema from '../engine/brief.schema.json' with { type: 'json' };
 import { MAX_HIGHLIGHTS } from '../engine/rules.js';
 import { PIECES } from '../engine/pieces/registry.js';
 import { buildPiece } from '../engine/pieces/index.js';
-import { PHOTO_SLOT, QR_SLOT, NO_PARTNER_PIECES } from '../studio/template-facts.js';
+import { PHOTO_SLOT, QR_SLOT, BACKGROUND_SLOT, NO_PARTNER_PIECES } from '../studio/template-facts.js';
 import { sampleCases } from './helpers/samples.mjs';
 
 const listing = (field) => (piece) => Object.entries(schema['x-templates'][piece])
   .filter(([, t]) => [...t.required, ...t.optional].includes(field))
   .map(([name]) => name);
 
-test('the photo and QR slots are the templates whose x-templates list them, as the studio drew them before', () => {
+test('the photo, QR and background slots are the templates whose x-templates list them', () => {
   assert.deepEqual(PHOTO_SLOT, { flyer: ['person', 'award'], linkedin: ['person', 'award'], slide: ['talk'] });
   assert.deepEqual(QR_SLOT, { flyer: ['event'], poster: ['event'] });
+  assert.deepEqual(BACKGROUND_SLOT, { flyer: ['event', 'award'], poster: ['event'], linkedin: ['event', 'announcement'], slide: ['talk'] });
   for (const piece of Object.keys(schema['x-templates'])) {
     assert.deepEqual(PHOTO_SLOT[piece] ?? [], listing('photo')(piece), `${piece} photo`);
     assert.deepEqual(QR_SLOT[piece] ?? [], listing('qr')(piece), `${piece} qr`);
+    assert.deepEqual(BACKGROUND_SLOT[piece] ?? [], listing('background')(piece), `${piece} background`);
   }
 });
 

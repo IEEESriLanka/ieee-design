@@ -3,7 +3,7 @@
 // feed is tapped, not scanned). Each builder takes the build context from index.js and
 // returns the <main> markup.
 
-import { esc, fit, parseDate } from '../flyer/parts.js';
+import { esc, fit, parseDate, backgroundBackdrop, backgroundMode } from '../flyer/parts.js';
 import { sectionLogo, masterLogo, partnerCard, kicker, titleHtml, actions, details } from './frame.js';
 
 /**
@@ -24,8 +24,10 @@ function dateTile(brief, cls) {
 function navy(ctx) {
   const { brief } = ctx;
   const lg = sectionLogo(ctx);
-  return `<main class="piece linkedin sl-navy">
-  <div class="bloom b1"></div><div class="bloom b2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode !== 'none' ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere' }) : '<div class="bloom b1"></div><div class="bloom b2"></div>';
+  return `<main class="piece linkedin sl-navy${mode !== 'none' ? ' has-bg' : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
     <div class="col-main">${kicker(brief)}${title(brief)}</div>
@@ -38,8 +40,10 @@ function navy(ctx) {
 function light(ctx) {
   const { brief } = ctx;
   const lg = sectionLogo(ctx);
-  return `<main class="piece linkedin sl-light">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode !== 'none' ? backgroundBackdrop(ctx, 'sectionLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  return `<main class="piece linkedin sl-light${mode !== 'none' ? ' has-bg' : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="body">
     ${kicker(brief)}${title(brief, 170)}
@@ -53,8 +57,10 @@ function light(ctx) {
 function date(ctx) {
   const { brief } = ctx;
   const lg = sectionLogo(ctx);
-  return `<main class="piece linkedin sl-navy sl-date">
-  <div class="bloom b3"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode !== 'none' ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere' }) : '<div class="bloom b3"></div>';
+  return `<main class="piece linkedin sl-navy sl-date${mode !== 'none' ? ' has-bg' : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
     ${dateTile(brief, 'when')}
@@ -70,8 +76,10 @@ function date(ctx) {
 function feature(ctx) {
   const { brief } = ctx;
   const lg = masterLogo(ctx);
-  return `<main class="piece linkedin m-light m-feature">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode !== 'none' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  return `<main class="piece linkedin m-light m-feature${mode !== 'none' ? ' has-bg' : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
     <div class="col-main">${kicker(brief)}${title(brief)}${partnerCard(ctx, lg, 'column')}</div>
@@ -83,8 +91,10 @@ function feature(ctx) {
 function block(ctx) {
   const { brief } = ctx;
   const lg = masterLogo(ctx);
-  return `<main class="piece linkedin m-block">
-  <div class="deco ring r1"></div><div class="deco ring r2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode !== 'none' ? backgroundBackdrop(ctx, 'masterBlue', { autoMode: 'atmosphere', cls: 'bg-backdrop bg-top-half' }) : '<div class="deco ring r1"></div><div class="deco ring r2"></div>';
+  return `<main class="piece linkedin m-block${mode !== 'none' ? ' has-bg' : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="body">${kicker(brief)}${title(brief, 190)}</section>
   <section class="sheet"><div class="rows">${details(brief)}</div>${actions(brief, true)}</section>
@@ -95,8 +105,10 @@ function block(ctx) {
 function calendar(ctx) {
   const { brief } = ctx;
   const lg = masterLogo(ctx);
-  return `<main class="piece linkedin m-light m-calendar">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode !== 'none' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  return `<main class="piece linkedin m-light m-calendar${mode !== 'none' ? ' has-bg' : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
     ${dateTile(brief, 'cal')}

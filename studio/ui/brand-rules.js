@@ -78,11 +78,39 @@ export function renderMarkdown(md, { headingOffset = 0 } = {}) {
 }
 
 /**
+ * Compact visual swatch bar inside the Studio's Brand rules dialog so volunteers can
+ * recognise the active profile's key colours at a glance.
+ */
+function paletteStrip(profile) {
+  const t = profile.tokens ?? {};
+  const isSection = profile.id === 'ieee-sri-lanka-section';
+  const chips = isSection
+    ? [
+      ['IEEE Blue', t.blue],
+      ['Navy', t.navy0],
+      ['ExCom', `linear-gradient(135deg, ${t.exTop} 0%, ${t.exBot} 100%)`],
+      ['Gold', t.gold],
+      ['Ground', t.ground],
+    ]
+    : [
+      ['IEEE Blue', t.blue],
+      ['Dark Blue', t.darkBlue],
+      ['Cyan', t.cyan],
+      ['Dark Yellow', t.darkYellow],
+      ['Blue 10%', t.blue10],
+    ];
+  return `<div class="rules-swatches" aria-label="Profile colour palette">
+    ${chips.filter(([, bg]) => bg).map(([label, bg]) => `<span class="rules-swatch"><i style="background:${esc(bg)}" aria-hidden="true"></i><span>${esc(label)}</span></span>`).join('')}
+  </div>`;
+}
+
+/**
  * Fills the dialog with the profile's note and opens it.
  * @param {HTMLDialogElement} dialog
- * @param {{name: string, brandNote: string}} profile
+ * @param {{id?: string, name: string, tokens?: Record<string, string>, brandNote: string}} profile
  */
 export function showBrandRules(dialog, profile) {
+  const guideHref = profile.id ? `/brand/${encodeURIComponent(profile.id)}/` : '/brand/ieee-master/';
   dialog.innerHTML = `<div class="dialog-head">
     <div>
       <p class="eyebrow">Brand rules</p>
@@ -91,7 +119,8 @@ export function showBrandRules(dialog, profile) {
     <button type="button" class="btn btn-quiet" data-close>Close</button>
   </div>
   <div class="dialog-body md">
-    <p class="dialog-lead">These are the rules the studio checks. A refusal names the rule it comes from. Switch the profile in the toolbar to read the other profile's rules.</p>
+    <p class="dialog-lead">These are the rules the studio checks. A refusal names the rule it comes from. Switch the profile in the toolbar to read the other profile's rules, or open the <a href="${esc(guideHref)}">visual brand guide</a>.</p>
+    ${paletteStrip(profile)}
     ${renderMarkdown(profile.brandNote, { headingOffset: 2 })}
   </div>`;
   dialog.setAttribute('aria-labelledby', 'brand-rules-title');

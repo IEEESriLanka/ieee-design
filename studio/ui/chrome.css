@@ -1,10 +1,11 @@
 /* The page chrome the studio and the site share (ruling R7): the face, the colour tokens of
-   both themes, the base type, the IEEE meta-navigation, the site header, buttons, cards, the
-   compliance footer and the motion of the chrome. studio/studio.css and site/site.css import
-   it, so the two never drift. Every colour is opaque. Outfit, the Section's web face, sets
-   all of it, headings and body (spec 7.2 and 7.7); the meta-navigation and the compliance
-   footer keep the Verdana stack the ieee-benefits DESIGN.md fixes for them. The pieces in the
-   studio's preview frames carry their own faces and never see these rules. */
+   both themes, the base type, the IEEE meta-navigation, the state-aware sticky floating
+   header, buttons, cards, the ieee.lk-inspired Section footer with verbatim IEEE compliance
+   bar, and modern compositor-only chrome motions. studio/studio.css and site/site.css import
+   it, so the two never drift. Outfit, the Section's web face, sets headings, body and chrome
+   (spec 7.2 and 7.7); the meta-navigation and the compliance strip keep the Verdana stack
+   the ieee-benefits DESIGN.md fixes for them. The pieces in the studio's preview frames carry
+   their own faces and never see these rules. */
 
 /* ------------------------------------------------------------------ faces (local, OFL) */
 @font-face { font-family: "Outfit"; font-weight: 400; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
@@ -24,13 +25,14 @@
   --glow: #D9E9F6;
   --glow-2: #E1EDF7;
   --surface: #FFFFFF;
-  --surface-2: #F6F8FB;
+  --surface-2: #F4F7FB;
   --hair: #D3DEEA;
   --hair-strong: #B4C6D9;
   --ink: #0B1220;
   --muted: #46566B;
   --blue: #00629B;
   --blue-deep: #0B4F8A;
+  --cyan: #00B5E2;
   --link: #00629B;
   --focus: #0B4F8A;
   --feature: #00629B;
@@ -65,19 +67,23 @@
   --meta-ink: #FFFFFF;
   --meta-divider: #8C8C8C;
   --header: #FFFFFF;
+  --header-shadow: 0 14px 32px -16px #0A2540;
   --footer: #FFFFFF;
+  --footer-bottom: #F5F8FC;
+  --footer-link: #38495E;
+  --social-bg: #EEF3F8;
+  --social-ink: #27384D;
   --radius: 16px;
   --radius-sm: 10px;
   --gutter: 16px;
   --font: "Outfit", Verdana, Arial, sans-serif;
   --font-head: "Outfit", Verdana, Arial, sans-serif;
-  /* Motion: a strong ease-out for anything that enters or answers a pointer. */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* Motion: crisp ease-out curve for chrome entrances and pointer interactions. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --header-height: 74px;
 }
 
-/* Dark: the Section's navy grounds, only when chosen with the theme toggle (stored by
-   studio/ui/header.js, applied before the first paint by public/theme-init.js). Without a
-   choice the page is light, whatever the system prefers. Text pairs are WCAG AA. */
+/* Dark: the Section's navy grounds, only when chosen with the theme toggle. Text pairs are WCAG AA. */
 :root[data-theme="dark"] {
   --theme: dark;
   color-scheme: dark;
@@ -85,11 +91,11 @@
   --glow: #0A2A52;
   --glow-2: #071E44;
   --surface: #071B36;
-  --surface-2: #0A2342;
+  --surface-2: #0B2547;
   --hair: #1C3F66;
   --hair-strong: #2B5884;
   --ink: #FFFFFF;
-  --muted: #A9C4DD;
+  --muted: #B4CBE2;
   --link: #8CCBF5;
   --focus: #8CCBF5;
   --btn2: #071B36;
@@ -107,15 +113,19 @@
   --warn-line: #5E4A14;
   --ok: #8EDBA6;
   --ok-dot: #4CC074;
-  --pending: #A9C4DD;
+  --pending: #B4CBE2;
   --checker-a: #1A3557;
   --checker-b: #0F2643;
   --header: #071B36;
-  --footer: #071B36;
+  --header-shadow: 0 18px 36px -14px #000411;
+  --footer: #05152C;
+  --footer-bottom: #020D22;
+  --footer-link: #C8DDF2;
+  --social-bg: #0D2749;
+  --social-ink: #D8ECFC;
 }
 
-/* Lockup and theme icons follow the theme in force: one of each pair is always hidden,
-   whatever display its own rules give it. */
+/* Lockup and theme icons follow the theme in force. */
 :root { --light-only: block; --dark-only: none; }
 :root[data-theme="dark"] { --light-only: none; --dark-only: block; }
 .for-light { display: var(--light-only) !important; }
@@ -123,7 +133,11 @@
 
 /* ------------------------------------------------------------------ base */
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* WCAG 2.4.11 Focus Not Obscured: focused controls scroll clear below the sticky header. */
+  scroll-padding-top: calc(var(--header-height) + 22px);
+}
 body {
   margin: 0;
   min-height: 100vh;
@@ -132,8 +146,11 @@ body {
   background: var(--ground);
   color: var(--ink);
   font: 400 1rem/1.6 var(--font);
-  overflow-x: hidden;
+  /* Clip without creating a scroll container so position: sticky and scroll-state work cleanly. */
+  overflow-x: clip;
 }
+/* Let studio's #site-top wrapper participate transparently so .site-header stays sticky. */
+#site-top { display: contents; }
 img { max-width: 100%; }
 a { color: var(--link); text-underline-offset: 0.18em; }
 a:hover { text-decoration-thickness: 2px; }
@@ -145,7 +162,7 @@ h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.15; margin: 0; le
 p { margin: 0; }
 
 .skip-link {
-  position: absolute; left: 16px; top: -100px; z-index: 10;
+  position: absolute; left: 16px; top: -100px; z-index: 60;
   background: var(--btn); color: var(--btn-ink); padding: 10px 16px; border-radius: 8px; font-weight: 700;
 }
 .skip-link:focus { top: 12px; }
@@ -165,10 +182,11 @@ p { margin: 0; }
   font-family: Verdana, Arial, Helvetica, sans-serif;
   font-size: 0.85em;
   position: relative;
-  z-index: 3;
+  z-index: 45;
+  border-bottom: 1px solid #1C2B3D;
 }
 .ieee-meta-nav a { color: var(--meta-ink); text-decoration: none; padding: 11px 0; }
-.ieee-meta-nav a:hover { text-decoration: underline; }
+.ieee-meta-nav a:hover { color: #7CCCF5; text-decoration: underline; }
 .ieee-meta-nav a:focus-visible { outline-color: #FFFFFF; }
 .ieee-meta-nav .divider { margin: 0 10px; color: var(--meta-divider); }
 .meta-nav-left, .meta-nav-right { display: flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; }
@@ -177,45 +195,217 @@ p { margin: 0; }
   .ieee-meta-nav { padding: 8px 5%; font-size: 0.75em; }
 }
 
-/* ------------------------------------------------------------------ site header */
+/* ------------------------------------------------------------------ state-aware sticky header
+   Constant outer height (74 px desktop, 64 px mobile) and constant inner bar geometry guarantee
+   CLS = 0: at top of page .site-header-backdrop fills 100% width with a hairline border; once
+   stuck, the backdrop fades out and .site-header-bar floats down via transform as a rounded pill. */
+.header-sentinel { height: 1px; margin-top: -1px; pointer-events: none; }
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: 40;
+  block-size: var(--header-height);
+  container-type: scroll-state;
+  container-name: site-header;
+}
+.site-header-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
   background: var(--header);
   border-bottom: 1px solid var(--hair);
+  pointer-events: none;
+  opacity: 1;
+}
+.site-header-bar {
+  position: relative;
+  z-index: 1;
+  block-size: calc(100% - 1px);
+  inline-size: min(1260px, calc(100% - 24px));
+  margin-inline: auto;
+  background: var(--header);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
 }
 .site-header-inner {
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 12px max(var(--gutter), 2.5vw);
+  inline-size: 100%;
+  padding-inline: clamp(12px, 2vw, 22px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
-.brand-group { display: inline-flex; align-items: center; gap: 14px; color: var(--ink); text-decoration: none; min-width: 0; }
-.brand-logo { height: 32px; width: auto; display: block; }
-.brand-separator { width: 1px; height: 30px; background: var(--hair-strong); flex: none; }
-.brand-text { font-family: var(--font-head); font-weight: 700; font-size: 1.25rem; white-space: nowrap; }
-.site-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+.brand-group { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; min-width: 0; flex-shrink: 0; }
+.brand-logo { height: 30px; width: auto; display: block; }
+.brand-separator { width: 1px; height: 26px; background: var(--hair-strong); flex: none; }
+.brand-text { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.015em; white-space: nowrap; }
+
+.site-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.nav-cluster { position: relative; display: flex; align-items: center; }
+
+/* Navigation pill rail shared across site pages and studio quick links */
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--hair);
+}
+.site-nav a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.9rem;
+  padding: 7px 13px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.site-nav a:hover { background: var(--btn2-hover); color: var(--link); }
+.site-nav a[aria-current="page"] {
+  background: var(--btn);
+  color: var(--btn-ink);
+  font-weight: 700;
+}
+.site-nav a[aria-current="page"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7CCCF5;
+  flex: none;
+}
+
+/* ieee.lk signature angled cyan accent rail beneath desktop navigation at top of page */
+.nav-cyan-accent {
+  position: absolute;
+  left: -10px;
+  right: 0;
+  bottom: -11px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.nav-cyan-tick { flex: none; display: block; }
+.nav-cyan-line { block-size: 1.5px; inline-size: 100%; background: var(--cyan); margin-left: -0.5px; display: block; }
+
+.header-ieee-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-block-size: 38px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hair);
+  background: var(--surface-2);
+  color: var(--link);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.86rem;
+  white-space: nowrap;
+}
+.header-ieee-link svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.header-ieee-link:hover {
+  border-color: var(--link);
+  background: var(--btn2-hover);
+  text-decoration: none;
+}
+.header-cta { min-height: 38px; padding: 7px 16px; font-size: 0.88rem; white-space: nowrap; }
+.header-rules { min-height: 38px; padding: 7px 14px; font-size: 0.9rem; white-space: nowrap; }
+
 .icon-btn {
-  display: inline-flex; align-items: center; gap: 8px;
-  border: 1px solid var(--hair); background: var(--surface); color: var(--ink);
-  border-radius: 999px; padding: 7px 14px 7px 10px; cursor: pointer; font-size: 0.9rem; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 7px;
+  min-block-size: 38px; min-inline-size: 38px;
+  border: 1px solid var(--hair); background: var(--surface-2); color: var(--ink);
+  border-radius: 999px; padding: 7px 13px 7px 10px; cursor: pointer; font-size: 0.88rem; font-weight: 600;
+  white-space: nowrap;
 }
-.icon-btn:hover { border-color: var(--hair-strong); background: var(--surface-2); }
-.icon-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.icon-btn:hover { border-color: var(--hair-strong); background: var(--btn2-hover); color: var(--link); }
+.icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .theme-icon { line-height: 0; }
-@media (max-width: 640px) {
-  .brand-logo { height: 26px; }
-  .brand-text { font-size: 1.05rem; }
-  .brand-group { gap: 10px; }
-  .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .icon-btn { padding: 8px; }
+
+/* Compositor scroll-progress indicator inset cleanly inside the pill's rounded bottom edge */
+.scroll-progress-track {
+  position: absolute;
+  inset-inline: 18px;
+  inset-block-end: 0;
+  block-size: 2.5px;
+  overflow: hidden;
+  border-radius: 999px;
+  pointer-events: none;
 }
-@media (max-width: 359px) {
+.scroll-progress {
+  inline-size: 100%;
+  block-size: 100%;
+  background: linear-gradient(90deg, #00629B 0%, #00B5E2 100%);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+}
+
+/* Stuck floating pill state (native scroll-state query + JS fallback class; zero layout shift) */
+@container site-header scroll-state(stuck: top) {
+  .site-header-backdrop { opacity: 0; }
+  .site-header-bar {
+    border-color: var(--hair-strong);
+    box-shadow: var(--header-shadow);
+    transform: translate3d(0, 10px, 0);
+  }
+  .nav-cyan-accent { opacity: 0; transform: translateY(-4px); }
+}
+.site-header.is-stuck .site-header-backdrop { opacity: 0; }
+.site-header.is-stuck .site-header-bar {
+  border-color: var(--hair-strong);
+  box-shadow: var(--header-shadow);
+  transform: translate3d(0, 10px, 0);
+}
+.site-header.is-stuck .nav-cyan-accent { opacity: 0; transform: translateY(-4px); }
+
+@media (max-width: 1220px) {
+  .site-actions .header-cta { display: none; }
+}
+@media (max-width: 960px) {
+  .nav-cluster { position: static; }
+  .site-nav, .nav-cyan-accent { display: none; }
+}
+@media (max-width: 760px) {
+  :root { --header-height: 64px; }
+  .site-header-bar { inline-size: calc(100% - 16px); border-radius: 16px; }
+  .site-header-inner { padding-inline: 10px; gap: 8px; }
+  .scroll-progress-track { inset-inline: 14px; }
+  .brand-logo { height: 24px; }
+  .brand-text { font-size: 0.98rem; }
+  .brand-group { gap: 8px; }
+  .site-actions { gap: 6px; }
+  .header-ieee-link { padding: 5px 10px; font-size: 0.82rem; gap: 4px; min-block-size: 36px; }
+  .header-ieee-link svg { width: 13px; height: 13px; }
+  .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .icon-btn { padding: 8px; min-block-size: 36px; min-inline-size: 36px; justify-content: center; }
+}
+@media (max-width: 520px) {
   .brand-separator, .brand-text { display: none; }
+}
+@media (max-width: 420px) {
+  .site-header-inner { padding-inline: 8px; gap: 6px; }
+  .brand-logo { height: 20px; }
+  .site-actions { gap: 5px; }
+  .header-ieee-link { padding: 4px 8px; font-size: 0.78rem; min-block-size: 34px; }
+  .header-ieee-link svg { width: 11px; height: 11px; }
 }
 
 /* ------------------------------------------------------------------ cards and type */
@@ -251,60 +441,197 @@ p { margin: 0; }
 .btn:disabled, .btn:disabled:hover { background: var(--off); color: var(--off-ink); border-color: var(--off); cursor: not-allowed; }
 .link-btn { background: none; border: 0; padding: 0; color: var(--link); font-weight: 700; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 
-/* ------------------------------------------------------------------ compliance footer
-   From the ieee-benefits DESIGN.md: centred, 30 px 5% padding, a hairline on top, Verdana
-   at 0.9em; links stacked at 800 px and below. */
+/* ------------------------------------------------------------------ ieee.lk-style Section footer + compliance bar */
 .ieee-footer {
-  font-family: Verdana, Arial, Helvetica, sans-serif;
-  font-size: 0.9em;
-  color: var(--muted);
   background: var(--footer);
-  padding: 30px 5%;
+  color: var(--muted);
   border-top: 1px solid var(--hair);
-  text-align: center;
   margin-top: auto;
+  position: relative;
+  z-index: 2;
 }
-.footer-note { max-width: 72ch; margin: 0 auto 20px; font-family: var(--font); font-size: 0.95rem; }
+.footer-accent {
+  block-size: 3px;
+  inline-size: 100%;
+  background: linear-gradient(90deg, #00629B 0%, #00B5E2 55%, #0B4F8A 100%);
+}
+.footer-main {
+  font-family: var(--font);
+  max-inline-size: 1260px;
+  margin-inline: auto;
+  padding: clamp(36px, 5vw, 60px) max(var(--gutter), 2.5vw) clamp(28px, 4vw, 44px);
+}
+.footer-grid {
+  display: grid;
+  gap: clamp(28px, 4vw, 48px);
+  grid-template-columns: minmax(0, 1fr);
+  text-align: left;
+}
+@media (min-width: 820px) {
+  .footer-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr) minmax(0, 1fr); }
+}
+.footer-brand { display: grid; gap: 16px; align-content: start; }
+.footer-logo-link { display: inline-flex; justify-self: start; }
+.footer-logo { height: 32px; width: auto; display: block; }
+.footer-tagline { color: var(--muted); font-size: 0.94rem; line-height: 1.6; max-width: 42ch; }
+.footer-socials { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 4px; }
+.social-btn {
+  inline-size: 44px;
+  block-size: 44px;
+  border-radius: 50%;
+  background: var(--social-bg);
+  color: var(--social-ink);
+  border: 1px solid var(--hair);
+  display: inline-grid;
+  place-items: center;
+  text-decoration: none;
+}
+.social-btn svg { width: 18px; height: 18px; fill: currentColor; display: block; }
+.social-fb:hover { background: #1877F2; color: #FFFFFF; border-color: #1877F2; }
+.social-li:hover { background: #0A66C2; color: #FFFFFF; border-color: #0A66C2; }
+.social-yt:hover { background: #C80000; color: #FFFFFF; border-color: #C80000; }
+.social-ig:hover { background: #C13584; color: #FFFFFF; border-color: #C13584; }
+
+.footer-col { display: grid; gap: 14px; align-content: start; }
+.footer-col h2 { font-size: 1.05rem; font-weight: 700; color: var(--ink); letter-spacing: 0; }
+.footer-col-list, .footer-contact {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  font-size: 0.93rem;
+}
+.footer-col a {
+  color: var(--footer-link);
+  text-decoration: none;
+  font-weight: 500;
+  display: inline-block;
+}
+.footer-col a:hover { color: var(--link); text-decoration: underline; }
+.footer-address { display: flex; align-items: flex-start; gap: 10px; color: var(--footer-link); line-height: 1.5; }
+.footer-address svg { width: 18px; height: 18px; flex: none; margin-top: 3px; fill: none; stroke: var(--link); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.footer-mail { display: flex; align-items: center; gap: 10px; color: var(--footer-link); font-weight: 600; }
+.footer-live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok-dot); flex: none; }
+.footer-top-btn {
+  justify-self: start;
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-block-size: 40px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--hair-strong);
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.footer-top-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.footer-top-btn:hover { border-color: var(--link); color: var(--link); background: var(--btn2-hover); }
+
+/* Verbatim IEEE global compliance strip (Verdana, centred, dangling-divider guarded) */
+.footer-compliance {
+  background: var(--footer-bottom);
+  border-top: 1px solid var(--hair);
+  padding: 26px 5% calc(28px + env(safe-area-inset-bottom, 0px));
+  text-align: center;
+  font-family: Verdana, Arial, Helvetica, sans-serif;
+  font-size: 0.85em;
+  color: var(--muted);
+}
+.footer-note { max-width: 72ch; margin: 0 auto 18px; font-family: var(--font); font-size: 0.92rem; color: var(--muted); }
 .footer-note strong { color: var(--ink); }
-.ieee-footer .footer-links { margin-bottom: 20px; line-height: 2; }
-.ieee-footer a { color: var(--ink); text-decoration: none; font-weight: 500; }
-.ieee-footer a:hover { text-decoration: underline; color: var(--link); }
+.ieee-footer .footer-links { margin-bottom: 16px; line-height: 2; }
+.ieee-footer .footer-links a { color: var(--ink); text-decoration: none; font-weight: 500; }
+.ieee-footer .footer-links a:hover { text-decoration: underline; color: var(--link); }
 .ieee-footer .footer-item { display: inline-block; white-space: nowrap; }
 .ieee-footer .divider { margin: 0 10px; color: var(--muted); }
 /* A link that ends a line keeps its divider's width (so nothing reflows) but not its mark. */
 .ieee-footer .line-end .divider { visibility: hidden; }
-.ieee-footer .copyright { max-width: 80ch; margin: 0 auto; }
+.ieee-footer .copyright { max-width: 82ch; margin: 0 auto; line-height: 1.6; }
+.ieee-footer .footer-credit {
+  max-width: 82ch;
+  margin: 10px auto 0;
+  font-family: var(--font);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.ieee-footer .footer-credit a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: none;
+}
+.ieee-footer .footer-credit a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
 @media (max-width: 800px) {
   .ieee-footer .footer-links { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.6; }
   .ieee-footer .divider { display: none; }
 }
 
 /* ------------------------------------------------------------------ motion
-   Page chrome only (it never becomes a PDF or an image). Transforms and opacity, nothing that
-   moves layout. All of it sits behind prefers-reduced-motion: no-preference, so a reduced
-   motion setting gets instant state changes and still glows. Hover motion only where a real
-   pointer hovers: a tap on a phone fires a false hover. */
+   Page chrome only (it never becomes a PDF or an image). Compositor-friendly transforms and
+   opacity only. Every animation sits behind prefers-reduced-motion: no-preference so reduced
+   motion gets zero animations and instant state changes. */
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .icon-btn {
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+  /* Cross-document view transitions for seamless MPA navigation across design.ieee.lk */
+  @view-transition { navigation: auto; }
+  .site-header { view-transition-name: site-header; }
+  ::view-transition-old(root) { animation: vt-fade-out 240ms var(--ease-out) both; }
+  ::view-transition-new(root) { animation: vt-fade-in 300ms var(--ease-out) both; }
+
+  .site-header-backdrop { transition: opacity 260ms var(--ease-out); }
+  .site-header-bar {
+    transition: transform 320ms var(--ease-out), box-shadow 320ms var(--ease-out), border-color 240ms ease;
   }
-  .btn:active:not(:disabled), .icon-btn:active { transform: scale(0.97); }
+  .nav-cyan-accent { transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); }
+  .btn, .icon-btn, .social-btn, .footer-top-btn, .site-nav a, .header-ieee-link {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 200ms var(--ease-out);
+  }
+  .footer-col a { transition: color 160ms ease, transform 200ms var(--ease-out); }
+  .theme-icon svg, .header-ieee-link svg { transition: transform 280ms var(--ease-out); }
+  .btn:active:not(:disabled), .icon-btn:active, .social-btn:active, .footer-top-btn:active, .header-ieee-link:active { transform: scale(0.96); }
   .brand-logo { transition: transform 240ms var(--ease-out); }
 
-  /* The theme change crossfades the whole page (View Transitions, where the browser has them). */
-  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; animation-timing-function: ease; }
+  /* Native compositor scroll-driven progress indicator where supported */
+  @supports (animation-timeline: scroll()) {
+    .scroll-progress {
+      animation: grow-progress auto linear;
+      animation-timeline: scroll(root block);
+    }
+  }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled), .icon-btn:hover { transform: translateY(-1px); }
-  .btn:active:not(:disabled), .icon-btn:active { transform: translateY(0) scale(0.97); }
-  .brand-group:hover .brand-logo { transform: translateY(-1px); }
+  .btn:hover:not(:disabled), .icon-btn:hover, .footer-top-btn:hover, .header-ieee-link:hover { transform: translateY(-2px); }
+  .btn:active:not(:disabled), .icon-btn:active, .footer-top-btn:active, .header-ieee-link:active { transform: translateY(0) scale(0.96); }
+  .header-ieee-link:hover svg { transform: translate(1.5px, -1.5px); }
+  .brand-group:hover .brand-logo { transform: scale(1.03); }
+  .theme-toggle:hover .theme-icon svg { transform: rotate(-16deg) scale(1.08); }
+  .social-btn:hover { transform: translateY(-3px) scale(1.06); }
+  .footer-col a:hover { transform: translateX(4px); }
+  .footer-top-btn:hover svg { transform: translateY(-2px); }
 }
-/* The slow drift of the two page glows (site.css and studio.css run them on their page
-   ground). The upper glow sits at the top left and fades to the ground on its right and lower
-   edges, so it only moves up and left and grows from its top left corner: an edge that still
-   carries colour only ever leaves the page. The lower glow sits at the right and fades to the
-   ground on its left, top and bottom edges, so it moves right and down and grows from its
-   right edge. */
+
+@keyframes grow-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes vt-fade-out {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+@keyframes vt-fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* The slow drift of the two page glows (site.css and studio.css run them on their page ground). */
 @keyframes glow-drift-a {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to { transform: translate3d(-4%, -3%, 0) scale(1.1); }
