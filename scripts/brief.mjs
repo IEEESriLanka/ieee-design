@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { briefToFragment, validateBriefShape } from '../engine/brief.js';
 import { documentToFragment, markdownImageRefs, parseDocument, validateDocumentShape } from '../engine/document.js';
+import { checkDocument } from '../engine/documents/rules.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { checkBrief } from '../engine/rules.js';
 
@@ -25,6 +26,9 @@ try {
     const shape = validateDocumentShape(parsed.doc);
     if (!shape.ok) throw new Error(shape.errors.join('\n'));
     const doc = parsed.doc;
+    const { refusals, warnings } = checkDocument(doc, getProfile(doc.profile));
+    if (refusals.length) throw new Error(refusals.join('\n'));
+    for (const warning of warnings) console.error(warning);
     const images = [
       doc.logo, doc.coverImage, ...doc.logos ?? [], ...doc.partners ?? [],
       ...(doc.signatures ?? []).map((s) => s.image),
