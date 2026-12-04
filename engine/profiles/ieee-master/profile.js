@@ -3,6 +3,7 @@
 
 import { brandNote } from './brand-note.js';
 import { treatments } from './treatments.js';
+import { documents } from './documents.js';
 
 // The IEEE palette from the ieee-benefits DESIGN.md (pinned in docs/sources.md).
 const TOKENS = {
@@ -85,6 +86,7 @@ export const profile = {
   fonts: { body: 'open-sans', heading: 'open-sans', allowed: ['open-sans', 'lora'] },
   pieces: PIECES,
   treatments,
+  documents,
   rules: { prize: 'warn', cutout: 'preferred', personGround: null },
   logo: LOGO,
   identifiers: [],

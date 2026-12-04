@@ -5,6 +5,7 @@
 import manifest from './identifiers/manifest.json' with { type: 'json' };
 import { brandNote } from './brand-note.js';
 import { treatments } from './treatments.js';
+import { documents } from './documents.js';
 
 // Copied verbatim from ieee.lk handbook/flyer/templates.mjs (TOKENS), which sampled
 // them from the Section's own flyers (handbook/brand/flyer-look.md, Palette).
@@ -103,6 +104,7 @@ export const profile = {
   fonts: { body: 'open-sans', heading: 'open-sans', allowed: ['open-sans', 'outfit', 'poppins'] },
   pieces: PIECES,
   treatments,
+  documents,
   rules: { prize: 'refuse', cutout: 'required', personGround: 'excom' },
   logo: LOGO,
   identifiers: manifest.files,
