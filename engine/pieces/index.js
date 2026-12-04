@@ -161,7 +161,7 @@ const fitScript = ({ root, zoomFloor, safeBottom }) => `<script>
     // A piece may mark lines it can do without (data-cut, the lowest number first): while the
     // copy still reaches into the bottom safe area they are left out, one at a time, before any
     // zoom, so a card cuts a line rather than shrink its type. What was cut is recorded on the
-    // body (data-cut: each line's data-cut-field, the brief field it shows), so the studio can
+    // body (data-cut: each line's data-cut-field, the brief fields it shows), so the studio can
     // say what the card left out.
     const cuts = [...main.querySelectorAll('[data-cut]')].sort((a, b) => Number(a.dataset.cut) - Number(b.dataset.cut));
     const cut = [];

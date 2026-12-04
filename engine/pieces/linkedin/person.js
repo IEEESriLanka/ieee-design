@@ -18,6 +18,11 @@ function copy(ctx) {
   const { brief } = ctx;
   const label = brief.topicLabel !== '' ? `<div class="topic-label">${esc(brief.topicLabel ?? 'Speaking on')}</div>` : '';
   const event = eventLine(ctx, !brief.topic);
+  // With a talk the card leaves the event title out; it says so, so no typed text vanishes
+  // unseen (buildPiece warnings, the studio's "Worth a look").
+  if (brief.topic && brief.eventTitle && Array.isArray(ctx.warnings)) {
+    ctx.warnings.push(`eventTitle: this card shows the talk, so it leaves out the event title (${brief.eventTitle}); name the event in your post`);
+  }
   return {
     kicker: kicker(brief),
     role: `<div class="role">${esc(brief.role)}</div>`,
@@ -35,7 +40,9 @@ function eventLine(ctx, titled) {
   if (!title && !parts.length) return '';
   const row = parts.map(([i, t]) => `<span class="drow">${icon(i)}<span>${esc(t)}</span></span>`).join('');
   // The first line a full card leaves out (data-cut): the topic says what the talk is.
-  return `<div class="event-line" data-cut="1" data-cut-field="event">${title ? `<div class="event-title">${esc(title)}</div>` : ''}${row ? `<div class="event-row">${row}</div>` : ''}</div>`;
+  // The fields it shows, so the studio can name each one if a full card leaves it out.
+  const fields = title ? 'eventTitle event' : 'event';
+  return `<div class="event-line" data-cut="1" data-cut-field="${fields}">${title ? `<div class="event-title">${esc(title)}</div>` : ''}${row ? `<div class="event-row">${row}</div>` : ''}</div>`;
 }
 
 // ------------------------------------------------------------------ Section

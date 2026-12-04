@@ -343,7 +343,8 @@ test('a blank LinkedIn announcement starts from the opener and draws as it is ty
 // A full card leaves lines out rather than shrink its type, and never silently: the studio
 // names each line it left out, with what the volunteer typed, under "Worth a look" on that
 // treatment's card and in window.__studio (the local renderer logs the same). A sample card,
-// which keeps every line, shows none.
+// which keeps every line, shows no such warning. A card that shows a talk says, for the brief,
+// that it leaves out the event title.
 test('a full card says which lines it left out; a sample card says nothing', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the studio set runs in Chromium');
   test.setTimeout(120_000);
@@ -363,26 +364,36 @@ test('a full card says which lines it left out; a sample card says nothing', asy
     await page.evaluate(() => window.__studio.ready());
     return page.evaluate(() => {
       const st = window.__studio.state();
-      return st.treatments.map((x) => ({
+      return { warnings: st.warnings, panel: document.querySelector('#problems')?.textContent ?? '', treatments: st.treatments.map((x) => ({
         id: x.id,
         warnings: x.warnings,
         downloadable: x.downloadable,
         cut: document.querySelector(`iframe[data-treatment="${x.id}"]`).contentDocument.body.dataset.cut ?? '',
         shown: document.querySelector(`.treatment[data-id="${x.id}"] .treatment-warn`)?.textContent ?? '',
-      }));
+        markup: document.querySelector(`.treatment[data-id="${x.id}"] .treatment-warn`)?.innerHTML ?? '',
+        injected: Boolean(document.querySelector(`.treatment[data-id="${x.id}"] .treatment-warn a`)),
+      })) };
     });
   };
 
-  const full = fullLinkedin(sample).brief;
-  const said = 'To fit, the LinkedIn card left out: the date, time and venue (Saturday, 10 April 2027, 9.00 am, Example Hall, Colombo). Shorten the copy to keep it.';
-  for (const r of await load(full)) {
+  // A volunteer's < and & reach the warning as typed, and the card shows them escaped.
+  const full = { ...fullLinkedin(sample).brief, venue: 'Example Hall <A> & B, Colombo' };
+  const said = 'To fit, the LinkedIn card left out: the date, time and venue (Saturday, 10 April 2027, 9.00 am, Example Hall <A> & B, Colombo). Shorten the copy to keep it.';
+  const fullRun = await load(full);
+  // The card shows the talk, so it leaves out the event title, and says so for the brief.
+  const titleNote = `eventTitle: this card shows the talk, so it leaves out the event title (${full.eventTitle}); name the event in your post`;
+  expect(fullRun.warnings).toContain(titleNote);
+  expect(fullRun.panel).toContain(`This card shows the talk, so it leaves out the event title (${full.eventTitle})`);
+  for (const r of fullRun.treatments) {
+    expect(r.markup, r.id).toContain('Example Hall &lt;A&gt; &amp; B, Colombo');
+    expect(r.injected, r.id).toBe(false);
     expect(r.cut, r.id).toBe('event');
     expect(r.warnings, r.id).toEqual([said]);
     expect(r.shown, r.id).toBe(`Worth a look${said}`);
     // Worth a look, never a refusal.
     expect(r.downloadable, r.id).toBe(true);
   }
-  for (const r of await load(JSON.parse(readFileSync(file, 'utf8')))) {
+  for (const r of (await load(JSON.parse(readFileSync(file, 'utf8')))).treatments) {
     expect([r.id, r.cut, r.warnings, r.shown]).toEqual([r.id, '', [], '']);
     expect(r.downloadable, r.id).toBe(true);
   }

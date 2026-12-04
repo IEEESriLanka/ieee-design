@@ -6,6 +6,7 @@ import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { PIECES, pieceSize } from '../engine/pieces/registry.js';
 import { STYLES } from '../engine/pieces/linkedin/styles.js';
 import { cutWarning } from '../studio/cut-warning.js';
+import { treatmentStatus } from '../studio/ui/problems.js';
 import { stylesModule, cssPath, modulePath } from '../scripts/build-styles.mjs';
 import { getProfile, contrastRatio } from '../engine/profiles/index.js';
 import { validateBriefShape, TEMPLATES } from '../engine/brief.js';
@@ -398,10 +399,38 @@ test('what a full card left out is said in the volunteer\'s words, each line nam
     'To fit, the LinkedIn card left out: the link (example.org/iot-workshop-2027) and the kicker (Workshop series). Shorten the copy to keep them.');
   // An award's kicker defaults to "Congratulations"; its lead to "on receiving the".
   assert.equal(cutWarning('awardingBody kicker lead', { template: 'award', awardingBody: 'IEEE Example Region', year: '2026' }, 'LinkedIn card'),
-    'To fit, the LinkedIn card left out: the awarding body and year (IEEE Example Region, 2026), the kicker (Congratulations) and the words before the award (on receiving the). Shorten the copy to keep them.');
+    'To fit, the LinkedIn card left out: the awarding body and year (IEEE Example Region \u00B7 2026), the kicker (Congratulations) and the words before the award (on receiving the). Shorten the copy to keep them.');
   assert.equal(cutWarning('event', { template: 'person', date: 'Saturday, 10 April 2027', venue: 'Example Hall' }, 'LinkedIn card'),
     'To fit, the LinkedIn card left out: the date, time and venue (Saturday, 10 April 2027, Example Hall). Shorten the copy to keep it.');
   // Every line a card marks names a field the warning knows.
   const known = new Set(['link', 'kicker', 'awardingBody', 'event', 'lead']);
-  for (const b of built) for (const [, field] of b.out.html.matchAll(/data-cut-field="([^"]+)"/g)) assert.ok(known.has(field), `${label(b)}: ${field}`);
+  known.add('eventTitle');
+  for (const b of built) for (const [, fields] of b.out.html.matchAll(/data-cut-field="([^"]+)"/g)) for (const field of fields.split(' ')) assert.ok(known.has(field), `${label(b)}: ${field}`);
+});
+
+test('the event title is never dropped unseen: a cut line names it, and a card with a talk says it leaves it out', () => {
+  const c = cases.find((x) => x.name === `${MASTER} person`);
+  assert.ok(c.brief.topic && c.brief.eventTitle, 'the sample has a talk and an event title');
+  const said = `eventTitle: this card shows the talk, so it leaves out the event title (${c.brief.eventTitle}); name the event in your post`;
+  const { topic: _t, ...noTopic } = c.brief;
+  for (const t of treatmentsOf(MASTER, 'person')) {
+    // With a talk: the event title is not drawn, and the build says so.
+    const talk = buildPiece({ brief: c.brief, treatment: t.id, profile: MASTER, assets: c.assets });
+    assert.ok(!talk.html.includes('class="event-title"'), t.id);
+    assert.deepEqual(talk.warnings, [said], t.id);
+    // Without one: the title is drawn in the event line, which names both fields if it is cut.
+    const plain = buildPiece({ brief: noTopic, treatment: t.id, profile: MASTER, assets: c.assets });
+    assert.ok(plain.html.includes(`<div class="event-line" data-cut="1" data-cut-field="eventTitle event"><div class="event-title">${c.brief.eventTitle}</div>`), t.id);
+    assert.deepEqual(plain.warnings, [], t.id);
+  }
+  assert.equal(cutWarning('eventTitle event', { template: 'person', eventTitle: 'Sample Forum 2027', date: 'Saturday, 10 April 2027', venue: 'Example Hall' }, 'LinkedIn card'),
+    'To fit, the LinkedIn card left out: the event title (Sample Forum 2027) and the date, time and venue (Saturday, 10 April 2027, Example Hall). Shorten the copy to keep them.');
+});
+
+test('a volunteer\'s < and & reach the warning as typed and the card escaped', () => {
+  const w = cutWarning('kicker link', { template: 'event', kicker: 'R&D <Lab> series', link: 'example.org/a?x=1&y=2', cta: 'Join' }, 'LinkedIn card');
+  assert.equal(w, 'To fit, the LinkedIn card left out: the kicker (R&D <Lab> series) and the link (example.org/a?x=1&y=2). Shorten the copy to keep them.');
+  const html = treatmentStatus({ reasons: [], problems: [], warnings: [w], downloadable: true }, 0);
+  assert.ok(html.includes('the kicker (R&amp;D &lt;Lab&gt; series) and the link (example.org/a?x=1&amp;y=2)'), html);
+  assert.ok(!html.includes('<Lab>'), html);
 });

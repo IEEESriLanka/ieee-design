@@ -8,7 +8,9 @@
 const FIELDS = {
   link: (b) => ['the link', b.link],
   kicker: (b) => ['the kicker', b.kicker ?? (b.template === 'award' ? 'Congratulations' : '')],
-  awardingBody: (b) => ['the awarding body and year', [b.awardingBody, b.year].filter(Boolean).join(', ')],
+  // Joined as the card joins them, with a middle dot.
+  awardingBody: (b) => ['the awarding body and year', [b.awardingBody, b.year].filter(Boolean).join(' \u00B7 ')],
+  eventTitle: (b) => ['the event title', b.eventTitle],
   event: (b) => ['the date, time and venue', [b.date, b.time, b.venue].filter(Boolean).join(', ')],
   lead: (b) => ['the words before the award', b.lead ?? 'on receiving the'],
 };
@@ -19,6 +21,7 @@ const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -
 /**
  * The warning for the lines a treatment left out, or '' when it left out none.
  * @param {string} recorded the frame's body[data-cut]: field ids, space separated, in the order cut
+ *   (a line that shows two fields records both, "eventTitle event")
  * @param {object} brief the brief the treatment was built from
  * @param {string} noun the piece as it reads in a sentence (registry.js noun, "LinkedIn card")
  * @returns {string}
