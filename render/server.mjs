@@ -1,14 +1,15 @@
-// Building the studio and serving dist/ with `vite preview`, shared by the local renderer
-// and scripts/check-build.mjs so both drive the same built studio.
+// Building the studio and the site around it, and serving dist/ with `vite preview`, shared by
+// the local renderer, the browser tests and scripts/check-build.mjs so all drive the same build.
 import { build, preview } from 'vite';
+import { buildSite } from '../site/build.mjs';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const BUILT_PAGE = join(ROOT, 'dist/studio/index.html');
-/** What the built studio is made from; a change in any of these makes dist/ stale. */
-const SOURCES = ['studio', 'engine', 'vite.config.js', 'package.json', 'package-lock.json'];
+const BUILT_PAGES = [join(ROOT, 'dist/studio/index.html'), join(ROOT, 'dist/index.html')];
+/** What the built studio and site are made from; a change in any of these makes dist/ stale. */
+const SOURCES = ['studio', 'engine', 'site', 'docs/approvals.md', 'vite.config.js', 'package.json', 'package-lock.json'];
 
 /** The newest modification time (ms) under a file or folder, 0 when it does not exist. */
 function newest(path) {
@@ -20,19 +21,22 @@ function newest(path) {
 
 /** Whether dist/ is missing or older than the sources. */
 export function isStale() {
-  if (!existsSync(BUILT_PAGE)) return true;
-  const built = statSync(BUILT_PAGE).mtimeMs;
+  if (!BUILT_PAGES.every((p) => existsSync(p))) return true;
+  const built = Math.min(...BUILT_PAGES.map((p) => statSync(p).mtimeMs));
   return SOURCES.some((source) => newest(join(ROOT, source)) > built);
 }
 
 /**
- * Builds the studio into dist/ when it is missing or stale, or always when `force` is set.
+ * Builds the studio and the site into dist/ when it is missing or stale, or always when `force`
+ * is set. The site build here only warns about stale derived images (npm run build refuses
+ * them), so the renderer keeps working while site/assets waits for npm run site:assets.
  * @returns {Promise<boolean>} whether a build ran
  */
 export async function ensureBuilt({ force = false, log = () => {} } = {}) {
   if (!force && !isStale()) return false;
   log(force ? 'Building the studio (--build)' : 'Building the studio (dist/ is missing or older than the sources)');
   await build({ root: ROOT, logLevel: 'warn' });
+  buildSite({ strict: false, log });
   return true;
 }
 

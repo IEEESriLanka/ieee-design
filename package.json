@@ -14,14 +14,15 @@
     "check": "node scripts/check.mjs",
     "styles": "node scripts/build-styles.mjs",
     "dev": "vite",
-    "build": "vite build",
+    "build": "node site/build.mjs",
     "preview": "vite preview",
     "check:build": "node scripts/check-build.mjs",
     "render": "node render/cli.mjs",
     "test:render": "node --test --test-timeout=300000 tests/render/render.test.mjs",
     "test:browser:quick": "playwright test --grep-invert=@goldens",
     "sheet": "node scripts/review-sheet.mjs",
-    "goldens:update": "node scripts/goldens-update.mjs"
+    "goldens:update": "node scripts/goldens-update.mjs",
+    "site:assets": "node site/assets.mjs"
   },
   "devDependencies": {
     "@fontsource/lora": "^5.3.0",
@@ -32,6 +33,7 @@
     "@fontsource/poppins": "^5.3.0",
     "@playwright/test": "^1.65.2",
     "jspdf": "^4.2.1",
+    "marked": "18.2.1",
     "modern-screenshot": "^4.7.0",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",

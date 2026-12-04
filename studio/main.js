@@ -26,6 +26,7 @@ const $ = (sel) => document.querySelector(sel);
 // ------------------------------------------------------------------ page chrome
 
 $('#site-top').innerHTML = metaNav() + siteHeader({
+  home: '/',
   actions: '<button type="button" class="btn btn-quiet header-rules" data-open-rules>Brand rules</button>',
 });
 $('#site-bottom').innerHTML = complianceFooter({

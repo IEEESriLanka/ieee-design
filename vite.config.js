@@ -95,9 +95,12 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    // site/build.mjs reads the manifest for the site script's built names, then removes it.
+    manifest: true,
     rollupOptions: {
-      // Task 16a adds the site's pages here.
-      input: { studio: join(ROOT, 'studio/index.html') },
+      // The studio page, and the one script (with its stylesheet) of every site page, which
+      // site/build.mjs pre-renders around it.
+      input: { studio: join(ROOT, 'studio/index.html'), site: join(ROOT, 'site/site.js') },
     },
   },
 });
