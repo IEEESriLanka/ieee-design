@@ -13,3 +13,19 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+  # The browser invariants: the studio specs, the export checks over every catalog entry, the
+  # CSP under real headers and the local renderer, in Chromium. The goldens are left out: they
+  # were made with Windows Chromium and run locally only (npm run test:browser:quick skips
+  # them). Firefox and WebKit run locally too.
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser:quick -- --project=chromium
+      - run: npm run test:render
