@@ -30,7 +30,7 @@ $('#site-top').innerHTML = metaNav() + siteHeader({
   actions: '<button type="button" class="btn btn-quiet header-rules" data-open-rules>Brand rules</button>',
 });
 $('#site-bottom').innerHTML = complianceFooter({
-  note: '<p><strong>Private by design.</strong> The brief travels in the link\'s #fragment, which browsers never send to a server, and your images are read in this browser and never uploaded. No analytics.</p>',
+  note: '<p><strong>Private by design.</strong> The brief travels in the link\'s #fragment, which browsers never send to a server, and your images are read in this browser and never uploaded. Visits are counted by Cloudflare Web Analytics, without cookies.</p>',
 });
 wireTheme();
 wireFooter();
