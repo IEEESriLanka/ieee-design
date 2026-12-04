@@ -295,6 +295,15 @@ legend { padding: 0; }
 .md li { margin: 4px 0; }
 .md li ul { margin: 4px 0; }
 
+/* Motion of the page around the previews, never of a preview: the glows drift (keyframes in
+   chrome.css) and the Brand rules panel rises in as it opens. With reduced motion, none. */
 @media (prefers-reduced-motion: no-preference) {
-  .input, .seg-option span { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+  .input, .seg-option span { transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease; }
+  .studio::before { transform-origin: 0 0; animation: glow-drift-a 26s ease-in-out infinite alternate; }
+  .studio::after { transform-origin: 100% 50%; animation: glow-drift-b 32s ease-in-out infinite alternate; }
+  .rules-dialog[open] { animation: rules-in 260ms var(--ease-out); }
+}
+@keyframes rules-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }

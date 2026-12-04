@@ -1,16 +1,19 @@
-/* The page chrome the studio and the site share (ruling R7): the faces, the colour tokens of
-   both themes, the base type, the IEEE meta-navigation, the site header, buttons, cards and
-   the compliance footer. studio/studio.css and site/site.css import it, so the two never
-   drift. Every colour is opaque. */
+/* The page chrome the studio and the site share (ruling R7): the face, the colour tokens of
+   both themes, the base type, the IEEE meta-navigation, the site header, buttons, cards, the
+   compliance footer and the motion of the chrome. studio/studio.css and site/site.css import
+   it, so the two never drift. Every colour is opaque. Outfit, the Section's web face, sets
+   all of it, headings and body (spec 7.2 and 7.7); the meta-navigation and the compliance
+   footer keep the Verdana stack the ieee-benefits DESIGN.md fixes for them. The pieces in the
+   studio's preview frames carry their own faces and never see these rules. */
 
 /* ------------------------------------------------------------------ faces (local, OFL) */
-@font-face { font-family: "Open Sans"; font-weight: 400; font-display: swap; src: url("../../engine/fonts/open-sans/open-sans-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "Open Sans"; font-weight: 600; font-display: swap; src: url("../../engine/fonts/open-sans/open-sans-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "Open Sans"; font-weight: 700; font-display: swap; src: url("../../engine/fonts/open-sans/open-sans-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "Open Sans"; font-weight: 400; font-display: swap; src: url("../../engine/fonts/open-sans/open-sans-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Outfit"; font-weight: 400; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-400-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Outfit"; font-weight: 400; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-ext-400-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Outfit"; font-weight: 500; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-500-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
+@font-face { font-family: "Outfit"; font-weight: 500; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-ext-500-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 @font-face { font-family: "Outfit"; font-weight: 600; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-600-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
-@font-face { font-family: "Outfit"; font-weight: 700; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "Outfit"; font-weight: 600; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-ext-600-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
+@font-face { font-family: "Outfit"; font-weight: 700; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-700-normal.woff2") format("woff2"); unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD; }
 @font-face { font-family: "Outfit"; font-weight: 700; font-display: swap; src: url("../../engine/fonts/outfit/outfit-latin-ext-700-normal.woff2") format("woff2"); unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF; }
 
 /* ------------------------------------------------------------------ tokens */
@@ -66,48 +69,15 @@
   --radius: 16px;
   --radius-sm: 10px;
   --gutter: 16px;
-  --font: "Open Sans", Verdana, Arial, sans-serif;
-  --font-head: "Outfit", "Open Sans", Verdana, Arial, sans-serif;
+  --font: "Outfit", Verdana, Arial, sans-serif;
+  --font-head: "Outfit", Verdana, Arial, sans-serif;
+  /* Motion: a strong ease-out for anything that enters or answers a pointer. */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Dark: the Section's navy grounds. Text pairs are WCAG AA. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --theme: dark;
-    color-scheme: dark;
-    --ground: #000A27;
-    --glow: #0A2A52;
-    --glow-2: #071E44;
-    --surface: #071B36;
-    --surface-2: #0A2342;
-    --hair: #1C3F66;
-    --hair-strong: #2B5884;
-    --ink: #FFFFFF;
-    --muted: #A9C4DD;
-    --link: #8CCBF5;
-    --focus: #8CCBF5;
-    --btn2: #071B36;
-    --btn2-hover: #0D2C52;
-    --btn2-ink: #8CCBF5;
-    --off: #12294A;
-    --off-ink: #93ABC5;
-    --stage: #05142B;
-    --refuse: #FFB8C3;
-    --refuse-bg: #2A0B19;
-    --refuse-line: #6E2440;
-    --refuse-tag: #3D1124;
-    --warn: #F2D58C;
-    --warn-bg: #241C07;
-    --warn-line: #5E4A14;
-    --ok: #8EDBA6;
-    --ok-dot: #4CC074;
-    --pending: #A9C4DD;
-    --checker-a: #1A3557;
-    --checker-b: #0F2643;
-    --header: #071B36;
-    --footer: #071B36;
-  }
-}
+/* Dark: the Section's navy grounds, only when chosen with the theme toggle (stored by
+   studio/ui/header.js, applied before the first paint by public/theme-init.js). Without a
+   choice the page is light, whatever the system prefers. Text pairs are WCAG AA. */
 :root[data-theme="dark"] {
   --theme: dark;
   color-scheme: dark;
@@ -147,9 +117,6 @@
 /* Lockup and theme icons follow the theme in force: one of each pair is always hidden,
    whatever display its own rules give it. */
 :root { --light-only: block; --dark-only: none; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --light-only: none; --dark-only: block; }
-}
 :root[data-theme="dark"] { --light-only: none; --dark-only: block; }
 .for-light { display: var(--light-only) !important; }
 .for-dark { display: var(--dark-only) !important; }
@@ -164,7 +131,7 @@ body {
   flex-direction: column;
   background: var(--ground);
   color: var(--ink);
-  font: 400 1rem/1.55 var(--font);
+  font: 400 1rem/1.6 var(--font);
   overflow-x: hidden;
 }
 img { max-width: 100%; }
@@ -174,7 +141,7 @@ a:hover { text-decoration-thickness: 2px; }
 button, input, select, textarea { font: inherit; color: inherit; }
 code { font-family: ui-monospace, Consolas, monospace; font-size: 0.88em; }
 [hidden] { display: none !important; }
-h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.15; margin: 0; letter-spacing: -0.005em; }
+h1, h2, h3, h4 { font-family: var(--font-head); line-height: 1.15; margin: 0; letter-spacing: -0.01em; }
 p { margin: 0; }
 
 .skip-link {
@@ -312,6 +279,37 @@ p { margin: 0; }
   .ieee-footer .divider { display: none; }
 }
 
+/* ------------------------------------------------------------------ motion
+   Page chrome only (it never becomes a PDF or an image). Transforms and opacity, nothing that
+   moves layout. All of it sits behind prefers-reduced-motion: no-preference, so a reduced
+   motion setting gets instant state changes and still glows. Hover motion only where a real
+   pointer hovers: a tap on a phone fires a false hover. */
 @media (prefers-reduced-motion: no-preference) {
-  .btn, .icon-btn { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+  .btn, .icon-btn {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
+  }
+  .btn:active:not(:disabled), .icon-btn:active { transform: scale(0.97); }
+  .brand-logo { transition: transform 240ms var(--ease-out); }
+
+  /* The theme change crossfades the whole page (View Transitions, where the browser has them). */
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 320ms; animation-timing-function: ease; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled), .icon-btn:hover { transform: translateY(-1px); }
+  .btn:active:not(:disabled), .icon-btn:active { transform: translateY(0) scale(0.97); }
+  .brand-group:hover .brand-logo { transform: translateY(-1px); }
+}
+/* The slow drift of the two page glows (site.css and studio.css run them on their page
+   ground). The upper glow sits at the top left and fades to the ground on its right and lower
+   edges, so it only moves up and left and grows from its top left corner: an edge that still
+   carries colour only ever leaves the page. The lower glow sits at the right and fades to the
+   ground on its left, top and bottom edges, so it moves right and down and grows from its
+   right edge. */
+@keyframes glow-drift-a {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-4%, -3%, 0) scale(1.1); }
+}
+@keyframes glow-drift-b {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(5%, 6%, 0) scale(1.08); }
 }

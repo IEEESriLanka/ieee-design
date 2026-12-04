@@ -1,8 +1,10 @@
-/* The design.ieee.lk website around the studio. A Section site (spec 7.7 and 8): strong
-   Outfit headings, Open Sans body, soft opaque glows on a pale grey ground, white cards with
-   hairline borders and a deep IEEE Blue feature card, in both themes. The chrome (tokens,
+/* The design.ieee.lk website around the studio. A Section site (spec 7.7 and 8): Outfit
+   throughout, soft opaque glows on a pale grey ground, white cards with hairline borders and
+   a deep IEEE Blue feature card, light unless the volunteer chooses dark. The chrome (tokens,
    meta-navigation, header, buttons, cards, footer) is the studio's own. Every colour is
-   opaque: no rgba, no opacity, no blur. */
+   opaque: no rgba, no blur. It moves a little (the motion section at the end): sections rise
+   in as they scroll into view, the hero cards float, cards lift under the pointer and the
+   glows drift. Opacity is used only for that reveal; the website never becomes a PDF. */
 
 @import "../studio/ui/chrome.css";
 
@@ -14,9 +16,6 @@
   --step: #00629B;
   --step-ink: #FFFFFF;
   --code: #EEF2F7;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --pill: #0D2C52; --pill-ink: #BFE0F8; --step: #8CCBF5; --step-ink: #000A27; --code: #0A2342; }
 }
 :root[data-theme="dark"] { --pill: #0D2C52; --pill-ink: #BFE0F8; --step: #8CCBF5; --step-ink: #000A27; --code: #0A2342; }
 
@@ -112,8 +111,8 @@
   border-radius: 14px; padding: 8px; line-height: 0;
 }
 .hero-art img { border-radius: 8px; display: block; width: 100%; height: auto; }
-.hero-art .art-1 { width: 54%; left: 0; top: 4%; transform: rotate(-4deg); z-index: 1; }
-.hero-art .art-2 { width: 54%; right: 0; top: 0; transform: rotate(3deg); z-index: 2; }
+.hero-art .art-1 { width: 54%; left: 0; top: 4%; rotate: -4deg; z-index: 1; }
+.hero-art .art-2 { width: 54%; right: 0; top: 0; rotate: 3deg; z-index: 2; }
 .hero-art .art-3 { width: 78%; left: 11%; bottom: 0; z-index: 3; }
 .hero-art figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
@@ -203,7 +202,7 @@
 .guide-aside .feature-card { padding: 24px; border-radius: var(--radius); gap: 10px; }
 .guide-aside .feature-card h2 { font-size: 1.3rem; }
 
-.prose { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius); padding: clamp(22px, 3.2vw, 44px); min-width: 0; }
+.prose { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius); padding: clamp(22px, 3.2vw, 44px); min-width: 0; font-size: 1.0625rem; line-height: 1.65; }
 .prose > * + * { margin-top: 14px; }
 .prose h2 { font-size: clamp(1.35rem, 1.15rem + 0.8vw, 1.75rem); font-weight: 700; margin-top: 34px; }
 .prose h3 { font-size: 1.2rem; font-weight: 700; margin-top: 26px; }
@@ -313,6 +312,49 @@
 .tile-note { color: var(--muted); font-size: 0.88rem; }
 .tile-open { margin-top: auto; padding-top: 6px; font-weight: 700; font-size: 0.92rem; }
 
+/* ------------------------------------------------------------------ motion
+   Everything here waits on prefers-reduced-motion: no-preference; with reduced motion the site
+   is still, and every state change is instant. Hover motion only where a real pointer hovers.
+   Curves and durations follow the chrome's (--ease-out, under 300 ms for anything a pointer
+   starts; longer only for the reveal and the ambient float and drift). */
 @media (prefers-reduced-motion: no-preference) {
-  .link-card, .piece-chip, .site-nav a { transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease; }
+  .site-nav a, .site-menu nav a, .jump a { transition: background-color 150ms ease, color 150ms ease; }
+  .link-card, .piece-chip, .gallery-tile {
+    transition: border-color 150ms ease, background-color 150ms ease, transform 260ms var(--ease-out);
+  }
+  .link-card .more svg, .icon-chip, .tile-stage img { transition: transform 260ms var(--ease-out); }
+
+  /* The page glows drift (keyframes in chrome.css). */
+  .site-main::before { transform-origin: 0 0; animation: glow-drift-a 26s ease-in-out infinite alternate; }
+  .site-main::after { transform-origin: 100% 50%; animation: glow-drift-b 32s ease-in-out infinite alternate; }
+
+  /* The home hero's three cards float, each on its own beat, only ever upwards so they never
+     reach the section below. translate and rotate are separate properties, so the float
+     keeps each card's tilt. */
+  .hero-art figure { animation: hero-float 7s ease-in-out infinite alternate; transition: rotate 420ms var(--ease-out), scale 420ms var(--ease-out); }
+  .hero-art .art-2 { animation-duration: 8.5s; animation-delay: -3s; }
+  .hero-art .art-3 { animation-duration: 10s; animation-delay: -6s; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .link-card:hover, .piece-chip:hover, .gallery-tile:hover { transform: translateY(-4px); border-color: var(--hair-strong); }
+  .link-card:hover .more svg { transform: translateX(3px); }
+  .link-card:hover .icon-chip { transform: translateY(-2px) rotate(-6deg); }
+  .gallery-tile:hover .tile-stage img { transform: scale(1.025); }
+  .hero-art figure:hover { rotate: 0deg; scale: 1.03; }
+}
+@keyframes hero-float {
+  from { translate: 0 0; }
+  to { translate: 0 -12px; }
+}
+
+/* The reveal. site.js gives a block below the fold the reveal class (only when the page runs
+   script, which public/theme-init.js marks with the js class) and adds is-in as it scrolls
+   into view, with a short stagger among the blocks that arrive together; then it takes both
+   classes off again. Nothing is hidden without script, for print, or with reduced motion. */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .js .reveal { opacity: 0; transform: translate3d(0, 28px, 0); }
+  .js .reveal.is-in {
+    opacity: 1; transform: none;
+    transition: opacity 520ms var(--ease-out) var(--reveal-delay, 0ms), transform 700ms var(--ease-out) var(--reveal-delay, 0ms);
+  }
 }

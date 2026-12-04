@@ -38,6 +38,15 @@ async function upload(page, name, files) {
   await settle(page);
 }
 const downloadButtons = (page) => page.getByRole('button', { name: /^Download PNG/ });
+/**
+ * The studio in a theme as a volunteer gets it: the system always prefers dark, so light is
+ * the default proving itself, and dark is a stored choice from the toggle.
+ */
+async function useTheme(page, theme) {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  if (theme === 'dark') await page.addInitScript(() => localStorage.setItem('ieee-design-theme', 'dark'));
+}
+const themeOf = (page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theme').trim());
 
 test('a chatbot link opens with the brief and asks for the photo', async ({ page }) => {
   await page.goto('/studio/' + briefToFragment(sampleSectionPerson));
@@ -129,7 +138,7 @@ for (const width of [375, 650, 1440]) {
     test(`layout at ${width} px in the ${colorScheme} theme has no horizontal scroll`, async ({ page, browserName }) => {
       chromiumOnly(browserName);
       await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ colorScheme });
+      await useTheme(page, colorScheme);
       for (const brief of [sampleSectionPerson, masterEventNoLogo, null]) {
         await open(page, brief);
         const r = await page.evaluate(() => ({
@@ -144,18 +153,34 @@ for (const width of [375, 650, 1440]) {
   }
 }
 
-test('the theme toggle overrides the system theme and is remembered', async ({ page, browserName }) => {
+test('the studio opens light whatever the system prefers; the toggle switches and is remembered', async ({ page, browserName }) => {
   chromiumOnly(browserName);
-  await page.emulateMedia({ colorScheme: 'light' });
+  await page.emulateMedia({ colorScheme: 'dark' });
   await open(page, sectionEvent);
+  expect(await themeOf(page)).toBe('light');
+  expect(await page.evaluate(() => document.documentElement.getAttribute('data-theme'))).toBeNull();
   await page.getByRole('button', { name: 'Dark theme' }).click();
-  const theme = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theme').trim());
-  expect(await theme()).toBe('dark');
+  await expect.poll(() => themeOf(page)).toBe('dark');
   await page.reload();
   await settle(page);
-  expect(await theme()).toBe('dark');
+  expect(await themeOf(page)).toBe('dark');
   await page.getByRole('button', { name: 'Light theme' }).click();
-  expect(await theme()).toBe('light');
+  await expect.poll(() => themeOf(page)).toBe('light');
+  await page.reload();
+  await settle(page);
+  expect(await themeOf(page)).toBe('light');
+});
+
+test('with reduced motion the studio page is still', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, sectionEvent);
+  await page.locator('[data-open-rules]:visible').first().click();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.reload();
+  await settle(page);
+  expect(await page.evaluate(() => ['::before', '::after'].map((p) => getComputedStyle(document.querySelector('.studio'), p).animationName))).toEqual(['glow-drift-a', 'glow-drift-b']);
 });
 
 test('a Section event downloads as a 1080 x 1350 PNG', async ({ page, browserName }) => {
@@ -398,7 +423,7 @@ test('an unreadable replacement keeps the working photo and shows why', async ({
   expect(state.treatments.every((t) => t.downloadable)).toBe(true);
 });
 
-test('headings are Outfit, body and controls Open Sans', async ({ page, browserName }) => {
+test('the studio page is Outfit throughout: headings, body and controls', async ({ page, browserName }) => {
   chromiumOnly(browserName);
   await open(page, sampleSectionPerson);
   const r = await page.evaluate(async () => {
@@ -411,15 +436,16 @@ test('headings are Outfit, body and controls Open Sans', async ({ page, browserN
     };
   });
   expect(new Set(r.headings)).toEqual(new Set(['Outfit']));
-  expect(new Set(r.body)).toEqual(new Set(['Open Sans']));
-  expect(r.loaded).toEqual(expect.arrayContaining(['Outfit', 'Open Sans']));
+  expect(new Set(r.body)).toEqual(new Set(['Outfit']));
+  // The page's own faces: the pieces load theirs inside their frames.
+  expect(new Set(r.loaded)).toEqual(new Set(['Outfit']));
 });
 
 for (const colorScheme of ['light', 'dark']) {
   test(`studio text meets WCAG AA in the ${colorScheme} theme`, async ({ page, browserName }) => {
     chromiumOnly(browserName);
     test.setTimeout(60_000);
-    await page.emulateMedia({ colorScheme });
+    await useTheme(page, colorScheme);
     const failures = [];
     for (const width of [375, 1440]) {
       await page.setViewportSize({ width, height: 900 });
