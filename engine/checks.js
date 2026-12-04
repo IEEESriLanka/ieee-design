@@ -3,7 +3,7 @@
 // Pure DOM: takes the template iframe's Document, needs no Node API. Also a short word left
 // alone on a line of a headline.
 
-import { HEADLINE_MARK } from './pieces/flyer/parts.js';
+import { HEADLINE_MARK, shortWord } from './pieces/flyer/parts.js';
 
 /**
  * Default for opts.safeBottom. The checked floor sits safeBottom - 8 px above the bottom band
@@ -26,13 +26,12 @@ const TOLERANCE = 2;
  *   the checked floor sits safeBottom - 8 px above the bottom band (the template already keeps
  *   8 px clear), matching the ieee.lk renderer. safeEdge, when given (the LinkedIn card's 60),
  *   also holds every line of text, the logo and the partner logos that far inside every edge
- *   of the root block; without it nothing more is checked. loneWords, off by default and
- *   used by no piece yet, also reports a short word alone on a line of a headline (loneWords
- *   below); the approved flyer's master award stories still set a year alone, so it waits for
- *   the editor's call before it can block a download.
+ *   of the root block; without it nothing more is checked. loneWords, on unless set false,
+ *   also reports a short word alone on a line of a headline (loneWords below), so in the studio
+ *   it blocks a download like any other problem. No piece turns it off.
  * @returns {string[]} One plain-language message per problem; empty when clean.
  */
-export function inspectPage(doc, { safeBottom = SAFE_BOTTOM, safeEdge, loneWords: lone = false } = {}) {
+export function inspectPage(doc, { safeBottom = SAFE_BOTTOM, safeEdge, loneWords: lone = true } = {}) {
   // The ieee.lk code is handed SAFE_BOTTOM - 8, so the same floor is kept here (see JSDoc).
   const safe = safeBottom - 8;
   const view = doc.defaultView;
@@ -80,11 +79,9 @@ export function inspectPage(doc, { safeBottom = SAFE_BOTTOM, safeEdge, loneWords
   return out;
 }
 
-/** A word of this many letters or digits or fewer, alone on a line of a headline, reads as stranded. */
-export const LONE_WORD_MAX = 6;
-
 /**
- * Headline lines that hold one short word (LONE_WORD_MAX) alone, in a headline of two or more
+ * Headline lines that hold one short word (shortWord: LONE_WORD_MAX letters or digits or
+ * fewer, the test headline() binds by, in parts.js) alone, in a headline of two or more
  * words. A headline is the element marked data-headline, or the one that holds text headline()
  * marked (engine/pieces/flyer/parts.js, HEADLINE_MARK): its [data-fit] box, else the block that
  * holds the text. A word inside [data-accent-line], a line the design sets on its own on
@@ -131,8 +128,7 @@ function loneWords(main) {
       else lines.push([w]);
     }
     for (const [w, ...rest] of lines) {
-      const letters = w.text.replace(/[^\p{L}\p{N}]/gu, '').length;
-      if (rest.length || w.exempt || !letters || letters > LONE_WORD_MAX) continue;
+      if (rest.length || w.exempt || !shortWord(w.text)) continue;
       out.push(`"${w.text}" sits alone on a line of the headline in .${title.className.split(' ')[0] || title.tagName.toLowerCase()}; reword or shorten the headline so it sits with another word`);
     }
   }

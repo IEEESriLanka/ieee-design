@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
-import { IDENTIFIER_SIZE, parseDate, splitName, headline, HEADLINE_MARK } from '../engine/pieces/flyer/parts.js';
+import { IDENTIFIER_SIZE, parseDate, splitName, headline, cutHeadline, HEADLINE_MARK, LONE_WORD_MAX } from '../engine/pieces/flyer/parts.js';
 import { STYLES } from '../engine/pieces/flyer/styles.js';
 import { stylesModule, CSS_PATH, MODULE_PATH } from '../scripts/build-styles.mjs';
 import { wallLayout } from '../engine/wall.js';
@@ -12,6 +12,7 @@ import { validateBriefShape } from '../engine/brief.js';
 import { checkBrief } from '../engine/rules.js';
 import { fontStack } from '../engine/fonts.js';
 import { PARTNER_AREA_SHARE } from '../engine/slots.js';
+import { PIECES } from '../engine/pieces/registry.js';
 import { contrastRatio } from '../engine/profiles/index.js';
 import { loadSamples, sampleCases, ROOT } from './helpers/samples.mjs';
 
@@ -155,7 +156,7 @@ test('copy is escaped', () => {
   const c = cases.find((x) => x.profile === MASTER && x.brief.template === 'event');
   const { html } = buildPiece({ brief: { ...c.brief, title: 'Tea & <b>talks</b>' }, profile: MASTER, assets: c.assets });
   // Headlines bind short words with a no-break space (see headline below).
-  assert.ok(html.includes('Tea &amp;\u00A0&lt;b&gt;talks&lt;/b&gt;'));
+  assert.ok(html.includes('Tea\u00A0&amp;\u00A0&lt;b&gt;talks&lt;/b&gt;'));
   assert.ok(!html.includes('<b>talks</b>'));
 });
 
@@ -373,13 +374,74 @@ const NB = '\u00A0';
 test('headlines keep short words and the last two words off the line ends', () => {
   // Each starts with the mark the page script balances and inspectPage checks.
   const M = `<!--${HEADLINE_MARK}-->`;
-  assert.equal(headline('Thank you for a great Open Day'), `${M}Thank you for a${NB}great Open${NB}Day`);
+  assert.equal(headline('Thank you for a great Open Day'), `${M}Thank${NB}you for a${NB}great Open${NB}Day`);
   assert.equal(headline('Outstanding Volunteer of the Year'), `${M}Outstanding Volunteer of${NB}the${NB}Year`);
-  assert.equal(headline('Robotics Build Night'), `${M}Robotics Build Night`);
-  assert.equal(headline('Unit awards 2026'), `${M}Unit awards 2026`);
+  assert.equal(headline('Robotics Build Night'), `${M}Robotics Build${NB}Night`);
   assert.equal(headline('Mentoring'), `${M}Mentoring`);
-  assert.equal(headline('Two words'), `${M}Two words`);
-  assert.equal(headline('Tea & <talks> on 13 May'), `${M}Tea &amp;${NB}&lt;talks&gt; on${NB}13${NB}May`);
+  assert.equal(headline('Tea & <talks> on 13 May'), `${M}Tea${NB}&amp;${NB}&lt;talks&gt; on${NB}13${NB}May`);
+});
+
+test('a short word (LONE_WORD_MAX letters or digits) at either end of a headline is bound to the word beside it', () => {
+  const M = `<!--${HEADLINE_MARK}-->`;
+  assert.equal(LONE_WORD_MAX, 6);
+  // The year never ends a line alone, nor "Unit" starts one: the whole sets on one line.
+  assert.equal(headline('Unit awards 2026'), `${M}Unit${NB}awards${NB}2026`);
+  assert.equal(headline('Volunteer Open Day 2027'), `${M}Volunteer Open Day${NB}2027`);
+  assert.equal(headline('Annual general meeting'), `${M}Annual${NB}general meeting`);
+  assert.equal(headline('Awards 2026'), `${M}Awards${NB}2026`);
+  assert.equal(headline('Two words'), `${M}Two${NB}words`);
+  // Two long words, or a long first and last word, still break anywhere.
+  assert.equal(headline('Distinguished Volunteer'), `${M}Distinguished Volunteer`);
+  assert.equal(headline('Outstanding chapter volunteers'), `${M}Outstanding chapter volunteers`);
+  // A word is measured in letters and digits, as inspectPage counts them: "(2026)" is short.
+  assert.equal(headline('Outstanding volunteers (2026)'), `${M}Outstanding volunteers${NB}(2026)`);
+  // A no-break space in the copy is kept.
+  assert.equal(headline(`Distinguished${NB}Volunteer award`), `${M}Distinguished${NB}Volunteer${NB}award`);
+});
+
+test('Sinhala and Tamil headlines are bound between whole words only, their clusters untouched', () => {
+  const M = `<!--${HEADLINE_MARK}-->`;
+  // Vowel signs and the virama are marks, not letters: "ස්වේච්ඡා" counts four letters.
+  const si = 'ස්වේච්ඡා සේවක දිනය 2027';
+  assert.equal(headline(si), `${M}ස්වේච්ඡා${NB}සේවක දිනය${NB}2027`);
+  const ta = 'தன்னார்வலர் சேவை தினம் 2027';
+  assert.equal(headline(ta), `${M}தன்னார்வலர் சேவை தினம்${NB}2027`);
+  for (const s of [si, ta]) {
+    const text = headline(s).slice(M.length);
+    assert.equal(text.replaceAll(NB, ' '), s);
+    assert.deepEqual(text.split(/\s/), s.split(' '));
+  }
+});
+
+test('a two-tone title is cut where the bound headline may break, nearest its balance point', () => {
+  // The roll's inline title: cut after the middle word, joined by the space that stood there.
+  assert.deepEqual(cutHeadline('Unit awards 2026'), { first: `Unit${NB}awards`, second: '2026', joint: NB });
+  assert.deepEqual(cutHeadline('Chapter volunteers of the year'), { first: 'Chapter volunteers of', second: `the${NB}year`, joint: NB });
+  // The frame's title, set on two lines: at a break, the two parts as near equal as it allows.
+  assert.deepEqual(cutHeadline('Outstanding volunteers of the year 2026', { atBreak: true }), { first: 'Outstanding volunteers', second: `of${NB}the year${NB}2026`, joint: ' ' });
+  assert.deepEqual(cutHeadline('Chapter volunteers of the year', { atBreak: true }), { first: 'Chapter volunteers', second: `of${NB}the${NB}year`, joint: ' ' });
+  // Bound whole: no break to cut at, so it stays one line, cut for colour in the middle.
+  assert.deepEqual(cutHeadline('Awards 2026', { atBreak: true }), { first: 'Awards', second: '2026', joint: NB });
+  assert.deepEqual(cutHeadline('Unit awards 2026', { atBreak: true }), { first: `Unit${NB}awards`, second: '2026', joint: NB });
+  assert.deepEqual(cutHeadline('Awards'), { first: 'Awards', second: '', joint: '' });
+});
+
+test('no piece turns the lone-word check off: it blocks a download in the studio like any problem', () => {
+  for (const [id, spec] of Object.entries(PIECES)) assert.ok(!('loneWords' in (spec.check ?? {})), id);
+});
+
+test('the award frame and roll titles never set a short word on a line of its own', () => {
+  const c = cases.find((x) => x.name === 'ieee-sri-lanka-section award several');
+  const frameTitle = (title) => buildPiece({ brief: { ...c.brief, title }, treatment: 'frame', profile: SECTION, assets: c.assets })
+    .html.match(/<h1 class="frame-title"[^>]*>([\s\S]*?)<\/h1>/)[1];
+  // Two or three words with a short one are bound whole: one line, ink then blue.
+  assert.equal(frameTitle('Awards 2026'), `<span class="t-ink"><!--${HEADLINE_MARK}-->Awards</span>&nbsp;<span class="t-blue"><!--${HEADLINE_MARK}-->2026</span>`);
+  assert.ok(!frameTitle('Unit awards 2026').includes('<br>'));
+  // A longer title breaks between its two lines where the binding allows.
+  assert.equal(frameTitle('Outstanding volunteers of the year 2026'), `<span class="t-ink"><!--${HEADLINE_MARK}-->Outstanding volunteers</span><br><span class="t-blue"><!--${HEADLINE_MARK}-->of${NB}the year${NB}2026</span>`);
+  const m = cases.find((x) => x.name === 'ieee-master award');
+  const roll = buildPiece({ brief: m.brief, treatment: 'roll', profile: MASTER, assets: m.assets }).html.match(/<h1 class="two-tone"[^>]*>([\s\S]*?)<\/h1>/)[1];
+  assert.equal(roll, `<span class="t-dark"><!--${HEADLINE_MARK}-->Unit${NB}awards</span>&nbsp;<span class="t-blue"><!--${HEADLINE_MARK}-->2026</span>`);
 });
 
 test('event titles and their accent are two balanced block lines, never split by a forced break', () => {

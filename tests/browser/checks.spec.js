@@ -39,14 +39,18 @@ test('safeEdge holds every word that far inside each edge; without it nothing mo
   expect(await inspect(page, 'clean', { safeEdge: 0 })).toEqual([]);
 });
 
-test('with loneWords, a short word alone on a headline line is reported; an accent line, a long word, a one-word headline and plain text are not', async ({ page }) => {
+test('a short word alone on a headline line is reported by default; an accent line, a long word, a one-word headline and plain text are not', async ({ page }) => {
   const tail = 'reword or shorten the headline so it sits with another word';
-  expect(await inspect(page, 'lone-word', { loneWords: true })).toEqual([
+  const found = [
     `"2027" sits alone on a line of the headline in .stranded; ${tail}`,
     `"now" sits alone on a line of the headline in .marked; ${tail}`,
-  ]);
-  // Off by default: no piece runs it yet.
-  expect(await inspect(page, 'lone-word')).toEqual([]);
+  ];
+  // On for every piece: the studio and every test host pass a piece's check options, and
+  // none turns it off.
+  expect(await inspect(page, 'lone-word')).toEqual(found);
+  expect(await inspect(page, 'lone-word', { safeBottom: 56 })).toEqual(found);
+  // Only an explicit loneWords: false leaves it out.
+  expect(await inspect(page, 'lone-word', { loneWords: false })).toEqual([]);
 });
 
 // The studio calls inspectPage on a template iframe's contentDocument, so test that route.

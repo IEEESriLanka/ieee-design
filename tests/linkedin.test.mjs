@@ -249,7 +249,7 @@ test('an announcement is a headline, one line of body and an optional call to ac
     for (const t of treatmentsOf(profile, 'announcement')) {
       const brief = { ...c.brief, profile, title: 'Chapter <news> formed', description: undefined, cta: undefined, link: undefined, kicker: undefined };
       const { html } = buildPiece({ brief, treatment: t.id, profile, assets: profile === MASTER ? cases.find((x) => x.profile === MASTER).assets : {} });
-      assert.ok(html.includes('<h1 class="title" data-fit-floor="48" data-fit="170"><!--headline-->Chapter &lt;news&gt; formed</h1>'), `${profile} ${t.id}`);
+      assert.ok(html.includes('<h1 class="title" data-fit-floor="48" data-fit="170"><!--headline-->Chapter &lt;news&gt; formed</h1>'), `${profile} ${t.id}`);
       for (const cls of ['sub', 'cta', 'link', 'kicker', 'feature-card']) assert.ok(!html.includes(`class="${cls}"`), `${profile} ${t.id} ${cls}`);
     }
   }

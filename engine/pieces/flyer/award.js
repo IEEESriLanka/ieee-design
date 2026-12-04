@@ -4,7 +4,9 @@
 // (handbook/flyer/templates.mjs, awardFlyer); master treatments are new.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, headline, fit, icon, logo, partnerBand, focalPosition } from './parts.js';
+import { esc, headline, cutHeadline, fit, icon, logo, partnerBand, focalPosition } from './parts.js';
+
+const NBSP = '\u00a0';
 
 /** A fit box height for the hero lines, taller in a story, where the type is set larger. */
 const tall = (ctx, px) => (ctx.size === 'story' ? Math.round(px * 1.45) : px);
@@ -88,10 +90,11 @@ function frame(ctx) {
   const c = copy(ctx);
   const lg = logo(ctx, { width: 430 });
   const citation = brief.citation ? fit(120, 'citation', esc(brief.citation)) : '';
-  // Two-tone title, ink line then IEEE blue line, as on Achievement Series 03.
-  const words = String(brief.title ?? (c.body || c.kicker)).split(/\s+/);
-  const half = Math.ceil(words.length / 2);
-  const title2 = `<span class="t-ink">${headline(words.slice(0, half).join(' '))}</span><br><span class="t-blue">${headline(words.slice(half).join(' '))}</span>`;
+  // Two-tone title, ink line then IEEE blue line, as on Achievement Series 03. The lines break
+  // where the bound headline allows, nearest its balance point, so neither is a short word
+  // alone; a title bound whole ("Awards 2026") stays on one line, ink then blue.
+  const cut = cutHeadline(brief.title ?? (c.body || c.kicker), { atBreak: true });
+  const title2 = `<span class="t-ink">${headline(cut.first)}</span>${cut.joint === NBSP ? '&nbsp;' : '<br>'}<span class="t-blue">${headline(cut.second)}</span>`;
   const card = c.single
     ? `<section class="frame-card single">
     <div class="tile">${icon('ribbon')}</div>
@@ -179,10 +182,10 @@ function roll(ctx) {
   const c = copy(ctx);
   const lg = masterLogo(ctx);
   const body = c.body ? `<div class="body">${c.body}</div>` : '';
-  // Two-tone title, Dark Blue then IEEE Blue.
-  const words = String(brief.title ?? c.kicker).split(/\s+/);
-  const half = Math.ceil(words.length / 2);
-  const title = `<span class="t-dark">${headline(words.slice(0, half).join(' '))}</span> <span class="t-blue">${headline(words.slice(half).join(' '))}</span>`;
+  // Two-tone title, Dark Blue then IEEE Blue, cut after the middle word and joined by the space
+  // the bound headline has there, so the colours never open a break the binding closed.
+  const cut = cutHeadline(brief.title ?? c.kicker);
+  const title = `<span class="t-dark">${headline(cut.first)}</span>${cut.joint === NBSP ? '&nbsp;' : ' '}<span class="t-blue">${headline(cut.second)}</span>`;
   const main = c.single
     ? `<div class="roll-single">${masterPhoto(ctx, c)}
     <div class="tile">${icon('ribbon')}</div>

@@ -51,6 +51,34 @@ for (const profile of ['ieee-sri-lanka-section', 'ieee-master']) {
   });
 }
 
+// "Unit awards 2026" is bound whole (headline()), so in a story it is one run wider than the
+// column at its set size: it must shrink to fit its column, not grow its box off the page.
+test('a headline bound into one run shrinks into its column on every master award story', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'measured once, in Chromium');
+  const c = cases.find((x) => x.name === 'ieee-master award');
+  await open(page);
+  for (const t of getProfile(c.profile).treatments.flyer.award) {
+    const built = buildPiece({ brief: c.brief, treatment: t.id, size: 'story', profile: c.profile, assets: c.assets });
+    const r = await page.evaluate(async (b) => {
+      const res = await window.__inspectPiece(b);
+      const doc = document.getElementById('piece').contentDocument;
+      const title = doc.querySelector('.list-title, .two-tone');
+      const range = doc.createRange();
+      range.selectNodeContents(title);
+      const rects = [...range.getClientRects()].filter((x) => x.width);
+      const col = title.parentElement.getBoundingClientRect();
+      return {
+        problems: res.problems,
+        lines: new Set(rects.map((x) => Math.round(x.top))).size,
+        inside: rects.every((x) => x.left >= col.left - 1 && x.right <= col.right + 1),
+      };
+    }, built);
+    expect(r.problems, t.id).toEqual([]);
+    expect(r.lines, `${t.id}: one line`).toBe(1);
+    expect(r.inside, `${t.id}: inside its column`).toBe(true);
+  }
+});
+
 // A declaration the browser cannot parse is dropped without a word (a gradient with an empty
 // stop silently fell back to the rule before it). Every declaration in every part must parse.
 test('every declaration in the flyer CSS is one Chromium accepts', async ({ page, browserName }) => {

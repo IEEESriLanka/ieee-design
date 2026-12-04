@@ -93,9 +93,7 @@ for (const c of cases) {
     await open(page);
     for (const t of getProfile(c.profile).treatments.poster[c.brief.template]) {
       const built = buildPiece({ brief: c.brief, treatment: t.id, profile: c.profile, assets: c.assets });
-      // With the lone-word check on (off in the studio until the flyer's call is made), so no
-      // poster headline leaves a short word alone on a line.
-      const r = await inspectPoster(page, { ...built, check: { ...built.check, loneWords: true } });
+      const r = await inspectPoster(page, built);
       expect(r.problems, `${t.id}: inspectPage`).toEqual([]);
       expect(r.clear, `${t.id}: logo clear space`).toEqual([]);
       if (r.ink !== null) expect(Math.abs(r.ink), `${t.id}: logo mark on the column`).toBeLessThanOrEqual(1.5);

@@ -68,7 +68,8 @@ function treatmentsFor(brief, profile) {
 /**
  * The page script, ported from the ieee.lk flyer templates (handbook/flyer/templates.mjs).
  * Once the photos and fonts are in, it balances every headline (HEADLINE_MARK) whose CSS sets
- * no wrap style of its own, then shrinks any [data-fit] text until it fits its box (to
+ * no wrap style of its own, then holds each [data-fit] box with no max-width to its container
+ * and shrinks its text until it fits the box (to
  * half its size, or to its data-fit-floor in px), then, if the stacked blocks of the piece's
  * root (`fit.root` in registry.js) still reach into the bottom safe area (`fit.safeBottom`
  * px above the partner band, the strip or the bottom edge; SAFE_BOTTOM for the flyer), zooms the copy blocks down together,
@@ -117,6 +118,12 @@ const fitScript = ({ root, zoomFloor, safeBottom }) => `<script>
         img.dataset.inset = String(left / w);
       }
     } catch (e) { /* unreadable: leave the logo in place */ }
+  }
+  // A fit box with no width limit of its own is held to its container, so a headline bound
+  // into one run (headline()) that is wider than the column shrinks rather than growing its
+  // box past the column (in a centred column it would run off both sides of the page).
+  for (const el of document.querySelectorAll('[data-fit]')) {
+    if (getComputedStyle(el).maxWidth === 'none') el.style.maxWidth = '100%';
   }
   for (const el of document.querySelectorAll('[data-fit]')) {
     const max = Number(el.dataset.fit);

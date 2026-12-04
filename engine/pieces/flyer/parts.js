@@ -25,20 +25,82 @@ export const esc = (s) => String(s ?? '')
  */
 export const HEADLINE_MARK = 'headline';
 
+/** A word of this many letters or digits or fewer, alone on a line of a headline, reads as stranded. */
+export const LONE_WORD_MAX = 6;
+
 /**
- * A display headline, escaped, with each word of one or two characters bound to the next by
- * a no-break space ("for a great" never breaks after "a", "13 March" stays together), and
- * the last two words of a headline of four or more words kept together, so no line holds one
+ * Whether a word is short enough to read as stranded alone on a line: LONE_WORD_MAX letters or
+ * digits or fewer, and at least one. Marks (a Sinhala or Tamil vowel sign or virama) and
+ * punctuation are not counted. inspectPage (engine/checks.js) uses this same test.
+ * @param {string} word
+ */
+export function shortWord(word) {
+  const n = String(word).replace(/[^\p{L}\p{N}]/gu, '').length;
+  return n > 0 && n <= LONE_WORD_MAX;
+}
+
+const NBSP = '\u00a0';
+
+/**
+ * A headline's plain text, bound with no-break spaces so no line can hold a short word alone at
+ * either end: each word of one or two characters is bound to the next ("for a great" never
+ * breaks after "a", "13 March" stays together); in a headline of four or more breakable runs the
+ * last two stay together when the last is ten characters or fewer; and in any headline of two
+ * or more words a short last word (shortWord: "2026") is bound to the word before it and a
+ * short first word to the word after it. "Unit awards 2026" so sets on one line, never with
+ * "Unit" or the year alone. Only spaces change: a word, and every cluster in it, stays whole,
+ * and a no-break space in the copy is kept.
+ * @param {string} s
+ */
+export function bindHeadline(s) {
+  const t = String(s ?? '').trim().replace(/[^\S\u00a0]+/g, ' ').replace(/(?<=^|\s)(\S{1,2}) +(?=\S)/g, `$1${NBSP}`);
+  // The runs a line may break between, and whether one is a single short word.
+  const runs = t.split(' ');
+  const lone = (run) => !/\s/.test(run) && shortWord(run);
+  const join = (i) => runs.splice(i, 2, `${runs[i]}${NBSP}${runs[i + 1]}`);
+  // No widow: in a headline of four or more runs, the last two stay together. (With three,
+  // balancing alone picks the better split, unless the last word is short.)
+  if (runs.length >= 4 && runs[runs.length - 1].length <= 10) join(runs.length - 2);
+  else if (runs.length >= 2 && lone(runs[runs.length - 1])) join(runs.length - 2);
+  if (runs.length >= 2 && lone(runs[0])) join(0);
+  return runs.join(' ');
+}
+
+/**
+ * A display headline, escaped and bound (bindHeadline), so no line starts or ends with a short
  * word alone. It starts with HEADLINE_MARK, so the page script balances its lines (text-wrap:
  * balance, where the CSS sets no wrap style of its own) and inspectPage checks them.
+ * @param {string} s
  */
 export function headline(s) {
-  let t = String(s ?? '').trim().replace(/\s+/g, ' ').replace(/(?<=^|\s)(\S{1,2}) +(?=\S)/g, '$1 ');
-  // No widow: in a headline of four or more words, the last two stay together. (With three,
-  // balancing alone picks the better split; binding would strand the first word.)
-  const words = t.split(' ');
-  if (words.length >= 4 && words[words.length - 1].length <= 10) t = `${words.slice(0, -1).join(' ')} ${words[words.length - 1]}`;
-  return `<!--${HEADLINE_MARK}-->${esc(t)}`;
+  return `<!--${HEADLINE_MARK}-->${esc(bindHeadline(s))}`;
+}
+
+/**
+ * A headline cut in two for a two-tone title, as plain bound text (bindHeadline), with `joint`
+ * the space that stood at the cut: ' ' where a line may break, else a no-break space, which the
+ * caller puts back between the two parts. By default the cut falls after the middle word (the
+ * first part takes the extra word of an odd count), for a title whose parts run on inline.
+ * With `atBreak`, for a title set as two lines, it falls at the break the binding allows that
+ * leaves the two parts nearest in length; a headline bound whole has none, so it stays one
+ * line, cut after its middle word for the colour.
+ * @param {string} s
+ * @param {{atBreak?: boolean}} [opts]
+ * @returns {{first: string, second: string, joint: string}}
+ */
+export function cutHeadline(s, { atBreak = false } = {}) {
+  const t = bindHeadline(s);
+  const words = t.split(/[ \u00a0]/);
+  const joints = t.match(/[ \u00a0]/g) ?? [];
+  if (words.length < 2) return { first: t, second: '', joint: '' };
+  const part = (from, to = words.length) => words.slice(from, to).map((w, i) => (i ? joints[from + i - 1] + w : w)).join('');
+  const balance = (k) => Math.abs(part(0, k).length - part(k).length);
+  let k = Math.ceil(words.length / 2);
+  if (atBreak) {
+    const breaks = joints.flatMap((j, i) => (j === ' ' ? [i + 1] : []));
+    if (breaks.length) k = breaks.reduce((best, b) => (balance(b) < balance(best) ? b : best));
+  }
+  return { first: part(0, k), second: part(k), joint: joints[k - 1] };
 }
 
 /**
