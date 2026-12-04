@@ -119,7 +119,15 @@ async function inspectCertificate(page, built) {
       const s = Math.min(box.width / img.naturalWidth, box.height / img.naturalHeight);
       return { fit: css(img).objectFit, drawn: [img.naturalWidth * s, img.naturalHeight * s], natural: [img.naturalWidth, img.naturalHeight] };
     });
-    return { ...r, smallest, smallestBody, outside, name, award, others, frameInZone, margin, gaps, sigGrounds, scans };
+    // Measured layout facts (polish before review): on the Section navy band every signature
+    // stands at least 16 px under the gold rule; on the master band the words end close above
+    // the signatures, so no dead space opens between the date and them.
+    const imgs = [...doc.querySelectorAll('.sig-img')].map((img) => img.getBoundingClientRect());
+    const ruleBottom = main.matches('.s-navy') && band ? band.getBoundingClientRect().top + parseFloat(css(band).borderTopWidth) : null;
+    const underRule = ruleBottom !== null && imgs.length ? Math.min(...imgs.map((q) => q.top)) - ruleBottom : null;
+    const lastWords = Math.max(...[...body.children].map((k) => k.getBoundingClientRect().bottom));
+    const toSignatures = main.matches('.m-band') && imgs.length ? Math.min(...imgs.map((q) => q.top)) - lastWords : null;
+    return { ...r, smallest, smallestBody, outside, name, award, others, frameInZone, margin, gaps, sigGrounds, scans, underRule, toSignatures };
   }, { b: built, mm: MM, checkedFloor: CHECKED_FLOOR });
 }
 
@@ -134,6 +142,9 @@ for (const c of cases) {
       expect(r.problems, `${t.id}: inspectPage`).toEqual([]);
       expect(r.clear, `${t.id}: logo clear space`).toEqual([]);
       expect(r.frameInZone, `${t.id}: the frame stays out of the logo's clear space`).toBe(false);
+      if (r.underRule !== null) expect(r.underRule, `${t.id}: signatures under the gold rule`).toBeGreaterThanOrEqual(16);
+      // 60 px of the floor's clearance and the slot's own 6 px; before the polish it was about 160.
+      if (r.toSignatures !== null) expect(r.toSignatures, `${t.id}: words to signatures`).toBeLessThanOrEqual(90);
       if (r.ink !== null) expect(Math.abs(r.ink), `${t.id}: logo mark on the column`).toBeLessThanOrEqual(1.5);
       expect(r.outside, `${t.id}: inside the 12 mm safe area`).toEqual([]);
       expect(r.margin, `${t.id}: copy ends at least ${FIT_MARGIN} px above the checked floor (zoom ${r.zoom})`).toBeGreaterThanOrEqual(FIT_MARGIN - 0.5);

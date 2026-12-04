@@ -82,7 +82,37 @@ async function inspectPoster(page, built) {
       ? Math.max(...[...el.children].map((ch) => ch.getBoundingClientRect().bottom))
       : el.getBoundingClientRect().bottom);
     const margin = floor - Math.max(...flow.map(bottomOf));
-    return { ...r, smallest, smallestBody, outside, margin, qr: qr ? [qr.width, qr.height] : null };
+    // Measured layout facts (polish before review): the two columns end together; the master
+    // block's rings stay clear of every word and image; a button label is one line.
+    const pair = [['.columns > .col-main', '.columns > .col-side'], ['.sheet > .agenda-block', '.sheet > .facts']]
+      .map(([a, b]) => [main.querySelector(a), main.querySelector(b)]).find(([a, b]) => a && b);
+    const ends = pair ? Math.abs(pair[0].getBoundingClientRect().bottom - pair[1].getBoundingClientRect().bottom) : null;
+    const meets = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const rings = [...main.querySelectorAll('.deco.ring')].map((el) => el.getBoundingClientRect());
+    const onRing = [];
+    if (rings.length) {
+      const tw = doc.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        if (!n.textContent.trim()) continue;
+        const range = doc.createRange();
+        range.selectNodeContents(n);
+        if ([...range.getClientRects()].some((q) => rings.some((g) => meets(q, g)))) onRing.push(n.textContent.trim().slice(0, 30));
+      }
+      for (const img of main.querySelectorAll('img')) if (rings.some((g) => meets(img.getBoundingClientRect(), g))) onRing.push(`img.${img.className}`);
+    }
+    // The lines a button's words take (its icon is not a word).
+    const ctaLines = [...main.querySelectorAll('.cta')].map((el) => {
+      const tops = new Set();
+      const tw = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        if (!n.textContent.trim()) continue;
+        const range = doc.createRange();
+        range.selectNodeContents(n);
+        for (const q of range.getClientRects()) if (q.width) tops.add(Math.round(q.top));
+      }
+      return tops.size;
+    });
+    return { ...r, smallest, smallestBody, outside, margin, qr: qr ? [qr.width, qr.height] : null, ends, onRing, ctaLines };
   }, { b: built, mm: MM, checkedFloor: CHECKED_FLOOR });
 }
 
@@ -104,6 +134,9 @@ for (const c of cases) {
       // 10 pt for the smallest labels, 11 pt for body copy, on the printed page.
       expect(r.smallest, `${t.id}: smallest type`).toBeGreaterThanOrEqual(13.2);
       expect(r.smallestBody, `${t.id}: body copy`).toBeGreaterThanOrEqual(14.6);
+      if (r.ends !== null) expect(r.ends, `${t.id}: the two columns end together`).toBeLessThanOrEqual(2);
+      expect(r.onRing, `${t.id}: nothing under the rings`).toEqual([]);
+      for (const n of r.ctaLines) expect(n, `${t.id}: a button label is one line`).toBe(1);
       if (c.assets.qr) {
         expect(r.qr, `${t.id}: QR code drawn`).not.toBeNull();
         for (const side of r.qr) expect(side / MM, `${t.id}: QR code side in mm`).toBeGreaterThanOrEqual(25);

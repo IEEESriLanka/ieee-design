@@ -69,6 +69,11 @@ img { display: block; }
 .award-name { margin-top: 14px; font-size: 64px; line-height: 1.04; text-wrap: balance; }
 .by { margin-top: 16px; font-size: 22px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
 .side.medal { right: 110px; top: 124px; width: 380px; height: 380px; }
+/* With partners the card sits beside the actions (announcement.js foot). */
+.foot-row { align-self: stretch; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 40px; }
+/* The actions as a column (the link under the call to action), so the two share one row. */
+.foot-row > .acts { margin-top: 0; flex-direction: column; align-items: flex-start; gap: 10px; }
+.foot-row > .partner-card { margin: 0 0 0 auto; }
 /* The partner card: the flyer's white band, as a card at the foot of the copy, the label
    beside the logos. */
 .partner-card { flex: none; margin-top: 14px; align-self: flex-start; }
@@ -197,7 +202,11 @@ html, body { background: #05223E; }
 .medal .emblem-icon { position: relative; width: 170px; height: 170px; stroke: #F2D58C; stroke-width: 1.2; }
 
 /* award / light-band: the award name across a dark band edged in gold */
-.sl-band .recipient { flex: none; display: flex; align-items: center; gap: 26px; }
+/* With partners their card stands at the right of the recipient's row, its label over the logos. */
+.sl-band .recipient { flex: none; align-self: stretch; display: flex; align-items: center; gap: 26px; }
+.sl-band .recipient-text { flex: 1 1 auto; min-width: 0; }
+.sl-band .recipient > .partner-card { margin: 0 0 0 auto; }
+.sl-band .recipient .partners { flex-direction: column; align-items: flex-start; gap: 8px; }
 .sl-band .congrats { font-size: 22px; font-weight: 700; letter-spacing: .24em; text-transform: uppercase; color: #00629B; margin-bottom: 8px; }
 .sl-band .recipient-name { font-weight: 700; color: #0B1220; }
 .sl-band .lead { color: #46566B; }
@@ -218,7 +227,8 @@ html, body { background: #05223E; }
 .sl-news .title { font-size: 76px; }
 .sl-light.sl-news .title { font-weight: 800; letter-spacing: -.03em; }
 .sl-news .sub { margin-top: 18px; max-width: 900px; }
-.sl-news .acts { margin-top: 28px; }
+.sl-news .acts, .sl-news .foot-row { margin-top: 28px; }
+.sl-news .foot-row > .acts { margin-top: 0; }
 
 /* @profile ieee-master */
 /* The IEEE master look, as the flyer sets it: IEEE Blue and Dark Blue lead, Cyan and Dark
@@ -358,7 +368,8 @@ html, body { background: #F1F2F2; }
 /* ---------- announcement */
 .m-news .title { font-size: 72px; }
 .m-block.m-news .sub { margin-top: 18px; max-width: 860px; }
-.m-block.m-news .acts { margin-top: 28px; }
+.m-block.m-news .acts, .m-block.m-news .foot-row { margin-top: 28px; }
+.m-block.m-news .foot-row > .acts { margin-top: 0; }
 /* The headline keeps a 72 px gutter to the card (titles end short of their box). */
 .m-light.m-news .cols { gap: 72px; }
 .m-light.m-news .feature-card { width: 420px; }

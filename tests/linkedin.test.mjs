@@ -204,11 +204,11 @@ test('a person card carries one supporting line: the event when the brief names 
     const noEvent = { ...c.brief, eventTitle: undefined, date: undefined, time: undefined, venue: undefined };
     for (const t of treatmentsOf(profile, 'person')) {
       const both = buildPiece({ brief: c.brief, treatment: t.id, profile, assets: c.assets }).html;
-      assert.ok(both.includes('<div class="event-line">') && !both.includes('<div class="aff">'), `${profile} ${t.id}: the event wins`);
+      assert.ok(both.includes('<div class="event-line" data-cut="1">') && !both.includes('<div class="aff">'), `${profile} ${t.id}: the event wins`);
       const aff = buildPiece({ brief: noEvent, treatment: t.id, profile, assets: c.assets }).html;
       assert.ok(aff.includes(`<div class="aff">${c.brief.affiliation}</div>`) && !aff.includes('class="event-line"'), `${profile} ${t.id}: else the affiliation`);
       const venueOnly = buildPiece({ brief: { ...noEvent, venue: 'Example Hall' }, treatment: t.id, profile, assets: c.assets }).html;
-      assert.ok(venueOnly.includes('<div class="event-line">') && !venueOnly.includes('<div class="aff">'), `${profile} ${t.id}: a venue alone is an event`);
+      assert.ok(venueOnly.includes('<div class="event-line" data-cut="1">') && !venueOnly.includes('<div class="aff">'), `${profile} ${t.id}: a venue alone is an event`);
     }
   }
 });
@@ -249,7 +249,7 @@ test('an announcement is a headline, one line of body and an optional call to ac
     for (const t of treatmentsOf(profile, 'announcement')) {
       const brief = { ...c.brief, profile, title: 'Chapter <news> formed', description: undefined, cta: undefined, link: undefined, kicker: undefined };
       const { html } = buildPiece({ brief, treatment: t.id, profile, assets: profile === MASTER ? cases.find((x) => x.profile === MASTER).assets : {} });
-      assert.ok(html.includes('<h1 class="title" data-fit-floor="48" data-fit="170"><!--headline-->Chapter &lt;news&gt; formed</h1>'), `${profile} ${t.id}`);
+      assert.ok(html.includes('<h1 class="title" data-fit-floor="48" data-fit="170"><!--headline-->Chapter &lt;news&gt;\u00A0formed</h1>'), `${profile} ${t.id}`);
       for (const cls of ['sub', 'cta', 'link', 'kicker', 'feature-card']) assert.ok(!html.includes(`class="${cls}"`), `${profile} ${t.id} ${cls}`);
     }
   }
@@ -372,11 +372,20 @@ test('the award feature card leads with "on receiving the", and the person card 
   }
 });
 
-test('partner logos stand 64 to 76 px high on a card, and the stage card hangs its talk bar in the margin', () => {
+test('partner logos stand 64 to 76 px high on a card', () => {
   const c = cases.find((x) => x.assets.partners?.length);
   const { html } = buildPiece({ brief: c.brief, treatment: treatmentsOf(c.profile, c.brief.template)[0].id, profile: c.profile, assets: c.assets });
   const heights = [...html.matchAll(/class="partner"[^>]*height:([\d.]+)px/g)].map((m) => Number(m[1]));
   assert.ok(heights.length && Math.max(...heights) >= 64, String(heights));
-  assert.match(STYLES[MASTER], /\.m-stage \.topic::before \{[^}]*left: -25px;/);
-  assert.doesNotMatch(STYLES[MASTER], /\.m-stage \.topic \{[^}]*padding-left/);
+});
+
+test('a card marks the lines it can leave out when full, and the page never zooms it, so no type is under 22 px', () => {
+  assert.equal(PIECES.linkedin.fit.zoomFloor, 1);
+  const allowed = new Set(['link 1', 'by 1', 'event-line 1', 'kicker 2', 'gold-kicker 2', 'gold 2', 'congrats 2', 'lead 3']);
+  for (const b of built) {
+    for (const [, cls, rank] of b.out.html.matchAll(/<div class="([\w-]+)[^"]*" data-cut="(\d)"/g)) assert.ok(allowed.has(`${cls} ${rank}`), `${label(b)}: ${cls} ${rank}`);
+    // The link is only left out beside a call to action, and only the light band may lose its lead.
+    if (/class="link" data-cut/.test(b.out.html)) assert.ok(b.out.html.includes('<div class="cta">'), label(b));
+    if (/class="lead" data-cut/.test(b.out.html)) assert.equal(b.treatment.id, 'light-band', label(b));
+  }
 });

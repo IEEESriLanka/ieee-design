@@ -23,8 +23,11 @@ const PROBE = fileURLToPath(new URL('./helpers/layout-probe.js', import.meta.url
 const EDGE = PIECES.linkedin.check.safeEdge;
 /** The page script ends the copy fit.safeBottom above the bottom; inspectPage checks 60. */
 const FIT_MARGIN = PIECES.linkedin.fit.safeBottom - PIECES.linkedin.check.safeBottom;
-/** The smallest label (20 px) zoomed to the floor. */
-const SMALLEST = 20 * (PIECES.linkedin.fit.zoomFloor - 0.03);
+/**
+ * No type on a card renders under 22 px, sample or fullest: a card is never zoomed (zoomFloor 1);
+ * a full one leaves out the lines it marks data-cut instead.
+ */
+const SMALLEST = 22;
 const FULLEST = 'fullest';
 const cases = sampleCases('/', 'linkedin');
 cases.push(...cases.filter((x) => x.name === `${x.profile} ${x.brief.template}`).map(fullLinkedin));
@@ -87,7 +90,36 @@ async function inspectCard(page, built) {
     const co = main.querySelector('.partner-card');
     const column = main.getBoundingClientRect().right - parseFloat(view.getComputedStyle(main).paddingRight);
     const coOver = co ? co.getBoundingClientRect().right - column : null;
-    return { ...r, smallest, outside, margin, coOver };
+    // Measured layout facts (polish before review): the headline keeps 60 px from the panel
+    // beside it; the award feature's left stack and card share a top and a bottom; the stage
+    // card's talk sits on the column (its bar hangs in the margin); a button is one line.
+    const inkRight = (el) => {
+      const range = doc.createRange();
+      range.selectNodeContents(el);
+      return Math.max(...[...range.getClientRects()].map((q) => q.right));
+    };
+    const title = main.querySelector('.m-news .col-main > .title');
+    const panel = main.querySelector('.m-news .feature-card');
+    const gutter = title && panel ? panel.getBoundingClientRect().left - inkRight(title) : null;
+    const stack = main.querySelector('.m-afeature .col-main');
+    const card = main.querySelector('.m-afeature .award-card');
+    const align = stack && card ? [stack, card].map((e) => e.getBoundingClientRect()).reduce((a, b) => [Math.abs(a.top - b.top), Math.abs(a.bottom - b.bottom)]) : null;
+    const topic = main.querySelector('.m-stage .topic');
+    const who = main.querySelector('.m-stage .who');
+    const talk = topic && who ? topic.getBoundingClientRect().left - who.getBoundingClientRect().left : null;
+    // The lines a button's words take (its icon is not a word).
+    const ctaLines = [...main.querySelectorAll('.cta')].map((el) => {
+      const tops = new Set();
+      const tw = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+        if (!n.textContent.trim()) continue;
+        const range = doc.createRange();
+        range.selectNodeContents(n);
+        for (const q of range.getClientRects()) if (q.width) tops.add(Math.round(q.top));
+      }
+      return tops.size;
+    });
+    return { ...r, smallest, outside, margin, coOver, gutter, align, talk, ctaLines, cut: doc.body.dataset.cut ?? '' };
   }, { b: built, edge: EDGE });
 }
 
@@ -107,9 +139,35 @@ for (const c of cases) {
       expect(r.margin, `${t.id}: copy ends at least ${FIT_MARGIN} px above the checked floor (zoom ${r.zoom})`).toBeGreaterThanOrEqual(FIT_MARGIN - 0.5);
       expect(r.smallest, `${t.id}: smallest type`).toBeGreaterThanOrEqual(SMALLEST - 0.1);
       if (r.coOver !== null) expect(r.coOver, `${t.id}: the partner card stays in the copy column`).toBeLessThanOrEqual(0.5);
+      if (r.gutter !== null) expect(r.gutter, `${t.id}: headline to panel`).toBeGreaterThanOrEqual(60);
+      if (r.align !== null) for (const d of r.align) expect(d, `${t.id}: left stack and award card share top and bottom`).toBeLessThanOrEqual(1);
+      if (r.talk !== null) expect(Math.abs(r.talk), `${t.id}: the talk sits on the column`).toBeLessThanOrEqual(0.5);
+      for (const n of r.ctaLines) expect(n, `${t.id}: a button label is one line`).toBe(1);
+      // Only the sample cards keep every line; a fullest card may leave out marked lines.
+      if (!c.name.endsWith(FULLEST)) expect(r.cut, `${t.id}: lines left out`).toBe('');
     }
   });
 }
+
+// A bound pair cannot break: one wider than the card even at the title's fit floor (48 px) is
+// reported as too long, never left to run past its box unseen. Latin and Sinhala.
+test('a bound pair wider than the card at its fit floor is reported, never left to overflow', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'measured once, in Chromium');
+  const c = cases.find((x) => x.name === 'ieee-sri-lanka-section announcement');
+  await open(page);
+  for (const title of ['Ultramicroelectromechanical\u00a0Nanotechnologies', 'විශ්වවිද්‍යාලයීයතාක්ෂණිකයන්ගේ\u00a0සම්මන්ත්‍රණසාකච්ඡාවලියසංවිධානය']) {
+    const built = buildPiece({ brief: { ...c.brief, title }, treatment: 'navy', profile: c.profile, assets: c.assets });
+    const r = await page.evaluate(async (b) => {
+      const res = await window.__inspectPiece(b);
+      const doc = document.getElementById('piece').contentDocument;
+      const h1 = doc.querySelector('.title');
+      return { problems: res.problems, size: parseFloat(getComputedStyle(h1).fontSize), over: h1.scrollWidth - h1.clientWidth };
+    }, built);
+    expect(r.size, title).toBe(48);
+    expect(r.over, title).toBeGreaterThan(0);
+    expect(r.problems, title).toContain('text in .title is too long to fit; shorten it');
+  }
+});
 
 for (const profile of ['ieee-sri-lanka-section', 'ieee-master']) {
   test(`linkedin: ${profile} smoke case in every engine`, async ({ page }) => {

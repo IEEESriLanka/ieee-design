@@ -6,7 +6,10 @@
 import { esc, fit, parseDate } from '../flyer/parts.js';
 import { sectionLogo, masterLogo, partnerCard, kicker, titleHtml, actions, details } from './frame.js';
 
-/** The title in a fit box: four lines at the 48 px floor beside a panel, three across the card. */
+/**
+ * The title in a fit box: four lines at the 48 px floor beside a panel, three across the card;
+ * two (140 px) beside a date tile, where the details follow it in the same column.
+ */
 const title = (brief, max = 210) => fit(max, 'title', titleHtml(brief), 'h1', 48);
 
 /** The date as day, month and weekday when it reads as one, else as written. */
@@ -55,7 +58,7 @@ function date(ctx) {
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
     ${dateTile(brief, 'when')}
-    <div class="col-main">${kicker(brief)}${title(brief)}<div class="rows">${details(brief, { date: false })}</div>${actions(brief)}</div>
+    <div class="col-main">${kicker(brief)}${title(brief, 140)}<div class="rows">${details(brief, { date: false })}</div>${actions(brief)}</div>
   </div></section>
   ${partnerCard(ctx, lg)}
 </main>`;
@@ -97,7 +100,7 @@ function calendar(ctx) {
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
     ${dateTile(brief, 'cal')}
-    <div class="col-main">${kicker(brief)}${title(brief)}<div class="rows">${details(brief, { date: false })}</div>${actions(brief, true)}</div>
+    <div class="col-main">${kicker(brief)}${title(brief, 140)}<div class="rows">${details(brief, { date: false })}</div>${actions(brief, true)}</div>
   </div></section>
   ${partnerCard(ctx, lg)}
 </main>`;

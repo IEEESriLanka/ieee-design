@@ -12,14 +12,16 @@ function copy(ctx) {
   return {
     kicker: esc(brief.kicker ?? 'Congratulations'),
     recipient: fit(96, 'recipient-name', esc(brief.recipient), 'div', 30),
-    lead: `<div class="lead">${esc(brief.lead ?? 'on receiving the')}</div>`,
+    // On the light band, the last line a full card leaves out (data-cut), after the kicker.
+    lead: (cut) => `<div class="lead"${cut ? ' data-cut="3"' : ''}>${esc(brief.lead ?? 'on receiving the')}</div>`,
     award: (max) => fit(max, 'award-name', headline(brief.award), 'div', 44),
     by: [brief.awardingBody, brief.year].filter(Boolean).map(esc).join(' &#183; '),
     photoSrc: assets.photo ? esc(assets.photo.src) : '',
   };
 }
 
-const byLine = (c) => (c.by ? `<div class="by">${c.by}</div>` : '');
+/** The awarding body and year: the first line a full card leaves out (data-cut, index.js). */
+const byLine = (c) => (c.by ? `<div class="by" data-cut="1">${c.by}</div>` : '');
 
 // ------------------------------------------------------------------ Section
 
@@ -41,8 +43,8 @@ function navyGold(ctx) {
   ${sectionMedal(ctx, c)}
   <header class="top">${lg.html}</header>
   <section class="body">
-    <div class="gold-kicker"><span>${c.kicker}</span><i></i></div>
-    ${c.recipient}${c.lead}
+    <div class="gold-kicker" data-cut="2"><span>${c.kicker}</span><i></i></div>
+    ${c.recipient}${c.lead()}
     ${c.award(150)}
     ${byLine(c)}
   </section>
@@ -50,9 +52,11 @@ function navyGold(ctx) {
 </main>`;
 }
 
+/** With partners, their card stands at the right of the recipient's row, its label over the logos. */
 function lightBand(ctx) {
   const c = copy(ctx);
   const lg = sectionLogo(ctx);
+  const card = partnerCard(ctx, lg, 'narrow');
   const photo = c.photoSrc
     ? `<div class="mini${onGradient(ctx) ? ' round' : ''}"><div class="halo"></div><img src="${c.photoSrc}" alt=""></div>`
     : '';
@@ -60,11 +64,10 @@ function lightBand(ctx) {
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   <section class="body">
-    <div class="recipient">${photo}<div class="recipient-text"><div class="congrats">${c.kicker}</div>${c.recipient}${c.lead}</div></div>
+    <div class="recipient">${photo}<div class="recipient-text"><div class="congrats" data-cut="2">${c.kicker}</div>${c.recipient}${c.lead(true)}</div>${card}</div>
     <div class="band">${c.award(130)}</div>
     ${byLine(c)}
   </section>
-  ${partnerCard(ctx, lg)}
   <div class="strip"></div>
 </main>`;
 }
@@ -89,8 +92,8 @@ function hero(ctx) {
   ${medal || '<div class="deco ring r1"></div><div class="deco ring r2"></div>'}
   <header class="top">${lg.html}</header>
   <section class="body">
-    <div class="gold"><span>${c.kicker}</span><i></i></div>
-    ${c.recipient}${c.lead}
+    <div class="gold" data-cut="2"><span>${c.kicker}</span><i></i></div>
+    ${c.recipient}${c.lead()}
     ${c.award(150)}
     ${byLine(c)}
   </section>
@@ -111,8 +114,8 @@ function feature(ctx) {
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
-    <div class="col-main">${medal}<div class="kicker">${c.kicker}</div>${c.recipient}</div>
-    <div class="award-card">${c.lead}${c.award(150)}${byLine(c)}</div>
+    <div class="col-main">${medal}<div class="kicker" data-cut="2">${c.kicker}</div>${c.recipient}</div>
+    <div class="award-card">${c.lead()}${c.award(150)}${byLine(c)}</div>
   </div></section>
   ${partnerCard(ctx, lg)}
 </main>`;

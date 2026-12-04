@@ -452,13 +452,3 @@ test('every sample signer has a scanned signature, so no sample shows a signed l
     for (const sig of sample.brief.signatures) assert.ok(typeof sig.image === 'string' && sig.image.endsWith('.png'), `${sample.file}: ${sig.name}`);
   }
 });
-
-test('a signature is capped inside its slot, and the Section navy band keeps it clear of the gold rule', () => {
-  assert.match(STYLES.shared, /\.sig-ink \{[^}]*height: 52px; padding-top: 6px;/);
-  assert.match(STYLES[SECTION], /\.s-navy \.strip \{[^}]*padding: 16px [^}]*border-top: 4px solid #D4A84B;/);
-});
-
-test('the master band sets the room left above the title, so the date sits with the signatures', () => {
-  assert.match(STYLES[MASTER], /\.m-band \.body::before \{ content: ""; flex: 1 1 0; \}/);
-  assert.doesNotMatch(STYLES[MASTER], /\.m-band \.body::after/);
-});

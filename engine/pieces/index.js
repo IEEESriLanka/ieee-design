@@ -11,7 +11,8 @@ import { STYLES as POSTER_STYLES } from './poster/styles.js';
 import { STYLES as CERTIFICATE_STYLES } from './certificate/styles.js';
 import { STYLES as LINKEDIN_STYLES } from './linkedin/styles.js';
 import { STYLES as SLIDE_STYLES } from './slide/styles.js';
-import { esc, parseDate, HEADLINE_MARK } from './flyer/parts.js';
+import { esc, parseDate } from './flyer/parts.js';
+import { HEADLINE_MARK } from '../headline-mark.js';
 import * as event from './flyer/event.js';
 import * as person from './flyer/person.js';
 import * as award from './flyer/award.js';
@@ -72,7 +73,8 @@ function treatmentsFor(brief, profile) {
  * and shrinks its text until it fits the box (to
  * half its size, or to its data-fit-floor in px), then, if the stacked blocks of the piece's
  * root (`fit.root` in registry.js) still reach into the bottom safe area (`fit.safeBottom`
- * px above the partner band, the strip or the bottom edge; SAFE_BOTTOM for the flyer), zooms the copy blocks down together,
+ * px above the partner band, the strip or the bottom edge; SAFE_BOTTOM for the flyer), leaves out
+ * the lines the piece marks data-cut, lowest number first, until the copy fits, then zooms the copy blocks down together,
  * in steps of 0.03 while above `fit.zoomFloor` (the flyer stops at 76 per cent), so spacing
  * stays even. Bottom clearance is the piece's own padding, which is not zoomed. The body
  * starts as data-ready="0"; the script sets it to "1" when done, in a finally, and records a failure in data-fit-error. whenReady
@@ -156,6 +158,18 @@ const fitScript = ({ root, zoomFloor, safeBottom }) => `<script>
       ? Math.max(...[...el.children].map((c) => c.getBoundingClientRect().bottom))
       : el.getBoundingClientRect().bottom);
     const bottom = () => Math.max(...blocks.map(contentBottom));
+    // A piece may mark lines it can do without (data-cut, the lowest number first): while the
+    // copy still reaches into the bottom safe area they are left out, one at a time, before any
+    // zoom, so a card cuts a line rather than shrink its type. What was cut is recorded on the
+    // body (data-cut) for the studio and the tests.
+    const cuts = [...main.querySelectorAll('[data-cut]')].sort((a, b) => Number(a.dataset.cut) - Number(b.dataset.cut));
+    const cut = [];
+    while (cuts.length && bottom() > limit()) {
+      const el = cuts.shift();
+      cut.push(el.className.split(' ')[0]);
+      el.remove();
+    }
+    if (cut.length) document.body.dataset.cut = cut.join(' ');
     let z = 1;
     while (bottom() > limit() && z > ${zoomFloor}) {
       z -= 0.03;

@@ -104,9 +104,10 @@ export const PIECES = {
     pngScale: 1,
     pdf: null,
     medium: 'screen',
-    // Copy zooms no lower than 0.85, so the smallest label (22 px) is still 19 px, and ends
+    // Copy is never zoomed (zoomFloor 1), so the smallest label stays 22 px in the PNG: copy
+    // that does not fit first loses the lines a card marks data-cut, then is reported. It ends
     // 68 px above the bottom edge (or the footer strip), 8 px clear of the 60 px safe area.
-    fit: { root: '.piece', zoomFloor: 0.86, safeBottom: 68 },
+    fit: { root: '.piece', zoomFloor: 1, safeBottom: 68 },
     // The 60 px safe area on every side: inspectPage's floor sits safeBottom - 8 above the
     // bottom, and safeEdge holds every word and logo 60 px from the left, right and top too.
     check: { safeBottom: 68, safeEdge: 60 },

@@ -3,7 +3,7 @@
 // Pure DOM: takes the template iframe's Document, needs no Node API. Also a short word left
 // alone on a line of a headline.
 
-import { HEADLINE_MARK, shortWord } from './pieces/flyer/parts.js';
+import { HEADLINE_MARK, shortWord } from './headline-mark.js';
 
 /**
  * Default for opts.safeBottom. The checked floor sits safeBottom - 8 px above the bottom band
@@ -81,9 +81,10 @@ export function inspectPage(doc, { safeBottom = SAFE_BOTTOM, safeEdge, loneWords
 
 /**
  * Headline lines that hold one short word (shortWord: LONE_WORD_MAX letters or digits or
- * fewer, the test headline() binds by, in parts.js) alone, in a headline of two or more
- * words. A headline is the element marked data-headline, or the one that holds text headline()
- * marked (engine/pieces/flyer/parts.js, HEADLINE_MARK): its [data-fit] box, else the block that
+ * fewer, counted as graphemes, the test headline() binds by; engine/headline-mark.js) alone, in
+ * a headline of two or more words. A word broken across lines counts on each line it reaches,
+ * never as a short word alone. A headline is the element marked data-headline, or the one that
+ * holds text headline() marked (HEADLINE_MARK): its [data-fit] box, else the block that
  * holds the text. A word inside [data-accent-line], a line the design sets on its own on
  * purpose (the approved flyer's accent year), is never reported.
  */
@@ -108,6 +109,7 @@ function loneWords(main) {
   const out = [];
   for (const title of titles) {
     const words = [];
+    let count = 0;
     const walker = doc.createTreeWalker(title, 4 /* NodeFilter.SHOW_TEXT */);
     for (let t = walker.nextNode(); t; t = walker.nextNode()) {
       if (t.parentElement.closest('svg, script, style')) continue;
@@ -115,11 +117,18 @@ function loneWords(main) {
       for (const m of t.data.matchAll(/\S+/g)) {
         range.setStart(t, m.index);
         range.setEnd(t, m.index + m[0].length);
-        const rect = [...range.getClientRects()].find((r) => r.width && r.height);
-        if (rect) words.push({ text: m[0], rect, exempt });
+        // One rect per line the word reaches (a word broken across lines has several).
+        const parts = [];
+        for (const r of range.getClientRects()) {
+          if (!r.width || !r.height) continue;
+          if (!parts.length || newLine(parts[parts.length - 1], r)) parts.push(r);
+        }
+        if (!parts.length) continue;
+        count++;
+        for (const rect of parts) words.push({ text: m[0], rect, exempt, part: parts.length > 1 });
       }
     }
-    if (words.length < 2) continue;
+    if (count < 2) continue;
     const lines = [];
     for (const w of words) {
       const line = lines[lines.length - 1];
@@ -128,7 +137,7 @@ function loneWords(main) {
       else lines.push([w]);
     }
     for (const [w, ...rest] of lines) {
-      if (rest.length || w.exempt || !shortWord(w.text)) continue;
+      if (rest.length || w.exempt || w.part || !shortWord(w.text)) continue;
       out.push(`"${w.text}" sits alone on a line of the headline in .${title.className.split(' ')[0] || title.tagName.toLowerCase()}; reword or shorten the headline so it sits with another word`);
     }
   }

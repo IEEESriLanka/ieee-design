@@ -4,6 +4,7 @@
 // (handbook/flyer/templates.mjs); the logo slot replaces its whiteLogo.
 
 import { pickLogo, clearSpace, fitPartners } from '../../slots.js';
+import { HEADLINE_MARK, shortWord, graphemes } from '../../headline-mark.js';
 
 /** Height of the white partner band, when partners are supplied. */
 export const PARTNER_BAND = 150;
@@ -17,33 +18,20 @@ export const IDENTIFIER_SIZE = { horizontal: [7405, 1111], stacked: [3608, 2023]
 export const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/**
- * The mark headline() puts before its text: an HTML comment, which has no box, matches no
- * selector and is left out of the export's clone, so it changes nothing drawn. The page script
- * (index.js) balances every marked headline and inspectPage (engine/checks.js) checks each one
- * for a short word alone on a line, so no template can leave either out.
- */
-export const HEADLINE_MARK = 'headline';
-
-/** A word of this many letters or digits or fewer, alone on a line of a headline, reads as stranded. */
-export const LONE_WORD_MAX = 6;
-
-/**
- * Whether a word is short enough to read as stranded alone on a line: LONE_WORD_MAX letters or
- * digits or fewer, and at least one. Marks (a Sinhala or Tamil vowel sign or virama) and
- * punctuation are not counted. inspectPage (engine/checks.js) uses this same test.
- * @param {string} word
- */
-export function shortWord(word) {
-  const n = String(word).replace(/[^\p{L}\p{N}]/gu, '').length;
-  return n > 0 && n <= LONE_WORD_MAX;
-}
+// The headline mark and the one way a word is counted (graphemes), shared with the page script
+// and the lone word check (engine/headline-mark.js). The page script (index.js) balances every
+// marked headline and inspectPage (engine/checks.js) checks each one for a short word alone on a
+// line, so no template can leave either out.
+export { HEADLINE_MARK, LONE_WORD_MAX, shortWord, graphemes } from '../../headline-mark.js';
 
 const NBSP = '\u00a0';
+/** Characters counted as a reader counts them (graphemes), as shortWord counts. */
+const chars = (w) => graphemes(w).length;
 
 /**
  * A headline's plain text, bound with no-break spaces so no line can hold a short word alone at
- * either end: each word of one or two characters is bound to the next ("for a great" never
+ * either end (every count here is in graphemes, as shortWord counts): each word of one or two
+ * characters is bound to the next ("for a great" never
  * breaks after "a", "13 March" stays together); in a headline of four or more breakable runs the
  * last two stay together when the last is ten characters or fewer; and in any headline of two
  * or more words a short last word (shortWord: "2026") is bound to the word before it and a
@@ -53,14 +41,18 @@ const NBSP = '\u00a0';
  * @param {string} s
  */
 export function bindHeadline(s) {
-  const t = String(s ?? '').trim().replace(/[^\S\u00a0]+/g, ' ').replace(/(?<=^|\s)(\S{1,2}) +(?=\S)/g, `$1${NBSP}`);
+  const flat = String(s ?? '').trim().replace(/[^\S\u00a0]+/g, ' ');
+  // A word of one or two characters is bound to the next (a no-break space in the copy is kept).
+  const words = flat.split(/[ \u00a0]/);
+  const gaps = flat.match(/[ \u00a0]/g) ?? [];
+  const t = words.map((w, i) => (i ? (gaps[i - 1] === ' ' && chars(words[i - 1]) <= 2 ? NBSP : gaps[i - 1]) + w : w)).join('');
   // The runs a line may break between, and whether one is a single short word.
   const runs = t.split(' ');
   const lone = (run) => !/\s/.test(run) && shortWord(run);
   const join = (i) => runs.splice(i, 2, `${runs[i]}${NBSP}${runs[i + 1]}`);
   // No widow: in a headline of four or more runs, the last two stay together. (With three,
   // balancing alone picks the better split, unless the last word is short.)
-  if (runs.length >= 4 && runs[runs.length - 1].length <= 10) join(runs.length - 2);
+  if (runs.length >= 4 && chars(runs[runs.length - 1]) <= 10) join(runs.length - 2);
   else if (runs.length >= 2 && lone(runs[runs.length - 1])) join(runs.length - 2);
   if (runs.length >= 2 && lone(runs[0])) join(0);
   return runs.join(' ');
@@ -94,7 +86,7 @@ export function cutHeadline(s, { atBreak = false } = {}) {
   const joints = t.match(/[ \u00a0]/g) ?? [];
   if (words.length < 2) return { first: t, second: '', joint: '' };
   const part = (from, to = words.length) => words.slice(from, to).map((w, i) => (i ? joints[from + i - 1] + w : w)).join('');
-  const balance = (k) => Math.abs(part(0, k).length - part(k).length);
+  const balance = (k) => Math.abs(chars(part(0, k)) - chars(part(k)));
   let k = Math.ceil(words.length / 2);
   if (atBreak) {
     const breaks = joints.flatMap((j, i) => (j === ' ' ? [i + 1] : []));
@@ -125,7 +117,7 @@ export function titleAccent(title, accent) {
 export function wholeDate(s) {
   const words = String(s ?? '').trim().split(/\s+/);
   const datePart = (w) => /^(\d{1,4}(st|nd|rd|th)?,?|[A-Za-z]{3,9}\.?,?)$/.test(w) && !/^(mon|tues|wednes|thurs|fri|satur|sun)day,?$/i.test(w);
-  return words.reduce((out, w, i) => (i === 0 ? w : `${out}${datePart(words[i - 1]) && datePart(w) ? ' ' : ' '}${w}`), '');
+  return words.reduce((out, w, i) => (i === 0 ? w : `${out}${datePart(words[i - 1]) && datePart(w) ? '\u00A0' : ' '}${w}`), '');
 }
 
 /**

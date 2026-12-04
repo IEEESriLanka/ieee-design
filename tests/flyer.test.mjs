@@ -401,11 +401,12 @@ test('a short word (LONE_WORD_MAX letters or digits) at either end of a headline
 
 test('Sinhala and Tamil headlines are bound between whole words only, their clusters untouched', () => {
   const M = `<!--${HEADLINE_MARK}-->`;
-  // Vowel signs and the virama are marks, not letters: "ස්වේච්ඡා" counts four letters.
+  // Words are counted in graphemes (engine/headline-mark.js): a letter with its vowel sign or
+  // virama is one, so "ස්වේච්ඡා" counts four and "சேவை" two (bound to the next word, as "of" is).
   const si = 'ස්වේච්ඡා සේවක දිනය 2027';
   assert.equal(headline(si), `${M}ස්වේච්ඡා${NB}සේවක දිනය${NB}2027`);
   const ta = 'தன்னார்வலர் சேவை தினம் 2027';
-  assert.equal(headline(ta), `${M}தன்னார்வலர் சேவை தினம்${NB}2027`);
+  assert.equal(headline(ta), `${M}தன்னார்வலர் சேவை${NB}தினம்${NB}2027`);
   for (const s of [si, ta]) {
     const text = headline(s).slice(M.length);
     assert.equal(text.replaceAll(NB, ' '), s);

@@ -308,12 +308,6 @@ test('date lines keep the day, month and year together; a break may only follow 
   }
 });
 
-test('a button label never wraps, and the narrow side cards grow to hold it', () => {
-  assert.match(STYLES.shared, /\.cta \{[^}]*white-space: nowrap;/);
-  assert.match(STYLES.shared, /\.col-side \{[^}]*width: min-content; min-width: 252px;/);
-  assert.match(STYLES[MASTER], /\.facts \{[^}]*width: min-content; min-width: 252px;/);
-});
-
 test('a hyphenated agenda word is held whole', () => {
   const c = cases.find((x) => x.profile === MASTER && x.name.endsWith(' event'));
   const { html } = buildPiece({ brief: c.brief, treatment: 'block', profile: MASTER, assets: c.assets });

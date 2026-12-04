@@ -8,6 +8,15 @@ import { sectionLogo, masterLogo, partnerCard, kicker, actions } from './frame.j
 
 /** The headline, in a fit box two lines high at its resting size. */
 const head = (brief, max = 170) => fit(max, 'title', headline(brief.title), 'h1', 48);
+/**
+ * The call to action and link, with the partner card beside them when there are partners (it
+ * wraps under them if the row is too narrow), so the partners take no line of their own.
+ */
+const foot = (ctx, lg, arrow = false) => {
+  const card = partnerCard(ctx, lg, 'narrow');
+  return card ? `<div class="foot-row">${actions(ctx.brief, arrow)}${card}</div>` : actions(ctx.brief, arrow);
+};
+
 /** The one line of body: up to two lines across the card, three in the narrower feature card. */
 const sub = (brief, max = 80) => (brief.description ? fit(max, 'sub', esc(brief.description), 'p', 22) : '');
 
@@ -19,8 +28,7 @@ function navy(ctx) {
   return `<main class="piece linkedin sl-navy sl-news">
   <div class="bloom b1"></div><div class="bloom b2"></div>
   <header class="top">${lg.html}</header>
-  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${actions(brief)}</section>
-  ${partnerCard(ctx, lg)}
+  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${foot(ctx, lg)}</section>
 </main>`;
 }
 
@@ -30,8 +38,7 @@ function light(ctx) {
   return `<main class="piece linkedin sl-light sl-news">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
-  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${actions(brief)}</section>
-  ${partnerCard(ctx, lg)}
+  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${foot(ctx, lg)}</section>
   <div class="strip"></div>
 </main>`;
 }
@@ -59,8 +66,7 @@ function block(ctx) {
   return `<main class="piece linkedin m-block m-news">
   <div class="deco ring r1"></div><div class="deco ring r2"></div>
   <header class="top">${lg.html}</header>
-  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${actions(brief, true)}</section>
-  ${partnerCard(ctx, lg)}
+  <section class="body">${kicker(brief)}${head(brief)}${sub(brief)}${foot(ctx, lg, true)}</section>
 </main>`;
 }
 
