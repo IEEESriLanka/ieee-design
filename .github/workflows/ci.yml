@@ -28,7 +28,6 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: fc-list | sort | head -80
       - run: npm run test:browser:quick -- --project=chromium
       - run: npm run test:render
       - uses: actions/upload-artifact@v4

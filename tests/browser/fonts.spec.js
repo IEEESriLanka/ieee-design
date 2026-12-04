@@ -40,8 +40,10 @@ for (const script of SCRIPTS) {
         el.remove();
         return w;
       };
-      // U+E000 is private use and U+0DF5 is unassigned: no shipped face draws either.
-      const tofu = ['\uE000', '\u0DF5'].map((c) => width(c, stack));
+      // U+0DF5 (Sinhala block) and U+0B80 (Tamil block) are unassigned, so no font on any
+      // system draws them: both measure as .notdef. A private use codepoint is not safe here:
+      // Linux runners carry Unifont CSUR, which draws U+E000 as a real 1 em glyph.
+      const tofu = ['\u0DF5', '\u0B80'].map((c) => width(c, stack));
       const graphemes = [...new Intl.Segmenter(lang, { granularity: 'grapheme' }).segment(text)]
         .map((s) => s.segment)
         .filter((s) => s.trim());
