@@ -24,8 +24,9 @@ test('the catalog lists every flyer treatment of every sample at both sizes', ()
 
 test('entry keys and golden paths follow the layout', () => {
   for (const e of loadCatalog()) {
-    assert.equal(e.key, `${e.piece}/${e.profile}/${e.template}-${e.treatment}-${e.size}`);
-    assert.equal(relative(GOLDENS, e.golden).split('\\').join('/'), `${e.piece}/${e.profile}/${e.template}-${e.treatment}-${e.size}.png`);
+    const suffix = e.sample !== e.template ? `-${e.sample}` : '';
+    assert.equal(e.key, `${e.piece}/${e.profile}/${e.template}-${e.treatment}-${e.size}${suffix}`);
+    assert.equal(relative(GOLDENS, e.golden).split('\\').join('/'), `${e.piece}/${e.profile}/${e.template}-${e.treatment}-${e.size}${suffix}.png`);
     assert.ok(e.title && e.note);
   }
 });

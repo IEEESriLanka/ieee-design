@@ -36,6 +36,9 @@ export function parseApprovals(text) {
 
 export const readApprovals = (file = APPROVALS_FILE) => parseApprovals(readFileSync(file, 'utf8'));
 
+/** Approval template key: primary sample uses template; variant sample uses template-sample. */
+export const approvalTemplate = (e) => (e.sample && e.sample !== e.template ? `${e.template}-${e.sample}` : e.template);
+
 /** Whether the entry's (piece, profile, template, treatment) has a row; size is not a column. */
 export const isApproved = (rows, e) =>
-  rows.some((r) => r.piece === e.piece && r.profile === e.profile && r.template === e.template && r.treatment === e.treatment);
+  rows.some((r) => r.piece === e.piece && r.profile === e.profile && r.template === approvalTemplate(e) && r.treatment === e.treatment);

@@ -6,6 +6,7 @@
 // guaranteed WCAG AA text contrast.
 
 import { probeImage } from './image-probe.js';
+import { BG_TONES, tonePixels } from '../engine/tone.js';
 
 /**
  * The box each photo slot must cover, by piece, in export pixels.
@@ -36,18 +37,6 @@ export const PHOTO_BOX = {
  */
 export const coverScale = (image, box) => Math.min(1, Math.max(box.width / image.width, box.height / image.height));
 
-/**
- * Palette presets for pre-baked opaque background atmospheres.
- * Every highlight stop stays strictly within WCAG AA contrast bounds for its treatment's text.
- */
-const BG_TONES = {
-  sectionNavy: { shadow: [1, 12, 42], highlight: [22, 108, 178], ground: [0, 10, 39], fadeFrom: 0.62, fadeTo: 0.98, chroma: 0.28 },
-  masterDark: { shadow: [0, 28, 64], highlight: [20, 104, 172], ground: [0, 40, 85], fadeFrom: 0.62, fadeTo: 0.98, chroma: 0.28 },
-  masterBlue: { shadow: [0, 52, 94], highlight: [24, 132, 190], ground: [0, 98, 155], fadeFrom: 0.68, fadeTo: 1.0, chroma: 0.28 },
-  sectionLight: { shadow: [188, 218, 242], highlight: [242, 245, 249], ground: [242, 245, 249], fadeFrom: 0.66, fadeTo: 1.0, chroma: 0.16 },
-  masterLight: { shadow: [194, 212, 226], highlight: [241, 242, 242], ground: [241, 242, 242], fadeFrom: 0.66, fadeTo: 1.0, chroma: 0.14 },
-};
-
 function makeCanvas(w, h) {
   if (typeof OffscreenCanvas !== 'undefined') return new OffscreenCanvas(w, h);
   const c = document.createElement('canvas');
@@ -77,50 +66,13 @@ async function bakeBackgroundTones(bitmap, info) {
   const srcCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
   srcCtx.drawImage(bitmap, 0, 0, w, h);
   const base = srcCtx.getImageData(0, 0, w, h).data;
-  const mean = Number.isFinite(info?.meanLum) ? info.meanLum / 255 : 0.5;
-  // Adaptive gamma keeps bright scenes controlled and dark scenes legible.
-  const gamma = mean > 0.62 ? 1.32 : mean < 0.3 ? 0.78 : 1.02;
-
   const outCanvas = makeCanvas(w, h);
   const outCtx = outCanvas.getContext('2d');
   const tones = {};
 
-  for (const [name, p] of Object.entries(BG_TONES)) {
+  for (const [name, preset] of Object.entries(BG_TONES)) {
     const img = outCtx.createImageData(w, h);
-    const dst = img.data;
-    const span = Math.max(0.01, p.fadeTo - p.fadeFrom);
-    for (let y = 0; y < h; y++) {
-      const yn = y / Math.max(1, h - 1);
-      const fadeRaw = yn <= p.fadeFrom ? 0 : yn >= p.fadeTo ? 1 : (yn - p.fadeFrom) / span;
-      const fade = fadeRaw * fadeRaw * (3 - 2 * fadeRaw);
-      const keep = 1 - fade;
-      const row = y * w * 4;
-      for (let x = 0; x < w; x++) {
-        const i = row + x * 4;
-        const r = base[i];
-        const g = base[i + 1];
-        const b = base[i + 2];
-        const lum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-        const u = Math.min(1, Math.max(0, Math.pow(lum, gamma)));
-        // Gentle S-curve lifts midtone highlights so scene photography reads crisply without washing text.
-        const sc = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-        const v = u * 0.55 + sc * 0.45;
-        // Blend shadow -> highlight along the brand ramp, plus subtle natural hue warmth.
-        let tr = p.shadow[0] + (p.highlight[0] - p.shadow[0]) * v;
-        let tg = p.shadow[1] + (p.highlight[1] - p.shadow[1]) * v;
-        let tb = p.shadow[2] + (p.highlight[2] - p.shadow[2]) * v;
-        const cr = (r - lum * 255) * p.chroma;
-        const cg = (g - lum * 255) * p.chroma;
-        const cb = (b - lum * 255) * p.chroma;
-        tr = Math.min(255, Math.max(0, tr + cr));
-        tg = Math.min(255, Math.max(0, tg + cg));
-        tb = Math.min(255, Math.max(0, tb + cb));
-        dst[i] = Math.round(tr * keep + p.ground[0] * fade);
-        dst[i + 1] = Math.round(tg * keep + p.ground[1] * fade);
-        dst[i + 2] = Math.round(tb * keep + p.ground[2] * fade);
-        dst[i + 3] = 255;
-      }
-    }
+    tonePixels(base, w, h, info?.meanLum, preset, img.data);
     outCtx.putImageData(img, 0, 0);
     const blob = await canvasToBlob(outCanvas, 'image/jpeg', 0.9);
     if (blob) tones[name] = URL.createObjectURL(blob);

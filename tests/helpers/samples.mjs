@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { analysePixels } from '../../studio/image-probe.js';
+import { BG_TONES, tonePixels } from '../../engine/tone.js';
 import { isCutout, MAX_AGENDA } from '../../engine/rules.js';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -21,20 +22,36 @@ export function loadSamples(piece = 'flyer') {
     for (const name of readdirSync(join(SAMPLES, profile)).filter((n) => n.startsWith(`${piece}-`) && n.endsWith('.json')).sort()) {
       const file = join(SAMPLES, profile, name);
       const brief = JSON.parse(readFileSync(file, 'utf8'));
-      out.push({ file, profile, template: brief.template, brief });
+      const sample = name.slice(piece.length + 1, -'.json'.length);
+      out.push({ file, profile, template: brief.template, sample, brief });
     }
   }
   return out;
 }
 
 const cache = new Map();
+const toneCache = new Map();
 function info(path) {
   if (!cache.has(path)) {
     const png = PNG.sync.read(readFileSync(path));
-    const { edgeAlpha, hasAlpha } = analysePixels(png.data, png.width, png.height);
-    cache.set(path, { width: png.width, height: png.height, cutout: isCutout({ hasAlpha, edgeAlpha }) });
+    const { edgeAlpha, hasAlpha, meanLum } = analysePixels(png.data, png.width, png.height);
+    cache.set(path, { width: png.width, height: png.height, meanLum, cutout: isCutout({ hasAlpha, edgeAlpha }) });
   }
   return cache.get(path);
+}
+function tonesOf(path) {
+  if (!toneCache.has(path)) {
+    const png = PNG.sync.read(readFileSync(path));
+    const { meanLum } = info(path);
+    const out = {};
+    for (const [name, preset] of Object.entries(BG_TONES)) {
+      const toned = new PNG({ width: png.width, height: png.height });
+      tonePixels(png.data, png.width, png.height, meanLum, preset, toned.data);
+      out[name] = `data:image/png;base64,${PNG.sync.write(toned).toString('base64')}`;
+    }
+    toneCache.set(path, out);
+  }
+  return toneCache.get(path);
 }
 
 /**
@@ -77,6 +94,20 @@ export function sampleAssets(briefFile, brief, urlBase = '/') {
     const r = resolveSlot(brief.qr);
     assets.qr = { src: r.url, width: r.width, height: r.height };
   }
+  if (brief.background) {
+    const src = typeof brief.background === 'string' ? brief.background : brief.background.src;
+    if (src && !src.startsWith('upload:')) {
+      const r = resolveSlot(brief.background);
+      const filePath = resolve(dir, src);
+      assets.background = {
+        src: r.url,
+        width: r.width,
+        height: r.height,
+        tones: tonesOf(filePath),
+        ...(brief.background.focal ? { focal: brief.background.focal } : {}),
+      };
+    }
+  }
   // A signature with no image, or an upload placeholder, is a line to sign by hand.
   if (Array.isArray(brief.signatures)) {
     assets.signatures = brief.signatures.map((s) => {
@@ -84,6 +115,14 @@ export function sampleAssets(briefFile, brief, urlBase = '/') {
       if (!src || src.startsWith('upload:')) return null;
       const r = resolveSlot(s.image);
       return { src: r.url, width: r.width, height: r.height };
+    });
+  }
+  if (Array.isArray(brief.speakers) && brief.piece === 'flyer' && brief.template === 'event') {
+    assets.speakers = brief.speakers.map((s) => {
+      const src = typeof s?.photo === 'string' ? s.photo : s?.photo?.src;
+      if (!src || src.startsWith('upload:')) return null;
+      const r = resolveSlot(s.photo);
+      return { src: r.url, width: r.width, height: r.height, cutout: r.cutout };
     });
   }
   return assets;
@@ -104,7 +143,8 @@ export function sampleCases(urlBase = '/', piece = 'flyer') {
   const cases = [];
   for (const s of loadSamples(piece)) {
     const assets = sampleAssets(s.file, s.brief, urlBase);
-    cases.push({ name: `${s.profile} ${s.template}`, profile: s.profile, brief: s.brief, assets });
+    const label = s.sample ?? s.template;
+    cases.push({ name: `${s.profile} ${label}`, profile: s.profile, brief: s.brief, assets });
     if (piece === 'flyer' && s.template === 'award') {
       const several = s.brief.awards.length > 1;
       const awards = several
@@ -141,7 +181,7 @@ export function sampleCases(urlBase = '/', piece = 'flyer') {
       const brief = { ...s.brief, ...other };
       cases.push({ name: `${s.profile} talk ${master ? 'ordinary photo' : 'on gradient'}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }
-    if (s.profile === 'ieee-master' && (s.template === 'event' || s.template === 'talk' || (piece === 'certificate' && s.template === 'participation'))) {
+    if (s.profile === 'ieee-master' && ((s.template === 'event' && s.sample === 'event') || s.template === 'talk' || (piece === 'certificate' && s.template === 'participation'))) {
       const { logos, ...brief } = s.brief;
       cases.push({ name: `ieee-master ${s.template} no logo`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }

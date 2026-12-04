@@ -1,0 +1,49 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "event",
+  "size": "post",
+  "kicker": "Panel discussion",
+  "title": "Engineering Grid Resilience",
+  "accent": "2027",
+  "description": "Four IEEE leaders unpack smart microgrids, storage and power quality across Sri Lanka.",
+  "highlights": [
+    "Live Q&A",
+    "Open to all",
+    "CPD eligible"
+  ],
+  "speakers": [
+    {
+      "name": "Prof. Alex Sample",
+      "role": "Moderator",
+      "affiliation": "IEEE Sri Lanka Section",
+      "photo": "../assets/person-cutout.png"
+    },
+    {
+      "name": "Dr. Jamie Example",
+      "role": "Panelist",
+      "affiliation": "Sample University",
+      "photo": "../assets/person-on-gradient.png",
+      "photoOnGradient": true
+    },
+    {
+      "name": "Dr. Riley Placeholder",
+      "role": "Panelist",
+      "affiliation": "Example Power Labs",
+      "photo": "../assets/person-cutout.png"
+    },
+    {
+      "name": "Taylor Sample",
+      "role": "Panelist",
+      "affiliation": "Sample Grid Systems",
+      "photo": "../assets/person-cutout.png"
+    }
+  ],
+  "date": "Saturday, 14 November 2027",
+  "time": "6.30 pm to 8.00 pm IST",
+  "venue": "Example Auditorium, Colombo",
+  "cta": "Register now",
+  "link": "example.org/grid-panel",
+  "qr": "../assets/sample-qr.png"
+}

@@ -85,7 +85,8 @@ async function exportTreatment(page, id) {
 
 for (const [id, group] of groups) {
   const [first] = group;
-  test(`@goldens ${first.piece} ${first.profile} ${first.template} at ${first.size} matches its goldens`, async ({ page, browserName }) => {
+  const variant = first.sample !== first.template ? ` (${first.sample})` : '';
+  test(`@goldens ${first.piece} ${first.profile} ${first.template}${variant} at ${first.size} matches its goldens`, async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'goldens are Chromium only (R8)');
     test.setTimeout(120_000);
     await openStudio(page, first.briefFile, first.size);
@@ -129,7 +130,8 @@ const PROBE = fileURLToPath(new URL('./helpers/layout-probe.js', import.meta.url
 
 for (const [, group] of groups) {
   const [first] = group;
-  test(`@goldens export draws what Chrome draws: ${first.piece} ${first.profile} ${first.template} at ${first.size}`, async ({ page, browser, browserName, baseURL }) => {
+  const variant = first.sample !== first.template ? ` (${first.sample})` : '';
+  test(`@goldens export draws what Chrome draws: ${first.piece} ${first.profile} ${first.template}${variant} at ${first.size}`, async ({ page, browser, browserName, baseURL }) => {
     test.skip(browserName !== 'chromium', 'goldens are Chromium only (R8)');
     test.setTimeout(180_000);
     await page.addInitScript({ path: PROBE });

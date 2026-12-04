@@ -1,0 +1,58 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "flyer",
+  "template": "event",
+  "size": "post",
+  "kicker": "Panel discussion",
+  "title": "Engineering Grid Resilience",
+  "accent": "2027",
+  "description": "Four IEEE leaders unpack smart microgrids, storage and power quality for student and young professional members.",
+  "highlights": [
+    "Live Q&A",
+    "Open to all",
+    "Free entry"
+  ],
+  "speakers": [
+    {
+      "name": "Prof. Alex Sample",
+      "role": "Moderator",
+      "affiliation": "Example University",
+      "photo": "../assets/person-photo.png"
+    },
+    {
+      "name": "Dr. Jamie Example",
+      "role": "Panelist",
+      "affiliation": "Sample Engineering Labs",
+      "photo": "../assets/person-cutout.png"
+    },
+    {
+      "name": "Dr. Riley Placeholder",
+      "role": "Panelist",
+      "affiliation": "Example Power Systems",
+      "photo": "../assets/person-photo.png"
+    },
+    {
+      "name": "Taylor Sample",
+      "role": "Panelist",
+      "affiliation": "Sample Tech Institute",
+      "photo": "../assets/person-photo.png"
+    }
+  ],
+  "date": "Saturday, 14 November 2027",
+  "time": "6.30 pm to 8.00 pm IST",
+  "venue": "Example Hall, Sample University",
+  "cta": "Register now",
+  "link": "example.org/grid-panel",
+  "qr": "../assets/sample-qr.png",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ]
+}

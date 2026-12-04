@@ -10,6 +10,12 @@ Every template and treatment is approved by Sachintha (the Section Editor) at fu
 | flyer | ieee-sri-lanka-section | event | navy | 2026-12-03 | Sachintha Wickramasinghe |
 | flyer | ieee-sri-lanka-section | event | light | 2026-12-03 | Sachintha Wickramasinghe |
 | flyer | ieee-sri-lanka-section | event | date | 2026-12-03 | Sachintha Wickramasinghe |
+| flyer | ieee-sri-lanka-section | event-panel | navy | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-sri-lanka-section | event-panel | light | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-sri-lanka-section | event-panel | date | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-sri-lanka-section | event-scene | navy | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-sri-lanka-section | event-scene | light | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-sri-lanka-section | event-scene | date | 2026-12-04 | Sachintha Wickramasinghe |
 | flyer | ieee-sri-lanka-section | person | spotlight | 2026-12-03 | Sachintha Wickramasinghe |
 | flyer | ieee-sri-lanka-section | person | card | 2026-12-03 | Sachintha Wickramasinghe |
 | flyer | ieee-sri-lanka-section | person | halo | 2026-12-03 | Sachintha Wickramasinghe |
@@ -22,6 +28,12 @@ Every template and treatment is approved by Sachintha (the Section Editor) at fu
 | flyer | ieee-master | event | feature | 2026-12-03 | Sachintha Wickramasinghe |
 | flyer | ieee-master | event | block | 2026-12-03 | Sachintha Wickramasinghe |
 | flyer | ieee-master | event | calendar | 2026-12-03 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-panel | feature | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-panel | block | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-panel | calendar | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | feature | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | block | 2026-12-04 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | calendar | 2026-12-04 | Sachintha Wickramasinghe |
 | flyer | ieee-master | person | portrait | 2026-12-03 | Sachintha Wickramasinghe |
 | flyer | ieee-master | person | stage | 2026-12-03 | Sachintha Wickramasinghe |
 | flyer | ieee-master | person | card | 2026-12-03 | Sachintha Wickramasinghe |
@@ -74,6 +86,8 @@ Every template and treatment is approved by Sachintha (the Section Editor) at fu
 Approval as given, 2026-12-03, for the flyer sheets of both profiles (post and story, tiles A to L): "Approve all 24".
 
 Approval as given, 2026-12-04, for the poster, certificate, LinkedIn card and slide cover sheets of both profiles (42 treatments), together with the re-made ieee-master award hero, feature and roll story flyers (title now on one line), which replace the 2026-12-03 story images: "Approve all".
+
+Approval as given, 2026-12-04, for the speaker lineup event flyer sheets (post and story, 4-speaker, 6-speaker and 3-speaker lead-promoted with portraits across all six event treatments) and the event flyer background visual sheets (auto atmosphere/banner and full atmosphere across all six event treatments) of both profiles on the New Flyers Review Board, plus the updated design.ieee.lk header, footer and Get the kit UI: "approve and start with next steps! get them done and deploy!".
 
 ## Website
 

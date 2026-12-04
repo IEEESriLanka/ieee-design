@@ -40,15 +40,26 @@ const placeholder = (v) => (v && typeof v === 'object' ? { ...v, src: PLACEHOLDE
 export function linkBrief(sample, treatment) {
   const b = structuredClone(sample);
   b.treatment = treatment;
-  for (const key of ['logo', 'photo', 'qr']) if (b[key] !== undefined) b[key] = placeholder(b[key]);
+  for (const key of ['logo', 'photo', 'qr', 'background']) if (b[key] !== undefined) b[key] = placeholder(b[key]);
   for (const key of ['logos', 'partners', 'photos']) if (Array.isArray(b[key])) b[key] = b[key].map(placeholder);
   if (Array.isArray(b.signatures)) {
     b.signatures = b.signatures.map((s) => (s && typeof s === 'object' && s.image !== undefined ? { ...s, image: placeholder(s.image) } : s));
+  }
+  if (Array.isArray(b.speakers)) {
+    b.speakers = b.speakers.map((s) => (s && typeof s === 'object' && s.photo !== undefined ? { ...s, photo: placeholder(s.photo) } : s));
   }
   return b;
 }
 
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
+const SAMPLE_LABELS = { panel: 'Speaker lineup', scene: 'Event + scene' };
+const SAMPLE_ORDER = ['event', 'panel', 'scene'];
+const sampleRank = (e) => {
+  if (e.sample === e.template) return 0;
+  const i = SAMPLE_ORDER.indexOf(e.sample);
+  return i >= 0 ? i : 99;
+};
+const templateLabel = (e) => (e.sample && e.sample !== e.template ? (SAMPLE_LABELS[e.sample] ?? `${cap(e.template)} (${e.sample})`) : cap(e.template));
 
 /**
  * @typedef {object} GalleryEntry
@@ -78,6 +89,7 @@ export function galleryEntries({ approvals = readApprovals(), catalog = loadCata
         piece: e.piece,
         profile: e.profile,
         template: e.template,
+        sample: e.sample,
         treatment: e.treatment,
         title: e.title,
         note: e.note,
@@ -85,11 +97,12 @@ export function galleryEntries({ approvals = readApprovals(), catalog = loadCata
         thumbWidth: thumbWidth(e.piece),
         thumb: `${e.piece}/${e.profile}/${e.template}-${e.treatment}${suffix}.webp`,
         href: `/studio/${briefToFragment(linkBrief(sample, e.treatment))}`,
-        alt: `${e.title} treatment of the ${e.template} ${PIECES[e.piece].noun}, ${profileName}, shown with sample copy`,
+        alt: `${e.title} treatment of the ${templateLabel(e).toLowerCase()} ${PIECES[e.piece].noun}, ${profileName}, shown with sample copy`,
         order: [
           PIECE_IDS.indexOf(e.piece),
           profiles.indexOf(e.profile),
           TEMPLATES[e.piece].indexOf(e.template),
+          sampleRank(e),
           profile.treatments[e.piece][e.template].findIndex((t) => t.id === e.treatment),
         ],
       };
@@ -141,10 +154,10 @@ export function galleryHtml(entries, sizes) {
     return `<li class="gallery-tile">
       <div class="tile-stage">${img}</div>
       <div class="tile-body">
-        <p class="tile-template">${esc(cap(e.template))}</p>
+        <p class="tile-template">${esc(templateLabel(e))}</p>
         <h4 class="tile-title">${esc(e.title)}</h4>
         <p class="tile-note">${esc(e.note)}</p>
-        <a class="tile-open" href="${esc(e.href)}" aria-label="Open the ${esc(e.title.toLowerCase())} ${esc(e.template)} ${esc(PIECES[e.piece].noun)} in the studio">Open in the studio</a>
+        <a class="tile-open" href="${esc(e.href)}" aria-label="Open the ${esc(e.title.toLowerCase())} ${esc(templateLabel(e).toLowerCase())} ${esc(PIECES[e.piece].noun)} in the studio">Open in the studio</a>
       </div>
     </li>`;
   };

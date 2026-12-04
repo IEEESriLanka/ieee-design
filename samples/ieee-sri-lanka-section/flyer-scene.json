@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "event",
+  "size": "post",
+  "kicker": "Annual Flagship Summit",
+  "title": "Robotics & Autonomous Systems",
+  "accent": "2027",
+  "description": "Hands-on labs, industry showcases and technical talks for student and young professional members.",
+  "highlights": [
+    "Live demos",
+    "Free entry",
+    "Lunch included"
+  ],
+  "background": "../assets/sample-scene.png",
+  "backgroundStyle": "auto",
+  "date": "Saturday, 21 November 2027",
+  "time": "9.00 am to 4.30 pm IST",
+  "venue": "Example Auditorium, Colombo",
+  "cta": "Reserve your seat",
+  "link": "example.org/robotics-2027",
+  "qr": "../assets/sample-qr.png"
+}
