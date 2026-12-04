@@ -23,6 +23,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { briefToFragment } from '../../../engine/brief.js';
 import { PIECES } from '../../../engine/pieces/registry.js';
+import { parseHeaders } from '../../../scripts/assets-server.mjs';
 import { loadPages } from '../../../site/pages.mjs';
 import { readPdf } from '../../helpers/pdf.mjs';
 
@@ -76,9 +77,15 @@ export async function watchCsp(page) {
 /** The response's Content-Security-Policy headers, each as sent. */
 const cspHeaders = (response) => response.headersArray().then((all) => all.filter((h) => h.name.toLowerCase() === 'content-security-policy').map((h) => h.value));
 
-/** Asserts the policy headers every response of the site carries. */
+/** The policy public/_headers declares for every path: what a deployment must send as it is. */
+const DECLARED_CSP = parseHeaders(readFileSync(new URL('public/_headers', ROOT), 'utf8'))
+  .flatMap((rule) => rule.headers).find(([name]) => name.toLowerCase() === 'content-security-policy')[1];
+
+/** Asserts the policy headers every response of the site carries, the CSP being the declared one. */
 async function expectPolicy(response, what) {
-  expect(await cspHeaders(response), `${what}: one Content-Security-Policy header`).toHaveLength(1);
+  const csp = await cspHeaders(response);
+  expect(csp, `${what}: one Content-Security-Policy header`).toHaveLength(1);
+  expect(csp[0], `${what}: the Content-Security-Policy of public/_headers`).toBe(DECLARED_CSP);
   const headers = await response.allHeaders();
   expect(headers['referrer-policy'], what).toBe('no-referrer');
   expect(headers['x-content-type-options'], what).toBe('nosniff');
@@ -214,6 +221,7 @@ export function deploymentTests(origin) {
     for (const path of [`/404-check-${Math.random().toString(36).slice(2)}/`, `/guides/404-check-${Date.now()}`]) {
       const response = await page.goto(`${origin()}${path}`);
       expect(response.status(), path).toBe(404);
+      await expectPolicy(response, path);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(NOT_FOUND_HEADING);
     }
     expect(problems).toEqual([]);
