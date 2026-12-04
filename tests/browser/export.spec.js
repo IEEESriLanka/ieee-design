@@ -31,7 +31,10 @@ test.describe('wrapped text', () => {
     expect(r.lines).toBeGreaterThan(60);
     expect(r.problems).toEqual([]);
     const shot = await page.locator('#frame').screenshot();
-    expect(diffRatio(shot, await page.evaluate(() => window.__exportWrap()))).toBeLessThanOrEqual(0.005);
+    const exported = await page.evaluate(() => window.__exportWrap());
+    await test.info().attach('frame.png', { body: shot, contentType: 'image/png' });
+    await test.info().attach('export.png', { body: Buffer.from(exported.replace(/^data:[^,]*,/, ''), 'base64'), contentType: 'image/png' });
+    expect(diffRatio(shot, exported)).toBeLessThanOrEqual(0.005);
   });
 
   // Should the image measure text a shade wider than the frame did (another engine, another

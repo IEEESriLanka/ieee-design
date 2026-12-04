@@ -62,7 +62,7 @@ for (const script of SCRIPTS) {
     for (const c of r.cells) {
       expect(c.stack, c.g).toBeGreaterThan(0);
       expect(Math.abs(c.stack - c.probe), `${c.g} drawn by ${script.family}`).toBeLessThan(0.5);
-      for (const t of r.tofu) expect(Math.abs(c.stack - t), `${c.g} is not .notdef`).toBeGreaterThan(0.5);
+      for (const t of r.tofu) expect(Math.abs(c.stack - t), `${c.g} is not .notdef (stack ${c.stack}, probe ${c.probe}, tofu ${r.tofu.join(" ")})`).toBeGreaterThan(0.5);
     }
   });
 }
