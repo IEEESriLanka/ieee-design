@@ -500,8 +500,9 @@ test('with reduced motion nothing moves: no reveal, no float, no drift, no hover
     }));
     expect(r, route).toEqual({ reveal: 0, animations: 0, hidden: 0 });
   }
-  await page.goto(`${origin}/`);
-  const card = page.locator('.link-card').first();
+  // The gallery tiles lift on hover without reduced motion (the home page has no hover cards).
+  await page.goto(`${origin}/gallery/`);
+  const card = page.locator('.gallery-tile').first();
   await card.scrollIntoViewIfNeeded();
   await card.hover();
   expect(await card.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
