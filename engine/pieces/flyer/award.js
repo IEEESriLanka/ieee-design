@@ -4,7 +4,7 @@
 // (handbook/flyer/templates.mjs, awardFlyer); master treatments are new.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, headline, cutHeadline, fit, icon, logo, partnerBand, focalPosition } from './parts.js';
+import { esc, headline, cutHeadline, fit, icon, logo, partnerBand, focalPosition, backgroundBackdrop, backgroundBanner, backgroundMode } from './parts.js';
 
 const NBSP = '\u00a0';
 
@@ -25,6 +25,8 @@ function copy(ctx) {
     body,
     lead: esc(brief.lead ?? 'on receiving the'),
     photoSrc: assets.photo ? esc(assets.photo.src) : '',
+    hasBg: Boolean(assets.background?.src),
+    bgPref: brief.backgroundStyle,
     num: (i) => String(i + 1).padStart(2, '0'),
   };
 }
@@ -49,11 +51,15 @@ function navyGold(ctx) {
   <section class="hero">${fit(tall(ctx, photo ? 260 : 360), 'award-name', headline(c.a.award))}${c.body ? `<div class="body">${c.body}</div>` : ''}</section>
   ${citation}`
     : `${heading}<ol class="award-list">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></li>`).join('')}</ol>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
-  return `<main class="flyer navy award-navy${c.single ? '' : ' multi'}">
-  <div class="bloom b1"></div><div class="bloom b2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere' }) : '<div class="bloom b1"></div><div class="bloom b2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer navy award-navy${c.single ? '' : ' multi'}${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
   <div class="gold-kicker"><i></i><span>${c.kicker}</span><i></i></div>
+  ${banner}
   ${main}
   </section>
   ${partnerBand(ctx, lg.box)}
@@ -73,11 +79,15 @@ function lightBand(ctx) {
   ${c.body ? `<div class="body">${c.body}</div>` : ''}
   ${brief.citation ? `<div class="citation-pill">${esc(brief.citation)}</div>` : ''}`
     : `${heading}<section class="bands">${c.awards.map((x) => `<div class="band small"><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div>`).join('')}</section>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
-  return `<main class="flyer light award-light${c.single ? '' : ' multi'}">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer light award-light${c.single ? '' : ' multi'}${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
   <div class="congrats">${c.kicker}</div>
+  ${banner}
   ${main}
   </section>
   ${partnerBand(ctx, lg.box)}
@@ -105,11 +115,15 @@ function frame(ctx) {
     ${c.body ? `<div class="body">${c.body}</div>` : ''}
   </section>${citation}`
     : `<section class="frame-card">${c.awards.map((x, i) => `<div class="fc-row"><div class="tile">${icon('ribbon')}</div><div class="fc-text"><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div><span class="pill">${c.num(i)}</span></div>`).join('')}</section>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
-  return `<main class="flyer light award-frame${c.single ? '' : ' multi'}">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer light award-frame${c.single ? '' : ' multi'}${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
   ${c.single ? '' : fit(tall(ctx, 220), 'frame-title', title2, 'h1')}
+  ${banner}
   ${card}
   </section>
   ${partnerBand(ctx, lg.box)}
@@ -143,11 +157,15 @@ function hero(ctx) {
   ${brief.citation ? fit(130, 'citation', esc(brief.citation)) : ''}`
     : `${brief.title ? fit(tall(ctx, 170), 'list-title', headline(brief.title)) : ''}
   <ol class="rows">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></li>`).join('')}</ol>${body}`;
-  return `<main class="flyer m-dark m-hero${c.single ? '' : ' multi'}">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterDark', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer m-dark m-hero${c.single ? '' : ' multi'}${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top center">${lg.html}</header>
   <section class="stack">
   <div class="gold"><i></i><span>${c.kicker}</span><i></i></div>
+  ${banner}
   ${main}
   </section>
   ${partnerBand(ctx, lg.box)}
@@ -166,11 +184,15 @@ function featureAward(ctx) {
   ${brief.citation ? fit(130, 'citation', esc(brief.citation)) : ''}`
     : `${brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title)) : ''}
   <div class="award-card list">${c.awards.map((x, i) => `<div class="row"><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
-  return `<main class="flyer m-light m-afeature${c.single ? '' : ' multi'}">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer m-light m-afeature${c.single ? '' : ' multi'}${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
   <div class="kicker">${c.kicker}</div>
+  ${banner}
   ${main}
   </section>
   ${partnerBand(ctx, lg.box)}
@@ -199,10 +221,14 @@ function roll(ctx) {
     : `<div class="kicker">${c.kicker}</div>
   ${fit(tall(ctx, 210), 'two-tone', title, 'h1')}
   <div class="cards">${c.awards.map((x) => `<div class="roll-card"><div class="tile">${icon('ribbon')}</div><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
-  return `<main class="flyer m-light m-roll${c.single ? '' : ' multi'}">
-  <div class="glow g1"></div><div class="glow g2"></div>
+  const mode = backgroundMode(ctx, 'atmosphere');
+  const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
+  const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
+  return `<main class="flyer m-light m-roll${c.single ? '' : ' multi'}${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
+  ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
+  ${banner}
   ${main}
   </section>
   ${partnerBand(ctx, lg.box)}

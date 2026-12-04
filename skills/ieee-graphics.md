@@ -41,19 +41,19 @@ them themselves.
 
 | Piece | Template | Required | Optional | Master treatments | Section treatments |
 |---|---|---|---|---|---|
-| `flyer` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `speakers`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `date` |
+| `flyer` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `speakers`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `date` |
 | `flyer` | `person` | `name`, `role`, `photo` | `kicker`, `affiliation`, `topic`, `topicLabel`, `eventTitle`, `date`, `time`, `venue`, `year`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `portrait`, `stage`, `card` | `spotlight`, `card`, `halo` |
-| `flyer` | `award` | `awards` | `kicker`, `title`, `lead`, `awardingBody`, `year`, `citation`, `photo`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `hero`, `feature`, `roll` | `navy-gold`, `light-band`, `frame` |
+| `flyer` | `award` | `awards` | `kicker`, `title`, `lead`, `awardingBody`, `year`, `citation`, `photo`, `photoOnGradient`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `hero`, `feature`, `roll` | `navy-gold`, `light-band`, `frame` |
 | `flyer` | `recap` | `title`, `photos` | `headline`, `thanks`, `eventTitle`, `date`, `logo`, `logos`, `partners`, `partnersLabel` | `wall`, `caption`, `band` | `wall`, `band`, `thanks` |
-| `poster` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `agenda`, `agendaTitle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `programme` |
+| `poster` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `agenda`, `agendaTitle`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `programme` |
 | `certificate` | `participation` | `recipient` | `lead`, `citation`, `eventTitle`, `date`, `venue`, `issuer`, `certificateId`, `signatures`, `logo`, `logos` | `sheet`, `band` | `classic`, `navy` |
 | `certificate` | `appreciation` | `recipient` | `lead`, `citation`, `eventTitle`, `date`, `venue`, `issuer`, `certificateId`, `signatures`, `logo`, `logos` | `sheet`, `band` | `classic`, `navy` |
 | `certificate` | `award` | `recipient`, `award` | `lead`, `citation`, `eventTitle`, `date`, `venue`, `issuer`, `certificateId`, `signatures`, `logo`, `logos` | `sheet`, `band` | `classic`, `navy` |
-| `linkedin` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `time`, `cta`, `link`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `date` |
+| `linkedin` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `time`, `cta`, `link`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `date` |
 | `linkedin` | `person` | `name`, `role`, `photo` | `kicker`, `affiliation`, `topic`, `topicLabel`, `eventTitle`, `date`, `time`, `venue`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `portrait`, `stage` | `arch`, `card` |
 | `linkedin` | `award` | `recipient`, `award` | `kicker`, `lead`, `awardingBody`, `year`, `photo`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `hero`, `feature` | `navy-gold`, `light-band` |
-| `linkedin` | `announcement` | `title` | `kicker`, `description`, `cta`, `link`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block` | `navy`, `light` |
-| `slide` | `talk` | `title`, `speakers`, `eventTitle`, `date` | `kicker`, `subtitle`, `venue`, `unit`, `photo`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `glow`, `speaker` | `navy`, `light`, `speaker` |
+| `linkedin` | `announcement` | `title` | `kicker`, `description`, `cta`, `link`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block` | `navy`, `light` |
+| `slide` | `talk` | `title`, `speakers`, `eventTitle`, `date` | `kicker`, `subtitle`, `venue`, `unit`, `photo`, `photoOnGradient`, `background`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `glow`, `speaker` | `navy`, `light`, `speaker` |
 
 | Size | Id | Formats |
 |---|---|---|
@@ -120,7 +120,8 @@ Shape rules the studio reads:
 - Speakers and signers are objects, never plain strings: `"speakers": [{ "name": "...",
   "role": "...", "affiliation": "..." }]` (up to six for an event flyer; one or two for a slide cover) and `"signatures": [{ "name": "...",
   "role": "..." }]` (up to three; add `"image": "upload: signature of NAME"` for a scan).
-- For a panel flyer, use the event template with speakers. Use role for Moderator, Keynote or Panelist when supplied. A speaker may have photo set to an upload placeholder for their portrait. Panel portraits are optional. Master flyers accept approved headshots. Section flyers use transparent cut-outs on the ExCom gradient.
+- For a panel flyer, use the event template with speakers. Use role for Moderator, Keynote or Panelist when supplied. A speaker may have photo set to an upload placeholder for their portrait (and `"photoOnGradient": true` in the Section profile if the portrait is already an ExCom headshot on the blue gradient). Panel portraits are optional. Master flyers accept approved headshots or cut-outs. Section flyers use transparent cut-outs on the ExCom gradient.
+- Background visuals: event flyers, award flyers, posters, LinkedIn event or announcement cards and slide covers accept an optional `"background": "upload: background photo"` image (such as a venue, lab or theme photograph) and optional `"backgroundStyle": "auto" | "atmosphere" | "banner"`. The studio blends dark backdrops into the brand ground for guaranteed contrast and frames light visuals cleanly.
 - An award flyer's `awards` is a list of `{ "award": "...", "recipient": "..." }`.
 - An agenda row is `{ "time", "item", "who" }`; `who` is optional. A poster takes up to eight.
 - `highlights` holds up to four short points. `partners` holds at most six logos.

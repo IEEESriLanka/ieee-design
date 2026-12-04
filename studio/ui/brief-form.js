@@ -6,7 +6,7 @@ import schema from '../../engine/brief.schema.json' with { type: 'json' };
 import { briefFromFragment, TEMPLATES, PIECES as BRIEF_PIECES } from '../../engine/brief.js';
 import { FONTS } from '../../engine/fonts.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
-import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, isSpeakerFlyer, speakerLimit } from '../../engine/rules.js';
+import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, isSpeakerFlyer, speakerLimit, speakerOrderRank, speakersOutOfProtocol } from '../../engine/rules.js';
 import { esc } from './html.js';
 
 
@@ -25,8 +25,8 @@ export const profileName = (id) => (id === SECTION ? 'IEEE Sri Lanka Section pro
 const isReady = (piece) => Object.hasOwn(PIECES, piece);
 const PIECE_NAMES = Object.fromEntries(BRIEF_PIECES.map((id) => [id, isReady(id) ? PIECES[id].name : id]));
 
-/** Image fields have their own controls (uploads.js); photoOnGradient sits with the photo. */
-const NOT_FIELDS = new Set(['logo', 'logos', 'partners', 'photo', 'photos', 'qr', 'photoOnGradient']);
+/** Image fields have their own controls (uploads.js); photoOnGradient and backgroundStyle sit with their images. */
+const NOT_FIELDS = new Set(['logo', 'logos', 'partners', 'photo', 'photos', 'qr', 'background', 'backgroundStyle', 'photoOnGradient']);
 
 /** Label, hint and control per field. kind: text (default), long, lines, awards. */
 const FIELDS = {
@@ -340,10 +340,14 @@ function speakersControl(brief) {
       ${part(i, 'name', 'Speaker\'s name')}${part(i, 'role', 'Role')}${part(i, 'affiliation', 'Affiliation')}
       <button type="button" class="btn btn-quiet btn-small" data-remove-speaker="${i}" aria-label="Remove speaker ${i + 1}">Remove</button>
     </div>`).join('');
+  const showSort = flyer && speakersOutOfProtocol(brief.speakers);
   return `<fieldset class="field speakers-field"><legend class="field-label">Speakers${flyer ? '' : '<span class="req" aria-hidden="true"> *</span>'}</legend>
     <p class="field-hint">${flyer ? 'Add up to six people. Use Role for Moderator, Keynote or Panelist. Add portraits under Your images.' : 'Required. Add one or two speakers with their exact names.'}</p>
     ${list}
-    ${rows.length < limit ? '<button type="button" class="btn btn-secondary btn-small" data-add-speaker>Add a speaker</button>' : ''}
+    <div class="row-actions">
+      ${rows.length < limit ? '<button type="button" class="btn btn-secondary btn-small" data-add-speaker>Add a speaker</button>' : ''}
+      ${flyer ? `<button type="button" class="btn btn-quiet btn-small" data-sort-speakers${showSort ? '' : ' hidden'}>Order by IEEE protocol</button>` : ''}
+    </div>
   </fieldset>`;
 }
 
@@ -418,8 +422,11 @@ export function createBriefForm(root, { onEdit, onSigners = () => {}, onSpeakers
       const s = { ...(brief.speakers[i] ?? {}), [el.dataset.part]: el.value };
       for (const key of ['role', 'affiliation']) if (blank(s[key])) delete s[key];
       brief.speakers[i] = s;
-      if (isSpeakerFlyer(brief)) onSpeakers({});
-      else if (blank(s.name) && blank(s.role) && blank(s.affiliation)) dropRow('speakers', i, el.id);
+      if (isSpeakerFlyer(brief)) {
+        const sortBtn = root.querySelector('[data-sort-speakers]');
+        if (sortBtn) sortBtn.hidden = !speakersOutOfProtocol(brief.speakers);
+        onSpeakers({});
+      } else if (blank(s.name) && blank(s.role) && blank(s.affiliation)) dropRow('speakers', i, el.id);
     } else if (el.dataset.signature !== undefined) {
       const i = Number(el.dataset.signature);
       if (!Array.isArray(brief.signatures)) brief.signatures = [];
@@ -467,6 +474,15 @@ export function createBriefForm(root, { onEdit, onSigners = () => {}, onSpeakers
       render(brief);
       root.querySelector(`#f-speaker-name-${brief.speakers.length - 1}`)?.focus();
       onEdit();
+    } else if (b.hasAttribute('data-sort-speakers')) {
+      if (Array.isArray(brief.speakers) && brief.speakers.length > 1) {
+        const indexed = brief.speakers.map((speaker, index) => ({ speaker, index, rank: speakerOrderRank(speaker) }));
+        indexed.sort((a, b2) => a.rank - b2.rank || a.index - b2.index);
+        brief.speakers = indexed.map((x) => x.speaker);
+        onSpeakers({ order: indexed.map((x) => x.index) });
+        render(brief);
+        onEdit();
+      }
     } else if (b.dataset.removeSpeaker !== undefined) {
       if (Array.isArray(brief.speakers)) {
         const i = Number(b.dataset.removeSpeaker);

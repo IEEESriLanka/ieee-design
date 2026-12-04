@@ -88,6 +88,7 @@ function imageJobs(brief) {
   };
   add('photo', 'photo', brief.photo);
   add('qr', 'qr', brief.qr);
+  add('background', 'background', brief.background);
   add('logo', 'logo', brief.logo);
   if (Array.isArray(brief.logos)) brief.logos.forEach((l, i) => add(`logos[${i}]`, `logos[${i}]`, l));
   for (const field of ['photos', 'partners']) {

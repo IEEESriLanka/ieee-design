@@ -25,6 +25,7 @@
 export const PROFILES = ['ieee-master', 'ieee-sri-lanka-section'];
 export const PIECES = ['flyer', 'poster', 'certificate', 'linkedin', 'slide'];
 export const SIZES = ['post', 'story'];
+export const BACKGROUND_STYLES = ['auto', 'atmosphere', 'banner'];
 
 /** Templates per piece (spec 7.3). */
 export const TEMPLATES = {
@@ -80,12 +81,15 @@ export function validateBriefShape(brief) {
   }
   if (b.treatment !== undefined && typeof b.treatment !== 'string') errors.push('treatment must be a string');
   if (b.font !== undefined && typeof b.font !== 'string') errors.push('font must be a string');
+  if (b.backgroundStyle !== undefined && !BACKGROUND_STYLES.includes(b.backgroundStyle)) {
+    errors.push(`backgroundStyle must be one of ${BACKGROUND_STYLES.join(', ')}`);
+  }
   if (b.size !== undefined) {
     if (!SIZES.includes(b.size)) errors.push(`size must be one of ${SIZES.join(', ')}`);
     else if (b.piece !== 'flyer') errors.push('size is only valid when piece is flyer');
   }
 
-  for (const key of ['logo', 'photo', 'qr']) {
+  for (const key of ['logo', 'photo', 'qr', 'background']) {
     if (b[key] !== undefined) checkSlot(b[key], key, errors);
   }
   for (const key of ['logos', 'partners', 'photos']) {
@@ -114,6 +118,7 @@ export function validateBriefShape(brief) {
         if (!isObject(s)) errors.push(`speakers[${i}] must be {name} with an optional role and affiliation`);
         else {
           if (s.photo !== undefined && b.piece === 'flyer' && b.template === 'event') checkSlot(s.photo, 'speakers[' + i + '].photo', errors);
+          if (s.photoOnGradient !== undefined && typeof s.photoOnGradient !== 'boolean') errors.push(`speakers[${i}].photoOnGradient must be true or false`);
           for (const key of ['name', 'role', 'affiliation']) if (s[key] !== undefined && typeof s[key] !== 'string') errors.push(`speakers[${i}].${key} must be text`);
         }
       });
@@ -182,6 +187,7 @@ export function placeholderSlots(brief) {
   if (Array.isArray(b.logos)) b.logos.forEach((v, i) => visit(`logos[${i}]`, v));
   visit('photo', b.photo);
   visit('qr', b.qr);
+  visit('background', b.background);
   if (Array.isArray(b.speakers)) b.speakers.forEach((v, i) => visit('speakers[' + i + ']', v?.photo));
   if (Array.isArray(b.photos)) b.photos.forEach((v, i) => visit(`photos[${i}]`, v));
   if (Array.isArray(b.partners)) b.partners.forEach((v, i) => visit(`partners[${i}]`, v));

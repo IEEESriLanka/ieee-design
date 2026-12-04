@@ -14,6 +14,8 @@ body { font-family: var(--font); -webkit-font-smoothing: antialiased; text-rende
 .piece { --edge: 80px; --pb: 88px; position: relative; width: var(--w); height: var(--h); overflow: hidden; display: flex; flex-direction: column; padding: var(--edge) var(--edge) var(--pb); text-align: left; }
 .piece > * { position: relative; }
 .piece > .bloom, .piece > .glow, .piece > .deco, .piece > .side-col { position: absolute; }
+.bg-backdrop { left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.bg-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* Two glows or blooms never share a box: each box is opaque ground beyond its ellipse, so an
    overlap would cut a square out of the other's light. The first sits right of x 960, the
    second left of it. */

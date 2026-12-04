@@ -84,7 +84,7 @@ export function analysePixels(data, width, height) {
   const meanLum = opaqueCount ? lumSum / opaqueCount : 0;
   const warnings = whiteBox ? [WHITE_BACKGROUND_WARNING] : [];
   const guessGround = whiteBox || meanLum <= 128 ? 'light' : 'dark';
-  return { hasAlpha, edgeAlpha, warnings, guessGround };
+  return { hasAlpha, edgeAlpha, meanLum: Math.round(meanLum), warnings, guessGround };
 }
 
 function makeContext(w, h) {
@@ -155,10 +155,10 @@ async function probeSvg(file) {
     URL.revokeObjectURL(url);
   }
   const { data } = ctx.getImageData(0, 0, w, h);
-  const { hasAlpha, edgeAlpha, warnings, guessGround } = analysePixels(data, w, h);
+  const { hasAlpha, edgeAlpha, meanLum, warnings, guessGround } = analysePixels(data, w, h);
   const bitmap = await createImageBitmap(ctx.canvas);
   const info = { width: Math.round(size.width), height: Math.round(size.height), hasAlpha, edgeAlpha };
-  return { info, guessGround, warnings, bitmap, vector: true };
+  return { info, meanLum, guessGround, warnings, bitmap, vector: true };
 }
 
 /**
@@ -182,6 +182,6 @@ export async function probeImage(file) {
   const ctx = makeContext(w, h);
   ctx.drawImage(bitmap, 0, 0, w, h);
   const { data } = ctx.getImageData(0, 0, w, h);
-  const { hasAlpha, edgeAlpha, warnings, guessGround } = analysePixels(data, w, h);
-  return { info: { width: bitmap.width, height: bitmap.height, hasAlpha, edgeAlpha }, guessGround, warnings, bitmap };
+  const { hasAlpha, edgeAlpha, meanLum, warnings, guessGround } = analysePixels(data, w, h);
+  return { info: { width: bitmap.width, height: bitmap.height, hasAlpha, edgeAlpha }, meanLum, guessGround, warnings, bitmap };
 }

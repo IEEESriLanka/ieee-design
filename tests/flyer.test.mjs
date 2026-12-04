@@ -326,12 +326,12 @@ test('on glowing dark master grounds, text is white or IEEE Blue at 20 per cent'
 
 test('each template declares exactly the fields its module reads, in brief.schema.json', () => {
   const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
-  const slotOf = { qr: ['qr'], photo: ['photo'], photos: ['photos'], partners: ['partners'], logo: ['logo', 'logos'] };
+  const slotOf = { qr: ['qr'], photo: ['photo'], photos: ['photos'], background: ['background'], partners: ['partners'], logo: ['logo', 'logos'] };
   const read = (src) => ({
     brief: [...src.matchAll(/\bbrief\.([A-Za-z]+)/g)].map((x) => x[1]),
     assets: [...src.matchAll(/\bassets\.([A-Za-z]+)/g)].flatMap((x) => slotOf[x[1]] ?? [`assets.${x[1]}`]),
   });
-  const parts = read(readFileSync(join(ROOT, 'engine/pieces/flyer/parts.js'), 'utf8'));
+  const parts = read(readFileSync(join(ROOT, 'engine/parts.js'), 'utf8'));
   for (const template of ['event', 'person', 'award', 'recap']) {
     const src = readFileSync(join(ROOT, `engine/pieces/flyer/${template}.js`), 'utf8');
     const own = read(src);
@@ -342,6 +342,7 @@ test('each template declares exactly the fields its module reads, in brief.schem
       ...(/detailRows\(brief\)/.test(src) ? ['date', 'time', 'venue'] : []),
       ...(/\bonGradient\(/.test(src) ? ['photoOnGradient'] : []),
       ...(/PhotoImg\(|isCutoutPhoto\(/.test(src) ? ['photo'] : []),
+      ...(/backgroundMode\(/.test(src) ? ['background', 'backgroundStyle'] : []),
     ];
     const used = new Set([...own.brief, ...own.assets, ...shared]);
     const { required, optional } = schema['x-templates'].flyer[template];

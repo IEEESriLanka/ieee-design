@@ -22,5 +22,7 @@ function templatesListing(field) {
 export const PHOTO_SLOT = templatesListing('photo');
 /** The templates that draw a QR code, by piece (a LinkedIn card is tapped, not scanned). */
 export const QR_SLOT = templatesListing('qr');
+/** The templates that accept an optional background or hero visual image, by piece. */
+export const BACKGROUND_SLOT = templatesListing('background');
 /** Pieces that draw no partner band, so take no partner logos. */
 export const NO_PARTNER_PIECES = new Set(Object.keys(TEMPLATES).filter((piece) => !(piece in templatesListing('partners'))));

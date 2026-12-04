@@ -12,6 +12,15 @@ body { font-family: var(--font); -webkit-font-smoothing: antialiased; text-rende
 .piece { --side: 56px; --pb: 60px; position: relative; width: var(--w); height: var(--h); overflow: hidden; display: flex; flex-direction: column; padding: 0 var(--side) var(--pb); }
 .piece > * { position: relative; }
 .piece > .bloom, .piece > .glow, .piece > .deco { position: absolute; }
+.bg-backdrop { left: 0; top: 0; width: 100%; height: 100%; overflow: hidden; }
+.bg-backdrop.bg-top-half { height: 34%; }
+.bg-img { width: 100%; height: 100%; object-fit: cover; display: block; }
+figure.bg-banner { width: 100%; height: 170px; border-radius: 16px; overflow: hidden; flex: none; margin: 16px 0 4px; border: 2px solid #D3DEEA; }
+figure.bg-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.p-navy figure.bg-banner { border-color: #1C3F66; }
+.p-programme .col-main figure.bg-banner { height: 136px; margin: 0 0 14px; }
+.m-block .sheet figure.bg-banner { grid-column: 1 / -1; height: 150px; margin: 0; border-color: #D6D7D7; }
+.m-light figure.bg-banner { border-color: #D6D7D7; }
 img { display: block; }
 .logo { flex: none; object-fit: contain; }
 /* The identifier's clear space is its own height (print rule, 45 px for the Section's, at most

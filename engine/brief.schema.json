@@ -61,7 +61,7 @@
       "items": {
         "type": "object",
         "required": ["name"],
-        "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "affiliation": { "type": "string" }, "photo": { "$ref": "#/$defs/imageSlot" } }
+        "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "affiliation": { "type": "string" }, "photo": { "$ref": "#/$defs/imageSlot" }, "photoOnGradient": { "type": "boolean" } }
       }
     },
     "unit": { "type": "string", "description": "Slide cover: the unit giving the talk, such as IEEE Student Branch, Example University. Master: set beside the unit's logo after a dividing line, the unit lockup. Section: a label over the event, since the identifier already names the Section." },
@@ -87,7 +87,9 @@
     "logos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
     "partners": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
     "photo": { "$ref": "#/$defs/imageSlot", "description": "The person's photo. Slide cover: the speaker's photo, drawn by the speaker-led treatment, which is for a slide with one speaker." },
-    "photos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } }
+    "photos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
+    "background": { "$ref": "#/$defs/imageSlot", "description": "Optional background or hero visual image (venue, robotics lab, event scene or artwork). Dark treatments blend it into the brand ground with guaranteed text contrast; light treatments frame it as an editorial visual or soft pale wash." },
+    "backgroundStyle": { "enum": ["auto", "atmosphere", "banner"], "description": "How the optional background image is placed: auto (per-treatment default), atmosphere (full-bleed brand-toned backdrop) or banner (framed full-colour editorial visual)." }
   },
   "x-templates": {
     "flyer": {
@@ -107,6 +109,8 @@
           "link",
           "qr",
           "speakers",
+          "background",
+          "backgroundStyle",
           "logo",
           "logos",
           "partners",
@@ -149,6 +153,8 @@
           "citation",
           "photo",
           "photoOnGradient",
+          "background",
+          "backgroundStyle",
           "logo",
           "logos",
           "partners",
@@ -190,6 +196,8 @@
           "qr",
           "agenda",
           "agendaTitle",
+          "background",
+          "backgroundStyle",
           "logo",
           "logos",
           "partners",
@@ -214,7 +222,7 @@
     "linkedin": {
       "event": {
         "required": ["title", "date", "venue"],
-        "optional": ["kicker", "accent", "time", "cta", "link", "logo", "logos", "partners", "partnersLabel"]
+        "optional": ["kicker", "accent", "time", "cta", "link", "background", "backgroundStyle", "logo", "logos", "partners", "partnersLabel"]
       },
       "person": {
         "required": ["name", "role", "photo"],
@@ -226,13 +234,13 @@
       },
       "announcement": {
         "required": ["title"],
-        "optional": ["kicker", "description", "cta", "link", "logo", "logos", "partners", "partnersLabel"]
+        "optional": ["kicker", "description", "cta", "link", "background", "backgroundStyle", "logo", "logos", "partners", "partnersLabel"]
       }
     },
     "slide": {
       "talk": {
         "required": ["title", "speakers", "eventTitle", "date"],
-        "optional": ["kicker", "subtitle", "venue", "unit", "photo", "photoOnGradient", "logo", "logos", "partners", "partnersLabel"]
+        "optional": ["kicker", "subtitle", "venue", "unit", "photo", "photoOnGradient", "background", "logo", "logos", "partners", "partnersLabel"]
       }
     }
   },
