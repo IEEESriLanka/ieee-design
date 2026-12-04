@@ -74,3 +74,7 @@ Every template and treatment is approved by Sachintha (the Section Editor) at fu
 Approval as given, 2026-12-03, for the flyer sheets of both profiles (post and story, tiles A to L): "Approve all 24".
 
 Approval as given, 2026-12-04, for the poster, certificate, LinkedIn card and slide cover sheets of both profiles (42 treatments), together with the re-made ieee-master award hero, feature and roll story flyers (title now on one line), which replace the 2026-12-03 story images: "Approve all".
+
+## Website
+
+Approval as given, 2026-12-04, by Sachintha Wickramasinghe, for the design.ieee.lk website at commit d910e09: the home page, the flyer guide, the gallery and the IEEE Sri Lanka Section brand rules page at 1440 and 375 px in the light and dark themes, the 17 link preview cards and the site icon: "Approve all".
