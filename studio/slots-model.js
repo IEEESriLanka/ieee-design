@@ -5,7 +5,7 @@
 // as the rules should judge it, and what still blocks a download. No DOM here; ui/uploads.js
 // draws the panel.
 
-import { isCutout, MAX_PARTNERS, MAX_SIGNATURES, PERSON_TEMPLATE } from '../engine/rules.js';
+import { isCutout, MAX_PARTNERS, MAX_SIGNATURES, MAX_FLYER_SPEAKERS, isSpeakerFlyer, PERSON_TEMPLATE } from '../engine/rules.js';
 import { placeholderSlots } from '../engine/brief.js';
 import { ingest, release, PHOTO_BOX } from './images.js';
 import { PHOTO_SLOT, QR_SLOT } from './template-facts.js';
@@ -30,11 +30,12 @@ export const namedFile = (v) => {
   return typeof s === 'string' && s && !isPlaceholder(v) ? s.split(/[\\/]/).pop() : null;
 };
 const ok = (e) => Boolean(e && !e.error && e.url);
-const SLOT = /^(photos|partners|logos|signatures)\[(\d+)\]$/;
+const SLOT = /^(photos|partners|logos|signatures|speakers)\[(\d+)\]$/;
 
 export function createSlots() {
   let brief = null;
   let profile = null;
+  let portraitRevision = 0;
   /** @type {Map<string, import('./images.js').Entry>} logo keys ('logo', 'logos[i]'), 'photo', 'qr' and the signers' 'signatures[i]'; usable entries only */
   const singles = new Map();
   /** @type {import('./images.js').Entry[]} */
@@ -56,6 +57,7 @@ export function createSlots() {
   const hasQrSlot = () => Boolean(QR_SLOT[brief.piece]?.includes(template()));
   /** A certificate's signers, at most MAX_SIGNATURES: each has a slot for a scanned signature. */
   const signers = () => (brief.piece === 'certificate' && Array.isArray(brief.signatures) ? brief.signatures.slice(0, MAX_SIGNATURES) : []);
+  const lineUp = () => isSpeakerFlyer(brief) && Array.isArray(brief.speakers) ? brief.speakers.slice(0, MAX_FLYER_SPEAKERS) : [];
   /** The photo is a person's (a person piece, a slide cover's speaker), held to the cut-out rule. */
   const isPerson = () => PERSON_TEMPLATE[brief.piece] === template();
   const needsCutout = () => profile.rules.cutout === 'required' && isPerson() && brief.photoOnGradient !== true;
@@ -93,6 +95,7 @@ export function createSlots() {
     return isPerson() && !isMaster() ? 'cut-out photo' : 'photo';
   }
   const qrLabel = () => placeholderLabel(brief.qr) || 'QR code';
+  const portraitAllowed = (entry) => ok(entry) && (profile.rules.cutout !== 'required' || isCutout(entry.info));
   const signatureLabel = (s, i) => placeholderLabel(s?.image) || `signature ${i + 1}`;
 
   const photoRefused = () => {
@@ -127,14 +130,23 @@ export function createSlots() {
     if (!(file instanceof Blob)) throw new TypeError('setImage takes a File');
     const indexed = SLOT.exec(slot);
     const group = indexed ? indexed[1] : slot;
-    if (!['photo', 'qr', 'logo', 'logos', 'photos', 'partners', 'signatures'].includes(group) || slot === 'logos' || slot === 'signatures') {
+    if (!['photo', 'qr', 'logo', 'logos', 'photos', 'partners', 'signatures', 'speakers'].includes(group) || ['logos', 'signatures', 'speakers'].includes(slot)) {
       throw new Error(`unknown image slot "${slot}"; use photo, qr, logo, logos[i], photos, photos[i], partners, partners[i] or signatures[i]`);
     }
     if (group === 'signatures' && Number(indexed[2]) >= signers().length) {
       throw new Error(`no signer for "${slot}"; this brief has ${signers().length} (add the signer's name and role first)`);
     }
-    const box = group === 'photo' || group === 'photos' ? PHOTO_BOX[brief.piece]?.[group] ?? null : null;
+    if (group === 'speakers' && !lineUp()[Number(indexed[2])]) throw new Error('Add the speaker before uploading their portrait.');
+    const revision = portraitRevision;
+    const activeBrief = brief;
+    let box = null;
+    if (group === 'speakers') box = { width: 220, height: 220 };
+    else if (group === 'photo' || group === 'photos') box = PHOTO_BOX[brief.piece]?.[group] ?? null;
     const entry = await ingest(file, box);
+    if (activeBrief !== brief || (group === 'speakers' && revision !== portraitRevision)) {
+      release(entry);
+      return { entry: { ...entry, error: 'The brief changed while the file was loading.' }, briefChanged: false };
+    }
     const key = group === 'photos' || group === 'partners' ? group : slot;
     if (entry.error) {
       errors.set(key, `${entry.name}: ${entry.error}`);
@@ -223,6 +235,19 @@ export function createSlots() {
     }
   }
 
+  function removeSpeaker(i) {
+    portraitRevision++;
+    release(singles.get('speakers[' + i + ']'));
+    for (let j = i; j < MAX_FLYER_SPEAKERS; j++) {
+      const key = 'speakers[' + j + ']';
+      const next = 'speakers[' + (j + 1) + ']';
+      if (singles.has(next)) singles.set(key, singles.get(next));
+      else singles.delete(key);
+      if (errors.has(next)) errors.set(key, errors.get(next));
+      else errors.delete(key);
+    }
+  }
+
   /** A new logo slot; returns its key. */
   function addLogoSlot() {
     const keys = logoKeys();
@@ -263,6 +288,8 @@ export function createSlots() {
     // By signer, so each scan stays with its name; a signer without one signs by hand.
     const scans = signers().map((_, i) => singles.get(`signatures[${i}]`));
     if (scans.some(ok)) out.signatures = scans.map((e) => (ok(e) ? { src: e.url, width: e.width, height: e.height } : null));
+    const portraits = lineUp().map((_, i) => singles.get('speakers[' + i + ']'));
+    if (portraits.some(ok)) out.speakers = portraits.map((e) => portraitAllowed(e) ? { src: e.url } : null);
     return out;
   }
 
@@ -295,7 +322,10 @@ export function createSlots() {
 
   /** What blocks every download beyond the brand rules: a logo whose ground is unconfirmed. */
   function blockers() {
-    if (!isMaster()) return [];
+    if (!isMaster()) return lineUp().flatMap((_, i) => {
+      const portrait = singles.get('speakers[' + i + ']');
+      return ok(portrait) && !portraitAllowed(portrait) ? ['speakers[' + i + '].photo: use a transparent cut-out portrait or remove the photo'] : [];
+    });
     return logoKeys().map((k) => singles.get(k)).filter((e) => ok(e) && !e.confirmed)
       .map((e) => `logo: ${LOGO_UNCONFIRMED} (${e.name})`);
   }
@@ -338,6 +368,7 @@ export function createSlots() {
     confirmGround,
     addLogoSlot,
     removeSignature,
+    removeSpeaker,
     setFocal,
     commitFocal,
     setOnGradient,
@@ -369,6 +400,10 @@ export function createSlots() {
       partners,
       partnersLabel: groupLabel('partners', 'partner logos'),
       signatures: signers().map((s, i) => ({ key: `signatures[${i}]`, label: signatureLabel(s, i), signer: s?.name ?? '', entry: singles.get(`signatures[${i}]`) ?? null, named: namedFile(s?.image) })),
+      speakers: lineUp().map((s, i) => {
+        const key = 'speakers[' + i + ']';
+        return { key, name: s.name, entry: singles.get(key), named: namedFile(s.photo) };
+      }),
       errors,
       notes,
       namedPhoto: namedFile(brief.photo),

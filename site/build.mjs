@@ -9,6 +9,7 @@
 //                            missing derived image
 //   buildSite({strict: false})  what render/server.mjs ensureBuilt runs after its Vite build,
 //                            for the local renderer and the tests: stale images only warn
+import { writeGraphicsKit } from './kit.mjs';
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -134,9 +135,9 @@ function aside(page, all) {
 // ------------------------------------------------------------------ page kinds
 
 const HERO_ART = [
-  ['flyer/ieee-sri-lanka-section/event-navy.webp', 'A Section event flyer in the navy treatment', 'a Section event flyer'],
-  ['flyer/ieee-master/person-portrait.webp', 'A master speaker flyer in the portrait treatment', 'a speaker flyer'],
-  ['linkedin/ieee-master/event-feature.webp', 'A master LinkedIn event card in the feature treatment', 'a LinkedIn event card'],
+  ['flyer/ieee-sri-lanka-section/event-navy.webp', 'a Section event flyer'],
+  ['flyer/ieee-master/person-portrait.webp', 'a speaker flyer'],
+  ['linkedin/ieee-master/event-feature.webp', 'a LinkedIn event card'],
 ];
 
 function homeMain(page, ctx) {
@@ -145,12 +146,12 @@ function homeMain(page, ctx) {
   // never stops the renderer that makes its new golden.
   const missing = HERO_ART.filter(([thumb]) => !ctx.entries.some((e) => e.thumb === thumb)).map(([t]) => t);
   if (missing.length) ctx.problem(`home: hero images that are not approved gallery treatments with a golden: ${missing.join(', ')}`);
-  const art = HERO_ART.filter(([thumb]) => !missing.includes(thumb)).map(([thumb, caption], i) => {
+  const art = HERO_ART.filter(([thumb]) => !missing.includes(thumb)).map(([thumb], i) => {
     const size = ctx.sizes[`gallery/${thumb}`] ?? { width: 640, height: 800 };
-    return `<figure class="art-${i + 1}"><img src="/gallery/img/${thumb}" alt="" width="${size.width}" height="${size.height}"><figcaption>${esc(caption)}</figcaption></figure>`;
+    return `<figure class="art-${i + 1}"><img src="/gallery/img/${thumb}" alt="" width="${size.width}" height="${size.height}"></figure>`;
   }).join('');
   // The label counts the designs actually drawn, so a non-strict build that left one out does not claim it.
-  const shown = HERO_ART.filter(([thumb]) => !missing.includes(thumb)).map(([, , name]) => name);
+  const shown = HERO_ART.filter(([thumb]) => !missing.includes(thumb)).map(([, name]) => name);
   const count = ['No designs', 'One design', 'Two designs', 'Three designs'][shown.length];
   const list = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown.join('');
   const label = shown.length ? `${count} made with the kit: ${list}` : '';
@@ -296,6 +297,7 @@ export function buildSite({ outDir = DIST, strict = false, log = () => {}, appro
   const copy = (from, to) => {
     if (existsSync(join(ASSETS, from))) cpSync(join(ASSETS, from), join(outDir, to), { recursive: true });
   };
+  writeGraphicsKit(outDir);
   copy('gallery', 'gallery/img');
   copy('share', 'share');
   copy('icons/favicon.svg', 'favicon.svg');

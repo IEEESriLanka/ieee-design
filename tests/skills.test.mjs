@@ -10,7 +10,7 @@ import { PIECES } from '../engine/pieces/registry.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { FONTS } from '../engine/fonts.js';
-import { MAX_AGENDA, MAX_AWARDS, MAX_PARTNERS, MAX_SIGNATURES, MAX_SPEAKERS } from '../engine/rules.js';
+import { MAX_AGENDA, MAX_AWARDS, MAX_FLYER_SPEAKERS, MAX_PARTNERS, MAX_SIGNATURES, MAX_SPEAKERS } from '../engine/rules.js';
 import schema from '../engine/brief.schema.json' with { type: 'json' };
 
 const SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-graphics.md', import.meta.url)), 'utf8');
@@ -115,7 +115,7 @@ test('the fonts the skill names are exactly what each profile allows beyond Open
 test('the limits the skill states match the engine', () => {
   const stated = Object.fromEntries(block(SKILL, 'limits').split(/\r?\n/).map((l) => l.split(' ')).map(([k, n]) => [k, Number(n)]));
   assert.deepEqual(stated, {
-    speakers: MAX_SPEAKERS, signatures: MAX_SIGNATURES, agenda: MAX_AGENDA, awards: MAX_AWARDS, partners: MAX_PARTNERS,
+    speakers: MAX_SPEAKERS, flyerSpeakers: MAX_FLYER_SPEAKERS, signatures: MAX_SIGNATURES, agenda: MAX_AGENDA, awards: MAX_AWARDS, partners: MAX_PARTNERS,
     highlights: schema.properties.highlights.maxItems,
   });
 });

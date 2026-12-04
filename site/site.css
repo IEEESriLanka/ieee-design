@@ -115,7 +115,6 @@
 .hero-art .art-1 { width: 54%; left: 0; top: 4%; transform: rotate(-4deg); z-index: 1; }
 .hero-art .art-2 { width: 54%; right: 0; top: 0; transform: rotate(3deg); z-index: 2; }
 .hero-art .art-3 { width: 78%; left: 11%; bottom: 0; z-index: 3; }
-.hero-art figcaption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ------------------------------------------------------------------ sections and cards */
 .section-head { display: grid; gap: 6px; margin-bottom: 18px; }
@@ -315,4 +314,61 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .link-card, .piece-chip, .site-nav a { transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease; }
+}
+
+/* The public front page leads with real kit output and puts the editor one click away. */
+.page-home .site-main { max-width: 1420px; }
+.page-home .hero { position: relative; isolation: isolate; min-height: clamp(420px, 51vw, 686px); padding: clamp(32px, 6vw, 98px); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border: 1px solid #163958; border-radius: 28px; background: #0D2943 radial-gradient(ellipse at 86% 27%, #164567, #0D2943 52%, #071C30 93%); color: #fff; overflow: hidden; }
+.page-home .hero::before { content: ""; z-index: -1; position: absolute; inset: 0; background-image: repeating-linear-gradient(134deg, transparent 0 70px, #234661 71px 72px, transparent 73px 144px); mask-image: linear-gradient(90deg, transparent 24%, #000 100%); pointer-events: none; }
+.page-home .hero .page-head { container-type: inline-size; min-width: 0; }
+.page-home .hero h1 { color: #fff; max-width: 12ch; font-size: clamp(2.45rem, 16.6cqi, 5.55rem); line-height: .96; letter-spacing: -.068em; text-wrap: initial; }
+.page-home .hero .eyebrow { color: #9AD6FC; }
+.page-home .hero .lead, .page-home .hero .page-lead { color: #D5E8F7; font-size: clamp(1rem, 1.5vw, 1.24rem); max-width: 40ch; }
+.page-home .hero .btn-primary { background: #C4EDFD; color: #08243A; border-color: #C4EDFD; }
+.page-home .hero .btn-primary:hover { background: #fff; color: #08243A; }
+.page-home .hero .btn-secondary { background: #15374F; color: #fff; border-color: #5C87A5; }
+.page-home .hero-art { width: 100%; max-width: 585px; aspect-ratio: 1.1; }
+.page-home .hero-art figure { padding: 0; border: 1px solid #87AFCC; border-radius: 11px; box-shadow: 0 16px 31px #041323; overflow: hidden; }
+.page-home .hero-art img { border-radius: 0; }
+.page-home .hero-art .art-1 { width: 48%; left: 5%; top: 0; transform: rotate(-9deg); }
+.page-home .hero-art .art-2 { width: 51%; right: 1%; top: 6%; transform: rotate(8deg); }
+.page-home .hero-art .art-3 { width: 65%; bottom: 0; left: 18%; transform: rotate(-3deg); }
+.studio-section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.studio-section-head h2, .assistant-band h2 { font-size: clamp(2.1rem, 4.75vw, 4.7rem); line-height: 1.02; letter-spacing: -.065em; margin: 4px 0 0; }
+.showcase, .formats-strip { padding-inline: clamp(4px, 2vw, 38px); }
+.showcase-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 2.5vw, 35px); }
+.showcase-grid article h3 { margin: 16px 0 3px; font-size: clamp(1.24rem, 2.3vw, 1.7rem); letter-spacing: -.038em; }
+.showcase-grid article h3 a { color: var(--ink); }
+.showcase-grid article p { margin: 0; color: var(--muted); }
+.showcase-art { height: clamp(198px, 24vw, 336px); border-radius: 17px; overflow: hidden; display: grid; position: relative; align-content: center; justify-items: center; padding: clamp(14px, 2.4vw, 39px); text-decoration: none; }
+.showcase-art:hover { box-shadow: inset 0 0 0 3px #3B8EBB; }
+.showcase-art img { display: block; max-height: 100%; height: auto; width: min(100%, 270px); object-fit: contain; filter: drop-shadow(0 10px 15px #476580); }
+.showcase-art-feature { background: #CFE1EF; }
+.showcase-art-feature img { width: min(60%, 210px); transform: rotate(-5deg); }
+.showcase-art-certificate { background: #DFEEE9; }
+.showcase-art-certificate img { transform: rotate(5deg); }
+.showcase-art-panel { background: #102E49; color: #ECF8FF; justify-items: stretch; }
+.showcase-art-panel strong { display: block; font-size: clamp(1.6rem, 3.3vw, 3.35rem); line-height: .96; letter-spacing: -.05em; padding: 7px 0 13px; }
+.sample-kicker { color: #A7CEE9; font-size: .72rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.sample-roster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border-top: 1px solid #46708A; padding-top: 10px; font-size: clamp(.66rem, 1.1vw, .91rem); }
+.sample-roster > span { display: block; background: #1C4260; padding: 5px 6px 5px 8px; border-left: 2px solid #68B6DE; border-radius: 3px; }
+.sample-roster small { display: block; color: #B9D8E8; font-size: .77em; }
+.assistant-band { color: #F4FCFF; background: #102D46; border: 1px solid #1E4361; border-radius: 24px; display: grid; grid-template-columns: 1.15fr 1fr; align-items: center; gap: clamp(24px, 6vw, 104px); padding: clamp(26px, 6vw, 78px); }
+.assistant-band p { color: #CADEF0; max-width: 51ch; }
+.assistant-band .actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.assistant-example { margin: 0; background: #193D5A; border: 1px solid #466E8B; border-radius: 16px; padding: clamp(17px, 3vw, 35px); }
+.assistant-example p { margin: 0; font-size: .85rem; font-weight: 700; }
+.assistant-example blockquote { margin: 10px 0 0; font-size: clamp(1.15rem, 2vw, 1.65rem); letter-spacing: -.025em; line-height: 1.35; font-weight: 600; }
+.home-privacy { margin: 20px 0 0; color: var(--muted); }
+@media (max-width: 850px) {
+  .page-home .hero { grid-template-columns: 1fr; padding: clamp(25px, 6.5vw, 56px); gap: 16px; }
+  .page-home .hero-art { width: min(90%, 480px); margin-top: 8px; }
+  .assistant-band { grid-template-columns: 1fr; }
+}
+@media (max-width: 650px) {
+  .page-home .hero { border-radius: 21px; }
+  .showcase-grid { grid-template-columns: 1fr; gap: 24px; }
+  .showcase-art { min-height: 220px; }
+  .showcase-art-panel { padding-inline: 25px; }
+  .showcase-art-feature img { width: 155px; }
 }

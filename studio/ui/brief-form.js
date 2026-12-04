@@ -6,7 +6,7 @@ import schema from '../../engine/brief.schema.json' with { type: 'json' };
 import { briefFromFragment, TEMPLATES, PIECES as BRIEF_PIECES } from '../../engine/brief.js';
 import { FONTS } from '../../engine/fonts.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
-import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, MAX_SPEAKERS } from '../../engine/rules.js';
+import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, isSpeakerFlyer, speakerLimit } from '../../engine/rules.js';
 import { esc } from './html.js';
 
 
@@ -223,12 +223,17 @@ export function renderToolbar(root, brief, profile, hooks) {
     ${fontField}
     <div class="tb-actions">
       <button type="button" class="btn btn-secondary tb-rules" data-open-rules>Brand rules</button>
+      <a class="btn btn-secondary editor-jump" href="#preview-area">See previews</a>
+      <button type="button" class="btn btn-secondary" data-share-brief>Copy brief link</button>
       <button type="button" class="btn btn-secondary" data-new-brief>New brief</button>
-    </div>`;
+    </div>
+    <input id="brief-share" class="input" readonly hidden aria-label="Brief link">
+    <p id="brief-share-status" class="field-hint" role="status"></p>`;
   root.querySelector('#tb-profile').addEventListener('change', (e) => hooks.onProfile(e.target.value));
   root.querySelectorAll('input[name="tb-size"]').forEach((r) => r.addEventListener('change', (e) => hooks.onSize(e.target.value)));
   root.querySelector('#tb-font')?.addEventListener('change', (e) => hooks.onFont(e.target.value === profile.fonts.heading ? null : e.target.value));
   root.querySelector('[data-new-brief]').addEventListener('click', hooks.onNew);
+  root.querySelector('[data-share-brief]').addEventListener('click', hooks.onShare);
 }
 
 /**
@@ -327,16 +332,18 @@ function signaturesControl(brief) {
 /** A slide cover's speakers: one row per speaker, a name, a role and an affiliation, up to MAX_SPEAKERS. */
 function speakersControl(brief) {
   // With no speakers, one empty row to fill. Every row has Remove, the last one too.
-  const rows = Array.isArray(brief.speakers) && brief.speakers.length ? brief.speakers : [{}];
+  const flyer = isSpeakerFlyer(brief);
+  const limit = speakerLimit(brief);
+  const rows = brief.speakers?.length ? brief.speakers : flyer ? [] : [{}];
   const part = (i, key, label) => `<div class="field"><label class="field-label" for="f-speaker-${key}-${i}">${label} ${i + 1}</label><input id="f-speaker-${key}-${i}" class="input" type="text" data-speaker="${i}" data-part="${key}" value="${esc(rows[i]?.[key] ?? '')}"></div>`;
   const list = rows.map((_, i) => `<div class="speaker-row" role="group" aria-label="Speaker ${i + 1}">
       ${part(i, 'name', 'Speaker\'s name')}${part(i, 'role', 'Role')}${part(i, 'affiliation', 'Affiliation')}
       <button type="button" class="btn btn-quiet btn-small" data-remove-speaker="${i}" aria-label="Remove speaker ${i + 1}">Remove</button>
     </div>`).join('');
-  return `<fieldset class="field speakers-field"><legend class="field-label">Speakers<span class="req" aria-hidden="true"> *</span></legend>
-    <p class="field-hint">Required. One or two, each a name exactly as they write it, with a role and an affiliation, such as Senior Lecturer, Example University.</p>
+  return `<fieldset class="field speakers-field"><legend class="field-label">Speakers${flyer ? '' : '<span class="req" aria-hidden="true"> *</span>'}</legend>
+    <p class="field-hint">${flyer ? 'Add up to six people. Use Role for Moderator, Keynote or Panelist. Add portraits under Your images.' : 'Required. Add one or two speakers with their exact names.'}</p>
     ${list}
-    ${rows.length < MAX_SPEAKERS ? '<button type="button" class="btn btn-secondary btn-small" data-add-speaker>Add a speaker</button>' : ''}
+    ${rows.length < limit ? '<button type="button" class="btn btn-secondary btn-small" data-add-speaker>Add a speaker</button>' : ''}
   </fieldset>`;
 }
 
@@ -346,7 +353,7 @@ function speakersControl(brief) {
  *   onSigners: a certificate's signers changed (added, renamed, or one removed at an index),
  *   so the images panel can follow.
  */
-export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
+export function createBriefForm(root, { onEdit, onSigners = () => {}, onSpeakers = () => {} }) {
   let brief = null;
 
   /**
@@ -366,7 +373,7 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
     const keepOpen = b === brief && Boolean(root.querySelector('details.more-fields')?.open);
     brief = b;
     const { required, optional } = fieldsFor(brief);
-    const shown = optional.filter((f) => brief[f] !== undefined && brief[f] !== '');
+    const shown = optional.filter((f) => f === 'speakers' || (brief[f] !== undefined && brief[f] !== ''));
     const more = optional.filter((f) => !shown.includes(f));
     root.innerHTML = `<div class="card-head">
       <h2 class="card-title" id="form-title">The words</h2>
@@ -411,8 +418,8 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
       const s = { ...(brief.speakers[i] ?? {}), [el.dataset.part]: el.value };
       for (const key of ['role', 'affiliation']) if (blank(s[key])) delete s[key];
       brief.speakers[i] = s;
-      // A speaker cleared to nothing is no speaker: it would only be refused as missing its name.
-      if (blank(s.name) && blank(s.role) && blank(s.affiliation)) dropRow('speakers', i, el.id);
+      if (isSpeakerFlyer(brief)) onSpeakers({});
+      else if (blank(s.name) && blank(s.role) && blank(s.affiliation)) dropRow('speakers', i, el.id);
     } else if (el.dataset.signature !== undefined) {
       const i = Number(el.dataset.signature);
       if (!Array.isArray(brief.signatures)) brief.signatures = [];
@@ -454,13 +461,19 @@ export function createBriefForm(root, { onEdit, onSigners = () => {} }) {
       else render(brief);
       onEdit();
     } else if (b.hasAttribute('data-add-speaker')) {
-      brief.speakers = [...(Array.isArray(brief.speakers) && brief.speakers.length ? brief.speakers : [{ name: '' }]), { name: '' }];
+      const initial = isSpeakerFlyer(brief) ? [] : [{ name: '' }];
+      brief.speakers = [...(brief.speakers?.length ? brief.speakers : initial), { name: '' }];
+      onSpeakers({});
       render(brief);
       root.querySelector(`#f-speaker-name-${brief.speakers.length - 1}`)?.focus();
       onEdit();
     } else if (b.dataset.removeSpeaker !== undefined) {
-      if (Array.isArray(brief.speakers)) dropRow('speakers', Number(b.dataset.removeSpeaker));
-      else render(brief);
+      if (Array.isArray(brief.speakers)) {
+        const i = Number(b.dataset.removeSpeaker);
+        dropRow('speakers', i);
+        onSpeakers({ removed: i });
+        (root.querySelector('#f-speaker-name-' + i) ?? root.querySelector('[data-add-speaker]'))?.focus();
+      } else render(brief);
       onEdit();
     } else if (b.hasAttribute('data-add-signature')) {
       brief.signatures = [...(Array.isArray(brief.signatures) && brief.signatures.length ? brief.signatures : [{ name: '', role: '' }]), { name: '', role: '' }];

@@ -56,12 +56,12 @@
     "agendaTitle": { "type": "string", "description": "Poster event: the label over the agenda (default Programme)." },
     "speakers": {
       "type": "array",
-      "maxItems": 2,
-      "description": "Slide cover: one or two speakers, each a name exactly as they write it, with an optional role and affiliation.",
+      "maxItems": 6,
+      "description": "Event flyer: up to six people with optional portraits. Slide cover: one or two people. Each needs an exact name and may include a role and affiliation.",
       "items": {
         "type": "object",
         "required": ["name"],
-        "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "affiliation": { "type": "string" } }
+        "properties": { "name": { "type": "string" }, "role": { "type": "string" }, "affiliation": { "type": "string" }, "photo": { "$ref": "#/$defs/imageSlot" } }
       }
     },
     "unit": { "type": "string", "description": "Slide cover: the unit giving the talk, such as IEEE Student Branch, Example University. Master: set beside the unit's logo after a dividing line, the unit lockup. Section: a label over the event, since the identifier already names the Section." },
@@ -106,6 +106,7 @@
           "cta",
           "link",
           "qr",
+          "speakers",
           "logo",
           "logos",
           "partners",
@@ -254,7 +255,7 @@
     },
     {
       "if": { "properties": { "piece": { "const": "slide" } }, "required": ["piece"] },
-      "then": { "properties": { "template": { "enum": ["talk"] } }, "not": { "required": ["size"] } }
+      "then": { "properties": { "template": { "enum": ["talk"] }, "speakers": { "maxItems": 2 } }, "not": { "required": ["size"] } }
     }
   ],
   "$defs": {

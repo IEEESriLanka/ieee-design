@@ -96,6 +96,9 @@ function imageJobs(brief) {
   // A certificate signer's scanned signature goes into that signer's slot; a signer with no
   // image is a line to sign by hand.
   if (Array.isArray(brief.signatures)) brief.signatures.forEach((s, i) => add(`signatures[${i}]`, `signatures[${i}].image`, s?.image));
+  if (brief.piece === 'flyer' && brief.template === 'event') {
+    brief.speakers?.forEach((speaker, i) => add('speakers[' + i + ']', 'speakers[' + i + '].photo', speaker.photo));
+  }
   return jobs;
 }
 

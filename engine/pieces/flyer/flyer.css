@@ -25,7 +25,66 @@ img { display: block; }
 .wall-area { position: relative; width: 100%; flex: none; }
 .wall-photo { position: absolute; object-fit: cover; }
 
+
+/* The event's speaker lineup. Opaque colours keep the same artwork safe to export. */
+.flyer.panel-flyer {
+  --panel-ink: #002855; --panel-muted: #255479; --panel-accent: #00629B;
+  --panel-ground: #E6EFF5; --panel-card: #FFFFFF; --panel-line: #B7D4E5;
+  --panel-ribbon: #00629B;
+  padding: 70px 72px 74px; align-items: stretch; text-align: start; gap: 22px;
+  color: var(--panel-ink); background: var(--panel-ground);
+  border-top: 18px solid var(--panel-ribbon);
+}
+.flyer.panel-dark {
+  --panel-ink: #FFFFFF; --panel-muted: #CCE0EB; --panel-accent: #B9DEFA;
+  --panel-ground: #002855; --panel-card: #073766; --panel-line: #2C6590; --panel-ribbon: #72C7F6;
+}
+.flyer.panel-section.panel-dark {
+  --panel-ground: #102438; --panel-card: #082C46; --panel-line: #245574; --panel-ribbon: #62BAEF;
+}
+.flyer.panel-section.panel-light {
+  --panel-ground: #EDF3FA; --panel-card: #FFFFFF; --panel-ribbon: #1663BF;
+}
+.panel-brand { flex: none; display: flex; min-height: 107px; align-items: center; }
+.panel-brand .logo { display: block; }
+.panel-intro { border-top: 3px solid var(--panel-line); padding-block: 24px 0; }
+.panel-kicker { color: var(--panel-accent); font-size: 24px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; line-height: 1.23; overflow-wrap: anywhere; }
+.panel-title { margin-top: 12px; font-size: 106px; font-weight: 800; letter-spacing: -.046em; line-height: .98; text-wrap: balance; overflow-wrap: anywhere; }
+.panel-title [data-accent-line] { color: var(--panel-accent); }
+.panel-calendar .panel-title { max-width: 718px; }
+.panel-date { position: absolute; inset: 26px 0 auto auto; width: 164px; background: var(--panel-card); border-top: 8px solid var(--panel-ribbon); padding: 10px 8px; font-size: 52px; line-height: 1; font-weight: 800; text-align: center; }
+.panel-date span { display: block; margin-top: 7px; font-size: 20px; letter-spacing: .05em; text-transform: uppercase; }
+.panel-calendar .panel-kicker { max-width: 718px; }
+.panel-calendar .panel-description { max-width: 718px; }
+.panel-description { margin-top: 14px; color: var(--panel-muted); font-size: 27px; line-height: 1.25; overflow-wrap: anywhere; }
+.panel-highlights { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 10px 0 0 25px; font-size: 24px; color: var(--panel-muted); }
+.panel-lineup-label { margin-top: 14px; color: var(--panel-muted); font-size: 22px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.panel-roster { display: grid; flex: 1 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; list-style: none; gap: 16px; }
+.panel-roster:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.panel-speaker { display: flex; min-width: 0; gap: 15px; align-items: center; border-left: 6px solid var(--panel-ribbon); border-radius: 12px; padding: 17px 23px; min-height: 108px; background: var(--panel-card); }
+.panel-face { width: 100px; height: 100px; flex: none; border-radius: 8px; object-fit: cover; background: #CCDFEB; }
+.panel-speaker-copy { flex: 1; min-width: 0; }
+.panel-name { display: block; font-size: 38px; line-height: 1.07; overflow-wrap: anywhere; }
+.panel-role { margin-top: 5px; font-size: 23px; line-height: 1.12; color: var(--panel-muted); overflow-wrap: anywhere; }
+.panel-role > span { font-weight: 750; color: var(--panel-accent); }
+.panel-dense .panel-name { font-size: 34px; }
+.panel-dense .panel-face { width: 84px; height: 84px; }
+.panel-details { display: flex; align-items: center; justify-content: space-between; gap: 20px; border-top: 3px solid var(--panel-line); padding-top: 25px; }
+.panel-flyer:has(.partners) { padding-bottom: 192px; }
+.panel-logistics { min-width: 0; }
+.panel-details .drow { display: flex; justify-content: flex-start; gap: 12px; align-items: center; font-size: 25px; color: var(--panel-ink); text-align: left; line-height: 1.16; margin: 0 0 5px; }
+.panel-details .drow .icon { width: 27px; height: 27px; stroke: var(--panel-accent); }
+.panel-cta { margin-top: 8px; color: var(--panel-accent); font-size: 29px; font-weight: 800; line-height: 1.1; }
+.panel-url { font-size: 22px; line-height: 1.2; overflow-wrap: anywhere; color: var(--panel-muted); }
+.panel-qr { width: 115px; height: 115px; padding: 7px; background: #FFFFFF; object-fit: contain; flex: none; }
+.s-story .flyer.panel-flyer { padding-top: 130px; padding-bottom: 148px; gap: 38px; }
+.s-story .flyer.panel-flyer:has(.partners) { padding-bottom: 220px; }
+.s-story .panel-title { font-size: 112px; }
+.s-story .panel-speaker { min-height: 146px; padding: 18px; }
+.s-story .panel-face { width: 104px; height: 104px; }
+
 /* @profile ieee-sri-lanka-section */
+.panel-section .panel-face { background: linear-gradient(145deg, #0F6092, #011F32); }
 /* Ported from the ieee.lk flyer engine (handbook/flyer/flyer.css). Read
    handbook/brand/flyer-look.md there before changing the look. Changes from the source:
    logo sizes come from the logo slot (parts.js), spacing below the identifier keeps its

@@ -177,6 +177,17 @@ function signaturesSlot(v) {
   </section>`;
 }
 
+function speakerPhotos(v) {
+  const rows = v.speakers.map(({ key, name, entry, named }, i) => {
+    const label = name?.trim() ? 'portrait of ' + name : 'portrait for speaker ' + (i + 1);
+    const body = ok(entry) ? fileRow(key, entry, label) : dropZone(key, pickButton(key, label));
+    return '<div class="signature-slot">' + body + refuse(v.errors.get(key))
+      + (!ok(entry) && named ? hint('The brief names <code>' + esc(named) + '</code>.') : '') + '</div>';
+  }).join('');
+  return '<section class="slot" aria-labelledby="slot-speakers"><h3 class="slot-title" id="slot-speakers">Speaker portraits ' + optional
+    + '</h3>' + hint(v.master ? 'Use approved photos with a little room around the face.' : 'Use approved transparent PNG cut-outs. The Section gradient is added automatically.') + rows + '</section>';
+}
+
 function partnersSlot(v) {
   const rows = v.partners.map((e, i) => (ok(e) ? fileRow(`partners[${i}]`, e, `partner logo ${i + 1}`) : '')).join('');
   const n = v.partners.filter(ok).length;
@@ -206,6 +217,7 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     if (v.hasPhotoSlot) parts.push(photoSlot(v));
     if (v.template === 'recap') parts.push(photosSlot(v));
     parts.push(logoSlot(v));
+    if (v.speakers.length) parts.push(speakerPhotos(v));
     if (v.hasQrSlot) parts.push(qrSlot(v));
     if (v.brief.piece === 'certificate') parts.push(signaturesSlot(v));
     if (!NO_PARTNER_PIECES.has(v.brief.piece)) parts.push(partnersSlot(v));

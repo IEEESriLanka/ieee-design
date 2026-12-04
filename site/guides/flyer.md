@@ -22,7 +22,7 @@ Have these ready:
   "Register by 6 March". Short is better: a flyer is read in a second or two.
 - **Your unit's logo**: the file for light grounds, and the white (reversed) file for dark
   grounds if you have one. See [logos for dark grounds](/guides/logos-for-dark-grounds/).
-- **Photos**, only for a speaker, an award or a recap flyer.
+- **Photos** for a speaker, award or recap flyer, or optional portraits for a panel.
 
 Most units use the **IEEE master brand** with their own logo. The **IEEE Sri Lanka Section**
 profile is only for the Section's own work. [Which one is mine?](/brand/ieee-master/)
@@ -47,10 +47,21 @@ profile is only for the Section's own work. [Which one is mine?](/brand/ieee-mas
 6. **Download.** Select **Download PNG** under the look you like. Post it as it is: it is
    already the right size.
 
+## Make a panel flyer
+
+Open the [Panel flyer starter](/studio/?starter=panel) or [try the sample](/studio/?starter=panel-sample).
+In an event flyer, **Add a speaker** opens another listing. Enter up to six names in programme order.
+Use the role field for labels such as Moderator or Keynote, and add affiliations where they help.
+Upload portraits under **Your images**. Standard headshots work for the master profile.
+The Section profile uses transparent PNG cut-outs on the Section's blue gradient.
+
+Use **View** above the previews to compare the designs or look at a single design at a larger size.
+**Copy brief link** shares the words, layout and speaker list. Your teammate adds their own images.
+
 ## The four templates
 
 - **Event**: a workshop, a talk, a meet-up or a call for volunteers. Title, date and venue
-  are required; a QR code is optional.
+  are required; a QR code and a speaker lineup are optional.
 - **Person**: a speaker or a new office bearer. For the Section, the photo must be a
   [cut-out](/guides/cut-out-photo/); for every other unit an ordinary photo works too.
 - **Award**: one or more awards, with the award's name as the hero. Name what the award

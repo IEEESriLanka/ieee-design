@@ -15,7 +15,7 @@ share-cta: Read the guide
 
 ## Get the skill file
 
-Download [skills/ieee-graphics.md](https://github.com/IEEESriLanka/ieee-design/blob/main/skills/ieee-graphics.md)
+Download [skills/ieee-graphics.md](/kit/ieee-graphics.md)
 from the kit's repository, and keep it as it is.
 
 ## Give it to Claude in a project

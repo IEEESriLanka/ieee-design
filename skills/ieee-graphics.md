@@ -41,7 +41,7 @@ them themselves.
 
 | Piece | Template | Required | Optional | Master treatments | Section treatments |
 |---|---|---|---|---|---|
-| `flyer` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `date` |
+| `flyer` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `speakers`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `date` |
 | `flyer` | `person` | `name`, `role`, `photo` | `kicker`, `affiliation`, `topic`, `topicLabel`, `eventTitle`, `date`, `time`, `venue`, `year`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `portrait`, `stage`, `card` | `spotlight`, `card`, `halo` |
 | `flyer` | `award` | `awards` | `kicker`, `title`, `lead`, `awardingBody`, `year`, `citation`, `photo`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `hero`, `feature`, `roll` | `navy-gold`, `light-band`, `frame` |
 | `flyer` | `recap` | `title`, `photos` | `headline`, `thanks`, `eventTitle`, `date`, `logo`, `logos`, `partners`, `partnersLabel` | `wall`, `caption`, `band` | `wall`, `band`, `thanks` |
@@ -79,6 +79,7 @@ Limits the engine enforces, as the largest list each field takes:
 
 ```limits
 speakers 2
+flyerSpeakers 6
 signatures 3
 agenda 8
 awards 6
@@ -105,7 +106,7 @@ Copy rules, which the engine also checks:
    what the award recognises. The award's name is the hero: put it in `award` (or
    `awards`), not in `citation`. The Section profile refuses an award brief that names an
    instrument. The master profile warns.
-3. **Speaker lists** go chairs first, then Professors, then Doctors, then everyone else.
+3. **Speaker lists** keep the programme order the user provided. With no supplied order, put the moderator or chair first, then Professors, then Doctors, then the other speakers.
 4. **Names and titles exactly as the user wrote them.** Do not tidy a name or rename an
    event.
 5. **Short titles** that read well broken over two lines. Do not pad a title to fill space.
@@ -117,8 +118,9 @@ Copy rules, which the engine also checks:
 Shape rules the studio reads:
 
 - Speakers and signers are objects, never plain strings: `"speakers": [{ "name": "...",
-  "role": "...", "affiliation": "..." }]` (one or two) and `"signatures": [{ "name": "...",
+  "role": "...", "affiliation": "..." }]` (up to six for an event flyer; one or two for a slide cover) and `"signatures": [{ "name": "...",
   "role": "..." }]` (up to three; add `"image": "upload: signature of NAME"` for a scan).
+- For a panel flyer, use the event template with speakers. Use role for Moderator, Keynote or Panelist when supplied. A speaker may have photo set to an upload placeholder for their portrait. Panel portraits are optional. Master flyers accept approved headshots. Section flyers use transparent cut-outs on the ExCom gradient.
 - An award flyer's `awards` is a list of `{ "award": "...", "recipient": "..." }`.
 - An agenda row is `{ "time", "item", "who" }`; `who` is optional. A poster takes up to eight.
 - `highlights` holds up to four short points. `partners` holds at most six logos.
@@ -154,7 +156,7 @@ A complete example, with made up details:
 
 ## 4. Hand back the link
 
-Encode the brief JSON as UTF-8 and then as base64url (the URL safe alphabet, `-` and `_`,
+In a checkout of this kit, save the JSON to a file and run `npm run --silent brief -- path/to/brief.json` to validate it and print a Studio link. Otherwise, encode the brief JSON as UTF-8 and then as base64url (the URL safe alphabet, `-` and `_`,
 with no `=` padding) and put it after `#brief=`. The link for the example above is:
 
 ```link

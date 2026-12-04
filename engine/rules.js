@@ -37,6 +37,9 @@ export const MAX_AGENDA = 8;
 export const MAX_SIGNATURES = 3;
 /** Speakers a slide cover names (engine/pieces/slide/talk.js draws no more). */
 export const MAX_SPEAKERS = 2;
+export const MAX_FLYER_SPEAKERS = 6;
+export const isSpeakerFlyer = (brief) => brief?.piece === 'flyer' && brief.template === 'event';
+export const speakerLimit = (brief) => isSpeakerFlyer(brief) ? MAX_FLYER_SPEAKERS : MAX_SPEAKERS;
 
 export function mentionsPrize(text) {
   return PRIZE.test(String(text));
@@ -204,7 +207,9 @@ export function checkBrief(brief, profile, images = {}) {
 
   // validateBriefShape has already checked that speakers is a list of objects.
   if (Array.isArray(brief.speakers)) {
-    if (brief.speakers.length > MAX_SPEAKERS) refusals.push(`speakers: a slide cover names at most ${MAX_SPEAKERS} speakers; put the others on a slide of their own`);
+    const limit = speakerLimit(brief);
+    if (isSpeakerFlyer(brief) && brief.speakers.length > limit) refusals.push('speakers: an event flyer names at most ' + limit + ' speakers; use a second flyer for the others');
+    else if (!isSpeakerFlyer(brief) && brief.speakers.length > limit) refusals.push(`speakers: a slide cover names at most ${MAX_SPEAKERS} speakers; put the others on a slide of their own`);
     brief.speakers.forEach((s, i) => {
       if (isEmpty(s.name)) refusals.push(`speakers[${i}].name: each speaker needs a name, exactly as they write it`);
     });

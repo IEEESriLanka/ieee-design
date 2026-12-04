@@ -85,7 +85,7 @@ export function validateBriefShape(brief) {
     else if (b.piece !== 'flyer') errors.push('size is only valid when piece is flyer');
   }
 
-  for (const key of ['logo', 'photo']) {
+  for (const key of ['logo', 'photo', 'qr']) {
     if (b[key] !== undefined) checkSlot(b[key], key, errors);
   }
   for (const key of ['logos', 'partners', 'photos']) {
@@ -103,13 +103,19 @@ export function validateBriefShape(brief) {
       });
     }
   }
-  // Slide cover speakers: {name, role, affiliation}, each a string when given.
+  for (const key of ['title', 'date', 'time', 'venue', 'description', 'cta', 'link']) {
+    if (b[key] !== undefined && typeof b[key] !== 'string') errors.push(`${key} must be text`);
+  }
+  // Speakers have names and optional details. Event flyers can use a portrait per speaker.
   if (b.speakers !== undefined) {
     if (!Array.isArray(b.speakers)) errors.push('speakers must be a list of speakers, each {name} with an optional role and affiliation');
     else {
       b.speakers.forEach((s, i) => {
         if (!isObject(s)) errors.push(`speakers[${i}] must be {name} with an optional role and affiliation`);
-        else for (const key of ['name', 'role', 'affiliation']) if (s[key] !== undefined && typeof s[key] !== 'string') errors.push(`speakers[${i}].${key} must be text`);
+        else {
+          if (s.photo !== undefined && b.piece === 'flyer' && b.template === 'event') checkSlot(s.photo, 'speakers[' + i + '].photo', errors);
+          for (const key of ['name', 'role', 'affiliation']) if (s[key] !== undefined && typeof s[key] !== 'string') errors.push(`speakers[${i}].${key} must be text`);
+        }
       });
     }
   }
@@ -175,6 +181,8 @@ export function placeholderSlots(brief) {
   visit('logo', b.logo);
   if (Array.isArray(b.logos)) b.logos.forEach((v, i) => visit(`logos[${i}]`, v));
   visit('photo', b.photo);
+  visit('qr', b.qr);
+  if (Array.isArray(b.speakers)) b.speakers.forEach((v, i) => visit('speakers[' + i + ']', v?.photo));
   if (Array.isArray(b.photos)) b.photos.forEach((v, i) => visit(`photos[${i}]`, v));
   if (Array.isArray(b.partners)) b.partners.forEach((v, i) => visit(`partners[${i}]`, v));
   // A certificate signer's scanned signature: the slot is the signer, signatures[i].

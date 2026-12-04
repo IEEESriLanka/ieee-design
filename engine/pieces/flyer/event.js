@@ -3,6 +3,7 @@
 // (handbook/flyer/templates.mjs, eventFlyer); master treatments are new.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
+import { panelEvent } from './panel.js';
 import { MAX_HIGHLIGHTS } from '../../rules.js';
 import { esc, headline, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand } from './parts.js';
 
@@ -165,7 +166,9 @@ function calendar(ctx) {
 }
 
 /** Builders by profile id, then treatment id. */
+const withSpeakers = (build) => (ctx) => ctx.brief.speakers?.length ? panelEvent(ctx) : build(ctx);
+
 export const builders = {
-  'ieee-sri-lanka-section': { navy, light, date },
-  'ieee-master': { feature, block, calendar },
+  'ieee-sri-lanka-section': { navy: withSpeakers(navy), light: withSpeakers(light), date: withSpeakers(date) },
+  'ieee-master': { feature: withSpeakers(feature), block: withSpeakers(block), calendar: withSpeakers(calendar) },
 };

@@ -27,6 +27,17 @@
       </ul>
     </section>
 
+
+    <section class="studio-starters" aria-labelledby="starter-title">
+      <div class="starter-header"><h2 id="starter-title">Choose a starting point</h2><a href="/gallery/">Browse the gallery</a></div>
+      <div class="starter-grid">
+        <a class="starter-tile starter-event" href="?starter=flyer"><span aria-hidden="true" class="starter-symbol"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><strong>Event flyer</strong><span>Workshop, webinar, meetup</span></a>
+        <a class="starter-tile starter-panel" href="?starter=panel"><span aria-hidden="true" class="starter-symbol"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16M3 12h18"/></svg></span><strong>Panel flyer</strong><span>Up to six speakers</span></a>
+        <a class="starter-tile starter-ai" href="/get-the-kit/"><span aria-hidden="true" class="starter-symbol"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l2.6 6.4L21 12l-6.4 2.6L12 21l-2.6-6.4L3 12l6.4-2.6z"/></svg></span><strong>Create with AI</strong><span>Get the skill and a starter prompt</span></a>
+      </div>
+      <a class="starter-sample" href="?starter=panel-sample">Try a sample panel with four speakers</a>
+    </section>
+
     <div id="opener" class="opener" hidden></div>
 
     <div id="workspace" class="workspace" hidden>
@@ -34,12 +45,15 @@
       <div id="profile-note"></div>
       <div class="workspace-grid">
         <div class="col-side">
-          <section id="uploads" class="card col-uploads" aria-labelledby="uploads-title"></section>
           <section id="brief-form" class="card col-form" aria-labelledby="form-title"></section>
+          <section id="uploads" class="card col-uploads" aria-labelledby="uploads-title"></section>
         </div>
         <section class="col-previews" aria-labelledby="previews-title">
-          <div class="previews-head">
-            <h2 id="previews-title" class="section-title">Treatments</h2>
+          <div class="previews-head" id="preview-area" tabindex="-1">
+            <div class="preview-heading">
+              <h2 id="previews-title" class="section-title">Design previews</h2>
+              <label class="preview-view"><span>View</span><select id="preview-view" class="input"><option value="">Compare all</option></select></label>
+            </div>
             <p id="previews-lead" class="section-lead"></p>
           </div>
           <div id="problems" class="problems" hidden></div>

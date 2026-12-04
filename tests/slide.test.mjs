@@ -106,7 +106,7 @@ test('each template declares exactly the fields its module reads, in brief.schem
   assert.deepEqual([...required, ...optional].sort(), [...used].sort());
   assert.deepEqual(REQUIRED.slide.talk, required);
   assert.deepEqual(TEMPLATES.slide, ['talk']);
-  assert.equal(schema.properties.speakers.maxItems, MAX_SPEAKERS);
+  assert.equal(schema.allOf.find((rule) => rule.if.properties.piece.const === 'slide').then.properties.speakers.maxItems, MAX_SPEAKERS);
   assert.deepEqual(schema.properties.speakers.items.required, ['name']);
 });
 

@@ -55,6 +55,23 @@ CI (`.github/workflows/ci.yml`) runs `check` and `test`, and a browser job that 
 
 `npm run test:browser` runs everything, goldens included. Until every catalog entry is approved the goldens spec fails by design, naming each entry "not yet approved".
 
+## Create with an AI assistant
+
+The site builds a downloadable Markdown skill and a native skill ZIP at
+/kit/ieee-graphics.md and /kit/ieee-graphics.zip. The ZIP contains SKILL.md and the brief schema.
+The [Get the Kit guide](https://design.ieee.lk/get-the-kit/) explains the setup.
+
+Event flyers can take up to six speakers. Their names, roles and affiliations travel in the
+brief. Speaker portraits are optional and stay in the Studio until export.
+
+Validate a link-safe brief and print its Studio URL:
+
+```
+npm run --silent brief -- <brief.json>
+```
+
+Use upload: placeholders in a shared brief. Use real paths only in the separate local render brief.
+
 ## Render locally
 
 ```

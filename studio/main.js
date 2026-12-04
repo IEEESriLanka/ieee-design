@@ -5,7 +5,7 @@
 
 import { briefFromFragment, briefToFragment, validateBriefShape } from '../engine/brief.js';
 import { getProfile } from '../engine/profiles/index.js';
-import { checkBrief } from '../engine/rules.js';
+import { checkBrief, isSpeakerFlyer } from '../engine/rules.js';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { PIECES, briefSize, pieceSize, pieceSpec, sizeIds } from '../engine/pieces/registry.js';
 import { metaNav, siteHeader, wireTheme } from './ui/header.js';
@@ -17,6 +17,7 @@ import { createPreviews, treatmentTitle } from './ui/previews.js';
 import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
 import { downloadControls, downloadLabel, exportFrame, fileName, saveBlob } from './ui/downloads.js';
 import { exportClone } from './export.js';
+import { starterBrief } from './starters.js';
 import { cutWarning } from './cut-warning.js';
 import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
 
@@ -30,7 +31,7 @@ $('#site-top').innerHTML = metaNav() + siteHeader({
   actions: '<button type="button" class="btn btn-quiet header-rules" data-open-rules>Brand rules</button>',
 });
 $('#site-bottom').innerHTML = complianceFooter({
-  note: '<p><strong>Private by design.</strong> The brief travels in the link\'s #fragment, which browsers never send to a server, and your images are read in this browser and never uploaded. Visits are counted by Cloudflare Web Analytics, without cookies.</p>',
+  note: '<p><strong>Private by design.</strong> The brief travels in the link\'s #fragment, which browsers never send to a server, and your images are read in this browser and never uploaded. The site uses Cloudflare Web Analytics for traffic measurement.</p>',
 });
 wireTheme();
 wireFooter();
@@ -105,6 +106,10 @@ const form = createBriefForm($('#brief-form'), {
     writeLink();
     schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
   },
+  onSpeakers: ({ removed } = {}) => {
+    if (removed !== undefined) slots.removeSpeaker(removed);
+    uploads.render();
+  },
   // A certificate's signers changed: their scanned signatures follow them in the images panel.
   onSigners: ({ removed } = {}) => {
     if (removed !== undefined) slots.removeSignature(removed);
@@ -173,6 +178,7 @@ function openBrief(raw) {
   if (sizeIds(b.piece).length > 1 && !b.size) b.size = sizeIds(b.piece)[0];
   // Nothing from the previous brief may stay downloadable while this one is drawn.
   state.result = { refusals: [], warnings: [], treatments: [] };
+  previewView.value = '';
   state.brief = b;
   state.arrivedWith = b.profile;
   try {
@@ -201,13 +207,13 @@ function setFeature(brief) {
   document.body.classList.toggle('has-brief', Boolean(brief));
   if (!brief) {
     eyebrow.textContent = 'Studio';
-    title.textContent = 'Make it on brand, right in your browser';
-    lead.textContent = 'Open the brief your AI assistant wrote, add your logos and photos, and download the finished design. Every brand rule is checked before you download.';
+    title.textContent = 'Make an IEEE design';
+    lead.textContent = 'Start with a template or open a brief from your AI assistant. Add your details and preview the designs as you go.';
     return;
   }
   eyebrow.textContent = `Studio · ${profileName(brief.profile)}`;
-  title.textContent = pieceTitle(brief);
-  lead.textContent = `Every treatment of the ${brief.template} template, side by side. Add your images, check each one, and download the one you like.`;
+  title.textContent = isSpeakerFlyer(brief) && brief.speakers?.length ? 'Panel flyer' : pieceTitle(brief);
+  lead.textContent = 'Edit the details, add images and choose a design to download.';
 }
 
 /** The toolbar, the profile warning, the feature card and the previews heading. */
@@ -238,12 +244,50 @@ function refreshChrome() {
       schedule(0);
     },
     onNew: () => showOpener(),
+    async onShare() {
+      const share = $('#brief-share');
+      const result = $('#brief-share-status');
+      const url = new URL(location.pathname, location.origin);
+      url.hash = briefToFragment(b);
+      try {
+        await navigator.clipboard.writeText(url.href);
+        share.hidden = true;
+        result.textContent = 'Brief link copied. Images stay on this device.';
+      } catch {
+        share.hidden = false;
+        share.value = url.href;
+        share.focus();
+        share.select();
+        result.textContent = 'Copy the link below. Images stay on this device.';
+      }
+    },
   });
   $('#profile-note').innerHTML = profileWarning(state.arrivedWith, b.profile);
   setFeature(b);
 }
 
 // ------------------------------------------------------------------ rendering
+
+const previewView = $('#preview-view');
+previewView.addEventListener('change', applyPreviewView);
+
+function applyPreviewView() {
+  const id = previewView.value;
+  $('#previews').classList.toggle('focus-layout', Boolean(id));
+  $('#previews').querySelectorAll('.treatment').forEach((card) => {
+    card.hidden = Boolean(id) && card.dataset.id !== id;
+  });
+}
+
+function syncPreviewView(items) {
+  const ids = items.map((item) => item.id);
+  if (ids.join('|') !== Array.from(previewView.options).slice(1).map((option) => option.value).join('|')) {
+    const current = previewView.value;
+    previewView.replaceChildren(new Option('Compare all', ''), ...ids.map((id) => new Option(treatmentTitle(id), id)));
+    if (ids.includes(current)) previewView.value = current;
+  }
+  applyPreviewView();
+}
 
 async function renderNow() {
   const brief = state.brief;
@@ -256,7 +300,13 @@ async function renderNow() {
   const metas = p.treatments[brief.piece][brief.template];
   const items = availableTreatments(brief, p, assets.logo ?? [], assets).map((t) => {
     const ground = metas.find((m) => m.id === t.id)?.ground ?? 'light';
-    const base = { id: t.id, note: t.note, ground, ok: t.ok, reason: t.reason };
+    let note = t.note;
+    if (isSpeakerFlyer(brief) && brief.speakers?.length) {
+      if (t.id === 'date' || t.id === 'calendar') note = 'A featured date with a speaker lineup and registration details.';
+      else if (ground === 'dark') note = 'A navy speaker lineup with a separate event details area.';
+      else note = 'A light speaker lineup with space for names, affiliations and portraits.';
+    }
+    const base = { id: t.id, note, ground, ok: t.ok, reason: t.reason };
     try {
       const built = buildPiece({ brief, treatment: t.id, size, profile: p, assets, base: '/' });
       for (const w of built.warnings) if (!warnings.includes(w)) warnings.push(w);
@@ -269,7 +319,9 @@ async function renderNow() {
   renderBriefProblems($('#problems'), { refusals, warnings });
   $('#previews-lead').textContent = `${items.length} treatments ${sizeText(brief)}. A treatment with problems cannot be downloaded until they are fixed.`;
 
+  if (brief.treatment) items.sort((a, b) => Number(b.id === brief.treatment) - Number(a.id === brief.treatment));
   const drawing = previews.render(items);
+  syncPreviewView(items);
   for (const it of items) paintCard({ ...it, title: treatmentTitle(it.id), reasons: [], problems: [], downloadable: false, pending: true }, refusals.length);
   const results = await drawing;
 
@@ -434,8 +486,11 @@ document.addEventListener('click', (e) => {
 
 function openFromHash() {
   const { brief, error } = briefFromFragment(location.hash);
-  if (brief) openBrief(brief);
-  else showOpener({ error });
+  const starter = !error && starterBrief(new URLSearchParams(location.search).get('starter'));
+  if (brief || starter) {
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+    openBrief(brief ?? starter);
+  } else showOpener({ error });
 }
 window.addEventListener('hashchange', openFromHash);
 openFromHash();
