@@ -33,6 +33,7 @@ test('a hero treatment pulled for re-approval: the non-strict build leaves it ou
     const home = readFileSync(join(dir, 'index.html'), 'utf8');
     assert.ok(!home.includes(HERO), 'the pulled treatment is not in the hero');
     assert.ok(home.includes('flyer/ieee-master/person-portrait.webp'), 'the other hero images stay');
+    assert.match(home, /aria-label="Two designs made with the kit: a speaker flyer and a LinkedIn event card"/, 'the label counts the designs shown');
     assert.ok(logs.some((m) => m.includes('hero images that are not approved') && m.includes(HERO)), logs.join('\n'));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -42,7 +43,10 @@ test('a hero treatment pulled for re-approval: the non-strict build leaves it ou
 test('a hero treatment pulled for re-approval: the strict build refuses', () => {
   const dir = fakeDist();
   try {
-    assert.throws(() => buildSite({ outDir: dir, strict: true, approvals: withoutHero() }), /no longer needed|hero images/);
+    // With the derived images reported current, so the build gets as far as the hero check.
+    assert.throws(() => buildSite({ outDir: dir, strict: true, approvals: withoutHero(), checkAssets: () => [] }), /hero images that are not approved/);
+    // Left alone, it refuses earlier: the pulled treatment's thumbnail is no longer needed.
+    assert.throws(() => buildSite({ outDir: dir, strict: true, approvals: withoutHero() }), /no longer needed/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

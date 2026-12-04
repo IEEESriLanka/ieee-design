@@ -134,9 +134,9 @@ function aside(page, all) {
 // ------------------------------------------------------------------ page kinds
 
 const HERO_ART = [
-  ['flyer/ieee-sri-lanka-section/event-navy.webp', 'A Section event flyer in the navy treatment'],
-  ['flyer/ieee-master/person-portrait.webp', 'A master speaker flyer in the portrait treatment'],
-  ['linkedin/ieee-master/event-feature.webp', 'A master LinkedIn event card in the feature treatment'],
+  ['flyer/ieee-sri-lanka-section/event-navy.webp', 'A Section event flyer in the navy treatment', 'a Section event flyer'],
+  ['flyer/ieee-master/person-portrait.webp', 'A master speaker flyer in the portrait treatment', 'a speaker flyer'],
+  ['linkedin/ieee-master/event-feature.webp', 'A master LinkedIn event card in the feature treatment', 'a LinkedIn event card'],
 ];
 
 function homeMain(page, ctx) {
@@ -149,7 +149,12 @@ function homeMain(page, ctx) {
     const size = ctx.sizes[`gallery/${thumb}`] ?? { width: 640, height: 800 };
     return `<figure class="art-${i + 1}"><img src="/gallery/img/${thumb}" alt="" width="${size.width}" height="${size.height}"><figcaption>${esc(caption)}</figcaption></figure>`;
   }).join('');
-  return `<div class="hero">${pageHead(page)}<div class="hero-art" role="img" aria-label="Three designs made with the kit: a Section event flyer, a speaker flyer and a LinkedIn event card">${art}</div></div>
+  // The label counts the designs actually drawn, so a non-strict build that left one out does not claim it.
+  const shown = HERO_ART.filter(([thumb]) => !missing.includes(thumb)).map(([, , name]) => name);
+  const count = ['No designs', 'One design', 'Two designs', 'Three designs'][shown.length];
+  const list = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown.join('');
+  const label = shown.length ? `${count} made with the kit: ${list}` : '';
+  return `<div class="hero">${pageHead(page)}<div class="hero-art" role="img" aria-label="${esc(label)}">${art}</div></div>
 ${md(page.body)}`;
 }
 
@@ -263,18 +268,19 @@ function fill(template, values) {
 
 /**
  * Writes the site into a Vite-built dist/.
- * @param {{outDir?: string, strict?: boolean, log?: (m: string) => void, approvals?: object[], catalog?: object[], shareGoldenOf?: (t: string) => string}} [opts]
+ * @param {{outDir?: string, strict?: boolean, log?: (m: string) => void, approvals?: object[], catalog?: object[], shareGoldenOf?: (t: string) => string, checkAssets?: typeof assetProblems}} [opts]
  *   strict: fail on a missing or stale derived image or hero image (npm run build); otherwise
  *   warn and leave out what cannot be shown. approvals, catalog and shareGoldenOf replace
- *   docs/approvals.md, the catalog and the share card goldens (for tests).
+ *   docs/approvals.md, the catalog and the share card goldens, and checkAssets the derived image
+ *   check (assetProblems), for tests.
  * @returns {string[]} the routes written
  */
-export function buildSite({ outDir = DIST, strict = false, log = () => {}, approvals = readApprovals(), catalog = loadCatalog(), shareGoldenOf } = {}) {
+export function buildSite({ outDir = DIST, strict = false, log = () => {}, approvals = readApprovals(), catalog = loadCatalog(), shareGoldenOf, checkAssets = assetProblems } = {}) {
   const problem = (msg) => {
     if (strict) throw new Error(msg);
     log(`${msg}\n(continuing: only npm run build refuses)`);
   };
-  const problems = assetProblems({ approvals, catalog, ...(shareGoldenOf ? { shareGoldenOf } : {}) });
+  const problems = checkAssets({ approvals, catalog, ...(shareGoldenOf ? { shareGoldenOf } : {}) });
   if (problems.length) problem(`site: derived images are not current:\n  ${problems.join('\n  ')}`);
   const { js, css } = builtAssets(outDir);
   const pages = loadPages();

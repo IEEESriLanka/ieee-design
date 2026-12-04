@@ -24,15 +24,18 @@ share-cta: Read the guide
 
 1. **Start with a good photo**: the person facing the camera, in focus, with good light and
    some space around the head and shoulders. A plain background makes the next step easier.
-2. **Remove the background on your own device**, where your device offers it. This keeps the
-   photo on your device, as the studio does:
+2. **Remove the background on your own device**, where your device offers it. The iPhone,
+   iPad, Mac and Windows tools below work on the device itself, so the photo stays with you,
+   as it does in the studio:
    - **iPhone and iPad**: open the photo, then touch and hold the person until they lift
      away from the background, and copy or share just the person.
    - **Mac**: use the Remove Background quick action on the photo in Finder, or remove the
      background in Preview.
    - **Windows 11**: open the photo in the Photos app and use its background removal.
    - **Android**: open the photo in your phone's gallery or photo app and look for a
-     background removal or cut-out option; not every phone has one.
+     background removal or cut-out option; not every phone has one. Some apps send the photo
+     to a server to do this. If you are not sure, check that your app works offline, or
+     choose another one.
 3. **Save it as a PNG with a see-through background.** A JPEG cannot be see-through, so a
    JPEG cut-out comes back with white around it.
 4. **Check the edges** at full size: hair and shoulders should look clean, with no halo of
