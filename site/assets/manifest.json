@@ -1,0 +1,600 @@
+{
+  "note": "Written by npm run site:assets; never edit by hand.",
+  "files": {
+    "gallery/certificate/ieee-master/appreciation-band.webp": {
+      "source": "42331088cf7e9b734d7539bb744e3100749bc995219c9be0482289339554acaa",
+      "sha256": "b4001d0dc80f75a76b0ff4d7a83b9c9d6cd414141b7155316ea73e5e15e77983",
+      "width": 640,
+      "height": 453,
+      "bytes": 17572
+    },
+    "gallery/certificate/ieee-master/appreciation-sheet.webp": {
+      "source": "5e44ea87359a4f5588a46c5f828d4f8806d3c2560ae49e162f7b6ea715cc8ad0",
+      "sha256": "51dc61dfb023daf910399b20860fedd2ea287d5d50523826f795d6673a75bc81",
+      "width": 640,
+      "height": 453,
+      "bytes": 16706
+    },
+    "gallery/certificate/ieee-master/award-band.webp": {
+      "source": "e2f135e409a1cb62ef7f9399ddc7b10c7f3e0a3fb1f5717d83bf58ac50904e96",
+      "sha256": "3009e71d88d93cb1c12d9d1d6c5861782f941f201974161f398113f7dca01cdb",
+      "width": 640,
+      "height": 453,
+      "bytes": 14530
+    },
+    "gallery/certificate/ieee-master/award-sheet.webp": {
+      "source": "ae0cb8345678d06d570f07ee58db811eb7479cf03e91210191fe16e99dfb5f83",
+      "sha256": "d82b4acdca563841318e9fb68222f861f8b3fe468cc86ae0e46036803f94042d",
+      "width": 640,
+      "height": 453,
+      "bytes": 14386
+    },
+    "gallery/certificate/ieee-master/participation-band.webp": {
+      "source": "20fbe39babec063ffa1b9d7a16c30a5177a4f287c31947bd9d113d3174f4a4aa",
+      "sha256": "334b37c9d597a0e0e3e2cba42d853414c7658444b03a30ba24c37e9562783cdc",
+      "width": 640,
+      "height": 453,
+      "bytes": 18138
+    },
+    "gallery/certificate/ieee-master/participation-sheet.webp": {
+      "source": "d61707af4d86a5e8b401f029ffd836567ee6fc3880f9cee25894d20d1923e3be",
+      "sha256": "17d30e9babc584fc4779ad031ef2ea96e5ce31bb5514018b0e7c8dbe6a4ce391",
+      "width": 640,
+      "height": 453,
+      "bytes": 16804
+    },
+    "gallery/certificate/ieee-sri-lanka-section/appreciation-classic.webp": {
+      "source": "0bfc77b965fb4a1067ad16984c61a0e295685c2e583c1aa400a6a326f637ce26",
+      "sha256": "8f3118a7c6b8d30ff67fb0de24d65fdef427f206e44b259ca09b61aec7e9a1af",
+      "width": 640,
+      "height": 453,
+      "bytes": 17266
+    },
+    "gallery/certificate/ieee-sri-lanka-section/appreciation-navy.webp": {
+      "source": "a28b325d35a31a0b9af6a35b0739b0161e691d0c628381f509bfb18d4b115b31",
+      "sha256": "e273d338654a8028a33d30ece084b29da551c4f1f6bb4941f13e7f22eef2526e",
+      "width": 640,
+      "height": 453,
+      "bytes": 17078
+    },
+    "gallery/certificate/ieee-sri-lanka-section/award-classic.webp": {
+      "source": "31a2fee2f8379f32fb93d782a5529e4b88bca8661ba2407d6c52b76a7da881b9",
+      "sha256": "decee2e0a58325ea545db871167943828ad196fb2c7eec99c11190c55217d0a5",
+      "width": 640,
+      "height": 453,
+      "bytes": 15138
+    },
+    "gallery/certificate/ieee-sri-lanka-section/award-navy.webp": {
+      "source": "97d6ef6f325b28e95cfc40345cec88618e75057be7649ccfb7aba7150af6892a",
+      "sha256": "a1fd84e3f7be58aef24ba140b95243290abf7f8cc1f5b7afae3bcc4646b565a5",
+      "width": 640,
+      "height": 453,
+      "bytes": 15318
+    },
+    "gallery/certificate/ieee-sri-lanka-section/participation-classic.webp": {
+      "source": "2867b60e6edd2994fa57e87720e7db8c0940a299f6d8630b82a8b26e38df58bf",
+      "sha256": "5917d69deb76cdfe6543196b9eb39cf44f20c341bd655b66eb9f1bef5a4d2c04",
+      "width": 640,
+      "height": 453,
+      "bytes": 16814
+    },
+    "gallery/certificate/ieee-sri-lanka-section/participation-navy.webp": {
+      "source": "ad37e97020f6598138c59dd423f5c193ce46c94d112ec770c7fed11468e0d926",
+      "sha256": "ee78b1ff63c6d1638ed21901c4a4ce22b607024f9aec4c2aa836b84ad4968127",
+      "width": 640,
+      "height": 453,
+      "bytes": 16516
+    },
+    "gallery/flyer/ieee-master/award-feature.webp": {
+      "source": "206fa9117ef8bc6febf20be17a8bdf5cf8c9b834eab89ae0a861d5ff7475e64f",
+      "sha256": "1736aac36a0f24908db5fcb47ad9acad5eda958e89f81f4ef935381941d521ab",
+      "width": 640,
+      "height": 800,
+      "bytes": 23566
+    },
+    "gallery/flyer/ieee-master/award-hero.webp": {
+      "source": "efc083f9072b60d54275ba2b38ce0310287a0a54bde5769e75173e8ecd701fc4",
+      "sha256": "f853f9cb90a4ef3eb4275f101c1a78f6649f2caa62c0c1f5443984cb228fb292",
+      "width": 640,
+      "height": 800,
+      "bytes": 23324
+    },
+    "gallery/flyer/ieee-master/award-roll.webp": {
+      "source": "293ef8eae0836c302f92cef5aae1ae0e73983c9e004abeea9b3605f6879bbb68",
+      "sha256": "fb04032d23baa657c4c1558b8dc367a110b530b810c78891bbfb13db922f644e",
+      "width": 640,
+      "height": 800,
+      "bytes": 23250
+    },
+    "gallery/flyer/ieee-master/event-block.webp": {
+      "source": "1e1a529abb85659b8ff83a13f282b24265b5d4ff080113cce2fe49b9b8272ff4",
+      "sha256": "c109ecc52bd3bd7e224e8674257da838a8ac6db55a752263f291717ac1b83f14",
+      "width": 640,
+      "height": 800,
+      "bytes": 34002
+    },
+    "gallery/flyer/ieee-master/event-calendar.webp": {
+      "source": "f3d4b26f4727afe8412b4257322b9d54ca768662e7931b7460fc5254345f55d1",
+      "sha256": "8f70cf5a95fd7385fe04286a9373c568efc0cdf094b5cf403e9a54d0cc6a9835",
+      "width": 640,
+      "height": 800,
+      "bytes": 28820
+    },
+    "gallery/flyer/ieee-master/event-feature.webp": {
+      "source": "e3e95481656a0f533ff126938e9f05b29870bb1e993700218bfbbba64b50950f",
+      "sha256": "83deb3e69d29d13196cf0e1dde5b623531f832a06969553bde29b602c5c450a9",
+      "width": 640,
+      "height": 800,
+      "bytes": 32056
+    },
+    "gallery/flyer/ieee-master/person-card.webp": {
+      "source": "db0c4645a2d06c7a82fb81c1eae3ab17cace5683aa3413c55a135f6fe8259cb8",
+      "sha256": "a91baaa660f61e7d5db0149c63bd214e343391bbb24512c7327904bd35372c0f",
+      "width": 640,
+      "height": 800,
+      "bytes": 21594
+    },
+    "gallery/flyer/ieee-master/person-portrait.webp": {
+      "source": "c01a43fe68ed730cde7cca54488b128cc2e31b1378201962f6c6f6b84f5ef8e7",
+      "sha256": "18886026bdb51e4aa55197282ca76c17e187914ef4f49f8c19bd87000d714f92",
+      "width": 640,
+      "height": 800,
+      "bytes": 24944
+    },
+    "gallery/flyer/ieee-master/person-stage.webp": {
+      "source": "bea27af03c3e48a641432dd0b50ccd192f83219c3582e45190ae35345049a8ad",
+      "sha256": "4c71afcc33591f4aca3664dceeaff757932c64ae4b5aeaeb4d4e97331b82e308",
+      "width": 640,
+      "height": 800,
+      "bytes": 24194
+    },
+    "gallery/flyer/ieee-master/recap-band.webp": {
+      "source": "8fe5cf19058396cef8a82ba8787501072b17c42d186b3587774a1b7df0485ce8",
+      "sha256": "a0a23415871f53eee3dd2435656d936b1cb267de60510d274dbb3031185dd84f",
+      "width": 640,
+      "height": 800,
+      "bytes": 28146
+    },
+    "gallery/flyer/ieee-master/recap-caption.webp": {
+      "source": "2d5dc4a582b44e4d61ae3eacc3157284fc3ee89ab3f148dfba6a8389051d5b4f",
+      "sha256": "d431e1e51681460bd89bfbb89133c07d49b5b35d31a891a21fd6d7b50db0f5d4",
+      "width": 640,
+      "height": 800,
+      "bytes": 31274
+    },
+    "gallery/flyer/ieee-master/recap-wall.webp": {
+      "source": "d3bd8c9d9a0f08ed991ff6b8f648903fccec704a07b72c26661b2ecf87ab9865",
+      "sha256": "7299789a188163cb8492f1e6ba6b703e9d598eaeff78bfa465aa17559e3d40fb",
+      "width": 640,
+      "height": 800,
+      "bytes": 27616
+    },
+    "gallery/flyer/ieee-sri-lanka-section/award-frame.webp": {
+      "source": "1b12959186f0fd10eab5a9795581a9a2118445c2dbcec7a807dee3f66f4821e4",
+      "sha256": "4dd644d4dac6cafbf9f6081b9f9f15c3d22570bdb28a766009e023498f6a816f",
+      "width": 640,
+      "height": 800,
+      "bytes": 20526
+    },
+    "gallery/flyer/ieee-sri-lanka-section/award-light-band.webp": {
+      "source": "a9b477f8b91fb384e2ff96c8289d0b29e13da683abec12d90ed80ebc3440599d",
+      "sha256": "b3f73a8e836661253a212fc5d6643d0f92ef10b3b668fce3c183961650ce7c24",
+      "width": 640,
+      "height": 800,
+      "bytes": 24406
+    },
+    "gallery/flyer/ieee-sri-lanka-section/award-navy-gold.webp": {
+      "source": "75d55bee519671281c56e4e552b287de0ff51a5b91ff84cb382dd020cce2b65c",
+      "sha256": "b337c21b78cbb036343b2e7489369922a48dcbd4a8cc9be201872a2a27b156af",
+      "width": 640,
+      "height": 800,
+      "bytes": 27660
+    },
+    "gallery/flyer/ieee-sri-lanka-section/event-date.webp": {
+      "source": "c7a91c8c55b2817e21c185fb7fc7f708c7acde950b495f15f9fab4e393ab0c57",
+      "sha256": "d8929f4ef8912c3902842fba4213aa0624ae6aac9ba3b62fa87be7947dc093c1",
+      "width": 640,
+      "height": 800,
+      "bytes": 27840
+    },
+    "gallery/flyer/ieee-sri-lanka-section/event-light.webp": {
+      "source": "ac32db1f8a20d1569243aa87ffb45434d54652e69fe72466e4fc430fb625898e",
+      "sha256": "8decec919015e2c963b2b7394f87b83e7a221ae99b40a0b567a2db14a7627298",
+      "width": 640,
+      "height": 800,
+      "bytes": 26048
+    },
+    "gallery/flyer/ieee-sri-lanka-section/event-navy.webp": {
+      "source": "5577600d960f7b249710260eb6450d6e6ea0efc2dfc0117d7e1c5e5fefce6de1",
+      "sha256": "ce69f15dfdaaffef587a6c63c3c4fd237deee05d3fe58038d56032b64a694022",
+      "width": 640,
+      "height": 800,
+      "bytes": 29850
+    },
+    "gallery/flyer/ieee-sri-lanka-section/person-card.webp": {
+      "source": "aec58de91e458a372920eda037807f1f841f476a01387128b203da1fd4db70ca",
+      "sha256": "b82bd57c58b4ba4864417bd70470de72ddf6841e127f3716d667d6cdaa97b819",
+      "width": 640,
+      "height": 800,
+      "bytes": 21604
+    },
+    "gallery/flyer/ieee-sri-lanka-section/person-halo.webp": {
+      "source": "fd42e59b18fdf2cd86d96a48e18d8f7b3212c500a49e37c60b8e3f87fefbbf55",
+      "sha256": "a88ba962ac06cc4f4f2ca1811eaabb7add8089c6896dab43036976aef7e49670",
+      "width": 640,
+      "height": 800,
+      "bytes": 29082
+    },
+    "gallery/flyer/ieee-sri-lanka-section/person-spotlight.webp": {
+      "source": "cc7d7f80dfec9185edafbf6acdcc2cb25d6a49a3f1ae2356ba4f1a8b317fb294",
+      "sha256": "5027c125df83ac378006b9574148a720df3b856505f358f39b087db0bff567d0",
+      "width": 640,
+      "height": 800,
+      "bytes": 24806
+    },
+    "gallery/flyer/ieee-sri-lanka-section/recap-band.webp": {
+      "source": "3c1ce33309e7f4a408f05775e75be97722df8e94627e289d394277e23115f6b4",
+      "sha256": "81cdc7411905dad096087b0aeeecbb84b4892bf995e2006d1574e193d3b6fa96",
+      "width": 640,
+      "height": 800,
+      "bytes": 34174
+    },
+    "gallery/flyer/ieee-sri-lanka-section/recap-thanks.webp": {
+      "source": "52acf19642af1bba677d2da89e39fd2105f38479ef8070cb63f757b657439139",
+      "sha256": "4e223e17ed98513aec34e1a1b5ddac8379235970dcd883f75bfda63a2b8ea0ec",
+      "width": 640,
+      "height": 800,
+      "bytes": 34778
+    },
+    "gallery/flyer/ieee-sri-lanka-section/recap-wall.webp": {
+      "source": "eff5b5c3acb9ced6cfd3714e97f94b145b1c43293fb8345527316bae604c3350",
+      "sha256": "b61566c2826806c5e6676219825bdac1661744a49e47d9599c7ec6d3f3e06c23",
+      "width": 640,
+      "height": 800,
+      "bytes": 30320
+    },
+    "gallery/linkedin/ieee-master/announcement-block.webp": {
+      "source": "5edc47663e58e7e5bf45f5e80c0cb68c2115ffd0273aaf76d36f7b7f448244ba",
+      "sha256": "af43fbb785f38d49f34a4963889efd4ad72cc41c18f8e1ddd9007742a7206c96",
+      "width": 640,
+      "height": 334,
+      "bytes": 15552
+    },
+    "gallery/linkedin/ieee-master/announcement-feature.webp": {
+      "source": "f82aa7f5e4626006e0d38039a90a1839487a5e01e4fae8e9fef654eeef3e4a2d",
+      "sha256": "fdb7a3e74994581f28a2dfdd331a3b856a1c2e5180daa3c37259f4b4263d923f",
+      "width": 640,
+      "height": 334,
+      "bytes": 13658
+    },
+    "gallery/linkedin/ieee-master/award-feature.webp": {
+      "source": "8b1df23e24abda0267da31c796877a0b135cd9ee101ff574d348dcee3583ea9d",
+      "sha256": "e419996edeac54e6f55ca9d318063b5da2ee76a53b56d3e1197ce422015c9895",
+      "width": 640,
+      "height": 334,
+      "bytes": 12564
+    },
+    "gallery/linkedin/ieee-master/award-hero.webp": {
+      "source": "e5f04f7f77f39f27c763be2270d4d92b615980f5090e091c8dfa483d5c68c333",
+      "sha256": "43282319bc63b8dc19fc39d70647ba01dbaaa97a0c2e156ef034fc5b9f3faf74",
+      "width": 640,
+      "height": 334,
+      "bytes": 14206
+    },
+    "gallery/linkedin/ieee-master/event-block.webp": {
+      "source": "6a323c72dafdf4cc2ab6f395db9329f8ad59437a57a33afd3edcc8b90db23458",
+      "sha256": "9efd1d26bb014d3bd1b5ec249a36531f023cc9c12d1f64ba93ec71eef9317fac",
+      "width": 640,
+      "height": 334,
+      "bytes": 15472
+    },
+    "gallery/linkedin/ieee-master/event-calendar.webp": {
+      "source": "21aa6a45fe9ce04a63c22e6b69df37f713350f3a6e751726da65282367a9bdba",
+      "sha256": "681a1329186b6b81e16c142fa4ab1b526c6d5c8d8c63453ae93993918b2930fa",
+      "width": 640,
+      "height": 334,
+      "bytes": 14420
+    },
+    "gallery/linkedin/ieee-master/event-feature.webp": {
+      "source": "c1bfa13da5cd8f5b0db5c9230b626a8e01663845d5a5bbd59380578e3334a34d",
+      "sha256": "2a3821667ace1f4e9d404c127b5e7f1889c0bfc3f2649a19cd1a7a8a7187f78b",
+      "width": 640,
+      "height": 334,
+      "bytes": 14202
+    },
+    "gallery/linkedin/ieee-master/person-portrait.webp": {
+      "source": "d8fde37f36429e379d1b0e2cf21bc9f0d67b9a493637dd58bac1a38b5c8a5bc7",
+      "sha256": "903287a2d5af88fcfb5c45dcce0150fd834ff363708f8868037b5b43d96f9bf0",
+      "width": 640,
+      "height": 334,
+      "bytes": 16384
+    },
+    "gallery/linkedin/ieee-master/person-stage.webp": {
+      "source": "35e35b7aa50f73acac449530e3f2365d9b2272b75dbc44dacc2f6d0b8f1815d8",
+      "sha256": "f5f76fa379476069ab01fe62d2fb12126f6e8452b15b77139a93e9655a7793bc",
+      "width": 640,
+      "height": 334,
+      "bytes": 14008
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/announcement-light.webp": {
+      "source": "4f5a584c75b1db82622106eb4a37c9c20698182d6d190aa0b45e1efbe5912d85",
+      "sha256": "485e50a47b5335dde1e6c0c21177e0a5520faf7dd2b21ce36c6916dafc372b21",
+      "width": 640,
+      "height": 334,
+      "bytes": 12512
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/announcement-navy.webp": {
+      "source": "2df8d67f2ce9ee225b9893d32bef7d8e1138470ca9227649c0c1023e2e05c1aa",
+      "sha256": "5cf682b4056e68071358ba8a2913e7dc3a67d7241ccf0c6d2917a51cadbc6bb6",
+      "width": 640,
+      "height": 334,
+      "bytes": 12932
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/award-light-band.webp": {
+      "source": "c0c836c0cc36bdfaae988ac997dc52afe8dab70c3c298021d6a4f5ff1fe92d0c",
+      "sha256": "baa8d560342d464efa010005bfece936529d182686d5cab7c7d21ee8baa56742",
+      "width": 640,
+      "height": 334,
+      "bytes": 12082
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/award-navy-gold.webp": {
+      "source": "8c57ec52776bce916d177686dcd3a81e2ad9ba7b6e1b790375248f2ed3c961fd",
+      "sha256": "a91c0a4ab330270f747e1bf37bef09e77d2ae2e4d46ea9089a4493f21056413a",
+      "width": 640,
+      "height": 334,
+      "bytes": 16216
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/event-date.webp": {
+      "source": "12abb5a1fbc5880e31b9ebd605edfcc6c6e51b2b3b15e0427be019aa43c683e6",
+      "sha256": "41dafc2d8333376d51cf5976f7432a54add8f68d17bf2728f7dc3df5bdea0832",
+      "width": 640,
+      "height": 334,
+      "bytes": 14390
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/event-light.webp": {
+      "source": "c1935ded5a2bc919904b9404c6b93c860f98318761b129d8b51394056cb12b29",
+      "sha256": "ee2d8c3b7750559ab75a7184ee0380c2abe4b13581563b9768ad1d047fc989c7",
+      "width": 640,
+      "height": 334,
+      "bytes": 13900
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/event-navy.webp": {
+      "source": "51c9029c754eb61a3583c9784b07b8452325b66c87e682eb5b6577d34089f867",
+      "sha256": "f1a3fd8a62ffe29f63967f44bac5260d7521f734d28e32e4387f02c203fbbf1f",
+      "width": 640,
+      "height": 334,
+      "bytes": 14796
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/person-arch.webp": {
+      "source": "9ec1e18a3b0ccf9e228b9f67168381920867de2e561c6686ecff6a5a22185a6a",
+      "sha256": "079313e80e45c3c1e04924146df7bb1d00da63c8151ee2f20d5b3414d9baa58e",
+      "width": 640,
+      "height": 334,
+      "bytes": 13498
+    },
+    "gallery/linkedin/ieee-sri-lanka-section/person-card.webp": {
+      "source": "dcd2f957ab9bdd000ad5732e8e3e9213afdb3a3ff2739e15cad5153ca4cef968",
+      "sha256": "7971f834cf1c4d9d07bfca4f9212c190dc3d3319339e2b0ad2cee9d735fb78f5",
+      "width": 640,
+      "height": 334,
+      "bytes": 13290
+    },
+    "gallery/poster/ieee-master/event-block.webp": {
+      "source": "a52a7cac6f950852a4c7bb0a2980ddbe859b9b2da3ef02a4d2298bcb5af34819",
+      "sha256": "7f306d76e64b0060c3e6a3a880811afb7a7d88bb183db9208b4b247dc3576461",
+      "width": 640,
+      "height": 905,
+      "bytes": 39446
+    },
+    "gallery/poster/ieee-master/event-calendar.webp": {
+      "source": "71119f1d80c33d4f776224c0d1d274898c8af1922109d28a2e8fecade0dc4179",
+      "sha256": "f39e546933a8445eca5409ab90bc98b9b11e587f8bbbc24af88b5afc6eb0756c",
+      "width": 640,
+      "height": 905,
+      "bytes": 36324
+    },
+    "gallery/poster/ieee-master/event-feature.webp": {
+      "source": "9d7caa30e3c1d68dffbdfad7fdfd567e748362ae649ec5d88d266d527eedc756",
+      "sha256": "a0453b51d06a9594891bed5b6ef9a159a27ad3b8b0452e334800f830fd770403",
+      "width": 640,
+      "height": 905,
+      "bytes": 39616
+    },
+    "gallery/poster/ieee-sri-lanka-section/event-light.webp": {
+      "source": "4e977c4178fb2b6405b5de8f865fd48a73275cf77f4d28c971b39c7ebcde81b9",
+      "sha256": "e7d9e455374c0d796ae3829c203574091d1ca1a2e18adcc49e43216e69714b9d",
+      "width": 640,
+      "height": 905,
+      "bytes": 39994
+    },
+    "gallery/poster/ieee-sri-lanka-section/event-navy.webp": {
+      "source": "b2fc0cbca952ac221145053c63a053c479f7a9729c948c3156888bf4c7752945",
+      "sha256": "bff8df57b25a828fc4209993e1491605dd3e49198f9fbb8fba39ffe77d55bbc4",
+      "width": 640,
+      "height": 905,
+      "bytes": 40510
+    },
+    "gallery/poster/ieee-sri-lanka-section/event-programme.webp": {
+      "source": "8da78b71c0dd8eaa5cdc7a6dce951aecb5a06fabae52084a593fe2fc0dd16696",
+      "sha256": "37dd8acf510d57fcace20f24e9a798321b7b6bfaaacf371d0d260881b280c232",
+      "width": 640,
+      "height": 905,
+      "bytes": 38786
+    },
+    "gallery/slide/ieee-master/talk-feature.webp": {
+      "source": "bbf410e81ab2ddaa5441e717cd573d5dcd911c9a687e633b8d0cb827bacd6ebd",
+      "sha256": "b18d1dd7eb58f9aca4814af9210a8f1bff614e510a43aa576dc1e5e6c03afee8",
+      "width": 640,
+      "height": 360,
+      "bytes": 18502
+    },
+    "gallery/slide/ieee-master/talk-glow.webp": {
+      "source": "792c587abbe7eb2e7b58fa48b370633b72f6b526c219bded78d75f592cff02f0",
+      "sha256": "0ba7f3ef9fdac8fa54e05db9a4dad9ca476ef15b2ba397a6429c99efaa9d8cdf",
+      "width": 640,
+      "height": 360,
+      "bytes": 19018
+    },
+    "gallery/slide/ieee-master/talk-speaker.webp": {
+      "source": "0c6e5cf4f6b6b6fc56d198a23403b68d3c6748e48c0d452450e6e5cd2eaf6f2b",
+      "sha256": "5e2af5a0476cb4780642e1b0d974aa80f1b259f97c8b4c106c596e2d2dcf6c77",
+      "width": 640,
+      "height": 360,
+      "bytes": 20718
+    },
+    "gallery/slide/ieee-sri-lanka-section/talk-light.webp": {
+      "source": "64e1ef2e22bf8ad00fd05168bea2e4f700820815440ed8c7a15aa8fbdf23b761",
+      "sha256": "32cfb251bbc11b1a7316abcd3ca175f0b7a30439c28b9d3c6edbc4d1f83e9e65",
+      "width": 640,
+      "height": 360,
+      "bytes": 19682
+    },
+    "gallery/slide/ieee-sri-lanka-section/talk-navy.webp": {
+      "source": "1ec93d7a7499741e2134e31eea4a302dece56f528759d84c15db8c1335fc781c",
+      "sha256": "7d6261416615161fe072a81b7b6016e3734aa397f6b591143b642caaee0bda33",
+      "width": 640,
+      "height": 360,
+      "bytes": 20482
+    },
+    "gallery/slide/ieee-sri-lanka-section/talk-speaker.webp": {
+      "source": "20a2499d24ef2a28274fb547e988375c1b32c9b8f08a511b6e6d47f8af798b14",
+      "sha256": "c7c8449d7ca0649193a921d2b16c74d3c56489cefd163c7a00805c8fd10851e9",
+      "width": 640,
+      "height": 360,
+      "bytes": 21830
+    },
+    "icons/apple-touch-icon.png": {
+      "source": "09500e1c3d6b4d2c5f95fcd18f06d5da608a3b4beb6976424a41399fd8594bd5",
+      "sha256": "590f1f6bd4825313e6a685952cca6a06b1b7f6bc63f219809a2d9d3639dad09f",
+      "width": 180,
+      "height": 180,
+      "bytes": 5063
+    },
+    "icons/favicon-32x32.png": {
+      "source": "96d12b019628b389f5fbcd64de7f1ba302e7c36c3e05409c970bc3900973c9a5",
+      "sha256": "7fb27ff571fd73ef2dbed97697ed3cefe5eb3c0fe1c2c4cea42f2e17149946bd",
+      "width": 32,
+      "height": 32,
+      "bytes": 851
+    },
+    "share/brand-ieee-master.jpg": {
+      "source": "b1178574fa304ce1cb7e713fb4a84c16e9a3eecf6fc8325d97ac8cafe7b736bb",
+      "sha256": "bb6bb104c950b6644b1dd3b2cc6f533bf58434ab68a88d54cb9a057184c329ce",
+      "width": 1200,
+      "height": 630,
+      "bytes": 61123
+    },
+    "share/brand-ieee-sri-lanka-section.jpg": {
+      "source": "2ce7dc25fd6e8727e420e53b6f5a92569a94b59adbb03f9455ce186d31bf62bd",
+      "sha256": "63ce918baab2a03a3adeeb5f6b51eda54939794722e80ad026b191ade9bae19b",
+      "width": 1200,
+      "height": 630,
+      "bytes": 63236
+    },
+    "share/gallery.jpg": {
+      "source": "7e3c57e2ba77e9d87884a8efa64da44fb08554a15c13e3c5affda8c040652897",
+      "sha256": "5536a6cbf949eda30913a36c79bb6530c7cc919c52459d3ca76ad5f221d7d4a3",
+      "width": 1200,
+      "height": 630,
+      "bytes": 65214
+    },
+    "share/get-the-kit.jpg": {
+      "source": "63cbc8eb498822c6d432f06537c7b776f5accb2cb225ba615fba215f0ae54082",
+      "sha256": "2c86e48009b17bd4e01a3beceeda0da952c04633336d21dfea1f480e37956d2c",
+      "width": 1200,
+      "height": 630,
+      "bytes": 67717
+    },
+    "share/guides-certificate.jpg": {
+      "source": "a5ec14c7ab5116122ea29824a4b18a2c2abca7ba9b72c7fa35e7bdddb64c2e23",
+      "sha256": "7af6acc33583ece86e3ee79be9ae7dcb0a61e6230e47ad8c318da67eb866186d",
+      "width": 1200,
+      "height": 630,
+      "bytes": 56859
+    },
+    "share/guides-chatgpt.jpg": {
+      "source": "f8480362efab94b0213df2bde03c64a75787326bc4de82b0dfad0c6b59a1459b",
+      "sha256": "cfcb4e2819ef0cffb39accacab6e73a59b71ebb08570aea7fa24613242b8e9df",
+      "width": 1200,
+      "height": 630,
+      "bytes": 62414
+    },
+    "share/guides-claude-ai.jpg": {
+      "source": "bdeaabb5dfa6048e502f6c4698d548ed6b87f79b6ddddb7b3ae1dba9ee6b2e05",
+      "sha256": "caa7c6959e5f560e79e31fde80464970230d49775f61f3aa9458a6d15213aade",
+      "width": 1200,
+      "height": 630,
+      "bytes": 61255
+    },
+    "share/guides-claude-code.jpg": {
+      "source": "959eea07435dc09c9244b53135793dbad4724c069fc8e2a6d999044566045448",
+      "sha256": "38566d146281cc148b548a6d6597f28dc8d6bad38aca78e1e71a6636555efcc0",
+      "width": 1200,
+      "height": 630,
+      "bytes": 63436
+    },
+    "share/guides-cut-out-photo.jpg": {
+      "source": "e3b8daeec89674954bba4a16f3d769e60cb575087258dd3c511d03200e056a34",
+      "sha256": "d153900b1d93089bf6f4e79c90556120c326750652e95d593b43205fd20d1393",
+      "width": 1200,
+      "height": 630,
+      "bytes": 61491
+    },
+    "share/guides-flyer.jpg": {
+      "source": "bf5b80d5792900f68a711e42014fe8b2d56aef3cb56274455745a7d32b937aca",
+      "sha256": "35d840964ba02c82e92560634e817dbd3df81e24d666d27fae0ddf7a8e958d22",
+      "width": 1200,
+      "height": 630,
+      "bytes": 61532
+    },
+    "share/guides-linkedin-card.jpg": {
+      "source": "9e609d0c1ef33464fbdde0c543d473606b3751b2fdb814f6604a43a75f3f44fd",
+      "sha256": "b12a5f3afb05052ae1be02aa98f5014cb30d2d66016a69097246fb750a16a157",
+      "width": 1200,
+      "height": 630,
+      "bytes": 59607
+    },
+    "share/guides-logos-for-dark-grounds.jpg": {
+      "source": "797706997740f1bddd451b90b68eca45e4ef1d2d41d78626c9e2f1db1d9430e2",
+      "sha256": "0062bc28a9aab773bf497647919d559398f4100798a9ac4720e5c3658fe9d068",
+      "width": 1200,
+      "height": 630,
+      "bytes": 63364
+    },
+    "share/guides-poster.jpg": {
+      "source": "d4e78c8ef77a98e4f5606a54ac2603bb3d317db004285a539e68b7206a8531e3",
+      "sha256": "50f8e50973b9a3f7097aea51edfb0f531d2469fcdf943c9952963197d4ed542c",
+      "width": 1200,
+      "height": 630,
+      "bytes": 54295
+    },
+    "share/guides-slide-cover.jpg": {
+      "source": "10de333b4c833cf8a5bf5375c9655bbf3d60caff732f31e01632dab1f3b65fc5",
+      "sha256": "55acc603a383189e85265185493fa6a1cf11bd167fe707a9d3f9e78070ddbad8",
+      "width": 1200,
+      "height": 630,
+      "bytes": 56064
+    },
+    "share/guides.jpg": {
+      "source": "3cfbeef057890a38520afb86c181b134133302662617138a7d3d48a5bfd023f9",
+      "sha256": "a65f03f37425902acc21258c3b2c7cd23a71600de183cb24ee6202331002acf8",
+      "width": 1200,
+      "height": 630,
+      "bytes": 63211
+    },
+    "share/home.jpg": {
+      "source": "efc88f8fe05845db72d3178f7b7d4aada9dea706d859911c22f610a77578f8e5",
+      "sha256": "a644dec28fcf8df80dfd7c56d6aa66458e723b07d60dced30b0db702a89090bc",
+      "width": 1200,
+      "height": 630,
+      "bytes": 67798
+    },
+    "share/studio.jpg": {
+      "source": "e6a78e652e4599f287c258a7a4fc9c49df816d34192dfcd360234fe3c75b4ee4",
+      "sha256": "e5a7f6152c67b1925c10a3e740a7230b9526d7b4854c6ff2e5cdcc2ec15deb28",
+      "width": 1200,
+      "height": 630,
+      "bytes": 60720
+    }
+  }
+}
