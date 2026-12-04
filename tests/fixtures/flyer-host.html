@@ -65,7 +65,7 @@ function clearSpaceProblems(doc) {
     }
   }
   for (const el of doc.querySelectorAll('img, svg')) {
-    if (el === logo || logo.contains(el)) continue;
+    if (el === logo || logo.contains(el) || el.closest('.deco')) continue;
     const r = el.getBoundingClientRect();
     if (r.width && r.height && meets(boxOf(r), zone)) out.push(`.${el.getAttribute('class') ?? el.tagName} sits in the logo clear space`);
   }

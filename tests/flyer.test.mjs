@@ -32,9 +32,9 @@ const label = (b) => `${b.name} ${b.treatment.id} ${b.size}`;
 
 // ------------------------------------------------------------------ samples
 
-test('there is one sample brief per profile and flyer template', () => {
-  const found = loadSamples().map((s) => `${s.profile}/${s.template}`);
-  assert.deepEqual(found, [MASTER, SECTION].flatMap((p) => ['award', 'event', 'person', 'recap'].map((t) => `${p}/${t}`)));
+test('there is a sample brief per profile and flyer template, plus approved event variants', () => {
+  const found = loadSamples().map((s) => `${s.profile}/${s.sample}`);
+  assert.deepEqual(found, [MASTER, SECTION].flatMap((p) => ['award', 'event', 'panel', 'person', 'recap', 'scene'].map((t) => `${p}/${t}`)));
 });
 
 test('every sample brief passes the schema and the brand rules', () => {
@@ -72,7 +72,8 @@ test('every sample builds every treatment at post and story size', () => {
 
 test('no piece uses rgba, opacity, blur, filters, masks or a blurred box-shadow', () => {
   for (const b of built) {
-    const { html } = b.out;
+    // Strip base64 raster payloads (from Node test fixtures) so random base64 bytes are not matched as CSS tokens.
+    const html = b.out.html.replace(/data:image\/[^"']+/g, 'data:image/stripped');
     for (const word of ['rgba(', 'opacity', 'blur']) assert.ok(!html.toLowerCase().includes(word), `${label(b)} contains ${word}`);
     // The page script calls Array.prototype.filter, so the CSS-only words skip the script.
     const page = html.replace(/<script>[\s\S]*?<\/script>/g, '').toLowerCase();
@@ -448,7 +449,7 @@ test('the award frame and roll titles never set a short word on a line of its ow
 
 test('event titles and their accent are two balanced block lines, never split by a forced break', () => {
   for (const b of built.filter((x) => x.brief.template === 'event')) {
-    const title = b.out.html.match(/<h1 class="title"[^>]*>([\s\S]*?)<\/h1>/)[1];
+    const title = b.out.html.match(/<h1 class="(?:title|panel-title)"[^>]*>([\s\S]*?)<\/h1>/)[1];
     assert.ok(!title.includes('<br>'), label(b));
   }
   for (const part of [SECTION, MASTER]) assert.match(STYLES[part], /\.title > \* \{ display: block; text-wrap: balance; \}/, part);

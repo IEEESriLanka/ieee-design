@@ -212,9 +212,10 @@ test('no built page has an em or en dash', async ({ request, browserName }) => {
 test('the gallery shows every approved treatment, and each link opens the studio with a valid brief', async ({ page, browserName }) => {
   chromiumOnly(browserName);
   const approvals = readApprovals();
+  const variantKey = (e) => (e.sample && e.sample !== e.template ? `${e.template}-${e.sample}` : e.template);
   const expected = new Set(loadCatalog()
     .filter((e) => isApproved(approvals, e) && hasGolden(e))
-    .map((e) => `${e.piece}/${e.profile}/${e.template}/${e.treatment}`));
+    .map((e) => `${e.piece}/${e.profile}/${variantKey(e)}/${e.treatment}`));
   await page.goto(`${origin}/gallery/`);
   const tiles = await page.locator('.gallery-tile').evaluateAll((els) => els.map((el) => ({
     href: el.querySelector('a.tile-open')?.getAttribute('href') ?? '',
@@ -237,7 +238,12 @@ test('the gallery shows every approved treatment, and each link opens the studio
     // Every image field is an upload placeholder: no sample file path leaks into a link.
     const json = JSON.stringify(brief);
     expect(json).not.toMatch(/assets\/|\.png|\.svg|\.jpe?g/i);
-    seen.add(`${brief.piece}/${brief.profile}/${brief.template}/${brief.treatment}`);
+    const briefTemplate = brief.template === 'event' && brief.speakers?.length
+      ? 'event-panel'
+      : brief.template === 'event' && brief.background !== undefined
+        ? 'event-scene'
+        : brief.template;
+    seen.add(`${brief.piece}/${brief.profile}/${briefTemplate}/${brief.treatment}`);
     expect(t.img?.alt, t.title).toBeTruthy();
     expect(t.img?.src, t.title).toMatch(/^\/gallery\/img\/.+\.webp$/);
   }
