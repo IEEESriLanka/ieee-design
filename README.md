@@ -27,7 +27,7 @@ npm ci
 npx playwright install
 ```
 
-Node 20.10 or newer is declared, but `npm test` expands a quoted glob, so use Node 22 (what CI runs). `npx playwright install` downloads Chromium, Firefox and WebKit, which the browser suites need. The pre-push hook runs `npm run check`.
+Use Node 22 or newer (what CI and Cloudflare run): `npm test` passes a quoted glob that older Node does not expand. `npx playwright install` downloads Chromium, Firefox and WebKit, which the browser suites need. The pre-push hook runs `npm run check`.
 
 ## Develop
 

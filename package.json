@@ -6,7 +6,7 @@
   "description": "IEEE Design Kit: a browser design studio plus AI skills for IEEE volunteers.",
   "license": "MIT",
   "engines": {
-    "node": ">=20.10"
+    "node": ">=22"
   },
   "scripts": {
     "test": "node --test \"tests/*.test.mjs\"",
