@@ -77,7 +77,7 @@ share-cta: Open the studio
 <section class="feature-card split" aria-labelledby="privacy-title">
 <div>
 <h2 id="privacy-title">Your photos stay on your device</h2>
-<p>The studio reads your logos and photos in your own browser and never uploads them. The brief travels in the part of the link after the # sign, which browsers do not send to any server. There is no account, no tracking and no AI in the page.</p>
+<p>The studio reads your logos and photos in your own browser and never uploads them. The brief travels in the part of the link after the # sign, which browsers do not send to any server. There is no account and no AI in the page; Cloudflare Web Analytics counts visits without cookies, as on the other ieee.lk sites.</p>
 <div class="actions"><a class="btn btn-on-blue" href="/studio/">Open the studio</a><a class="btn btn-outline-on-blue" href="/gallery/">See the gallery</a></div>
 </div>
 <ul class="promise-list">

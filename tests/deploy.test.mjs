@@ -68,6 +68,9 @@ test('public/_headers: one rule for every path, one CSP, no referrer, no sniffin
   assert.equal(value('x-content-type-options'), 'nosniff');
 });
 
+const ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';
+const ANALYTICS_REPORT = 'https://cloudflareinsights.com';
+
 test('the CSP allows only this origin, plus blob: and data: images and fonts, and the pieces\' own scripts by hash', () => {
   const d = cspDirectives();
   assert.deepEqual(d.get('default-src'), ["'self'"]);
@@ -79,11 +82,14 @@ test('the CSP allows only this origin, plus blob: and data: images and fonts, an
   assert.deepEqual(d.get('object-src'), ["'none'"]);
   // Why each of these is needed: tests/browser/helpers/deployment.js.
   assert.deepEqual(d.get('style-src'), ["'self'", "'unsafe-inline'"]);
-  assert.deepEqual(d.get('connect-src'), ["'self'", 'blob:']);
+  assert.deepEqual(d.get('connect-src'), ["'self'", 'blob:', ANALYTICS_REPORT]);
   assert.deepEqual([...d.keys()], ['default-src', 'script-src', 'style-src', 'img-src', 'font-src', 'connect-src', 'frame-ancestors', 'base-uri', 'form-action', 'object-src']);
-  // No source of any directive reaches another origin, and nothing evaluates strings as code.
+  // No source reaches another origin except Cloudflare Web Analytics, which the ieee.lk zone
+  // injects into every page (its beacon script and where it reports), and nothing evaluates
+  // strings as code.
   for (const [name, sources] of d) {
     for (const s of sources) {
+      if ((name === 'script-src' && s === ANALYTICS_SCRIPT) || (name === 'connect-src' && s === ANALYTICS_REPORT)) continue;
       assert.match(s, /^('self'|'none'|'unsafe-inline'|'sha256-[A-Za-z0-9+/]+=*'|blob:|data:)$/, `${name} ${s}`);
     }
   }
@@ -92,7 +98,7 @@ test('the CSP allows only this origin, plus blob: and data: images and fonts, an
   // hash (a piece is an iframe srcdoc, which runs under this policy). Never 'unsafe-inline'.
   const scripts = d.get('script-src');
   assert.equal(scripts[0], "'self'");
-  const expected = ["'self'", ...pieceScriptHashes()];
+  const expected = ["'self'", ANALYTICS_SCRIPT, ...pieceScriptHashes()];
   assert.deepEqual(scripts, expected, `a piece's fit script changed; script-src must be: script-src ${expected.join(' ')}`);
 });
 

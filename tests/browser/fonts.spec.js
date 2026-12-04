@@ -41,9 +41,24 @@ for (const script of SCRIPTS) {
         return w;
       };
       // U+0DF5 (Sinhala block) and U+0B80 (Tamil block) are unassigned, so no font on any
-      // system draws them: both measure as .notdef. A private use codepoint is not safe here:
-      // Linux runners carry Unifont CSUR, which draws U+E000 as a real 1 em glyph.
-      const tofu = ['\u0DF5', '\u0B80'].map((c) => width(c, stack));
+      // system has a glyph for them: both are drawn as .notdef. They are compared by the
+      // pixels drawn, not by width: on Linux a .notdef box and a Noto glyph can both be
+      // exactly 1 em wide.
+      const canvas = document.createElement('canvas');
+      canvas.width = 240;
+      canvas.height = 120;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const ink = (s) => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.font = `700 72px ${stack}`;
+        ctx.fillStyle = '#000000';
+        ctx.fillText(s, 20, 90);
+        const a = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let out = '';
+        for (let i = 3; i < a.length; i += 4) out += a[i] > 127 ? '1' : '0';
+        return out;
+      };
+      const tofu = ['\u0DF5', '\u0B80'].map(ink);
       const graphemes = [...new Intl.Segmenter(lang, { granularity: 'grapheme' }).segment(text)]
         .map((s) => s.segment)
         .filter((s) => s.trim());
@@ -51,8 +66,12 @@ for (const script of SCRIPTS) {
         stack,
         loaded: [...document.fonts].filter((f) => f.family.replace(/["']/g, '') === family && f.status === 'loaded').map((f) => f.weight),
         line: { stack: width(text, stack), probe: width(text, withProbe) },
-        tofu,
-        cells: graphemes.map((g) => ({ g, stack: width(g, stack), probe: width(g, withProbe) })),
+        // WebKit draws nothing for .notdef, Chromium on Linux a box: either way a real glyph
+        // draws ink and differs from both probes.
+        cells: graphemes.map((g) => {
+          const drawn = ink(g);
+          return { g, stack: width(g, stack), probe: width(g, withProbe), inked: drawn.includes('1'), notdef: tofu.some((t) => t === drawn) };
+        }),
       };
     }, script);
 
@@ -64,7 +83,8 @@ for (const script of SCRIPTS) {
     for (const c of r.cells) {
       expect(c.stack, c.g).toBeGreaterThan(0);
       expect(Math.abs(c.stack - c.probe), `${c.g} drawn by ${script.family}`).toBeLessThan(0.5);
-      for (const t of r.tofu) expect(Math.abs(c.stack - t), `${c.g} is not .notdef (stack ${c.stack}, probe ${c.probe}, tofu ${r.tofu.join(" ")})`).toBeGreaterThan(0.5);
+      expect(c.inked, `${c.g} draws ink`).toBe(true);
+      expect(c.notdef, `${c.g} is not drawn as .notdef`).toBe(false);
     }
   });
 }
