@@ -4,6 +4,16 @@
 // scrolls in. Without a stored choice the page is light, whatever the system prefers. A
 // classic script from this origin, never an inline one: the CSP allows 'self' only.
 (function () {
+  var path = location.pathname;
+  if ((path === '/' || path === '/index.html') && location.hash) {
+    var parts = location.hash.slice(1).split('&');
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].indexOf('brief=') === 0) {
+        location.replace('/studio/' + location.hash);
+        return;
+      }
+    }
+  }
   var root = document.documentElement;
   root.classList.add('js');
   try {

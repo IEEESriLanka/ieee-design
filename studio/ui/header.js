@@ -160,8 +160,13 @@ export function wireTheme(doc = document) {
       store(chosen);
       label();
       const still = view.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (typeof doc.startViewTransition === 'function' && !still) doc.startViewTransition(apply);
-      else apply();
+      if (typeof doc.startViewTransition === 'function' && !still) {
+        const vt = doc.startViewTransition(apply);
+        vt?.ready?.catch(() => {});
+        vt?.finished?.catch(() => {});
+      } else {
+        apply();
+      }
     });
   }
   label();
