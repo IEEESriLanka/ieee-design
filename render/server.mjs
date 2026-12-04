@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const BUILT_PAGES = [join(ROOT, 'dist/studio/index.html'), join(ROOT, 'dist/index.html')];
 /** What the built studio and site are made from; a change in any of these makes dist/ stale. */
-const SOURCES = ['studio', 'engine', 'site', 'docs/approvals.md', 'vite.config.js', 'package.json', 'package-lock.json'];
+const SOURCES = ['studio', 'engine', 'site', 'public', 'docs/approvals.md', 'vite.config.js', 'package.json', 'package-lock.json'];
 
 /** The newest modification time (ms) under a file or folder, 0 when it does not exist. */
 function newest(path) {
