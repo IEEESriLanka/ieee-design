@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Document Pagination &amp; PDF Parity Spike</title>
+<link rel="stylesheet" href="/engine/fonts.css">
+<style>
+  @page { size: 210mm 297mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: #FFFFFF;
+    color: #0B1220;
+    font-family: "Open Sans", "Noto Sans Sinhala", "Noto Sans Tamil", sans-serif;
+    font-size: 10.5pt;
+    line-height: 1.52;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .doc-pages { display: block; }
+  .doc-page {
+    width: 210mm;
+    height: 297mm;
+    background: #FFFFFF;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    break-after: page;
+    page-break-after: always;
+  }
+  .doc-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
+  }
+  .doc-cover {
+    background: radial-gradient(circle at 86% 14%, #0786D3 0%, #05223E 42%, #000A27 80%);
+    color: #FFFFFF;
+    padding: 26mm 22mm;
+    justify-content: space-between;
+  }
+  .cover-kicker {
+    font-size: 9pt;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #F2D58C;
+    margin: 0 0 6mm;
+  }
+  .cover-title {
+    font-size: 30pt;
+    line-height: 1.12;
+    font-weight: 700;
+    margin: 0 0 5mm;
+  }
+  .cover-rule {
+    width: 28mm;
+    height: 1.2mm;
+    background: #D4A84B;
+    margin: 0 0 8mm;
+  }
+  .toc-box {
+    background: #071B36;
+    border: 0.35mm solid #1C3F66;
+    border-radius: 3mm;
+    padding: 6mm 7mm;
+  }
+  .toc-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 2mm 0;
+    border-bottom: 0.25mm solid #1C3F66;
+    font-size: 10pt;
+  }
+  .toc-row:last-child { border-bottom: 0; }
+  .doc-page-flow {
+    padding: 16mm 20mm 14mm;
+  }
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.2pt;
+    color: #46566B;
+    border-bottom: 0.3mm solid #D3DEEA;
+    padding-bottom: 2.5mm;
+    margin-bottom: 6mm;
+    flex: 0 0 auto;
+  }
+  .page-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .page-footer {
+    display: flex;
+    justify-content: space-between;
+    font-size: 8.2pt;
+    color: #46566B;
+    border-top: 0.3mm solid #D3DEEA;
+    padding-top: 2.5mm;
+    margin-top: 5mm;
+    flex: 0 0 auto;
+  }
+  h2 {
+    font-size: 15pt;
+    line-height: 1.25;
+    color: #05223E;
+    margin: 5mm 0 2.5mm;
+  }
+  h2:first-child { margin-top: 0; }
+  p { margin: 0 0 3.2mm; }
+  .doc-callout {
+    background: #E3F0F7;
+    border: 0.3mm solid #D3DEEA;
+    border-left: 1.2mm solid #00629B;
+    border-radius: 2mm;
+    padding: 3.5mm 4.5mm;
+    margin: 4mm 0;
+  }
+  .doc-figure {
+    margin: 4mm 0;
+    border: 0.35mm solid #D3DEEA;
+    border-radius: 2mm;
+    padding: 3mm;
+    background: #F2F5F9;
+  }
+  .doc-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .doc-figure figcaption {
+    font-size: 8.5pt;
+    color: #46566B;
+    margin-top: 2mm;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 3.5mm 0;
+    font-size: 9.2pt;
+  }
+  thead th {
+    background: #00629B;
+    color: #FFFFFF;
+    text-align: left;
+    padding: 2.4mm 3mm;
+    font-weight: 700;
+  }
+  tbody td {
+    padding: 2.2mm 3mm;
+    border-bottom: 0.25mm solid #D3DEEA;
+  }
+  tbody tr:nth-child(even) td {
+    background: #F2F5F9;
+  }
+</style>
+</head>
+<body data-paper="a4">
+  <div class="doc-root">
+    <section class="doc-sheet doc-cover" data-sheet="fixed">
+      <div>
+        <p class="cover-kicker">IEEE Sri Lanka Section</p>
+        <h1 class="cover-title">Annual Technical Activities Summary</h1>
+        <div class="cover-rule"></div>
+        <p>Paged-media parity spike covering Sinhala, Tamil, figures, callouts and multi-page tables.</p>
+      </div>
+      <div class="toc-box">
+        <div class="toc-row"><span>1. Multilingual Overview</span><span data-toc-target="sec-overview">?</span></div>
+        <div class="toc-row"><span>2. Activity Schedule Table</span><span data-toc-target="sec-table">?</span></div>
+      </div>
+    </section>
+
+    <div class="doc-flow" data-first-header="running">
+      <template data-slot="running-header">
+        <span>IEEE Sri Lanka Section</span>
+        <span>Annual Technical Activities Summary</span>
+      </template>
+      <template data-slot="running-footer">
+        <span>www.ieee.lk</span>
+        <span>Page <span class="page-num">1</span> of <span class="page-total">1</span></span>
+      </template>
+
+      <h2 id="sec-overview">1. Multilingual Overview</h2>
+      <p id="sinhala-line">සම්මන්ත්‍රණය සහ තාක්ෂණික වැඩමුළු සඳහා IEEE ශ්‍රී ලංකා අංශයේ වාර්තාව.</p>
+      <p id="tamil-line">மாநாடு மற்றும் தொழில்நுட்ப கருத்தரங்குகளுக்கான IEEE இலங்கை பிரிவு அறிக்கை.</p>
+      <p>Every layout element uses solid opaque colours with zero transparency or blurred shadows so vector PDFs print identically on iPhone, macOS, Windows and commercial print presses.</p>
+
+      <aside class="doc-callout" data-keep>
+        <strong>Opaque design rule:</strong> Callout panels use solid brand tints with crisp hairline borders instead of translucent fills or drop shadows.
+      </aside>
+
+      <figure class="doc-figure" data-keep>
+        <img src="/samples/assets/sample-scene.png" alt="Conference venue visual">
+        <figcaption>Figure 1: Sample event visual held intact inside a single page frame.</figcaption>
+      </figure>
+
+      <h2 id="sec-table">2. Activity Schedule Table</h2>
+      <p>The table below spans across the page break and repeats its header row cleanly on the continuation page.</p>
+
+      <table id="long-table">
+        <thead>
+          <tr><th>Code</th><th>Programme</th><th>Month</th><th>Participants</th></tr>
+        </thead>
+        <tbody id="long-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { paginateDocument } from '/engine/documents/paginate.js';
+    const tbody = document.getElementById('long-table-body');
+    for (let i = 1; i <= 25; i++) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>SL-${String(i).padStart(2, '0')}</td><td>Technical Workshop Session ${i}</td><td>Month ${((i - 1) % 12) + 1}</td><td>${80 + i * 5}</td>`;
+      tbody.appendChild(tr);
+    }
+    await document.fonts.ready;
+    await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {})));
+    paginateDocument(document);
+
+    window.__spikeGlyphsOk = () => {
+      const measure = (id) => {
+        const el = document.getElementById(id);
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect().width;
+      };
+      return measure('sinhala-line') > 120 && measure('tamil-line') > 120;
+    };
+  </script>
+</body>
+</html>
