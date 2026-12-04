@@ -9,9 +9,12 @@ import { esc } from '../parts.js';
 import { documentPaper, documentSpec } from './registry.js';
 import { paginateScript } from './paginate.js';
 import { STYLES } from './styles.js';
+import { buildLetter } from './types/letter.js';
 
 /** Registered builders by document type (`letter`, `guide`, `report`, `programme`, `proposal`). */
-const BUILDERS = new Map();
+const BUILDERS = new Map([
+  ['letter', buildLetter],
+]);
 
 export function registerDocumentBuilder(type, builder) {
   BUILDERS.set(type, builder);
