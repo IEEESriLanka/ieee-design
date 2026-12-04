@@ -10,10 +10,12 @@ import { documentPaper, documentSpec } from './registry.js';
 import { paginateScript } from './paginate.js';
 import { STYLES } from './styles.js';
 import { buildLetter } from './types/letter.js';
+import { buildGuide } from './types/guide.js';
 
 /** Registered builders by document type (`letter`, `guide`, `report`, `programme`, `proposal`). */
 const BUILDERS = new Map([
   ['letter', buildLetter],
+  ['guide', buildGuide],
 ]);
 
 export function registerDocumentBuilder(type, builder) {
