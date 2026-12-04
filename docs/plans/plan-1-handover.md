@@ -8,7 +8,10 @@ Written at the end of Plan 1 (2026-12-04) so the next plan can start from the re
 - **Merged:** IEEESriLanka/ieee-design#1 (`plan-1` into `main`), merged by Sachintha on 2026-12-04 as `95ce56e`. CI (guards, unit tests, the Chromium browser suite and the renderer on Linux) was green.
 - **Deployed:** Cloudflare Worker `ieee-design` (static assets only), connected to this repository through Workers Builds: production branch `main`, build `npm run build`, deploy `npx wrangler deploy`, root `/`, its own API token ("ieee-design build token"). Custom domain `design.ieee.lk` on the `ieee.lk` zone. Every push to `main` deploys. The deployed spec passed against the live domain (`DEPLOY_URL=https://design.ieee.lk npx playwright test deployed`).
 - **Analytics:** the `ieee.lk` zone injects Cloudflare Web Analytics into every page; Sachintha chose to keep it, so the CSP allows its two origins (see `docs/decisions.md`, Task 17).
-- **In progress at hand-over:** Sachintha asked for the website and studio chrome in Outfit, motion so the site is not static, and the light theme as the default. That work goes to its own branch and pull request, with new screenshots for his approval.
+- **After Plan 1 (also on `main`, deployed 2026-12-04):**
+  - IEEESriLanka/ieee-design#2: the website and studio chrome in Outfit, motion (scroll reveal, hero float, hover lift, glow drift; all off under reduced motion), and the light theme as the default (`public/theme-init.js` applies a stored dark choice before first paint).
+  - Sachintha's Codex upgrade (`4eaec43`): event flyers take a speaker lineup of up to six people with optional portraits in every event treatment (`engine/pieces/flyer/panel.js`, `MAX_FLYER_SPEAKERS`), the `qr` slot is validated and listed as an upload, `npm run brief -- <file>` validates a brief and prints its studio link, the site offers the skill as a download (`site/kit.mjs`, `fflate`), the studio has starter briefs (`studio/starters.js`), and the home page, guides and get the kit page were rewritten. The approved flyer goldens still pass (68 of 68); the speaker lineup layout itself has no goldens or approval rows yet.
+- **Cloudflare builds:** production builds `main` (`npm run build`, then `npx wrangler deploy`); builds for other branches are turned off, so pull requests are tested by GitHub CI only. The dashboard's Builds section shares one command box between its Production and Previews tabs: after any edit there, reload and check that production still says `npx wrangler deploy`.
 - **Plans 2 to 5 are not written yet.** The roadmap says each plan is written only when the plan before it lands, against the interfaces it actually produced. Next is Plan 2 (Documents).
 
 ## Standing rules from Sachintha (they bind every plan)
@@ -61,6 +64,9 @@ Each with what it costs if wrong. The fuller reasoning is in `docs/decisions.md`
 24. The per-entry export check stays local with the goldens (it shares their spec and tag) instead of running in CI. Cost: an export regression is caught only when someone runs the goldens command.
 
 ## Known minors left open (none blocks use)
+
+- The speaker lineup event flyer (both profiles, every event treatment) needs Sachintha's full resolution approval and its own goldens before it is treated as approved. Speaker order (chairs, then Professors, then Doctors) is guidance in the skill, not enforced by the engine.
+- The design hook flags cramped padding somewhere in `studio/index.html` after the upgrade; check it at 375 px.
 
 - Highlights beyond four are trimmed rather than refused (M1); a master brief can set graphics in Lora with no warning (M2); `engines` should say Node 22 (M3); three stale lines in `docs/decisions.md` and the roadmap status (M4); the `qr` slot is missing from `validateBriefShape` and `placeholderSlots` (M5).
 - Check one PNG and one certificate PDF download on a real iPhone and on Mac Safari before the launch posts (M6).
