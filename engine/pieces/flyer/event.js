@@ -3,6 +3,7 @@
 // (handbook/flyer/templates.mjs, eventFlyer); master treatments are new.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
+import { MAX_HIGHLIGHTS } from '../../rules.js';
 import { esc, headline, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand } from './parts.js';
 
 /** The copy every event treatment shares, escaped. */
@@ -16,7 +17,7 @@ function copy(ctx) {
     // A forced <br> would stop the browser balancing the title.
     accentLine: brief.accent ? `<span class="accent" data-accent-line>${headline(brief.accent)}</span>` : '',
     kicker: brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '',
-    highlights: (brief.highlights ?? []).slice(0, 4),
+    highlights: (brief.highlights ?? []).slice(0, MAX_HIGHLIGHTS),
     qr: assets.qr ? `<div class="qr"><img src="${esc(assets.qr.src)}" alt=""></div>` : '',
     hasQr: Boolean(assets.qr),
     link: brief.link ? `<div class="link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '',

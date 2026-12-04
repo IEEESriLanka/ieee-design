@@ -6,6 +6,7 @@
 
 import { isCutout, MAX_PARTNERS } from '../../engine/rules.js';
 import { MIN_PHOTOS, MAX_PHOTOS, MAX_LOGOS, usable as ok } from '../slots-model.js';
+import { NO_PARTNER_PIECES } from '../template-facts.js';
 import { esc, capitalise } from './html.js';
 
 const UPLOAD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V5M7 9.5l5-5 5 5M5 19.5h14"/></svg>';
@@ -57,7 +58,7 @@ function photoSlot(v) {
     if (v.photoRefused) {
       body += `<div class="msg msg-refuse" role="alert">
         <p><span class="rule-tag">Cut-out rule</span> Section person pieces need a cut-out, a PNG with a transparent background. This photo has its own background, so it is not used.</p>
-        <p>Remove the background with a free tool, then upload the PNG. If this is an ExCom headshot that already sits on the blue gradient, tick the box below.</p>
+        <p><a href="/guides/cut-out-photo/" target="_blank" rel="noopener">Remove the background with a free tool</a>, then upload the PNG. If this is an ExCom headshot that already sits on the blue gradient, tick the box below.</p>
       </div>`;
     }
   } else {
@@ -176,9 +177,6 @@ function signaturesSlot(v) {
   </section>`;
 }
 
-/** Pieces that draw no partner band, so take no partner logos. */
-const NO_PARTNERS = new Set(['certificate']);
-
 function partnersSlot(v) {
   const rows = v.partners.map((e, i) => (ok(e) ? fileRow(`partners[${i}]`, e, `partner logo ${i + 1}`) : '')).join('');
   const n = v.partners.filter(ok).length;
@@ -210,7 +208,7 @@ export function createUploads(root, slots, { onChange, onBriefChange, track }) {
     parts.push(logoSlot(v));
     if (v.hasQrSlot) parts.push(qrSlot(v));
     if (v.brief.piece === 'certificate') parts.push(signaturesSlot(v));
-    if (!NO_PARTNERS.has(v.brief.piece)) parts.push(partnersSlot(v));
+    if (!NO_PARTNER_PIECES.has(v.brief.piece)) parts.push(partnersSlot(v));
     root.innerHTML = `<div class="card-head">
       <h2 class="card-title" id="uploads-title">Your images</h2>
       <p class="card-lead">${LOCK_ICON}They stay on this device. The studio reads them in this browser and never uploads them.</p>

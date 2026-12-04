@@ -8,6 +8,7 @@
 import { isCutout, MAX_PARTNERS, MAX_SIGNATURES, PERSON_TEMPLATE } from '../engine/rules.js';
 import { placeholderSlots } from '../engine/brief.js';
 import { ingest, release, PHOTO_BOX } from './images.js';
+import { PHOTO_SLOT, QR_SLOT } from './template-facts.js';
 
 export const MIN_PHOTOS = 3;
 export const MAX_PHOTOS = 30;
@@ -30,10 +31,6 @@ export const namedFile = (v) => {
 };
 const ok = (e) => Boolean(e && !e.error && e.url);
 const SLOT = /^(photos|partners|logos|signatures)\[(\d+)\]$/;
-/** The templates that take a photo, by piece (the slide cover's is the speaker's). */
-const PHOTO_SLOT = { flyer: ['person', 'award'], linkedin: ['person', 'award'], slide: ['talk'] };
-/** The templates that draw a QR code, by piece (a LinkedIn card is tapped, not scanned). */
-const QR_SLOT = { flyer: ['event'], poster: ['event'] };
 
 export function createSlots() {
   let brief = null;

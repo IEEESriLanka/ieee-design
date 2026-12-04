@@ -1,0 +1,46 @@
+// The studio's per-template facts (which templates take a photo or a QR code, which pieces
+// take no partner logos, the highlights limit) are read from the schema's x-templates and the
+// engine's rules, so a new template needs no edit to a studio list. These tests pin what is
+// derived to what the engine really does, so a copy cannot drift from its source of truth.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import schema from '../engine/brief.schema.json' with { type: 'json' };
+import { MAX_HIGHLIGHTS } from '../engine/rules.js';
+import { PIECES } from '../engine/pieces/registry.js';
+import { buildPiece } from '../engine/pieces/index.js';
+import { PHOTO_SLOT, QR_SLOT, NO_PARTNER_PIECES } from '../studio/template-facts.js';
+import { sampleCases } from './helpers/samples.mjs';
+
+const listing = (field) => (piece) => Object.entries(schema['x-templates'][piece])
+  .filter(([, t]) => [...t.required, ...t.optional].includes(field))
+  .map(([name]) => name);
+
+test('the photo and QR slots are the templates whose x-templates list them, as the studio drew them before', () => {
+  assert.deepEqual(PHOTO_SLOT, { flyer: ['person', 'award'], linkedin: ['person', 'award'], slide: ['talk'] });
+  assert.deepEqual(QR_SLOT, { flyer: ['event'], poster: ['event'] });
+  for (const piece of Object.keys(schema['x-templates'])) {
+    assert.deepEqual(PHOTO_SLOT[piece] ?? [], listing('photo')(piece), `${piece} photo`);
+    assert.deepEqual(QR_SLOT[piece] ?? [], listing('qr')(piece), `${piece} qr`);
+  }
+});
+
+test('only a piece with no template listing partners takes no partner logos', () => {
+  assert.deepEqual([...NO_PARTNER_PIECES], ['certificate']);
+  for (const piece of Object.keys(schema['x-templates'])) {
+    assert.equal(NO_PARTNER_PIECES.has(piece), listing('partners')(piece).length === 0, piece);
+  }
+});
+
+test('every piece of the schema is a piece the registry draws', () => {
+  assert.deepEqual(Object.keys(schema['x-templates']).sort(), Object.keys(PIECES).sort());
+});
+
+test('the highlights limit is what the flyer and the poster draw', () => {
+  for (const piece of ['flyer', 'poster']) {
+    const c = sampleCases('/', piece).find((s) => s.brief.template === 'event');
+    const highlights = Array.from({ length: MAX_HIGHLIGHTS + 3 }, (_, i) => `Point number ${i + 1}`);
+    const { html } = buildPiece({ brief: { ...c.brief, highlights }, profile: c.profile, assets: c.assets });
+    const shown = highlights.filter((h) => html.includes(h)).length;
+    assert.equal(shown, MAX_HIGHLIGHTS, piece);
+  }
+});

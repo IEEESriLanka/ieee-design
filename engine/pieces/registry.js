@@ -18,9 +18,9 @@
 //   7. Samples samples/<profile>/<piece>-<template>.json, from samples/assets/.
 //   8. Tests: tests/<piece>.test.mjs and tests/browser/<piece>.spec.js (every sample builds and
 //      fits every treatment; print pieces have no blurred effects), then npm run sheet -- <piece>.
-//   9. The studio's per-piece lists: studio/slots-model.js PHOTO_SLOT and QR_SLOT, studio/
-//      images.js PHOTO_BOX, studio/ui/brief-form.js PIECE_FIELDS (labels and hints) and
-//      studio/ui/uploads.js NO_PARTNERS.
+//   9. The studio's per-piece lists: studio/images.js PHOTO_BOX and studio/ui/brief-form.js
+//      PIECE_FIELDS (labels and hints). The photo and QR slots and the pieces with no partner
+//      logos come from x-templates (studio/template-facts.js, step 5), so need no edit.
 
 /**
  * @typedef {object} PieceSize

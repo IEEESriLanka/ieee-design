@@ -6,7 +6,7 @@ import schema from '../../engine/brief.schema.json' with { type: 'json' };
 import { briefFromFragment, TEMPLATES, PIECES as BRIEF_PIECES } from '../../engine/brief.js';
 import { FONTS } from '../../engine/fonts.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
-import { MAX_AGENDA, MAX_SIGNATURES, MAX_SPEAKERS } from '../../engine/rules.js';
+import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, MAX_SPEAKERS } from '../../engine/rules.js';
 import { esc } from './html.js';
 
 
@@ -87,8 +87,6 @@ const PIECE_FIELDS = {
   },
 };
 const fieldSpec = (brief, field) => PIECE_FIELDS[brief.piece]?.[field] ?? FIELDS[field] ?? { label: titleCase(field) };
-const MAX_AWARDS = 6;
-const MAX_HIGHLIGHTS = 4;
 
 const titleCase = (s) => s[0].toUpperCase() + s.slice(1);
 export const pieceTitle = (brief) => `${titleCase(brief.template)} ${PIECES[brief.piece]?.noun ?? brief.piece}`;

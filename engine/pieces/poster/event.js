@@ -6,7 +6,7 @@
 // Each builder takes the build context from index.js and returns the <main> markup. The parts
 // (escaping, headlines, fit boxes, the logo slot, the partner band) are the flyer's.
 
-import { MAX_AGENDA } from '../../rules.js';
+import { MAX_AGENDA, MAX_HIGHLIGHTS } from '../../rules.js';
 import { esc, titleAccent, wholeDate, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand } from '../flyer/parts.js';
 
 /** The partner row on a poster: the content width, a shorter row, a smaller gap. */
@@ -23,7 +23,7 @@ function copy(ctx) {
     title: titleAccent(brief.title, brief.accent),
     kicker: brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '',
     sub: brief.description ? fit(84, 'sub', esc(brief.description), 'div', 17) : '',
-    highlights: (brief.highlights ?? []).slice(0, 4),
+    highlights: (brief.highlights ?? []).slice(0, MAX_HIGHLIGHTS),
     qr: assets.qr ? `<div class="qr"><img src="${esc(assets.qr.src)}" alt=""></div>` : '',
     cta: brief.cta ? `<div class="cta">${esc(brief.cta)}</div>` : '',
     link: brief.link ? `<div class="link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '',

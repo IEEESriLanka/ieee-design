@@ -29,6 +29,8 @@ export function isCutout(info) {
 }
 export const MAX_PARTNERS = 6;
 export const MAX_AWARDS = 6;
+/** Highlights a flyer or poster event draws (engine/pieces/flyer/event.js, poster/event.js take no more). */
+export const MAX_HIGHLIGHTS = 4;
 /** Agenda rows a poster takes (engine/pieces/poster/event.js draws no more). */
 export const MAX_AGENDA = 8;
 /** Signatures a certificate takes (engine/pieces/certificate/layout.js draws no more). */

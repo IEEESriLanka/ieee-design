@@ -195,6 +195,11 @@ test('the Section person slot refuses a photo that is not a cut-out', async ({ p
   await upload(page, 'Upload speaker cut-out', asset('person-photo.png'));
   await expect(page.getByText(/Cut-out rule/).first()).toBeVisible();
   await expect(page.getByText(/remove the background with a free tool/i)).toBeVisible();
+  // The refusal links to the site's guide, in a new tab so the open brief and images survive.
+  const guide = page.getByRole('link', { name: /remove the background with a free tool/i });
+  await expect(guide).toHaveAttribute('href', '/guides/cut-out-photo/');
+  await expect(guide).toHaveAttribute('target', '_blank');
+  await expect(guide).toHaveAttribute('rel', /noopener/);
   for (const b of await downloadButtons(page).all()) await expect(b).toBeDisabled();
   // An ExCom headshot already on the gradient is accepted once it is marked as one.
   await page.getByRole('checkbox', { name: /already sits on the ExCom blue gradient/ }).check();
