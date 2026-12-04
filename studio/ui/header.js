@@ -81,29 +81,38 @@ function store(theme) {
 
 /**
  * Applies a stored theme choice and wires every [data-theme-toggle] button. Without a stored
- * choice the page follows prefers-color-scheme. The button names the theme it switches to.
+ * choice the page is light, whatever the system prefers (public/theme-init.js applies a stored
+ * choice before the first paint; this repeats it for a page without that script). The button
+ * names the theme it switches to, and the change crossfades where the browser has View
+ * Transitions and the volunteer has not asked for reduced motion.
  * @param {Document} [doc]
  */
 export function wireTheme(doc = document) {
   const root = doc.documentElement;
-  const media = doc.defaultView.matchMedia('(prefers-color-scheme: dark)');
+  const view = doc.defaultView;
   const stored = readStored();
   if (stored) root.dataset.theme = stored;
-  const current = () => root.dataset.theme ?? (media.matches ? 'dark' : 'light');
+  // The theme chosen last, kept here: a crossfade applies it a frame later, and a second
+  // click inside that frame must switch back, not choose the same theme again.
+  let chosen = root.dataset.theme === 'dark' ? 'dark' : 'light';
   const label = () => {
-    const next = current() === 'dark' ? 'Light theme' : 'Dark theme';
+    const next = chosen === 'dark' ? 'Light theme' : 'Dark theme';
     for (const b of doc.querySelectorAll('[data-theme-toggle]')) {
       b.querySelector('.theme-label').textContent = next;
     }
   };
+  const apply = () => {
+    root.dataset.theme = chosen;
+  };
   for (const b of doc.querySelectorAll('[data-theme-toggle]')) {
     b.addEventListener('click', () => {
-      const next = current() === 'dark' ? 'light' : 'dark';
-      root.dataset.theme = next;
-      store(next);
+      chosen = chosen === 'dark' ? 'light' : 'dark';
+      store(chosen);
       label();
+      const still = view.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (typeof doc.startViewTransition === 'function' && !still) doc.startViewTransition(apply);
+      else apply();
     });
   }
-  media.addEventListener('change', label);
   label();
 }

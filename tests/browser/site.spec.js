@@ -53,6 +53,22 @@ const DASH = /[\u2013\u2014]/;
 
 const chromiumOnly = (browserName) => test.skip(browserName !== 'chromium', 'the full set runs in Chromium');
 
+const THEME_KEY = 'ieee-design-theme';
+/**
+ * Opens pages in a theme the way a volunteer gets it: the system always prefers dark, so light
+ * is the default proving itself, and dark is a stored choice from the toggle.
+ */
+async function useTheme(page, theme) {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  if (theme === 'dark') await page.addInitScript((key) => localStorage.setItem(key, 'dark'), THEME_KEY);
+}
+const themeOf = (page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theme').trim());
+/** The first family of an element's computed font stack. */
+const faceOf = (page, sel) => page.evaluate((q) => {
+  const el = document.querySelector(q);
+  return el ? getComputedStyle(el).fontFamily.split(',')[0].replace(/"/g, '').trim() : null;
+}, sel);
+
 let preview;
 let origin;
 test.beforeAll(async () => {
@@ -300,7 +316,7 @@ for (const width of [375, 650, 1440]) {
       chromiumOnly(browserName);
       test.setTimeout(120_000);
       await page.setViewportSize({ width, height: 900 });
-      await page.emulateMedia({ colorScheme });
+      await useTheme(page, colorScheme);
       for (const route of [...ROUTES, '/404.html']) {
         await page.goto(`${origin}${route}`);
         const r = await page.evaluate(() => {
@@ -344,7 +360,7 @@ for (const colorScheme of ['light', 'dark']) {
   test(`site text meets WCAG AA in the ${colorScheme} theme`, async ({ page, browserName }) => {
     chromiumOnly(browserName);
     test.setTimeout(120_000);
-    await page.emulateMedia({ colorScheme });
+    await useTheme(page, colorScheme);
     const failures = [];
     for (const width of [375, 1440]) {
       await page.setViewportSize({ width, height: 900 });
@@ -372,11 +388,161 @@ test('on a phone the site menu opens, links every section and closes on Escape',
 
 test('the theme toggle switches a site page and is remembered across pages', async ({ page, browserName }) => {
   chromiumOnly(browserName);
-  await page.emulateMedia({ colorScheme: 'light' });
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto(`${origin}/guides/flyer/`);
+  expect(await themeOf(page)).toBe('light');
   await page.getByRole('button', { name: 'Dark theme' }).click();
-  expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+  await expect.poll(() => themeOf(page)).toBe('dark');
+  expect(await page.evaluate((key) => localStorage.getItem(key), THEME_KEY)).toBe('dark');
   await page.goto(`${origin}/gallery/`);
-  expect(await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theme').trim())).toBe('dark');
+  expect(await themeOf(page)).toBe('dark');
   await expect(page.getByRole('button', { name: 'Light theme' })).toBeVisible();
+  await page.getByRole('button', { name: 'Light theme' }).click();
+  await expect.poll(() => themeOf(page)).toBe('light');
+  await page.reload();
+  expect(await themeOf(page)).toBe('light');
+});
+
+test('without a stored choice the site is light even when the system prefers dark, and a stored choice wins', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  for (const route of ['/', '/guides/flyer/', '/gallery/', '/get-the-kit/', '/404.html']) {
+    await page.goto(`${origin}${route}`);
+    const r = await page.evaluate(() => ({
+      theme: getComputedStyle(document.documentElement).getPropertyValue('--theme').trim(),
+      ground: getComputedStyle(document.body).backgroundColor,
+      attr: document.documentElement.getAttribute('data-theme'),
+      scheme: document.querySelector('meta[name="color-scheme"]')?.content,
+      lockup: getComputedStyle(document.querySelector('.brand-logo.for-light')).display,
+    }));
+    expect(r, route).toEqual({ theme: 'light', ground: 'rgb(242, 245, 249)', attr: null, scheme: 'light', lockup: 'block' });
+  }
+  // A stored dark choice is applied in the head, before the stylesheet paints, on a light system too.
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.evaluate((key) => localStorage.setItem(key, 'dark'), THEME_KEY);
+  await page.goto(`${origin}/`);
+  expect(await page.evaluate(() => [...document.head.querySelectorAll('script[src], link[rel="stylesheet"]')].map((e) => e.tagName.toLowerCase() + (e.type === 'module' ? ' module' : '')).slice(0, 2))).toEqual(['script', 'link']);
+  expect(await themeOf(page)).toBe('dark');
+  // Blocked storage leaves the light default and no error.
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }));
+  await page.goto(`${origin}/guides/flyer/`);
+  expect(await themeOf(page)).toBe('light');
+  await page.getByRole('button', { name: 'Dark theme' }).click();
+  await expect.poll(() => themeOf(page)).toBe('dark');
+  expect(errors).toEqual([]);
+});
+
+test('site pages set body text, headings and controls in Outfit; the IEEE bars keep Verdana', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  const urls = [];
+  for (const route of ['/', '/guides/flyer/', '/gallery/', '/brand/ieee-master/', '/brand/ieee-sri-lanka-section/', '/get-the-kit/']) {
+    await page.goto(`${origin}${route}`);
+    await page.evaluate(() => document.fonts.ready);
+    for (const sel of ['body', 'main p', 'h1', 'main h2', '.brand-text', '.site-menu summary, .site-nav a', '.theme-label']) {
+      expect(await faceOf(page, sel), `${route} ${sel}`).toBe('Outfit');
+    }
+    for (const sel of ['.ieee-meta-nav', '.ieee-footer .footer-links a', '.ieee-footer .copyright']) {
+      expect(await faceOf(page, sel), `${route} ${sel}`).toBe('Verdana');
+    }
+    const loaded = await page.evaluate(() => [...document.fonts].filter((f) => f.status === 'loaded').map((f) => `${f.family.replace(/"/g, '')} ${f.weight}`));
+    expect(loaded, route).toEqual(expect.arrayContaining(['Outfit 400', 'Outfit 700']));
+    expect(loaded.filter((f) => !f.startsWith('Outfit')), route).toEqual([]);
+    urls.push(...await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\.woff2/.test(n))));
+  }
+  // Every face comes from this origin's own woff2 files, never a font CDN.
+  expect(urls.length).toBeGreaterThan(0);
+  for (const u of urls) expect(u, u).toMatch(new RegExp(`^${origin}/assets/outfit-latin(-ext)?-[4-7]00-normal-[\\w-]+\\.woff2$`));
+});
+
+test('sections below the fold rise in as they scroll into view, and the hero cards float', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(`${origin}/`);
+  const r = await page.evaluate(() => ({
+    js: document.documentElement.classList.contains('js'),
+    hidden: [...document.querySelectorAll('.reveal')].map((el) => [el.getBoundingClientRect().top > window.innerHeight, getComputedStyle(el).opacity]),
+    onScreen: [...document.querySelectorAll('h1, .hero .lead, .hero .actions')].map((el) => getComputedStyle(el).opacity),
+    float: [...document.querySelectorAll('.hero-art figure')].map((f) => getComputedStyle(f).animationName),
+    glows: ['::before', '::after'].map((p) => getComputedStyle(document.querySelector('.site-main'), p).animationName),
+  }));
+  expect(r.js).toBe(true);
+  expect(r.hidden.length).toBeGreaterThan(3);
+  // Only blocks below the fold wait; what a reader sees first is there at once.
+  for (const [below, opacity] of r.hidden) expect([below, opacity]).toEqual([true, '0']);
+  expect(r.onScreen.every((o) => o === '1')).toBe(true);
+  expect(r.float).toEqual(['hero-float', 'hero-float', 'hero-float']);
+  expect(r.glows).toEqual(['glow-drift-a', 'glow-drift-b']);
+  // Scrolled to the end, every block has risen and handed back its own styles.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {
+      window.scrollTo(0, y);
+      await new Promise((done) => setTimeout(done, 60));
+    }
+  });
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll('.reveal').length), { timeout: 5000 }).toBe(0);
+  const after = await page.evaluate(() => [...document.querySelectorAll('.link-card, .piece-chip, .section-head')].map((el) => getComputedStyle(el).opacity));
+  expect(after.every((o) => o === '1')).toBe(true);
+});
+
+test('with reduced motion nothing moves: no reveal, no float, no drift, no hover lift', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const route of ['/', '/guides/flyer/', '/gallery/']) {
+    await page.goto(`${origin}${route}`);
+    const r = await page.evaluate(() => ({
+      reveal: document.querySelectorAll('.reveal').length,
+      animations: document.getAnimations().length,
+      hidden: [...document.querySelectorAll('main *')].filter((el) => getComputedStyle(el).opacity !== '1').length,
+    }));
+    expect(r, route).toEqual({ reveal: 0, animations: 0, hidden: 0 });
+  }
+  await page.goto(`${origin}/`);
+  const card = page.locator('.link-card').first();
+  await card.scrollIntoViewIfNeeded();
+  await card.hover();
+  expect(await card.evaluate((el) => getComputedStyle(el).transform)).toBe('none');
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
+
+test('with JavaScript off every section is visible and nothing waits to be revealed', async ({ browser, browserName }) => {
+  chromiumOnly(browserName);
+  const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+  const page = await context.newPage();
+  for (const route of ['/', '/guides/flyer/', '/gallery/', '/brand/ieee-sri-lanka-section/', '/get-the-kit/']) {
+    await page.goto(`${origin}${route}`);
+    const r = await page.evaluate(() => ({
+      js: document.documentElement.classList.contains('js'),
+      hidden: [...document.querySelectorAll('main *')].filter((el) => getComputedStyle(el).opacity !== '1').map((el) => el.className),
+      text: document.querySelector('main').innerText.length,
+    }));
+    expect(r.js, route).toBe(false);
+    expect(r.hidden, route).toEqual([]);
+    expect(r.text, route).toBeGreaterThan(200);
+  }
+  await context.close();
+});
+
+test('the motion moves nothing in the layout: no layout shift while the home page scrolls and the cards rise', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(`${origin}/`);
+  await page.evaluate(() => document.fonts.ready);
+  const shift = await page.evaluate(async () => {
+    let total = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries()) if (!e.hadRecentInput) total += e.value;
+    }).observe({ type: 'layout-shift' });
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 300) {
+      window.scrollTo(0, y);
+      await new Promise((done) => setTimeout(done, 80));
+    }
+    await new Promise((done) => setTimeout(done, 1200));
+    return total;
+  });
+  expect(shift).toBeLessThan(0.01);
 });
