@@ -13,8 +13,18 @@ import { isApproved, readApprovals } from '../scripts/approvals.mjs';
 import { esc } from '../studio/ui/html.js';
 import { PROFILE_NAMES } from './pages.mjs';
 
-/** Thumbnails are this many pixels wide: sharp at the grid's widest tile (about 320 CSS px) on a 2x screen. */
-export const THUMB_WIDTH = 640;
+/**
+ * Thumbnail widths in pixels, by the piece's shape: sharp on a 2x screen at the gallery's
+ * widest tile, about 370 CSS px for a portrait piece (three across) and 560 for a landscape
+ * one (two across).
+ */
+export const THUMB_WIDTHS = { portrait: 800, landscape: 1120 };
+/** Whether the piece is wider than it is tall, at its first size. */
+export const isLandscape = (piece) => {
+  const s = PIECES[piece].sizes[sizeIds(piece)[0]];
+  return s.width > s.height;
+};
+export const thumbWidth = (piece) => THUMB_WIDTHS[isLandscape(piece) ? 'landscape' : 'portrait'];
 export const THUMB_QUALITY = 0.82;
 
 const PLACEHOLDER = 'upload:';
@@ -72,6 +82,7 @@ export function galleryEntries({ approvals = readApprovals(), catalog = loadCata
         title: e.title,
         note: e.note,
         golden: e.golden,
+        thumbWidth: thumbWidth(e.piece),
         thumb: `${e.piece}/${e.profile}/${e.template}-${e.treatment}${suffix}.webp`,
         href: `/studio/${briefToFragment(linkBrief(sample, e.treatment))}`,
         alt: `${e.title} treatment of the ${e.template} ${PIECES[e.piece].noun}, ${profileName}, shown with sample copy`,
@@ -88,7 +99,7 @@ export function galleryEntries({ approvals = readApprovals(), catalog = loadCata
 }
 
 const PIECE_LEADS = {
-  flyer: 'Square-ish posts at 1080 x 1350 and stories at 1080 x 1920, for Instagram, Facebook and WhatsApp.',
+  flyer: '4:5 posts at 1080 x 1350 and stories at 1080 x 1920, for Instagram, Facebook and WhatsApp.',
   poster: 'A4 portrait posters to print and pin up, downloaded as a print-ready PDF or a PNG.',
   certificate: 'A4 landscape certificates of participation, appreciation and award, as PDF or PNG.',
   linkedin: 'Feed cards at 1200 x 627 that still read at half size in a LinkedIn feed.',
@@ -101,7 +112,17 @@ const PROFILE_LEADS = {
 const PIECE_PLURAL = { flyer: 'Flyers', poster: 'A4 posters', certificate: 'Certificates', linkedin: 'LinkedIn cards', slide: 'Slide covers' };
 
 /**
- * The gallery's sections as HTML.
+ * How many tiles a profile's grid shows across on a wide screen: four or three for a portrait
+ * piece and two or three for a landscape one, whichever fills every row.
+ */
+export function wideColumns(piece, count) {
+  if (isLandscape(piece)) return count % 2 === 0 ? 2 : count % 3 === 0 ? 3 : 2;
+  return count % 4 === 0 ? 4 : count % 3 === 0 ? 3 : 4;
+}
+
+/**
+ * The gallery's sections as HTML: per piece, per profile, one grid of tiles in template order,
+ * each tile naming its template.
  * @param {GalleryEntry[]} entries
  * @param {Record<string, {width: number, height: number}>} sizes thumbnail sizes by thumb path
  */
@@ -120,7 +141,8 @@ export function galleryHtml(entries, sizes) {
     return `<li class="gallery-tile">
       <div class="tile-stage">${img}</div>
       <div class="tile-body">
-        <h5 class="tile-title">${esc(e.title)}</h5>
+        <p class="tile-template">${esc(cap(e.template))}</p>
+        <h4 class="tile-title">${esc(e.title)}</h4>
         <p class="tile-note">${esc(e.note)}</p>
         <a class="tile-open" href="${esc(e.href)}" aria-label="Open the ${esc(e.title.toLowerCase())} ${esc(e.template)} ${esc(PIECES[e.piece].noun)} in the studio">Open in the studio</a>
       </div>
@@ -128,14 +150,11 @@ export function galleryHtml(entries, sizes) {
   };
   const pieces = [...by(entries, 'piece')];
   const jump = `<nav class="jump" aria-label="Pieces">${pieces.map(([piece]) => `<a href="#${piece}">${PIECE_PLURAL[piece]}</a>`).join('')}</nav>`;
-  const sections = pieces.map(([piece, list]) => `<section class="gallery-piece${PIECES[piece].sizes[sizeIds(piece)[0]].width > PIECES[piece].sizes[sizeIds(piece)[0]].height ? ' landscape' : ''}" id="${piece}" aria-labelledby="${piece}-title">
+  const sections = pieces.map(([piece, list]) => `<section class="gallery-piece${isLandscape(piece) ? ' landscape' : ''}" id="${piece}" aria-labelledby="${piece}-title">
     <header><h2 id="${piece}-title">${PIECE_PLURAL[piece]}</h2><p>${esc(PIECE_LEADS[piece])}</p></header>
     ${[...by(list, 'profile')].map(([profile, plist]) => `<div class="gallery-profile">
       <h3>${esc(PROFILE_NAMES[profile])} <small>${esc(PROFILE_LEADS[profile])}</small></h3>
-      <div class="gallery-templates">${[...by(plist, 'template')].map(([template, tlist]) => `<div class="gallery-template">
-        <h4>${esc(cap(template))}</h4>
-        <ul class="gallery-grid">${tlist.map(tile).join('')}</ul>
-      </div>`).join('')}</div>
+      <ul class="gallery-grid cols-${wideColumns(piece, plist.length)}">${plist.map(tile).join('')}</ul>
     </div>`).join('')}
   </section>`).join('\n');
   return `${jump}\n${sections}`;
@@ -146,9 +165,10 @@ export function galleryHtml(entries, sizes) {
  * target size (the aspect kept, never stretched), encoded as WebP.
  * @param {import('@playwright/test').Page} page any page (about:blank will do)
  * @param {string} goldenPath
+ * @param {number} width
  * @returns {Promise<{bytes: Buffer, width: number, height: number}>}
  */
-export async function renderThumbnail(page, goldenPath) {
+export async function renderThumbnail(page, goldenPath, width) {
   const png = readFileSync(goldenPath).toString('base64');
   const r = await page.evaluate(async ([data, width, quality]) => {
     const blob = await (await fetch(`data:image/png;base64,${data}`)).blob();
@@ -163,6 +183,6 @@ export async function renderThumbnail(page, goldenPath) {
     let bin = '';
     for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return { data: btoa(bin), width, height };
-  }, [png, THUMB_WIDTH, THUMB_QUALITY]);
+  }, [png, width, THUMB_QUALITY]);
   return { bytes: Buffer.from(r.data, 'base64'), width: r.width, height: r.height };
 }

@@ -21,7 +21,9 @@ import { getProfile } from '../engine/profiles/index.js';
 import { GUIDE_GROUPS, PROFILE_NAMES, ORIGIN, SITE_DIR, documentTitle, guides, loadPages, partial } from './pages.mjs';
 import { galleryEntries, galleryHtml } from './gallery.mjs';
 import { ASSETS, assetProblems, readManifest } from './asset-manifest.mjs';
-import { shareAlt } from './share.mjs';
+import { shareAlt, shareBrief } from './share.mjs';
+import { loadCatalog } from '../scripts/catalog.mjs';
+import { readApprovals } from '../scripts/approvals.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const DIST = join(ROOT, 'dist');
@@ -52,8 +54,10 @@ function siteNav(route) {
  * Twitter cards with the 1200 x 630 share image, favicons and the IEEE Blue brand colour.
  * @param {import('./pages.mjs').Page} page
  * @param {import('./pages.mjs').Page} [sharePage] whose share image to use (the 404 page has none)
+ * @param {boolean} [withImage] false leaves the share image out (a non-strict build whose share
+ *   card could not be made)
  */
-export function headTags(page, sharePage = page) {
+export function headTags(page, sharePage = page, withImage = true) {
   const title = documentTitle(page);
   const description = page.meta.description;
   const url = `${ORIGIN}${page.route}`;
@@ -68,16 +72,17 @@ export function headTags(page, sharePage = page) {
     `<meta property="og:title" content="${esc(title)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     page.indexed ? `<meta property="og:url" content="${url}">` : '',
-    `<meta property="og:image" content="${image}">`,
-    '<meta property="og:image:type" content="image/jpeg">',
-    '<meta property="og:image:width" content="1200">',
-    '<meta property="og:image:height" content="630">',
-    `<meta property="og:image:alt" content="${esc(alt)}">`,
-    '<meta name="twitter:card" content="summary_large_image">',
+    ...(withImage ? [
+      `<meta property="og:image" content="${image}">`,
+      '<meta property="og:image:type" content="image/jpeg">',
+      '<meta property="og:image:width" content="1200">',
+      '<meta property="og:image:height" content="630">',
+      `<meta property="og:image:alt" content="${esc(alt)}">`,
+    ] : []),
+    `<meta name="twitter:card" content="${withImage ? 'summary_large_image' : 'summary'}">`,
     `<meta name="twitter:title" content="${esc(title)}">`,
     `<meta name="twitter:description" content="${esc(description)}">`,
-    `<meta name="twitter:image" content="${image}">`,
-    `<meta name="twitter:image:alt" content="${esc(alt)}">`,
+    ...(withImage ? [`<meta name="twitter:image" content="${image}">`, `<meta name="twitter:image:alt" content="${esc(alt)}">`] : []),
     '<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
     '<link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32">',
     '<link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180">',
@@ -135,10 +140,12 @@ const HERO_ART = [
 ];
 
 function homeMain(page, ctx) {
-  if (HERO_ART.some(([thumb]) => !ctx.entries.some((e) => e.thumb === thumb))) {
-    throw new Error(`home: every hero image must be an approved gallery treatment: ${HERO_ART.map(([t]) => t).join(', ')}`);
-  }
-  const art = HERO_ART.map(([thumb, caption], i) => {
+  // A hero image must be an approved gallery treatment. The strict build refuses one that is
+  // not; any other build leaves it out and says so, so a treatment pulled for re-approval
+  // never stops the renderer that makes its new golden.
+  const missing = HERO_ART.filter(([thumb]) => !ctx.entries.some((e) => e.thumb === thumb)).map(([t]) => t);
+  if (missing.length) ctx.problem(`home: hero images that are not approved gallery treatments with a golden: ${missing.join(', ')}`);
+  const art = HERO_ART.filter(([thumb]) => !missing.includes(thumb)).map(([thumb, caption], i) => {
     const size = ctx.sizes[`gallery/${thumb}`] ?? { width: 640, height: 800 };
     return `<figure class="art-${i + 1}"><img src="/gallery/img/${thumb}" alt="" width="${size.width}" height="${size.height}"><figcaption>${esc(caption)}</figcaption></figure>`;
   }).join('');
@@ -256,24 +263,27 @@ function fill(template, values) {
 
 /**
  * Writes the site into a Vite-built dist/.
- * @param {{outDir?: string, strict?: boolean, log?: (m: string) => void}} [opts]
- *   strict: fail on a missing or stale derived image (npm run build); otherwise warn
+ * @param {{outDir?: string, strict?: boolean, log?: (m: string) => void, approvals?: object[], catalog?: object[], shareGoldenOf?: (t: string) => string}} [opts]
+ *   strict: fail on a missing or stale derived image or hero image (npm run build); otherwise
+ *   warn and leave out what cannot be shown. approvals, catalog and shareGoldenOf replace
+ *   docs/approvals.md, the catalog and the share card goldens (for tests).
  * @returns {string[]} the routes written
  */
-export function buildSite({ outDir = DIST, strict = false, log = () => {} } = {}) {
-  const problems = assetProblems();
-  if (problems.length) {
-    const msg = `site: derived images are not current:\n  ${problems.join('\n  ')}`;
+export function buildSite({ outDir = DIST, strict = false, log = () => {}, approvals = readApprovals(), catalog = loadCatalog(), shareGoldenOf } = {}) {
+  const problem = (msg) => {
     if (strict) throw new Error(msg);
     log(`${msg}\n(continuing: only npm run build refuses)`);
-  }
+  };
+  const problems = assetProblems({ approvals, catalog, ...(shareGoldenOf ? { shareGoldenOf } : {}) });
+  if (problems.length) problem(`site: derived images are not current:\n  ${problems.join('\n  ')}`);
   const { js, css } = builtAssets(outDir);
   const pages = loadPages();
-  const entries = galleryEntries();
+  const entries = galleryEntries({ approvals, catalog });
   const manifest = readManifest();
   const sizes = Object.fromEntries(Object.entries(manifest.files).map(([path, f]) => [path, { width: f.width, height: f.height }]));
   const thumbSizes = Object.fromEntries(entries.map((e) => [e.thumb, sizes[`gallery/${e.thumb}`]]).filter(([, s]) => s));
-  const ctx = { pages, entries, sizes, thumbSizes };
+  const ctx = { pages, entries, sizes, thumbSizes, problem };
+  const shareMade = (p) => existsSync(join(ASSETS, 'share', `${p.slug}.jpg`)) && (!shareGoldenOf || existsSync(shareGoldenOf(shareBrief(p).treatment)));
   const home = pages.find((p) => p.id === 'home');
 
   // The derived images, as they are.
@@ -294,13 +304,13 @@ export function buildSite({ outDir = DIST, strict = false, log = () => {} } = {}
       const html = readFileSync(file, 'utf8');
       const at = /<title>[^<]*<\/title>\s*<meta name="description" content="[^"]*">/;
       if (!at.test(html)) throw new Error('site: dist/studio/index.html has no <title> followed by a meta description to replace');
-      writeFileSync(file, html.replace(at, `<title>${esc(documentTitle(page))}</title>\n${headTags(page)}`));
+      writeFileSync(file, html.replace(at, `<title>${esc(documentTitle(page))}</title>\n${headTags(page, page, shareMade(page))}`));
       routes.push(page.route);
       continue;
     }
     const html = fill(LAYOUT, {
       title: esc(documentTitle(page)),
-      head: headTags(page, page.indexed ? page : home),
+      head: headTags(page, page.indexed ? page : home, shareMade(page.indexed ? page : home)),
       css,
       js,
       bodyClass: `page-${page.id.replace(/\//g, '-')}`,

@@ -16,11 +16,11 @@ share-cta: Read the guide
 ## Add the skill
 
 Claude Code reads skills from a skills folder, one folder per skill with a SKILL.md file in
-it.
+it, as its [skills documentation](https://code.claude.com/docs/en/skills) describes.
 
 1. Download [skills/ieee-graphics.md](https://github.com/IEEESriLanka/ieee-design/blob/main/skills/ieee-graphics.md).
-2. Save it as `.claude/skills/ieee-graphics/SKILL.md` inside your project, or in the
-   `.claude/skills/ieee-graphics/` folder of your home directory to use it in every project.
+2. Save it as `.claude/skills/ieee-graphics/SKILL.md` inside your project, or as
+   `~/.claude/skills/ieee-graphics/SKILL.md` in your home folder to use it in every project.
 3. Start Claude Code in that project and ask for a design. Claude Code finds the skill from
    its description.
 

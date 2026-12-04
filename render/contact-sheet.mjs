@@ -69,13 +69,14 @@ function fill(png, x, y, w, h, [r, g, b]) {
   }
 }
 
-/** Longest label (after "A  ") that fits under one thumbnail. */
-const MAX_LABEL = Math.floor(THUMB_WIDTH / GLYPH_WIDTH) - 3;
+/** Longest label that fits under one thumbnail: the whole cell, less "A  " when lettered. */
+const MAX_LABEL = Math.floor(THUMB_WIDTH / GLYPH_WIDTH);
+const LETTER = 3;
 
 /** The title in supported characters only, cut to the cell; the id when the title has none. */
-function labelFor(title, id) {
+function labelFor(title, id, max) {
   const clean = (s) => [...String(s ?? '').toUpperCase()].filter((ch) => GLYPHS[ch] || ch === ' ').join('').trim();
-  return (clean(title) || clean(id) || '-').slice(0, MAX_LABEL);
+  return (clean(title) || clean(id) || '-').slice(0, max);
 }
 
 /** Draws text (upper-cased; characters the face lacks become spaces) with its top left at x, y. */
@@ -124,9 +125,11 @@ function scaleTo(src, width) {
 /**
  * @param {{png: Buffer, title: string, id: string}[][]} rows one row per size; each item a finished PNG,
  *   the title written under it, and the id used when the title has no drawable characters. Letters restart at A in every row.
+ * @param {{letters?: boolean}} [opts] letters: false leaves out the A, B, C before each title,
+ *   so the title has the whole cell
  * @returns {Buffer} the sheet as PNG bytes
  */
-export function contactSheet(rows) {
+export function contactSheet(rows, { letters = true } = {}) {
   const laid = rows.map((row) => row.map(({ png, title, id }) => ({ thumb: scaleTo(PNG.sync.read(png), THUMB_WIDTH), title, id })));
   const rowHeights = laid.map((row) => Math.max(...row.map((c) => c.thumb.height)) + GAP / 2 + LABEL_HEIGHT);
   const width = MARGIN * 2 + Math.max(...laid.map((row) => row.length * THUMB_WIDTH + (row.length - 1) * GAP));
@@ -139,7 +142,8 @@ export function contactSheet(rows) {
     row.forEach(({ thumb, title, id }, i) => {
       const x = MARGIN + i * (THUMB_WIDTH + GAP);
       PNG.bitblt(thumb, sheet, 0, 0, thumb.width, thumb.height, x, y);
-      drawText(sheet, `${String.fromCharCode(65 + i)}  ${labelFor(title, id)}`, x, y + thumb.height + GAP / 2);
+      const label = letters ? `${String.fromCharCode(65 + i)}  ${labelFor(title, id, MAX_LABEL - LETTER)}` : labelFor(title, id, MAX_LABEL);
+      drawText(sheet, label, x, y + thumb.height + GAP / 2);
     });
     y += rowHeights[r] + GAP;
   });

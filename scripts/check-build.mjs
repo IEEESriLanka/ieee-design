@@ -68,8 +68,11 @@ try {
       await document.fonts.ready;
     });
     const share = await page.evaluate(() => document.querySelector('meta[property="og:image"]')?.content);
-    const res = await page.request.get(share.replace('https://design.ieee.lk', server.origin));
-    if (!res.ok()) problems.push(`${route}: share image ${share} gave ${res.status()}`);
+    if (!share) problems.push(`${route}: no og:image`);
+    else {
+      const res = await page.request.get(share.replace('https://design.ieee.lk', server.origin));
+      if (!res.ok()) problems.push(`${route}: share image ${share} gave ${res.status()}`);
+    }
     const broken = await page.evaluate(() => [...document.images].filter((i) => !i.naturalWidth).map((i) => i.getAttribute('src')));
     for (const src of broken) problems.push(`${route}: image ${src} did not load`);
   }

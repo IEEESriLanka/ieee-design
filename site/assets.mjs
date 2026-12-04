@@ -25,7 +25,9 @@ const all = process.argv.includes('--all');
 const log = (m) => console.log(m);
 
 const manifest = readManifest();
-const expected = expectedAssets();
+const cannot = [];
+const expected = expectedAssets({ problems: cannot });
+for (const p of cannot) log(`Cannot make site/assets/${p}`);
 const isCurrent = (a) => {
   const rec = manifest.files[a.path];
   if (!rec || rec.source !== a.source) return false;
@@ -53,6 +55,9 @@ function writeManifest() {
   const sorted = Object.fromEntries(Object.entries(manifest.files).sort(([a], [b]) => a.localeCompare(b)));
   writeFileSync(MANIFEST, `${JSON.stringify({ note: 'Written by npm run site:assets; never edit by hand.', files: sorted }, null, 2)}\n`);
 }
+
+/** A page's short name on the share sheet: its label, or its title (Home for the home page). */
+const sheetName = (p) => (p.route === '/' ? 'Home' : (p.meta.label ?? p.meta.title));
 
 /** Encodes RGBA pixels in the browser. */
 async function encode(page, png, type, quality) {
@@ -91,7 +96,7 @@ try {
   const page = await browser.newPage();
 
   for (const a of todo.filter((x) => x.kind === 'thumbnail')) {
-    const { bytes, width, height } = await renderThumbnail(page, a.golden);
+    const { bytes, width, height } = await renderThumbnail(page, a.golden, a.width);
     save(a, bytes, width, height);
   }
 
@@ -135,7 +140,8 @@ try {
   }
 
   // Files no page or approved treatment needs any more.
-  const needed = new Set(expected.map((a) => a.path));
+  // A file that cannot be remade right now (its golden is missing) is kept as it is.
+  const needed = new Set([...expected.map((a) => a.path), ...cannot.map((p) => p.slice(0, p.indexOf(':')))]);
   for (const path of Object.keys(manifest.files)) {
     if (needed.has(path)) continue;
     rmSync(join(ASSETS, path), { force: true });
@@ -158,12 +164,14 @@ try {
         for (let j = 0; j < bytes.length; j += 0x8000) bin += String.fromCharCode(...bytes.subarray(j, j + 0x8000));
         return btoa(bin);
       }, readFileSync(join(ASSETS, a.path)).toString('base64'));
-      return { png: Buffer.from(png, 'base64'), title: a.page.slug.replace(/-/g, ' ').toUpperCase(), id: a.page.slug };
+      return { png: Buffer.from(png, 'base64'), title: sheetName(a.page).replace(/\./g, ' '), id: a.page.slug };
     })));
   }
   const sheet = join(ROOT, 'output/review/site/share-images.png');
   mkdirSync(dirname(sheet), { recursive: true });
-  writeFileSync(sheet, contactSheet(rows));
+  const long = cards.map((a) => sheetName(a.page)).filter((n) => n.length > 22);
+  if (long.length) throw new Error(`share sheet labels longer than 22 characters: ${long.join(', ')}`);
+  writeFileSync(sheet, contactSheet(rows, { letters: false }));
   log(`Wrote ${sheet}`);
 } finally {
   await Promise.allSettled([browser.close(), preview?.close()]);

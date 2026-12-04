@@ -8,7 +8,7 @@ import { wireFooter } from '../studio/ui/footer.js';
 import './site.css';
 
 const hasBrief = location.hash.replace(/^#/, '').split('&').some((p) => p.startsWith('brief='));
-if (location.pathname === '/' && hasBrief) {
+if ((location.pathname === '/' || location.pathname === '/index.html') && hasBrief) {
   location.replace(`/studio/${location.hash}`);
 } else {
   wireTheme();

@@ -1,7 +1,9 @@
 // The IEEE global compliance footer, as an HTML string, so the site layout (Task 16a) reuses
 // it unchanged. Link texts, URLs and the copyright and charity line are copied verbatim from
 // the ieee-benefits DESIGN.md, "Mandatory Global Page Elements" (pinned commit in
-// docs/sources.md); the year is the current one.
+// docs/sources.md). The source asks for the current year rendered live: the HTML carries the
+// year it was made in (the no-script fallback, and the year of a pre-rendered page), and
+// wireFooter writes the reader's current year over it when the page runs.
 
 import { esc } from './html.js';
 
@@ -29,16 +31,19 @@ export function complianceFooter({ year = new Date().getFullYear(), note = '' } 
     <nav class="footer-links" aria-label="IEEE policies">
       ${links}
     </nav>
-    <p class="copyright">&copy; Copyright ${year} IEEE - All rights reserved. A public charity, IEEE is the world&apos;s largest technical professional organization dedicated to advancing technology for the benefit of humanity.</p>
+    <p class="copyright">&copy; Copyright <span class="copyright-year">${year}</span> IEEE - All rights reserved. A public charity, IEEE is the world&apos;s largest technical professional organization dedicated to advancing technology for the benefit of humanity.</p>
   </footer>`;
 }
 
 /**
- * Marks each footer link that ends a line (.line-end), so its divider is hidden and no line
- * ends in a dangling "|". Re-runs when the footer changes width.
+ * Writes the current year into the copyright line, and marks each footer link that ends a line
+ * (.line-end), so its divider is hidden and no line ends in a dangling "|". Re-runs the line
+ * marks when the footer changes width.
  * @param {Document} [doc]
  */
 export function wireFooter(doc = document) {
+  const year = String(new doc.defaultView.Date().getFullYear());
+  for (const el of doc.querySelectorAll('.ieee-footer .copyright-year')) el.textContent = year;
   for (const nav of doc.querySelectorAll('.ieee-footer .footer-links')) {
     const mark = () => {
       const items = [...nav.querySelectorAll('.footer-item')];

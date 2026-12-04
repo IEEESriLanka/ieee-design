@@ -98,7 +98,7 @@
   display: inline-block; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
   color: var(--pill-ink); background: var(--pill); border-radius: 999px; padding: 5px 12px; margin-bottom: 16px;
 }
-.page-head h1 { font-size: clamp(2.1rem, 1.3rem + 3vw, 3.5rem); font-weight: 700; max-width: 20ch; letter-spacing: -0.015em; }
+.page-head h1 { font-size: clamp(2.1rem, 1.3rem + 3vw, 3.5rem); font-weight: 700; max-width: 20ch; letter-spacing: -0.015em; text-wrap: balance; }
 .page-head .lead { margin-top: 16px; font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem); color: var(--muted); max-width: 62ch; }
 .page-head .actions { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px; }
 
@@ -171,8 +171,17 @@
 }
 
 /* ------------------------------------------------------------------ pieces list */
-.pieces { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
-@media (min-width: 1100px) { .pieces { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* The five pieces: one column on a phone, two from 480 px (the odd last one across the row),
+   all five in a row from 1100 px. */
+.pieces { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 480px) {
+  .pieces { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pieces > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .pieces { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pieces > :last-child:nth-child(odd) { grid-column: auto; }
+}
 .piece-chip {
   display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--hair); border-radius: 14px;
   padding: 14px 16px; color: var(--ink); text-decoration: none;
@@ -235,11 +244,9 @@
 .ground-sample img.id-flag { height: 64px; }
 .ground-sample p { font-size: 0.88rem; }
 .ground-light { background: #FFFFFF; color: #0B1220; }
-.ground-pale { background: #F2F5F9; color: #0B1220; }
 .ground-navy { background: #000A27; color: #FFFFFF; }
-.ground-blue { background: #00629B; color: #FFFFFF; }
-.prose .ground-light strong, .prose .ground-pale strong { color: #0B1220; }
-.prose .ground-navy strong, .prose .ground-blue strong { color: #FFFFFF; }
+.prose .ground-light strong { color: #0B1220; }
+.prose .ground-navy strong { color: #FFFFFF; }
 
 /* ------------------------------------------------------------------ brand pages */
 .compare { display: grid; gap: 0; background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius); overflow: hidden; }
@@ -261,7 +268,6 @@
 }
 .page > h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem); font-weight: 700; margin-bottom: -12px; }
 .brand-note h2 { padding-top: 6px; }
-.links-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 
 /* ------------------------------------------------------------------ gallery */
 .jump { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -276,28 +282,36 @@
 .gallery-profile { display: grid; gap: 14px; }
 .gallery-profile h3 { font-size: 1.3rem; font-weight: 700; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .gallery-profile h3 small { font-family: var(--font); font-size: 0.9rem; font-weight: 400; color: var(--muted); }
-.gallery-template h4 { font-size: 1.05rem; font-weight: 700; margin-bottom: 10px; color: var(--muted); }
-/* Template groups flow side by side when they fit, so a template with two looks does not
-   leave half a row empty. Tiles start at 256 CSS px (landscape 300) and grow to fill a row, up to 320, which
-   the 640 px thumbnails fill sharply on a 2x screen up to the 320 px they may grow to. */
-.gallery-templates { display: flex; flex-wrap: wrap; gap: 22px 32px; }
-.gallery-template { flex: 1 1 auto; min-width: 0; max-width: 100%; }
-.gallery-grid { display: flex; flex-wrap: wrap; gap: 16px; list-style: none; margin: 0; padding: 0; }
-.gallery-tile { flex: 1 1 256px; max-width: 320px; background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
-.landscape .gallery-tile { flex-basis: 300px; }
-@media (max-width: 600px) {
-  .gallery-template { width: 100%; }
-  .gallery-tile { flex-basis: 100%; max-width: none; }
+/* One grid per profile. Phones: two portrait tiles across, one landscape. From 600 px: three
+   portrait, two landscape. From 1100 px: the count wideColumns() picks for the profile (four
+   or three portrait, two or three landscape), so every row is full. */
+.gallery-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; list-style: none; margin: 0; padding: 0; }
+.landscape .gallery-grid { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) {
+  .gallery-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .landscape .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+@media (min-width: 1100px) {
+  .gallery-grid.cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .gallery-grid.cols-3, .landscape .gallery-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gallery-grid.cols-2, .landscape .gallery-grid.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.gallery-tile { background: var(--surface); border: 1px solid var(--hair); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
 .tile-stage { background: var(--stage); border-bottom: 1px solid var(--hair); padding: 14px; display: grid; place-items: center; }
 .tile-stage img { display: block; width: 100%; height: auto; border-radius: 4px; }
 .tile-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.tile-template { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
 .tile-title { font-family: var(--font-head); font-size: 1.1rem; font-weight: 700; margin: 0; line-height: 1.2; }
+@media (max-width: 599px) {
+  .gallery-grid { gap: 10px; }
+  .tile-stage { padding: 8px; }
+  .tile-body { padding: 10px 10px 12px; gap: 4px; }
+  .tile-title { font-size: 1rem; }
+  .tile-note { font-size: 0.82rem; }
+  .tile-open { font-size: 0.86rem; }
+}
 .tile-note { color: var(--muted); font-size: 0.88rem; }
 .tile-open { margin-top: auto; padding-top: 6px; font-weight: 700; font-size: 0.92rem; }
-
-/* ------------------------------------------------------------------ 404 */
-.not-found .page-head h1 { max-width: 16ch; }
 
 @media (prefers-reduced-motion: no-preference) {
   .link-card, .piece-chip, .site-nav a { transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease; }

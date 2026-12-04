@@ -30,6 +30,9 @@ const ROUTES = [
 // commit 3d5f3a44e0b6ecf40d4c6cee67cadc17ca4b1f4e, docs/sources.md).
 const META_NAV = [
   ['IEEE.org', 'https://www.ieee.org/index.html'],
+  ['IEEE Xplore\u00ae', 'https://www.ieeexplore.ieee.org/Xplore/guesthome.jsp'],
+  ['IEEE Standards', 'https://standards.ieee.org/'],
+  ['IEEE Spectrum', 'https://spectrum.ieee.org/'],
   ['More Sites', 'https://www.ieee.org/sitemap.html'],
   ['Join IEEE', 'https://www.ieee.org/membership/join/index.html?WT.mc_id=hc_join'],
   ['Donate', 'https://www.ieee.org/give'],
@@ -247,10 +250,23 @@ test('the home page forwards a #brief= link to the studio with that brief loaded
   await page.waitForFunction(() => Boolean(window.__studio));
   await page.evaluate(() => window.__studio.ready());
   expect(await page.evaluate(() => window.__studio.brief())).toMatchObject(brief);
+  // /index.html is the home page too.
+  await page.goto(`${origin}/index.html${briefToFragment(brief)}`);
+  await page.waitForURL(`${origin}/studio/${briefToFragment(brief)}`);
   // Without a brief the home page stays put.
   await page.goto(`${origin}/`);
   await expect(page.locator('h1')).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/');
+});
+
+test('the copyright year is the current one when the page is read, not when it was built', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  // A later year than any build: the static pages and the studio must both follow the clock.
+  await page.clock.install({ time: new Date('2031-01-02T10:00:00Z') });
+  for (const route of ['/', '/guides/flyer/', '/404.html', '/studio/']) {
+    await page.goto(`${origin}${route}`);
+    await expect(page.locator('footer.ieee-footer .copyright'), route).toHaveText(COPYRIGHT(2031));
+  }
 });
 
 test('the 404 page has the layout, says what happened and is not indexed', async ({ page, browserName }) => {

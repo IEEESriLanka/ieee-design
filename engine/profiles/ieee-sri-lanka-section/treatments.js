@@ -14,19 +14,19 @@
 export const treatments = {
   flyer: {
     event: [
-      { id: 'navy', ground: 'dark', note: 'Navy ground with one blue bloom, like Call for Volunteers 2027.' },
-      { id: 'light', ground: 'light', note: 'Pale Section wash with a details card and the blue footer strip, like the AGM and Taj flyers.' },
+      { id: 'navy', ground: 'dark', note: 'Navy ground lit by one soft blue bloom, with the title in white. Reads as an occasion.' },
+      { id: 'light', ground: 'light', note: 'Pale blue wash with a white details card and a blue strip along the foot. Calm and official.' },
       { id: 'date', ground: 'dark', needsDate: true, note: 'Led by the date: the day is the biggest thing on the page. Good when the date is the news.' },
     ],
     person: [
       { id: 'spotlight', ground: 'dark', note: 'The whole flyer is the ExCom blue gradient, with the cut-out large and the name in two tones.' },
-      { id: 'card', ground: 'light', note: 'Light ground with the person on an ExCom gradient card, like the Executive Committee line-up.' },
-      { id: 'halo', ground: 'dark', note: 'Navy poster with a blue halo and a gold ring, like the R10 2027 appointment posters.' },
+      { id: 'card', ground: 'light', note: 'Light ground with the person on an ExCom blue gradient card, the name and role below.' },
+      { id: 'halo', ground: 'dark', note: 'Navy ground with the person framed by a blue halo and a gold ring, for an appointment or a speaker.' },
     ],
     award: [
-      { id: 'navy-gold', ground: 'dark', note: 'Navy and gold, with the award name as the hero, like the R10 appointment posters.' },
+      { id: 'navy-gold', ground: 'dark', note: 'Navy ground with gold accents and the award name as the hero, in large type.' },
       { id: 'light-band', ground: 'light', note: 'Light ground with the award name across a dark band edged in gold.' },
-      { id: 'frame', ground: 'light', note: 'Pale ground with a white card, like Achievement Series 03.' },
+      { id: 'frame', ground: 'light', note: 'Pale ground with the award on a white card with a hairline border.' },
     ],
     recap: [
       { id: 'wall', ground: 'dark', note: 'Full-bleed photo wall with the title tile top left and the Section logo only.' },
@@ -36,7 +36,7 @@ export const treatments = {
   },
   poster: {
     event: [
-      { id: 'navy', ground: 'dark', note: 'Navy ground with one blue bloom, the agenda on hairline rules and the details in a navy panel, like Call for Volunteers 2027.' },
+      { id: 'navy', ground: 'dark', note: 'Navy ground lit by one blue bloom, the agenda on hairline rules and the details in a navy panel.' },
       { id: 'light', ground: 'light', note: 'Pale Section wash with the agenda on a white card, the details on a deep IEEE Blue card and the blue footer strip.' },
       { id: 'programme', ground: 'dark', note: 'A navy masthead carries the title; the agenda leads on the pale ground below, beside the date and the QR code.' },
     ],
@@ -67,7 +67,7 @@ export const treatments = {
     ],
     person: [
       { id: 'arch', ground: 'dark', note: 'The cut-out in an ExCom gradient arch on the right, the name in two tones on the dark ground beside it.' },
-      { id: 'card', ground: 'light', note: 'Light ground with the person on an ExCom gradient card, like the Executive Committee line-up, the name in two tones.' },
+      { id: 'card', ground: 'light', note: 'Light ground with the person on an ExCom blue gradient card, the name in two tones.' },
     ],
     award: [
       { id: 'navy-gold', ground: 'dark', note: 'Navy and gold, with the award name as the hero in gold and the photo in a gold ring.' },

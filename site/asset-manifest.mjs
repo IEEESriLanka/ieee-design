@@ -8,14 +8,16 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SITE_DIR, loadPages } from './pages.mjs';
-import { galleryEntries, THUMB_QUALITY, THUMB_WIDTH } from './gallery.mjs';
+import { galleryEntries, THUMB_QUALITY } from './gallery.mjs';
 import { shareBrief, SHARE_PROFILE } from './share.mjs';
-import { GOLDENS } from '../scripts/catalog.mjs';
+import { GOLDENS, loadCatalog, hasGolden } from '../scripts/catalog.mjs';
+import { isApproved, readApprovals } from '../scripts/approvals.mjs';
+import { sizeIds } from '../engine/pieces/registry.js';
 
 export const ASSETS = join(SITE_DIR, 'assets');
 export const MANIFEST = join(ASSETS, 'manifest.json');
 /** Bump when the way a kind of asset is made changes, so every file of that kind is remade. */
-const RECIPE = { thumbnail: `webp ${THUMB_WIDTH} ${THUMB_QUALITY} v1`, share: 'linkedin card plus 3 bottom rows, jpeg 0.9 v1', icon: 'png v1' };
+const RECIPE = { thumbnail: (width) => `webp ${width} ${THUMB_QUALITY} v1`, share: 'linkedin card plus 3 bottom rows, jpeg 0.9 v1', icon: 'png v1' };
 export const ICON_SOURCE = join(ASSETS, 'icons/favicon.svg');
 export const ICONS = [
   { path: 'icons/favicon-32x32.png', size: 32 },
@@ -29,18 +31,24 @@ const fileHash = (path) => sha256(readFileSync(path));
 export const shareGolden = (treatment) => join(GOLDENS, 'linkedin', SHARE_PROFILE, `announcement-${treatment}-card.png`);
 
 /**
- * Every derived file the site needs, with the hash of its source.
- * @returns {({path: string, kind: 'thumbnail', source: string, golden: string} | {path: string, kind: 'share', source: string, page: import('./pages.mjs').Page, brief: object} | {path: string, kind: 'icon', source: string, size: number})[]}
+ * Every derived file the site needs, with the hash of its source. What cannot be made at all
+ * (a share card whose treatment has no golden) is not thrown: it goes into `problems`, which
+ * assetProblems() reports, so only the strict build refuses it.
+ * @param {{pages?: object[], entries?: object[], shareGoldenOf?: (treatment: string) => string, problems?: string[]}} [opts]
+ * @returns {({path: string, kind: 'thumbnail', source: string, golden: string, width: number} | {path: string, kind: 'share', source: string, page: import('./pages.mjs').Page, brief: object} | {path: string, kind: 'icon', source: string, size: number})[]}
  */
-export function expectedAssets({ pages = loadPages(), entries = galleryEntries() } = {}) {
+export function expectedAssets({ pages = loadPages(), entries = galleryEntries(), shareGoldenOf = shareGolden, problems = [] } = {}) {
   const out = [];
   for (const e of entries) {
-    out.push({ path: `gallery/${e.thumb}`, kind: 'thumbnail', golden: e.golden, source: sha256(`${RECIPE.thumbnail}\n${fileHash(e.golden)}`) });
+    out.push({ path: `gallery/${e.thumb}`, kind: 'thumbnail', golden: e.golden, width: e.thumbWidth, source: sha256(`${RECIPE.thumbnail(e.thumbWidth)}\n${fileHash(e.golden)}`) });
   }
   for (const page of pages.filter((p) => p.indexed)) {
     const brief = shareBrief(page);
-    const golden = shareGolden(brief.treatment);
-    if (!existsSync(golden)) throw new Error(`share image for ${page.route}: the ${brief.treatment} announcement card has no approved golden (${golden})`);
+    const golden = shareGoldenOf(brief.treatment);
+    if (!existsSync(golden)) {
+      problems.push(`share/${page.slug}.jpg: cannot be made, the ${brief.treatment} announcement card has no approved golden (${golden})`);
+      continue;
+    }
     out.push({ path: `share/${page.slug}.jpg`, kind: 'share', page, brief, source: sha256(`${RECIPE.share}\n${JSON.stringify(brief)}\n${fileHash(golden)}`) });
   }
   for (const icon of ICONS) out.push({ ...icon, kind: 'icon', source: sha256(`${RECIPE.icon} ${icon.size}\n${fileHash(ICON_SOURCE)}`) });
@@ -57,10 +65,14 @@ export function readManifest() {
  * What is missing or stale, one line each; empty when every derived file is current.
  * @returns {string[]}
  */
-export function assetProblems(opts = {}) {
+export function assetProblems({ approvals = readApprovals(), catalog = loadCatalog(), ...opts } = {}) {
   const manifest = readManifest();
   const problems = [];
-  const expected = expectedAssets(opts);
+  // An approved treatment whose golden is not written yet is not in the gallery: say so.
+  for (const e of catalog.filter((x) => x.size === sizeIds(x.piece)[0] && isApproved(approvals, x) && !hasGolden(x))) {
+    problems.push(`gallery: ${e.piece} ${e.profile} ${e.template} ${e.treatment} is approved but has no golden, so the gallery leaves it out (npm run goldens:update)`);
+  }
+  const expected = expectedAssets({ entries: galleryEntries({ approvals, catalog }), ...opts, problems });
   for (const a of expected) {
     const rec = manifest.files[a.path];
     const file = join(ASSETS, a.path);

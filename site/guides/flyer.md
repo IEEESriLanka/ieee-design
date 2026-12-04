@@ -60,8 +60,7 @@ profile is only for the Section's own work. [Which one is mine?](/brand/ieee-mas
 
 ## Tips
 
-- Write dates in full, such as "Saturday, 13 March 2027", and times as "9.30 am to 1.00 pm".
-  The kit never uses long dashes.
+- Write dates in full, such as "Saturday, 13 March 2027", and times as "9.30&nbsp;am to 1.00&nbsp;pm".
 - The address in your browser holds the brief, so you can bookmark it or send it to a
   teammate. It holds the words only; your images stay on your device.
 - Select **Brand rules** in the studio to read the rules each check comes from.

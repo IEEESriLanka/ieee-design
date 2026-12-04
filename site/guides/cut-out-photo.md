@@ -1,6 +1,6 @@
 ---
 title: Get a cut-out photo
-description: What a cut-out photo is, why IEEE Sri Lanka Section person pieces need one, and how to make a PNG with a transparent background from an ordinary photo.
+description: What a cut-out photo is, why IEEE Sri Lanka Section person pieces need one, and how to make a see-through PNG from an ordinary photo on your own phone or computer.
 heading: Get a cut-out photo
 label: Cut-out photo
 kicker: Guide
@@ -24,12 +24,17 @@ share-cta: Read the guide
 
 1. **Start with a good photo**: the person facing the camera, in focus, with good light and
    some space around the head and shoulders. A plain background makes the next step easier.
-2. **Remove the background** with a free tool. Many phones and photo apps can lift a person
-   out of a photo and save just the person, and there are free background removal websites.
-   An online tool uploads the photo to that service, so use one you trust. The studio
-   itself never uploads anything.
-3. **Save it as a PNG.** A JPEG cannot have a see-through background, so a JPEG cut-out
-   comes back with white around it.
+2. **Remove the background on your own device**, where your device offers it. This keeps the
+   photo on your device, as the studio does:
+   - **iPhone and iPad**: open the photo, then touch and hold the person until they lift
+     away from the background, and copy or share just the person.
+   - **Mac**: use the Remove Background quick action on the photo in Finder, or remove the
+     background in Preview.
+   - **Windows 11**: open the photo in the Photos app and use its background removal.
+   - **Android**: open the photo in your phone's gallery or photo app and look for a
+     background removal or cut-out option; not every phone has one.
+3. **Save it as a PNG with a see-through background.** A JPEG cannot be see-through, so a
+   JPEG cut-out comes back with white around it.
 4. **Check the edges** at full size: hair and shoulders should look clean, with no halo of
    the old background.
 

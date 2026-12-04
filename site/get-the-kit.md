@@ -39,9 +39,9 @@ share-cta: Get the kit
 
 Pick the assistant you use. Each guide has the steps in full.
 
-- **Claude.ai**: add the file as a skill, or to a project, or attach it to a chat.
-  [Use the kit with Claude.ai](/guides/claude-ai/).
-- **ChatGPT**: put the file in a custom GPT or a project, or attach it to a chat.
+- **Claude.ai**: add the file to a project's knowledge, or paste it into the project's
+  instructions. [Use the kit with Claude.ai](/guides/claude-ai/).
+- **ChatGPT**: put the file in a project or a custom GPT.
   [Use the kit with ChatGPT](/guides/chatgpt/).
 - **Claude Code**: save the file as a skill in your project, and Claude Code can also render
   the files on your computer. [Use the kit with Claude Code](/guides/claude-code/).
@@ -51,8 +51,8 @@ Pick the assistant you use. Each guide has the steps in full.
 Describe the piece in your own words: who it is from, what it is for, the date, the venue
 and anything that must be on it. For example:
 
-> Make a flyer for our student branch's Arduino workshop on Saturday 13 March, 9.30 am to
-> 1.00 pm, at the main lecture hall. Registration closes on 6 March.
+> Make a flyer for our student branch's Arduino workshop on Saturday 13 March, 9.30&nbsp;am to
+> 1.00&nbsp;pm, at the main lecture hall. Registration closes on 6 March.
 
 The assistant asks at most one question, then gives you a design.ieee.lk link. Open it, add
 your logo and photos in the studio, and download the look you like.

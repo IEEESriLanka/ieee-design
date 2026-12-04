@@ -20,14 +20,19 @@ from the kit's repository, and keep it as it is.
 
 ## Give it to ChatGPT
 
-ChatGPT's menus differ by plan and change over time, so these steps describe what to do
-rather than every button. Use the first one your plan offers.
+ChatGPT's options differ by plan and change over time, so these steps say what to do rather
+than which button to press. Use whichever your plan offers.
 
-1. **In a custom GPT.** Create a GPT for your unit, add the skill file to its knowledge, and
-   write in its instructions: "Follow ieee-graphics.md for every IEEE graphic." Share the GPT
-   with your committee so everyone gets the same results.
-2. **In a project.** Add the file to a project, and keep your publicity chats in it.
-3. **In one chat.** Attach the file to a new chat and say "Use this skill for IEEE graphics".
+- **In a project.** Create a project, for example one for your unit's publicity. Add the
+  file to the project's files, or paste all of its text into the project's instructions.
+  Then start your chats inside that project.
+- **In a custom GPT.** Create a GPT for your unit. Add the file to its knowledge and write
+  in its instructions: "Follow ieee-graphics.md for every IEEE graphic." Or paste the
+  file's text into the instructions. Share the GPT with your committee so everyone gets the
+  same results.
+
+No project or GPT? Attach the file to a new chat instead, and say "Follow this file for IEEE
+graphics".
 
 ## Ask for a design
 
