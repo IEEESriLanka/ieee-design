@@ -10,6 +10,7 @@ import { PIECES } from '../engine/pieces/registry.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { FONTS } from '../engine/fonts.js';
+import { MAX_AGENDA, MAX_AWARDS, MAX_PARTNERS, MAX_SIGNATURES, MAX_SPEAKERS } from '../engine/rules.js';
 import schema from '../engine/brief.schema.json' with { type: 'json' };
 
 const SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-graphics.md', import.meta.url)), 'utf8');
@@ -101,8 +102,34 @@ test('the size table matches the registry', () => {
   for (const piece of Object.keys(PIECES)) assert.deepEqual(named[piece], Object.keys(PIECES[piece].sizes), `${piece} sizes`);
 });
 
-test('the fonts the skill names exist', () => {
-  for (const id of codes(block(SKILL, 'fonts'))) assert.ok(Object.hasOwn(FONTS, id), `font ${id}`);
+test('the fonts the skill names are exactly what each profile allows beyond Open Sans', () => {
+  for (const line of block(SKILL, 'fonts').split(/\r?\n/)) {
+    const [profile, rest] = line.split(':');
+    const named = codes(rest);
+    for (const id of named) assert.ok(Object.hasOwn(FONTS, id), `font ${id}`);
+    const allowed = getProfile(profile.trim()).fonts.allowed.filter((f) => f !== 'open-sans' && f !== 'lora');
+    assert.deepEqual(named, allowed, `${profile} fonts`);
+  }
+});
+
+test('the limits the skill states match the engine', () => {
+  const stated = Object.fromEntries(block(SKILL, 'limits').split(/\r?\n/).map((l) => l.split(' ')).map(([k, n]) => [k, Number(n)]));
+  assert.deepEqual(stated, {
+    speakers: MAX_SPEAKERS, signatures: MAX_SIGNATURES, agenda: MAX_AGENDA, awards: MAX_AWARDS, partners: MAX_PARTNERS,
+    highlights: schema.properties.highlights.maxItems,
+  });
+});
+
+test('every object shape the skill shows validates, in both profiles', () => {
+  const base = { v: 1, piece: 'certificate', template: 'award', recipient: 'Sam Sample', award: 'Service Award' };
+  const shapes = [
+    { ...base, profile: 'ieee-sri-lanka-section', signatures: [{ name: 'A Sample', role: 'Chair', image: 'upload: signature of A Sample' }] },
+    { ...base, profile: 'ieee-master', signatures: [{ name: 'A Sample', role: 'Chair' }] },
+    { v: 1, profile: 'ieee-master', piece: 'slide', template: 'talk', title: 'T', eventTitle: 'E', date: 'D', speakers: [{ name: 'N', role: 'R', affiliation: 'A' }] },
+    { v: 1, profile: 'ieee-sri-lanka-section', piece: 'flyer', template: 'award', awards: [{ award: 'Name', recipient: 'Sam Sample' }], photo: 'upload: cut-out', photoOnGradient: true },
+    { v: 1, profile: 'ieee-master', piece: 'poster', template: 'event', title: 'T', date: 'D', venue: 'V', agenda: [{ time: '6 pm', item: 'Start', who: 'Sam Sample' }] },
+  ];
+  for (const b of shapes) assert.deepEqual(validateBriefShape(b), { ok: true, errors: [] }, `${b.profile} ${b.piece} ${b.template}`);
 });
 
 test('the example link opens as a valid brief that matches the example JSON', () => {

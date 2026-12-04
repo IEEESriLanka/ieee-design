@@ -24,10 +24,15 @@ them themselves.
 **Profile.** Two exist, and the brief records the choice in `profile`.
 
 - `ieee-sri-lanka-section` is for the IEEE Sri Lanka Section itself and its own work. Use it
-  only when the request names "IEEE Sri Lanka Section", "IEEE SL" or "the Section" as the
-  organiser, or the user's project instructions pin it.
-- `ieee-master` is for every other unit, including a Student Branch, chapter, affinity group
-  or society in Sri Lanka, and every unit elsewhere. "IEEE SL WIE" is a unit, so it is master.
+  only when one of these holds: the request names "IEEE Sri Lanka Section" or "IEEE SL" as
+  the organiser with no unit after or joined to it; the request says "the Section" and the
+  user supplied a Section identifier file (a file name like IEEE-Sri-Lanka-Section-White.png);
+  or the user's project instructions pin the profile. A bare "the Section" with no such
+  file is not enough: use master.
+- `ieee-master` is for every other unit, including a Student Branch of the Section, a
+  chapter, affinity group or society in Sri Lanka, and every unit elsewhere. A unit named
+  after or joined to the Section's name ("IEEE SL WIE", "WIE Affinity Group of IEEE SL",
+  "IEEE Sri Lanka Section PES Chapter") is a unit, so it is master.
 - Signals missing or in conflict: use `ieee-master` and say so in one line. Never give
   another unit the Section's look. A master brief needs the unit's own logo, which the
   volunteer uploads in the studio. Download stays blocked until they do.
@@ -62,11 +67,23 @@ Only the flyer takes a `size` in the brief. Any other piece must leave `size` ou
 
 Fields you may also set on any brief: `treatment` (one id from the table, only when the user
 asked for a look; otherwise leave it out and let the studio show them all) and `font`. The
-default face is Open Sans. Only the Section profile uses another one, and only to match an
-earlier piece set in that face:
+default face is Open Sans, and a master brief leaves `font` out (Lora is for web pages, not
+graphics). A Section brief may set another face only to match an earlier piece set in it:
 
 ```fonts
-`outfit` `poppins`
+ieee-master:
+ieee-sri-lanka-section: `outfit` `poppins`
+```
+
+Limits the engine enforces, as the largest list each field takes:
+
+```limits
+speakers 2
+signatures 3
+agenda 8
+awards 6
+partners 6
+highlights 4
 ```
 
 ## 2. Ask at most one question
@@ -105,8 +122,9 @@ Shape rules the studio reads:
 - An award flyer's `awards` is a list of `{ "award": "...", "recipient": "..." }`.
 - An agenda row is `{ "time", "item", "who" }`; `who` is optional. A poster takes up to eight.
 - `highlights` holds up to four short points. `partners` holds at most six logos.
-- Every image field holds a placeholder string such as `"upload: speaker cut-out"`. Never
-  write a path or a web address there. Person pieces in the Section profile need a cut-out
+- In the brief behind a studio link, every image field holds a placeholder string such as
+  `"upload: speaker cut-out"`. Never write a web address there, and never a path you have
+  not been given (a local render uses a separate brief, see step 5). Person pieces in the Section profile need a cut-out
   (a PNG with a transparent background) or an ExCom headshot with `"photoOnGradient": true`.
   A master person piece takes an ordinary photo.
 - A master brief lists the unit's logo as `"logos": ["upload: unit logo for light grounds",
@@ -163,9 +181,19 @@ The studio checks the copy and fit, shows any problem, and offers the download.
 ## 5. Offer to render locally, when you have a terminal
 
 In Claude Code or any tool that can run commands in this repository, offer to render the
-files here instead of the studio. Image fields then need real file paths, relative to the
-brief file, so ask where the logos and photos are first. If the user has none to hand,
-give the studio link instead.
+files here instead of the studio. The local render needs a **separate copy of the brief**
+saved as a file, with every `upload:` placeholder replaced by the real path of an image the
+user gave you (relative to the brief file). The renderer leaves a placeholder alone and
+skips every treatment that needs it, so with placeholders a master brief writes nothing at
+all (no unit logo) and a photo treatment is skipped. Ask the user for the files first: the
+unit logo (master), a reversed or white logo too if they want a dark treatment (give it
+`"ground": "dark"` as `{ "src": "...", "ground": "dark" }`, else the renderer guesses and
+confirms it from the pixels), and any photos, signatures, partner logos and QR code. If
+they have none to hand, give the studio link instead. Keep the link brief and the file
+brief as two documents; never put a path in the link brief.
+
+Needs Node and Playwright's Chromium (`npx playwright install chromium` once, if the
+renderer reports no browser).
 
 ```text
 npm run render -- path/to/brief.json
