@@ -35,23 +35,23 @@ Node 20.10 or newer is declared, but `npm test` expands a quoted glob, so use No
 npm run dev
 ```
 
-Starts Vite at the repository root (http://localhost:5173). The studio is at `/studio/`; a brief link is `/studio/#brief=<base64url JSON>`. `npm run preview` serves the built `dist/`.
+Starts Vite at the repository root (http://localhost:5173). The studio is at `/studio/`; a brief link is `/studio/#brief=<base64url JSON>`. `npm run preview` serves the built `dist/`. The website pages (home, guides, gallery, brand rules) exist only after `npm run build`, so under `npm run dev` a link from the studio to a guide shows a 404; use `npm run build` then `npm run preview` to see the whole site.
 
 ## The gates
 
-Run these before a change is called done. Stage new files first: the guards scan git-tracked files only.
+Run these before a change is called done. The guards scan every git-tracked file and every untracked file that is not ignored.
 
 | Command | What it covers | Needs a browser |
 |---|---|---|
-| `npm run check` | The dash guard (no em or en dash in any tracked file) and the secret guard. | No |
+| `npm run check` | The dash guard (no em or en dash in any tracked or untracked, not ignored file) and the secret guard. | No |
 | `npm test` | Node unit tests: brief, rules, profiles, every piece's templates, skills, site build, deploy config (including the CSP hashes). | No |
-| `npm run test:browser:quick` | Every Playwright spec except the goldens, in Chromium, Firefox and WebKit: studio behaviour, export against the studio's frame for every catalog entry, the CSP under real headers. Add `-- --project=chromium` for one engine. | Yes |
-| `npx playwright test goldens --project=chromium` | The goldens: every catalog entry exported through the studio and compared with its approved PNG. Chromium only. | Yes |
+| `npm run test:browser:quick` | Every Playwright spec not tagged `@goldens`, in Chromium, Firefox and WebKit: studio behaviour, the site, the CSP under real headers. Add `-- --project=chromium` for one engine. | Yes |
+| `npx playwright test goldens --project=chromium` | Everything tagged `@goldens`: every catalog entry exported through the studio and compared with its approved PNG, and the export check that every entry's PNG breaks its lines where Chrome does. Chromium only. | Yes |
 | `npm run test:render` | The local renderer end to end against the built studio. | Yes |
 | `npm run build` | The site build (see below). Fails when a derived image is stale. | No |
 | `npm run check:build` | Builds, serves `dist/` and drives the built studio and every site page in Chromium: no failed request, no page error, derived images current. | Yes |
 
-CI (`.github/workflows/ci.yml`) runs `check` and `test`, and a browser job that runs `npm run test:browser:quick -- --project=chromium` and `npm run test:render` in Chromium on Linux. The goldens are left out of CI on purpose: they were made with Windows Chromium, so they run locally only. Firefox and WebKit run locally too. `npm run check:build` is also local.
+CI (`.github/workflows/ci.yml`) runs `check` and `test`, and a browser job that runs `npm run test:browser:quick -- --project=chromium` and `npm run test:render` in Chromium on Linux. Everything tagged `@goldens` is left out of CI: the goldens were made with Windows Chromium, so they run locally only, and the per-entry export check shares their spec and tag, so it is local too (run the goldens command before a change to the export or a template). Firefox and WebKit run locally too. `npm run check:build` is also local.
 
 `npm run test:browser` runs everything, goldens included. Until every catalog entry is approved the goldens spec fails by design, naming each entry "not yet approved".
 
