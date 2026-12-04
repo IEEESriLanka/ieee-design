@@ -22,6 +22,10 @@ export function registerDocumentBuilder(type, builder) {
   BUILDERS.set(type, builder);
 }
 
+export function hasDocumentBuilder(type) {
+  return BUILDERS.has(type);
+}
+
 /**
  * Treatments available for a document in the given profile, applying the same dark-ground
  * unit logo gate as graphic pieces (`add a reversed logo to use this one`).

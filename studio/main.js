@@ -4,22 +4,31 @@
 // the same brief and images always give the same pieces. main.js wires the ui/ modules.
 
 import { briefFromFragment, briefToFragment, validateBriefShape } from '../engine/brief.js';
+import { documentFromFragment, documentToFragment, parseDocument, validateDocumentShape } from '../engine/document.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { checkBrief, isSpeakerFlyer } from '../engine/rules.js';
+import { checkDocument } from '../engine/documents/rules.js';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { buildDocument, availableDocumentTreatments, hasDocumentBuilder } from '../engine/documents/index.js';
+import { documentPaper, documentSpec } from '../engine/documents/registry.js';
 import { PIECES, briefSize, pieceSize, pieceSpec, sizeIds } from '../engine/pieces/registry.js';
 import { metaNav, siteHeader, wireTheme } from './ui/header.js';
 import { complianceFooter, wireFooter } from './ui/footer.js';
 import { renderOpener, renderToolbar, createBriefForm, profileWarning, pieceTitle, profileName } from './ui/brief-form.js';
 import { createSlots } from './slots-model.js';
+import { createDocumentSlots } from './documents-model.js';
 import { createUploads } from './ui/uploads.js';
+import { createDocumentForm, createDocumentUploads, documentTitle, renderDocumentToolbar } from './ui/document-form.js';
 import { createPreviews, treatmentTitle } from './ui/previews.js';
+import { createDocumentPreviews } from './ui/document-previews.js';
+import { printDocumentInBrowser } from './ui/print.js';
 import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
 import { downloadControls, downloadLabel, exportFrame, fileName, saveBlob } from './ui/downloads.js';
 import { exportClone } from './export.js';
-import { starterBrief } from './starters.js';
+import { starterBrief, starterDocument } from './starters.js';
 import { cutWarning } from './cut-warning.js';
 import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
+import { esc } from './ui/html.js';
 
 const EDIT_DEBOUNCE_MS = 250;
 const $ = (sel) => document.querySelector(sel);
@@ -42,9 +51,13 @@ wireBrandRules(rulesDialog);
 // ------------------------------------------------------------------ state and scheduling
 
 const state = {
+  /** @type {'brief'|'document'|null} */
+  mode: null,
   /** @type {Record<string, any>|null} the live brief; the form and uploads edit it in place */
   brief: null,
-  /** the profile the brief arrived with, for the Section switch warning */
+  /** @type {Record<string, any>|null} the live document in Documents mode */
+  doc: null,
+  /** the profile the brief or document arrived with, for the Section switch warning */
   arrivedWith: null,
   result: { refusals: [], warnings: [], treatments: [] },
 };
@@ -93,13 +106,19 @@ async function pump() {
 // ------------------------------------------------------------------ modules
 
 const previews = createPreviews($('#previews'));
+const docPreviews = createDocumentPreviews($('#previews'));
 const slots = createSlots();
+const docSlots = createDocumentSlots();
 const uploads = createUploads($('#uploads'), slots, {
   onChange: () => schedule(0),
   onBriefChange: ({ debounce = false } = {}) => {
     writeLink();
     schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
   },
+  track,
+});
+const docUploads = createDocumentUploads($('#doc-uploads'), docSlots, {
+  onChange: () => schedule(0),
   track,
 });
 const form = createBriefForm($('#brief-form'), {
@@ -118,6 +137,17 @@ const form = createBriefForm($('#brief-form'), {
     uploads.render();
   },
 });
+const docForm = createDocumentForm($('#doc-form'), {
+  onEdit: ({ debounce = false, slotsMayChange = false } = {}) => {
+    if (slotsMayChange) docUploads.render();
+    writeLink();
+    schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
+  },
+  onSigners: ({ removed } = {}) => {
+    if (removed !== undefined) docSlots.removeSignature(removed);
+    docUploads.render();
+  },
+});
 
 // On wide screens the previews stay in view (studio.css .stick) while they fit the window.
 const previewsColumn = $('.col-previews');
@@ -126,7 +156,7 @@ const updateStick = () => previewsColumn.classList.toggle('stick', previewsColum
 new ResizeObserver(updateStick).observe(previewsColumn);
 window.addEventListener('resize', updateStick);
 
-const profile = () => getProfile(state.brief.profile);
+const profile = () => getProfile(state.mode === 'document' ? state.doc.profile : state.brief.profile);
 /** The size the brief is drawn at (only a flyer brief names one; registry.js). */
 const sizeOf = (brief) => briefSize(brief);
 /** The CSS size of the piece's frame, for a treatment that could not be built. */
@@ -136,22 +166,33 @@ const frameSize = (brief) => {
 };
 
 function writeLink() {
-  if (state.brief) history.replaceState(null, '', briefToFragment(state.brief));
+  if (state.mode === 'document' && state.doc) history.replaceState(null, '', documentToFragment(state.doc));
+  else if (state.mode === 'brief' && state.brief) history.replaceState(null, '', briefToFragment(state.brief));
 }
 
-// ------------------------------------------------------------------ opening a brief
+function setModePanels(mode) {
+  const isDoc = mode === 'document';
+  $('#brief-form').hidden = isDoc;
+  $('#uploads').hidden = isDoc;
+  $('#doc-form').hidden = !isDoc;
+  $('#doc-uploads').hidden = !isDoc;
+}
+
+// ------------------------------------------------------------------ opening a brief or document
 
 function showOpener({ error = null, details = [] } = {}) {
   $('#workspace').hidden = true;
   $('#opener').hidden = false;
   setFeature(null);
-  renderOpener($('#opener'), { error, details, canCancel: Boolean(state.brief) }, {
+  renderOpener($('#opener'), { error, details, canCancel: Boolean(state.brief || state.doc) }, {
     onOpen: (b) => openBrief(b),
+    onOpenDocument: (d) => openDocument(d),
     onBlank: (b) => openBrief(b),
+    onBlankDocument: (d) => openDocument(d),
     onCancel: () => {
       $('#opener').hidden = true;
       $('#workspace').hidden = false;
-      setFeature(state.brief);
+      setFeature(state.mode === 'document' ? state.doc : state.brief, state.mode);
     },
   });
 }
@@ -172,7 +213,7 @@ function openBrief(raw) {
   if (!Object.hasOwn(PIECES, b.piece) || !p.treatments?.[b.piece]?.[b.template]?.length) {
     const nouns = Object.values(PIECES).map((x) => `${x.noun}s`);
     const made = `${nouns.slice(0, -1).join(', ')} and ${nouns[nouns.length - 1]}`;
-    const error = `This brief is for a ${b.template} ${b.piece}. The studio makes ${made} today; the other pieces arrive in a later version.`;
+    const error = `This brief is for a ${b.template} ${b.piece}. The studio makes ${made} and multi-page PDF documents.`;
     showOpener({ error });
     return { ok: false, error };
   }
@@ -181,15 +222,20 @@ function openBrief(raw) {
   // Nothing from the previous brief may stay downloadable while this one is drawn.
   state.result = { refusals: [], warnings: [], treatments: [] };
   previewView.value = '';
+  state.mode = 'brief';
   state.brief = b;
+  state.doc = null;
   state.arrivedWith = b.profile;
   try {
+    docPreviews.clear();
     previews.clear();
+    setModePanels('brief');
     slots.setBrief(b, p, { reset: true });
     uploads.render();
     form.render(b);
     refreshChrome();
   } catch (e) {
+    state.mode = null;
     state.brief = null;
     const error = `The studio could not open this brief (${e instanceof Error ? e.message : e}). Ask your AI assistant for a fresh one, or start from a blank brief.`;
     showOpener({ error });
@@ -202,24 +248,135 @@ function openBrief(raw) {
   return { ok: true };
 }
 
-function setFeature(brief) {
+/**
+ * Opens a Markdown string or parsed DocumentInput object in Documents mode.
+ * @param {string|Record<string, any>} raw
+ * @returns {{ok: boolean, error?: string}}
+ */
+function openDocument(raw) {
+  let obj = raw;
+  if (typeof raw === 'string') {
+    const parsed = parseDocument(raw);
+    if (!parsed.ok) {
+      const error = 'The studio could not read this Markdown document. Check the --- front matter and try again.';
+      showOpener({ error, details: parsed.errors });
+      return { ok: false, error: `${error} ${parsed.errors.join('; ')}` };
+    }
+    obj = parsed.doc;
+  }
+  const shape = validateDocumentShape(obj);
+  if (!shape.ok) {
+    const error = 'The studio cannot open this document as it is. Check its front matter fields or start a blank document.';
+    showOpener({ error, details: shape.errors });
+    return { ok: false, error: `${error} ${shape.errors.join('; ')}` };
+  }
+  const d = /** @type {Record<string, any>} */ (structuredClone(obj));
+  if (!hasDocumentBuilder(d.document)) {
+    const error = `The "${d.document}" document builder is not enabled yet.`;
+    showOpener({ error });
+    return { ok: false, error };
+  }
+  const p = getProfile(d.profile);
+  state.result = { refusals: [], warnings: [], treatments: [] };
+  previewView.value = '';
+  state.mode = 'document';
+  state.doc = d;
+  state.brief = null;
+  state.arrivedWith = d.profile;
+  try {
+    previews.clear();
+    docPreviews.clear();
+    setModePanels('document');
+    docSlots.setDoc(d, p, { reset: true });
+    docUploads.render();
+    docForm.render(d);
+    refreshChrome();
+  } catch (e) {
+    state.mode = null;
+    state.doc = null;
+    const error = `The studio could not open this document (${e instanceof Error ? e.message : e}).`;
+    showOpener({ error });
+    return { ok: false, error };
+  }
+  $('#opener').hidden = true;
+  $('#workspace').hidden = false;
+  writeLink();
+  schedule(0);
+  return { ok: true };
+}
+
+function setFeature(item, mode = state.mode) {
   const eyebrow = $('#feature-eyebrow');
   const title = $('#studio-title');
   const lead = $('#feature-lead');
-  document.body.classList.toggle('has-brief', Boolean(brief));
-  if (!brief) {
+  document.body.classList.toggle('has-brief', Boolean(item));
+  if (!item) {
     eyebrow.textContent = 'Studio';
     title.textContent = 'Make an IEEE design';
-    lead.textContent = 'Start with a template or open a brief from your AI assistant. Add your details and preview the designs as you go.';
+    lead.textContent = 'Start with a graphic template or a multi-page PDF document, or open a link from your AI assistant.';
     return;
   }
-  eyebrow.textContent = `Studio · ${profileName(brief.profile)}`;
-  title.textContent = isSpeakerFlyer(brief) && brief.speakers?.length ? 'Panel flyer' : pieceTitle(brief);
-  lead.textContent = 'Edit the details, add images and choose a design to download.';
+  eyebrow.textContent = `Studio · ${profileName(item.profile)}`;
+  if (mode === 'document') {
+    title.textContent = documentTitle(item);
+    lead.textContent = 'Edit the details and Markdown, upload any logos or figures, check every page and save a vector PDF.';
+  } else {
+    title.textContent = isSpeakerFlyer(item) && item.speakers?.length ? 'Panel flyer' : pieceTitle(item);
+    lead.textContent = 'Edit the details, add images and choose a design to download.';
+  }
 }
 
 /** The toolbar, the profile warning, the feature card and the previews heading. */
 function refreshChrome() {
+  if (state.mode === 'document') {
+    const d = state.doc;
+    const p = profile();
+    renderDocumentToolbar($('#toolbar'), d, p, {
+      onProfile: (id) => {
+        d.profile = id;
+        const next = getProfile(id);
+        if (d.font !== undefined && !next.fonts.allowed.includes(d.font)) delete d.font;
+        if (d.treatment !== undefined && !next.documents?.[d.document]?.some((t) => t.id === d.treatment)) delete d.treatment;
+        docSlots.setDoc(d, next);
+        docUploads.render();
+        refreshChrome();
+        writeLink();
+        schedule(0);
+      },
+      onPaper: (paper) => {
+        d.paper = paper;
+        writeLink();
+        schedule(0);
+      },
+      onFont: (font) => {
+        if (font) d.font = font;
+        else delete d.font;
+        writeLink();
+        schedule(0);
+      },
+      onNew: () => showOpener(),
+      async onShare() {
+        const share = $('#brief-share');
+        const result = $('#brief-share-status');
+        const url = new URL(location.pathname, location.origin);
+        url.hash = documentToFragment(d);
+        try {
+          await navigator.clipboard.writeText(url.href);
+          share.hidden = true;
+          result.textContent = 'Document link copied. Images stay on this device.';
+        } catch {
+          share.hidden = false;
+          share.value = url.href;
+          share.focus();
+          share.select();
+          result.textContent = 'Copy the link below. Images stay on this device.';
+        }
+      },
+    });
+    $('#profile-note').innerHTML = profileWarning(state.arrivedWith, d.profile);
+    setFeature(d, 'document');
+    return;
+  }
   const b = state.brief;
   const p = profile();
   renderToolbar($('#toolbar'), b, p, {
@@ -265,7 +422,7 @@ function refreshChrome() {
     },
   });
   $('#profile-note').innerHTML = profileWarning(state.arrivedWith, b.profile);
-  setFeature(b);
+  setFeature(b, 'brief');
 }
 
 // ------------------------------------------------------------------ rendering
@@ -292,6 +449,10 @@ function syncPreviewView(items) {
 }
 
 async function renderNow() {
+  if (state.mode === 'document') {
+    await renderDocumentNow();
+    return;
+  }
   const brief = state.brief;
   if (!brief) return;
   const p = getProfile(brief.profile);
@@ -349,6 +510,71 @@ async function renderNow() {
   });
   state.result = { refusals, warnings, treatments };
   for (const t of treatments) paintCard(t, refusals.length);
+}
+
+async function renderDocumentNow() {
+  const doc = state.doc;
+  if (!doc) return;
+  const p = getProfile(doc.profile);
+  const paper = documentPaper(doc.document, doc.paper);
+  const assets = docSlots.assets();
+  const { refusals, warnings } = checkDocument(doc, p, docSlots.infos());
+  refusals.push(...docSlots.blockers());
+
+  const items = availableDocumentTreatments(doc, p, assets.logo ?? []).map((t) => {
+    const base = { id: t.id, title: t.title, note: t.note, ground: t.ground, ok: t.ok, reason: t.reason };
+    try {
+      const built = buildDocument({ doc, treatment: t.id, paper: paper.id, profile: p, assets, base: '/' });
+      for (const w of built.warnings) if (!warnings.includes(w)) warnings.push(w);
+      return { ...base, html: built.html, width: built.width, height: built.height, paper: built.paper };
+    } catch (e) {
+      return { ...base, error: `this treatment could not be built (${e instanceof Error ? e.message : e})`, width: paper.width, height: paper.height, paper: paper.id };
+    }
+  });
+
+  renderBriefProblems($('#problems'), { refusals, warnings });
+  $('#previews-lead').textContent = `${items.length} treatments on ${paper.label} (${paper.mm[0]} x ${paper.mm[1]} mm), exported as a selectable-text vector PDF. Any problem blocks export until fixed.`;
+
+  if (doc.treatment) items.sort((a, b) => Number(b.id === doc.treatment) - Number(a.id === doc.treatment));
+  const drawing = docPreviews.render(items);
+  syncPreviewView(items);
+  for (const it of items) paintDocumentCard({ ...it, reasons: [], problems: [], warnings: [], pageCount: 0, downloadable: false, pending: true }, refusals.length);
+  const results = await drawing;
+
+  const treatments = items.map((it, i) => {
+    const r = results[i];
+    const reasons = [...(it.ok ? [] : [it.reason]), ...(r.error ? [r.error] : [])];
+    return {
+      id: it.id,
+      title: it.title || treatmentTitle(it.id),
+      note: it.note,
+      ground: it.ground,
+      width: it.width,
+      height: it.height,
+      paper: it.paper,
+      pageCount: r.pageCount ?? 0,
+      reasons,
+      problems: r.problems ?? [],
+      warnings: r.warnings ?? [],
+      downloadable: !reasons.length && !(r.problems ?? []).length && !refusals.length,
+    };
+  });
+  state.result = { refusals, warnings, treatments };
+  for (const t of treatments) paintDocumentCard(t, refusals.length);
+}
+
+function paintDocumentCard(t, refusals) {
+  const parts = docPreviews.parts(t.id);
+  if (!parts) return;
+  parts.card.dataset.state = t.pending ? 'pending' : t.downloadable ? 'ready' : 'blocked';
+  parts.status.innerHTML = treatmentStatus(t, refusals);
+  const disabled = !t.downloadable || t.pending;
+  const pageLabel = t.pageCount ? `${t.pageCount} ${t.pageCount === 1 ? 'page' : 'pages'} · ${(t.paper || 'a4').toUpperCase()} vector PDF` : 'Preparing pages';
+  parts.actions.innerHTML = `<button type="button" class="btn btn-primary btn-download" data-print-doc="${esc(t.id)}" aria-label="Save as PDF of ${esc(t.title)}"${disabled ? ' disabled' : ''}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v6H6z"/></svg>
+    <span>Save as PDF</span>
+  </button>
+  <span class="dl-size">${esc(pageLabel)}</span>`;
 }
 
 /** "at post size, 1080 x 1350 px" or, for a print piece, its paper size. */
@@ -433,13 +659,16 @@ async function printDocument(id) {
   await ready();
   const t = state.result.treatments.find((x) => x.id === id);
   if (!t?.downloadable) throw new Error(`printDocument: ${id} cannot be downloaded yet`);
-  const frame = previews.frame(id);
+  const isDoc = state.mode === 'document';
+  const frame = isDoc ? docPreviews.frame(id) : previews.frame(id);
   const doc = frame.contentDocument;
-  const layout = {
-    zoom: doc.body.dataset.zoom ?? null,
-    fits: [...doc.querySelectorAll('[data-fit]')].map((el) => doc.defaultView.getComputedStyle(el).fontSize),
-  };
-  let html = frame.srcdoc;
+  const layout = isDoc
+    ? { pageCount: Number(doc.body.dataset.pageCount ?? 0) }
+    : {
+        zoom: doc.body.dataset.zoom ?? null,
+        fits: [...doc.querySelectorAll('[data-fit]')].map((el) => doc.defaultView.getComputedStyle(el).fontSize),
+      };
+  let html = isDoc ? docPreviews.rawHtml(id) : frame.srcdoc;
   const blobs = [...new Set(html.match(/blob:[^"')\s]+/g) ?? [])];
   for (const url of blobs) {
     const blob = await (await fetch(url)).blob();
@@ -451,10 +680,50 @@ async function printDocument(id) {
     });
     html = html.split(url).join(String(data));
   }
-  return { html, width: t.width, height: t.height, layout };
+  return {
+    html,
+    width: t.width,
+    height: t.height,
+    ...(isDoc ? { paper: t.paper, pageCount: t.pageCount } : {}),
+    layout,
+  };
 }
 
 $('#previews').addEventListener('click', async (e) => {
+  const printBtn = e.target.closest('button[data-print-doc]');
+  if (printBtn && !printBtn.disabled) {
+    const id = printBtn.dataset.printDoc;
+    const rawHtml = docPreviews.rawHtml(id);
+    if (!rawHtml) return;
+    const label = printBtn.querySelector('span');
+    printBtn.disabled = true;
+    label.textContent = 'Opening print';
+    try {
+      const tr = state.result.treatments.find((x) => x.id === id);
+      await printDocumentInBrowser(rawHtml, tr ? { width: tr.width, height: tr.height } : undefined);
+      const status = docPreviews.parts(id)?.status;
+      if (status && !status.querySelector('.doc-print-hint')) {
+        const hint = document.createElement('p');
+        hint.className = 'doc-print-hint';
+        hint.textContent = 'Choose Save as PDF with Background graphics enabled. Paper size and margins are already set.';
+        status.append(hint);
+      }
+    } catch (err) {
+      const status = docPreviews.parts(id)?.status;
+      if (status) {
+        const msg = document.createElement('p');
+        msg.className = 'msg msg-refuse';
+        msg.setAttribute('role', 'alert');
+        msg.textContent = err instanceof Error ? err.message : String(err);
+        status.append(msg);
+      }
+    } finally {
+      label.textContent = 'Save as PDF';
+      printBtn.disabled = !state.result.treatments.find((x) => x.id === id)?.downloadable;
+    }
+    return;
+  }
+
   const button = e.target.closest('button[data-download]');
   if (!button || button.disabled) return;
   const id = button.dataset.download;
@@ -484,14 +753,28 @@ $('#previews').addEventListener('click', async (e) => {
 // Every "Brand rules" control on the page opens the panel for the current profile.
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-open-rules]')) return;
-  showBrandRules(rulesDialog, getProfile(state.brief?.profile ?? 'ieee-master'));
+  const activeProfile = state.mode === 'document' ? state.doc?.profile : state.brief?.profile;
+  showBrandRules(rulesDialog, getProfile(activeProfile ?? 'ieee-master'));
 });
 
 // ------------------------------------------------------------------ the link, and the hooks
 
 function openFromHash() {
+  const docLink = documentFromFragment(location.hash);
+  if (docLink.doc || docLink.error) {
+    if (docLink.doc) openDocument(docLink.doc);
+    else showOpener({ error: docLink.error });
+    return;
+  }
   const { brief, error } = briefFromFragment(location.hash);
-  const starter = !error && starterBrief(new URLSearchParams(location.search).get('starter'));
+  const starterId = !error ? new URLSearchParams(location.search).get('starter') : null;
+  const starterDoc = starterId ? starterDocument(starterId) : null;
+  if (starterDoc) {
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+    openDocument(starterDoc);
+    return;
+  }
+  const starter = !error && starterBrief(starterId);
   if (brief || starter) {
     if (location.search) history.replaceState(null, '', location.pathname + location.hash);
     openBrief(brief ?? starter);
@@ -511,24 +794,41 @@ window.__studio = {
     if (!r.ok) throw new Error(r.error);
     await ready();
   },
+  /** @param {string|object} doc */
+  async loadDocument(doc) {
+    const r = openDocument(doc);
+    if (!r.ok) throw new Error(r.error);
+    await ready();
+  },
   /**
    * Rejects when the file cannot be read; a photo the rules refuse is shown, not rejected.
    * @param {string} slot @param {File} file
    */
   async setImage(slot, file) {
+    if (state.mode === 'document') {
+      const entry = await docUploads.setImage(slot, file);
+      await ready();
+      if (entry?.error) throw new Error(`setImage ${slot}: ${entry.name}: ${entry.error}`);
+      return;
+    }
     if (!state.brief) throw new Error('setImage: load a brief first');
     const entry = await uploads.setImage(slot, file);
     await ready();
     if (entry?.error) throw new Error(`setImage ${slot}: ${entry.name}: ${entry.error}`);
   },
-  /** @returns {string[]} the template's treatment ids, default first */
-  treatments: () => (state.brief ? profile().treatments[state.brief.piece][state.brief.template].map((t) => t.id) : []),
+  /** @returns {string[]} the template's or document's treatment ids, default first */
+  treatments: () => {
+    if (state.mode === 'document' && state.doc) return (profile().documents?.[state.doc.document] ?? []).map((t) => t.id);
+    return state.brief ? profile().treatments[state.brief.piece][state.brief.template].map((t) => t.id) : [];
+  },
   download,
   // helpers
   cloneOf,
   ready,
   printDocument,
   brief: () => (state.brief ? structuredClone(state.brief) : null),
+  document: () => (state.doc ? structuredClone(state.doc) : null),
+  mode: () => state.mode,
   state: () => structuredClone(state.result),
-  imageInfo: (slot) => slots.imageInfo(slot),
+  imageInfo: (slot) => (state.mode === 'document' ? docSlots.imageInfo(slot) : slots.imageInfo(slot)),
 };

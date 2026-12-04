@@ -10,8 +10,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildPiece } from '../engine/pieces/index.js';
 import { PIECES } from '../engine/pieces/registry.js';
+import { buildDocument, hasDocumentBuilder } from '../engine/documents/index.js';
 import { getProfile } from '../engine/profiles/index.js';
-import { sampleCases, ROOT } from './helpers/samples.mjs';
+import { loadDocumentSamples, sampleCases, sampleDocumentAssets, ROOT } from './helpers/samples.mjs';
 import { headersFor, parseHeaders, serveAssets } from '../scripts/assets-server.mjs';
 
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
@@ -40,6 +41,17 @@ function pieceScriptHashes() {
         }
         assert.doesNotMatch(html, /<script(?!>)/, `${piece} ${c.name} ${t.id}: only plain inline scripts, hashed below`);
       }
+    }
+  }
+  for (const s of loadDocumentSamples()) {
+    if (!hasDocumentBuilder(s.type)) continue;
+    const assets = sampleDocumentAssets(s.file, s.doc);
+    for (const t of getProfile(s.profile).documents[s.type]) {
+      const { html } = buildDocument({ doc: s.doc, treatment: t.id, profile: s.profile, assets });
+      for (const [, body] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+        hashes.add(`'sha256-${createHash('sha256').update(body, 'utf8').digest('base64')}'`);
+      }
+      assert.doesNotMatch(html, /<script(?!>)/, `document ${s.type} ${s.profile} ${t.id}: only plain inline scripts, hashed below`);
     }
   }
   return [...hashes].sort();

@@ -209,16 +209,16 @@
   </div>
 
   <script type="module">
-    import { paginateDocument } from '/engine/documents/paginate.js';
+    import { paginateScript } from '/engine/documents/paginate.js';
     const tbody = document.getElementById('long-table-body');
     for (let i = 1; i <= 25; i++) {
       const tr = document.createElement('tr');
       tr.innerHTML = `<td>SL-${String(i).padStart(2, '0')}</td><td>Technical Workshop Session ${i}</td><td>Month ${((i - 1) % 12) + 1}</td><td>${80 + i * 5}</td>`;
       tbody.appendChild(tr);
     }
-    await document.fonts.ready;
-    await Promise.all(Array.from(document.images).map((img) => img.decode().catch(() => {})));
-    paginateDocument(document);
+    const script = document.createElement('script');
+    script.textContent = paginateScript();
+    document.body.appendChild(script);
 
     window.__spikeGlyphsOk = () => {
       const measure = (id) => {
