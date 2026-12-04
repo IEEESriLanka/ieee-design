@@ -21,6 +21,7 @@ import { esc } from '../studio/ui/html.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { GUIDE_GROUPS, PROFILE_NAMES, ORIGIN, SITE_DIR, documentTitle, guides, loadPages, partial } from './pages.mjs';
 import { galleryEntries, galleryHtml } from './gallery.mjs';
+import { brandVisualsHtml } from './brand-visuals.mjs';
 import { ASSETS, assetProblems, readManifest } from './asset-manifest.mjs';
 import { shareAlt, shareBrief } from './share.mjs';
 import { loadCatalog } from '../scripts/catalog.mjs';
@@ -35,6 +36,7 @@ const marked = new Marked({ gfm: true });
 
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const MENU = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+const STUDIO_CTA = '<a class="btn btn-primary header-cta" href="/studio/">Launch Studio</a>';
 const NAV = [
   ['Studio', '/studio/', '/studio/'],
   ['Guides', '/guides/', '/guides/'],
@@ -43,7 +45,7 @@ const NAV = [
   ['Get the kit', '/get-the-kit/', '/get-the-kit/'],
 ];
 
-/** The site's menu, in the header: inline on wide screens, a disclosure on narrow ones. */
+/** The site's menu, in the header: inline pill track on wide screens, a disclosure on narrow ones. */
 function siteNav(route) {
   const links = NAV.map(([text, href, section]) => `<a href="${href}"${route.startsWith(section) ? ' aria-current="page"' : ''}>${text}</a>`).join('');
   return `<nav class="site-nav" aria-label="Site">${links}</nav>
@@ -225,7 +227,9 @@ function brandMain(page, ctx) {
     </nav>
   </aside>`;
   const body = md(page.body).replace('<!-- compare -->', md(partial('brand/_compare')));
+  const visuals = brandVisualsHtml(id);
   return `${pageHead(page)}
+${visuals}
 ${body}
 <div class="guide-layout"><article class="prose brand-note" aria-label="${esc(PROFILE_NAMES[id])} brand note">${renderMarkdown(note, { headingOffset: 1 })}</article>${sources}</div>`;
 }
@@ -323,7 +327,7 @@ export function buildSite({ outDir = DIST, strict = false, log = () => {}, appro
       js,
       bodyClass: `page-${page.id.replace(/\//g, '-')}`,
       metaNav: metaNav(),
-      siteHeader: siteHeader({ home: '/', actions: siteNav(page.route) }),
+      siteHeader: siteHeader({ home: '/', actions: siteNav(page.route), cta: STUDIO_CTA }),
       main: mainFor(page, ctx),
       footer: complianceFooter(),
     });

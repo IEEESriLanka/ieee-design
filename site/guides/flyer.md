@@ -22,7 +22,8 @@ Have these ready:
   "Register by 6 March". Short is better: a flyer is read in a second or two.
 - **Your unit's logo**: the file for light grounds, and the white (reversed) file for dark
   grounds if you have one. See [logos for dark grounds](/guides/logos-for-dark-grounds/).
-- **Photos** for a speaker, award or recap flyer, or optional portraits for a panel.
+- **Photos**: speaker portraits (up to six for a panel), a background or event visual to
+  enrich the flyer, or photos for an award or recap flyer.
 
 Most units use the **IEEE master brand** with their own logo. The **IEEE Sri Lanka Section**
 profile is only for the Section's own work. [Which one is mine?](/brand/ieee-master/)
@@ -51,9 +52,19 @@ profile is only for the Section's own work. [Which one is mine?](/brand/ieee-mas
 
 Open the [Panel flyer starter](/studio/?starter=panel) or [try the sample](/studio/?starter=panel-sample).
 In an event flyer, **Add a speaker** opens another listing. Enter up to six names in programme order.
-Use the role field for labels such as Moderator or Keynote, and add affiliations where they help.
-Upload portraits under **Your images**. Standard headshots work for the master profile.
-The Section profile uses transparent PNG cut-outs on the Section's blue gradient.
+Use the role field for labels such as Moderator, Chair or Keynote, and add affiliations where they help.
+On a 3- or 5-speaker roster, placing a Moderator, Chair or Keynote first promotes them into a featured lead slot automatically.
+For the Section profile, the studio also highlights Section protocol order (chairs and moderators first, then Professors, then Doctors) with a one-click **Order by IEEE protocol** button.
+
+Upload portraits under **Your images**, and drag the focal dot on any photo so faces stay framed cleanly.
+Standard headshots work for the master profile.
+The Section profile places transparent PNG cut-outs on the ExCom blue gradient, or tick **Already on the ExCom blue gradient** for an official ExCom headshot.
+
+## Add a background or scene image
+
+Under **Your images**, upload a **Background or visual image** (a venue photo, robotics lab, auditorium or event graphic) on any event or award flyer.
+Pick **Auto** to let the engine choose the best treatment (a brand-toned atmospheric backdrop on dark designs, or a crisp framed banner on light designs), or switch between **Toned background** and **Framed banner** yourself.
+Every background is blended into opaque pixels on your device so text stays legible and PDFs never print grey boxes.
 
 Use **View** above the previews to compare the designs or look at a single design at a larger size.
 **Copy brief link** shares the words, layout and speaker list. Your teammate adds their own images.

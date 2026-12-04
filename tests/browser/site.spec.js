@@ -547,3 +547,18 @@ test('the motion moves nothing in the layout: no layout shift while the home pag
   });
   expect(shift).toBeLessThan(0.01);
 });
+
+test('brand rules pages render visual palettes, blueprints, do/avoid cards and working hex copy buttons', async ({ page, context, browserName }) => {
+  chromiumOnly(browserName);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  for (const route of ['/brand/ieee-sri-lanka-section/', '/brand/ieee-master/']) {
+    await page.goto(`${origin}${route}`);
+    await expect(page.locator('.swatch-card').first()).toBeVisible();
+    await expect(page.locator('.blueprint-card')).toBeVisible();
+    await expect(page.locator('.dodont-card')).toHaveCount(4);
+    const btn = page.locator('.copy-button').first();
+    await btn.click();
+    await expect(btn).toHaveAttribute('data-copied', '');
+    await expect(btn.locator('xpath=following-sibling::span[@role="status"]')).toContainText('Copied');
+  }
+});

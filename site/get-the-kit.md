@@ -14,7 +14,46 @@ share-description: Add the ieee-graphics skill to Claude.ai, ChatGPT or Claude C
 share-cta: Get the kit
 ---
 
-## Download
+## Skills in the IEEE Design Kit
+
+The kit is built in five plans so every subsystem ships tested and approved. **`ieee-graphics`** is live today; the remaining three skills follow in Plans 2 to 4.
+
+<div class="skill-roadmap">
+  <article class="skill-card skill-live">
+    <div class="skill-card-head">
+      <strong>ieee-graphics</strong>
+      <span class="skill-badge skill-badge-live">Live now</span>
+    </div>
+    <p>Event flyers, speaker lineup flyers (up to six portraits), background-visual flyers, A4 posters, certificates, LinkedIn cards and slide covers in both IEEE brand profiles.</p>
+    <div class="skill-card-actions">
+      <a href="/kit/ieee-graphics.zip">Download ZIP</a>
+      <a href="/kit/ieee-graphics.md">Download Markdown</a>
+    </div>
+  </article>
+  <article class="skill-card">
+    <div class="skill-card-head">
+      <strong>ieee-documents</strong>
+      <span class="skill-badge skill-badge-next">Next: Plan 2</span>
+    </div>
+    <p>Official letters, quick guides, reports, event programmes and proposals laid out with paged media and exported as print-ready vector PDFs.</p>
+  </article>
+  <article class="skill-card">
+    <div class="skill-card-head">
+      <strong>ieee-slides</strong>
+      <span class="skill-badge">Plan 3</span>
+    </div>
+    <p>Thirteen presentation layouts with live HTML preview, print PDF export and native PowerPoint (.pptx) generation directly in the browser.</p>
+  </article>
+  <article class="skill-card">
+    <div class="skill-card-head">
+      <strong>ieee-web</strong>
+      <span class="skill-badge">Plan 4</span>
+    </div>
+    <p>IEEE web design standards, reference components and an automated checker for brand compliance, accessibility, SEO and motion.</p>
+  </article>
+</div>
+
+## Download ieee-graphics
 
 - **ChatGPT Projects and assistant knowledge:** [Download the IEEE Graphics Markdown file](/kit/ieee-graphics.md). Add it to your project or assistant as its instructions or reference.
 - **Codex and Claude Code:** [Download the IEEE Graphics skill ZIP](/kit/ieee-graphics.zip). Extract the `ieee-graphics` folder into your project's `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. The folder includes `SKILL.md` and the brief schema.
