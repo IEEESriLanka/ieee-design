@@ -1,0 +1,34 @@
+// What a full piece left out, in the volunteer's words. A piece may mark lines it can do without
+// (data-cut, data-cut-field); when its copy does not fit, the page script (engine/pieces/index.js)
+// leaves them out before shrinking anything and records their fields on the body (data-cut).
+// The studio never drops a volunteer's text silently: this turns that record into a warning for
+// the treatment, worth a look but never a refusal.
+
+/** Each field a piece may leave out, as the volunteer knows it, with what they typed. */
+const FIELDS = {
+  link: (b) => ['the link', b.link],
+  kicker: (b) => ['the kicker', b.kicker ?? (b.template === 'award' ? 'Congratulations' : '')],
+  awardingBody: (b) => ['the awarding body and year', [b.awardingBody, b.year].filter(Boolean).join(', ')],
+  event: (b) => ['the date, time and venue', [b.date, b.time, b.venue].filter(Boolean).join(', ')],
+  lead: (b) => ['the words before the award', b.lead ?? 'on receiving the'],
+};
+
+/** "a", "a and b", "a, b and c". */
+const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
+
+/**
+ * The warning for the lines a treatment left out, or '' when it left out none.
+ * @param {string} recorded the frame's body[data-cut]: field ids, space separated, in the order cut
+ * @param {object} brief the brief the treatment was built from
+ * @param {string} noun the piece as it reads in a sentence (registry.js noun, "LinkedIn card")
+ * @returns {string}
+ */
+export function cutWarning(recorded, brief, noun) {
+  const ids = String(recorded ?? '').split(/\s+/).filter(Boolean);
+  if (!ids.length) return '';
+  const named = [...new Set(ids)].map((id) => {
+    const [label, value] = FIELDS[id]?.(brief) ?? [`the ${id} line`, ''];
+    return value ? `${label} (${value})` : label;
+  });
+  return `To fit, the ${noun} left out: ${list(named)}. Shorten the copy to keep ${named.length === 1 ? 'it' : 'them'}.`;
+}

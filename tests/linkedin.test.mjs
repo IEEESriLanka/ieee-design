@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { PIECES, pieceSize } from '../engine/pieces/registry.js';
 import { STYLES } from '../engine/pieces/linkedin/styles.js';
+import { cutWarning } from '../studio/cut-warning.js';
 import { stylesModule, cssPath, modulePath } from '../scripts/build-styles.mjs';
 import { getProfile, contrastRatio } from '../engine/profiles/index.js';
 import { validateBriefShape, TEMPLATES } from '../engine/brief.js';
@@ -204,11 +205,11 @@ test('a person card carries one supporting line: the event when the brief names 
     const noEvent = { ...c.brief, eventTitle: undefined, date: undefined, time: undefined, venue: undefined };
     for (const t of treatmentsOf(profile, 'person')) {
       const both = buildPiece({ brief: c.brief, treatment: t.id, profile, assets: c.assets }).html;
-      assert.ok(both.includes('<div class="event-line" data-cut="1">') && !both.includes('<div class="aff">'), `${profile} ${t.id}: the event wins`);
+      assert.ok(both.includes('<div class="event-line" data-cut="1" data-cut-field="event">') && !both.includes('<div class="aff">'), `${profile} ${t.id}: the event wins`);
       const aff = buildPiece({ brief: noEvent, treatment: t.id, profile, assets: c.assets }).html;
       assert.ok(aff.includes(`<div class="aff">${c.brief.affiliation}</div>`) && !aff.includes('class="event-line"'), `${profile} ${t.id}: else the affiliation`);
       const venueOnly = buildPiece({ brief: { ...noEvent, venue: 'Example Hall' }, treatment: t.id, profile, assets: c.assets }).html;
-      assert.ok(venueOnly.includes('<div class="event-line" data-cut="1">') && !venueOnly.includes('<div class="aff">'), `${profile} ${t.id}: a venue alone is an event`);
+      assert.ok(venueOnly.includes('<div class="event-line" data-cut="1" data-cut-field="event">') && !venueOnly.includes('<div class="aff">'), `${profile} ${t.id}: a venue alone is an event`);
     }
   }
 });
@@ -388,4 +389,19 @@ test('a card marks the lines it can leave out when full, and the page never zoom
     if (/class="link" data-cut/.test(b.out.html)) assert.ok(b.out.html.includes('<div class="cta">'), label(b));
     if (/class="lead" data-cut/.test(b.out.html)) assert.equal(b.treatment.id, 'light-band', label(b));
   }
+});
+
+test('what a full card left out is said in the volunteer\'s words, each line named with what they typed', () => {
+  const brief = { template: 'event', kicker: 'Workshop series', link: 'example.org/iot-workshop-2027', cta: 'Register by 6 March' };
+  assert.equal(cutWarning('', brief, 'LinkedIn card'), '');
+  assert.equal(cutWarning('link kicker', brief, 'LinkedIn card'),
+    'To fit, the LinkedIn card left out: the link (example.org/iot-workshop-2027) and the kicker (Workshop series). Shorten the copy to keep them.');
+  // An award's kicker defaults to "Congratulations"; its lead to "on receiving the".
+  assert.equal(cutWarning('awardingBody kicker lead', { template: 'award', awardingBody: 'IEEE Example Region', year: '2026' }, 'LinkedIn card'),
+    'To fit, the LinkedIn card left out: the awarding body and year (IEEE Example Region, 2026), the kicker (Congratulations) and the words before the award (on receiving the). Shorten the copy to keep them.');
+  assert.equal(cutWarning('event', { template: 'person', date: 'Saturday, 10 April 2027', venue: 'Example Hall' }, 'LinkedIn card'),
+    'To fit, the LinkedIn card left out: the date, time and venue (Saturday, 10 April 2027, Example Hall). Shorten the copy to keep it.');
+  // Every line a card marks names a field the warning knows.
+  const known = new Set(['link', 'kicker', 'awardingBody', 'event', 'lead']);
+  for (const b of built) for (const [, field] of b.out.html.matchAll(/data-cut-field="([^"]+)"/g)) assert.ok(known.has(field), `${label(b)}: ${field}`);
 });

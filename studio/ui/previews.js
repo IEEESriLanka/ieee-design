@@ -18,7 +18,8 @@ export const treatmentTitle = (id) => {
 /**
  * @typedef {{id: string, note: string, ground: 'light'|'dark', html?: string, width: number, height: number, check?: {safeBottom?: number, safeEdge?: number}, error?: string}} PreviewItem
  *   check: the piece's own safe area for inspectPage (buildPiece's check)
- * @typedef {{problems: string[], error: string|null}} PreviewResult
+ * @typedef {{problems: string[], error: string|null, cut: string}} PreviewResult
+ *   cut: the fields of the lines the piece left out to fit (its body[data-cut]), '' for none
  */
 
 /** @param {HTMLElement} root the grid that holds the cards */
@@ -105,7 +106,7 @@ export function createPreviews(root) {
       c.html = null;
       c.result = null;
       c.frame.removeAttribute('srcdoc');
-      return { problems: [], error: item.error ?? 'this treatment could not be built' };
+      return { problems: [], error: item.error ?? 'this treatment could not be built', cut: '' };
     }
     if (c.html === item.html && c.result) return c.result;
     c.html = item.html;
@@ -116,9 +117,9 @@ export function createPreviews(root) {
     const doc = c.frame.contentDocument;
     try {
       await whenReady(doc);
-      c.result = { problems: inspectPage(doc, item.check), error: null };
+      c.result = { problems: inspectPage(doc, item.check), error: null, cut: doc.body.dataset.cut ?? '' };
     } catch (e) {
-      c.result = { problems: [], error: `this treatment could not be drawn (${e instanceof Error ? e.message : e})` };
+      c.result = { problems: [], error: `this treatment could not be drawn (${e instanceof Error ? e.message : e})`, cut: '' };
     }
     return c.result;
   }

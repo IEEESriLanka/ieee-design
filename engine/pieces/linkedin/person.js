@@ -35,7 +35,7 @@ function eventLine(ctx, titled) {
   if (!title && !parts.length) return '';
   const row = parts.map(([i, t]) => `<span class="drow">${icon(i)}<span>${esc(t)}</span></span>`).join('');
   // The first line a full card leaves out (data-cut): the topic says what the talk is.
-  return `<div class="event-line" data-cut="1">${title ? `<div class="event-title">${esc(title)}</div>` : ''}${row ? `<div class="event-row">${row}</div>` : ''}</div>`;
+  return `<div class="event-line" data-cut="1" data-cut-field="event">${title ? `<div class="event-title">${esc(title)}</div>` : ''}${row ? `<div class="event-row">${row}</div>` : ''}</div>`;
 }
 
 // ------------------------------------------------------------------ Section

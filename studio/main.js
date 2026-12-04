@@ -17,6 +17,7 @@ import { createPreviews, treatmentTitle } from './ui/previews.js';
 import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
 import { downloadControls, downloadLabel, exportFrame, fileName, saveBlob } from './ui/downloads.js';
 import { exportClone } from './export.js';
+import { cutWarning } from './cut-warning.js';
 import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
 
 const EDIT_DEBOUNCE_MS = 250;
@@ -283,6 +284,8 @@ async function renderNow() {
       height: it.height,
       reasons,
       problems: r.problems,
+      // Lines the treatment left out to fit: worth a look, never a refusal.
+      warnings: r.cut ? [cutWarning(r.cut, brief, pieceSpec(brief.piece).noun)] : [],
       downloadable: !reasons.length && !r.problems.length && !refusals.length,
     };
   });
@@ -314,7 +317,7 @@ function renderFailed(e) {
   const known = new Map(state.result.treatments.map((t) => [t.id, t]));
   const { width, height } = state.brief ? frameSize(state.brief) : { width: 0, height: 0 };
   const treatments = previews.ids().map((id) => ({
-    ...(known.get(id) ?? { id, title: treatmentTitle(id), note: '', ground: 'light', width, height, problems: [] }),
+    ...(known.get(id) ?? { id, title: treatmentTitle(id), note: '', ground: 'light', width, height, problems: [], warnings: [] }),
     reasons: ['the previews could not be checked'],
     downloadable: false,
   }));

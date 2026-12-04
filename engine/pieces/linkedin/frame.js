@@ -44,7 +44,7 @@ export const partnerCard = (ctx, lg, row = 'wide') => fittedPartnerCard(ctx, lg.
  * leaves it out (data-cut, the page script in index.js) rather than shrink its type: `cut` is
  * its turn, after the lines marked 1.
  */
-export const kicker = (brief, cut = 2) => (brief.kicker ? `<div class="kicker" data-cut="${cut}">${esc(brief.kicker)}</div>` : '');
+export const kicker = (brief, cut = 2) => (brief.kicker ? `<div class="kicker" data-cut="${cut}" data-cut-field="kicker">${esc(brief.kicker)}</div>` : '');
 
 /** The title, the accent (a year) running on after its last word, so it never sits alone. */
 export const titleHtml = (brief) => titleAccent(brief.title, brief.accent);
@@ -61,7 +61,7 @@ export function actions(brief, arrow = false) {
   const cta = brief.cta ? `<div class="cta">${esc(brief.cta)}${arrow ? icon('arrow') : ''}</div>` : '';
   // Beside a call to action the link is the first line a full card leaves out (data-cut): the
   // post that carries the card carries the link too.
-  const link = brief.link ? `<div class="link"${cta ? ' data-cut="1"' : ''}>${icon('link')}<span>${linkText(brief.link)}</span></div>` : '';
+  const link = brief.link ? `<div class="link"${cta ? ' data-cut="1" data-cut-field="link"' : ''}>${icon('link')}<span>${linkText(brief.link)}</span></div>` : '';
   return cta || link ? `<div class="acts">${cta}${link}</div>` : '';
 }
 

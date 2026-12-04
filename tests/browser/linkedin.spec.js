@@ -8,6 +8,7 @@ import { briefToFragment } from '../../engine/brief.js';
 import { PIECES } from '../../engine/pieces/registry.js';
 import { sampleCases, fullLinkedin } from '../helpers/samples.mjs';
 import { diffRatio } from './helpers/diff.js';
+import { loadImages } from '../../render/render.mjs';
 
 const PROBE = fileURLToPath(new URL('./helpers/layout-probe.js', import.meta.url));
 
@@ -337,4 +338,52 @@ test('a blank LinkedIn announcement starts from the opener and draws as it is ty
   // No photo or QR code on an announcement.
   await expect(page.locator('#slot-photo')).toHaveCount(0);
   await expect(page.locator('#slot-qr')).toHaveCount(0);
+});
+
+// A full card leaves lines out rather than shrink its type, and never silently: the studio
+// names each line it left out, with what the volunteer typed, under "Worth a look" on that
+// treatment's card and in window.__studio (the local renderer logs the same). A sample card,
+// which keeps every line, shows none.
+test('a full card says which lines it left out; a sample card says nothing', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the studio set runs in Chromium');
+  test.setTimeout(120_000);
+  const file = fileURLToPath(new URL('../../samples/ieee-master/linkedin-person.json', import.meta.url));
+  const sample = cases.find((x) => x.name === 'ieee-master person');
+  const load = async (brief) => {
+    await page.goto('about:blank');
+    await page.goto('/studio/');
+    await page.waitForFunction(() => Boolean(window.__studio));
+    await page.evaluate((b) => window.__studio.loadBrief(b), brief);
+    for (const img of loadImages(brief, file, () => {})) {
+      await page.evaluate(async ({ slot, name, type, base64 }) => {
+        const bytes = Uint8Array.from(atob(base64), (ch) => ch.charCodeAt(0));
+        await window.__studio.setImage(slot, new File([bytes], name, { type }));
+      }, img);
+    }
+    await page.evaluate(() => window.__studio.ready());
+    return page.evaluate(() => {
+      const st = window.__studio.state();
+      return st.treatments.map((x) => ({
+        id: x.id,
+        warnings: x.warnings,
+        downloadable: x.downloadable,
+        cut: document.querySelector(`iframe[data-treatment="${x.id}"]`).contentDocument.body.dataset.cut ?? '',
+        shown: document.querySelector(`.treatment[data-id="${x.id}"] .treatment-warn`)?.textContent ?? '',
+      }));
+    });
+  };
+
+  const full = fullLinkedin(sample).brief;
+  const said = 'To fit, the LinkedIn card left out: the date, time and venue (Saturday, 10 April 2027, 9.00 am, Example Hall, Colombo). Shorten the copy to keep it.';
+  for (const r of await load(full)) {
+    expect(r.cut, r.id).toBe('event');
+    expect(r.warnings, r.id).toEqual([said]);
+    expect(r.shown, r.id).toBe(`Worth a look${said}`);
+    // Worth a look, never a refusal.
+    expect(r.downloadable, r.id).toBe(true);
+  }
+  for (const r of await load(JSON.parse(readFileSync(file, 'utf8')))) {
+    expect([r.id, r.cut, r.warnings, r.shown]).toEqual([r.id, '', [], '']);
+    expect(r.downloadable, r.id).toBe(true);
+  }
 });

@@ -251,6 +251,8 @@ export async function renderBrief(briefPath, opts = {}) {
         }
         const row = [];
         for (const t of treatments.filter((x) => !opts.treatment || x.id === opts.treatment)) {
+          // What a treatment left out to fit, said for that treatment (it never blocks a file).
+          for (const w of t.warnings ?? []) log(`Worth a look (${t.id} at ${size} size): ${w}`);
           if (!t.downloadable) {
             const why = [...refusals, ...t.reasons, ...t.problems].join('; ');
             skipped.push(`${t.id} (${size}): ${why}`);

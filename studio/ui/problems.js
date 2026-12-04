@@ -59,17 +59,21 @@ export function renderBriefProblems(el, { refusals, warnings }) {
 }
 
 /**
- * One treatment's status and problems, for its card.
- * @param {{reasons: string[], problems: string[], downloadable: boolean, pending?: boolean}} t
+ * One treatment's status and problems, for its card, and under them what is worth a look (the
+ * lines it left out to fit), which never blocks a download.
+ * @param {{reasons: string[], problems: string[], warnings?: string[], downloadable: boolean, pending?: boolean}} t
  * @param {number} briefRefusals how many brief-wide refusals there are
  */
 export function treatmentStatus(t, briefRefusals) {
   if (t.pending) return '<p class="status status-pending"><span class="dot" aria-hidden="true"></span>Checking the layout</p>';
   const own = [...t.reasons, ...t.problems];
-  if (t.downloadable) return '<p class="status status-ok"><span class="dot" aria-hidden="true"></span>Ready to download</p>';
+  const warn = t.warnings?.length
+    ? `<div class="treatment-warn" role="group" aria-label="Worth a look"><p class="treatment-warn-title">Worth a look</p><ul class="issues compact">${t.warnings.map((w) => `<li class="issue warn"><span class="issue-text">${esc(w)}</span></li>`).join('')}</ul></div>`
+    : '';
+  if (t.downloadable) return `<p class="status status-ok"><span class="dot" aria-hidden="true"></span>Ready to download</p>${warn}`;
   const lines = own.map((p) => `<li class="issue refuse"><span class="issue-text">${esc(p.charAt(0).toUpperCase() + p.slice(1))}</span></li>`).join('');
   const brief = briefRefusals
     ? `<li class="issue refuse"><span class="issue-text">Fix ${briefRefusals === 1 ? 'the brief problem' : `the ${briefRefusals} brief problems`} listed above</span></li>`
     : '';
-  return `<p class="status status-blocked"><span class="dot" aria-hidden="true"></span>Not ready yet</p><ul class="issues compact">${lines}${brief}</ul>`;
+  return `<p class="status status-blocked"><span class="dot" aria-hidden="true"></span>Not ready yet</p><ul class="issues compact">${lines}${brief}</ul>${warn}`;
 }
