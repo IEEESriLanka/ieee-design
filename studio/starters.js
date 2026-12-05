@@ -64,3 +64,87 @@ export function starterDocument(id) {
   if (id === 'guide-sample') return structuredClone(guideSample);
   return null;
 }
+
+const deckSampleMd = `---
+v: 1
+deck: true
+profile: ieee-sri-lanka-section
+title: IEEE Sri Lanka Section Overview 2027
+subtitle: Engineering leadership, student branches and technical impact
+event: Section Executive Orientation 2027
+date: Saturday, 14 March 2027
+venue: Trace Expert City, Colombo 10
+unit: IEEE Sri Lanka Section
+email: info@ieee.lk
+web: www.ieee.lk
+---
+
+## Agenda
+layout: agenda
+kicker: Session outline
+
+- 09:00 | Welcome and Section overview
+- 09:20 | Membership and branch milestones
+- 09:45 | 2027 priorities and open Q&A
+
+notes:
+Welcome officers and walk through the three topics in one minute.
+
+## Key achievements
+layout: stats
+kicker: 2026 impact
+
+- 4,200+ | Active members | Student, graduate and professional grades
+- 24 | Student branches | Universities islandwide
+- 180 | Events delivered | Workshops, panels and symposiums
+
+notes:
+Credit the branch and chapter volunteer teams behind these numbers.
+
+## 2027 priorities
+layout: bullets
+kicker: Roadmap
+
+- Expand technical workshops and hybrid access outside Colombo.
+- Adopt the open IEEE Design Kit across committees and chapters.
+- Deepen industry mentorship for student research teams.
+
+## Thank you
+layout: closing
+subtitle: Questions, handbooks and volunteer contacts.
+contact: Trace Expert City, Colombo 10
+`;
+
+const deckBlankMd = `---
+v: 1
+deck: true
+profile: ieee-master
+title: Presentation Title
+subtitle: Event or session subtitle
+unit: IEEE Student Branch
+---
+
+## Agenda
+layout: agenda
+
+- Introduction | Context and objectives
+- Main technical topic | Core concepts and evidence
+- Key takeaways | Summary and next steps
+
+## Key points
+layout: bullets
+
+- First clear takeaway in one concise line.
+- Second takeaway backed by a metric or example.
+- Third takeaway with the next step for your audience.
+
+## Thank you
+layout: closing
+subtitle: Questions and discussion.
+`;
+
+export function starterDeck(id) {
+  if (id === 'deck') return deckBlankMd;
+  if (id === 'deck-sample') return deckSampleMd;
+  return null;
+}

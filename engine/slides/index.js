@@ -64,9 +64,12 @@ export function buildDeck(deck, {
 
   if (profile.identifiers.length === 0) {
     const needDark = treatment.coverGround === 'dark' || treatment.ground === 'dark';
-    const picked = pickLogo(logos, needDark ? 'dark' : 'light');
-    if (!picked) {
-      buildRefusals.push(needDark ? 'Add a reversed (white) unit logo under Your images before downloading.' : 'Add your unit logo under Your images before downloading.');
+    const needLight = treatment.coverGround === 'light' || treatment.ground === 'light';
+    if (needLight && !pickLogo(logos, 'light')) {
+      buildRefusals.push('Add your full-colour unit logo (for light slides) under Your images before downloading.');
+    }
+    if (needDark && !pickLogo(logos, 'dark')) {
+      buildRefusals.push('Add a reversed (white) unit logo (for dark cover and divider slides) under Your images before downloading.');
     }
   }
 

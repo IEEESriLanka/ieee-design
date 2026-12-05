@@ -5,11 +5,15 @@
 
 import { briefFromFragment, briefToFragment, validateBriefShape } from '../engine/brief.js';
 import { documentFromFragment, documentToFragment, parseDocument, validateDocumentShape } from '../engine/document.js';
+import { deckFromFragment, deckToFragment, parseDeck, serializeDeck, validateDeckShape } from '../engine/deck.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { checkBrief, isSpeakerFlyer } from '../engine/rules.js';
 import { checkDocument } from '../engine/documents/rules.js';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { buildDocument, availableDocumentTreatments, hasDocumentBuilder } from '../engine/documents/index.js';
+import { availableDeckTreatments, buildDeck } from '../engine/slides/index.js';
+import { buildPptx } from '../engine/slides/pptx.js';
+import { SLIDE_HEIGHT, SLIDE_WIDTH } from '../engine/slides/registry.js';
 import { documentPaper, documentSpec } from '../engine/documents/registry.js';
 import { PIECES, briefSize, pieceSize, pieceSpec, sizeIds } from '../engine/pieces/registry.js';
 import { metaNav, siteHeader, siteNav, wireTheme } from './ui/header.js';
@@ -17,15 +21,18 @@ import { complianceFooter, wireFooter } from './ui/footer.js';
 import { renderOpener, renderToolbar, createBriefForm, profileWarning, pieceTitle, profileName } from './ui/brief-form.js';
 import { createSlots } from './slots-model.js';
 import { createDocumentSlots } from './documents-model.js';
+import { createDeckSlots, resolveDeckMediaForPptx } from './decks-model.js';
 import { createUploads } from './ui/uploads.js';
 import { createDocumentForm, createDocumentUploads, documentTitle, renderDocumentToolbar } from './ui/document-form.js';
+import { createDeckForm, createDeckUploads, renderDeckToolbar } from './ui/deck-form.js';
 import { createPreviews, treatmentTitle } from './ui/previews.js';
 import { createDocumentPreviews } from './ui/document-previews.js';
+import { createDeckPreviews } from './ui/deck-previews.js';
 import { printDocumentInBrowser } from './ui/print.js';
 import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
 import { downloadControls, downloadLabel, exportFrame, fileName, saveBlob } from './ui/downloads.js';
 import { exportClone } from './export.js';
-import { starterBrief, starterDocument } from './starters.js';
+import { starterBrief, starterDeck, starterDocument } from './starters.js';
 import { cutWarning } from './cut-warning.js';
 import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
 import { createEditor } from './editor/editor.js';
@@ -54,13 +61,15 @@ wireBrandRules(rulesDialog);
 // ------------------------------------------------------------------ state and scheduling
 
 const state = {
-  /** @type {'brief'|'document'|null} */
+  /** @type {'brief'|'document'|'deck'|null} */
   mode: null,
   /** @type {Record<string, any>|null} the live brief; the form and uploads edit it in place */
   brief: null,
   /** @type {Record<string, any>|null} the live document in Documents mode */
   doc: null,
-  /** the profile the brief or document arrived with, for the Section switch warning */
+  /** @type {Record<string, any>|null} the live slide deck in Decks mode */
+  deck: null,
+  /** the profile the brief, document or deck arrived with, for the Section switch warning */
   arrivedWith: null,
   result: { refusals: [], warnings: [], treatments: [] },
 };
@@ -110,8 +119,10 @@ async function pump() {
 
 const previews = createPreviews($('#previews'));
 const docPreviews = createDocumentPreviews($('#previews'));
+const deckPreviews = createDeckPreviews($('#previews'));
 const slots = createSlots();
 const docSlots = createDocumentSlots();
+const deckSlots = createDeckSlots();
 const uploads = createUploads($('#uploads'), slots, {
   onChange: () => schedule(0),
   onBriefChange: ({ debounce = false } = {}) => {
@@ -121,6 +132,10 @@ const uploads = createUploads($('#uploads'), slots, {
   track,
 });
 const docUploads = createDocumentUploads($('#doc-uploads'), docSlots, {
+  onChange: () => schedule(0),
+  track,
+});
+const deckUploads = createDeckUploads($('#deck-uploads'), deckSlots, {
   onChange: () => schedule(0),
   track,
 });
@@ -150,6 +165,16 @@ const docForm = createDocumentForm($('#doc-form'), {
   onSigners: ({ removed } = {}) => {
     if (removed !== undefined) docSlots.removeSignature(removed);
     docUploads.render();
+  },
+});
+const deckForm = createDeckForm($('#deck-form'), {
+  onEdit: ({ debounce = false, slotsMayChange = false } = {}) => {
+    if (slotsMayChange) {
+      deckUploads.render();
+      refreshChrome();
+    }
+    writeLink();
+    schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
   },
 });
 
@@ -233,7 +258,11 @@ const updateStick = () => previewsColumn.classList.toggle('stick', previewsColum
 new ResizeObserver(updateStick).observe(previewsColumn);
 window.addEventListener('resize', updateStick);
 
-const profile = () => getProfile(state.mode === 'document' ? state.doc.profile : state.brief.profile);
+const profile = () => getProfile(
+  state.mode === 'document' ? state.doc.profile
+    : state.mode === 'deck' ? state.deck.profile
+      : state.brief.profile,
+);
 /** The size the brief is drawn at (only a flyer brief names one; registry.js). */
 const sizeOf = (brief) => briefSize(brief);
 /** The CSS size of the piece's frame, for a treatment that could not be built. */
@@ -244,32 +273,37 @@ const frameSize = (brief) => {
 
 function writeLink() {
   if (state.mode === 'document' && state.doc) history.replaceState(null, '', documentToFragment(state.doc));
+  else if (state.mode === 'deck' && state.deck) history.replaceState(null, '', deckToFragment(state.deck));
   else if (state.mode === 'brief' && state.brief) history.replaceState(null, '', briefToFragment(state.brief));
 }
 
 function setModePanels(mode) {
-  const isDoc = mode === 'document';
-  $('#brief-form').hidden = isDoc;
-  $('#uploads').hidden = isDoc;
-  $('#doc-form').hidden = !isDoc;
-  $('#doc-uploads').hidden = !isDoc;
+  $('#brief-form').hidden = mode !== 'brief';
+  $('#uploads').hidden = mode !== 'brief';
+  $('#doc-form').hidden = mode !== 'document';
+  $('#doc-uploads').hidden = mode !== 'document';
+  $('#deck-form').hidden = mode !== 'deck';
+  $('#deck-uploads').hidden = mode !== 'deck';
 }
 
-// ------------------------------------------------------------------ opening a brief or document
+// ------------------------------------------------------------------ opening a brief, document or deck
 
 function showOpener({ error = null, details = [] } = {}) {
   $('#workspace').hidden = true;
   $('#opener').hidden = false;
   setFeature(null);
-  renderOpener($('#opener'), { error, details, canCancel: Boolean(state.brief || state.doc) }, {
+  renderOpener($('#opener'), { error, details, canCancel: Boolean(state.brief || state.doc || state.deck) }, {
     onOpen: (b) => openBrief(b),
     onOpenDocument: (d) => openDocument(d),
+    onOpenDeck: (dk) => openDeck(dk),
     onBlank: (b) => openBrief(b),
     onBlankDocument: (d) => openDocument(d),
+    onBlankDeck: (dk) => openDeck(dk),
     onCancel: () => {
       $('#opener').hidden = true;
       $('#workspace').hidden = false;
-      setFeature(state.mode === 'document' ? state.doc : state.brief, state.mode);
+      const item = state.mode === 'document' ? state.doc : state.mode === 'deck' ? state.deck : state.brief;
+      setFeature(item, state.mode);
     },
   });
 }
@@ -303,10 +337,12 @@ function openBrief(raw) {
   editor.setActive(true);
   state.brief = b;
   state.doc = null;
+  state.deck = null;
   state.arrivedWith = b.profile;
   editor.reset(b);
   try {
     docPreviews.clear();
+    deckPreviews.clear();
     previews.clear();
     setModePanels('brief');
     slots.setBrief(b, p, { reset: true });
@@ -362,9 +398,11 @@ function openDocument(raw) {
   editor.setActive(false);
   state.doc = d;
   state.brief = null;
+  state.deck = null;
   state.arrivedWith = d.profile;
   try {
     previews.clear();
+    deckPreviews.clear();
     docPreviews.clear();
     setModePanels('document');
     docSlots.setDoc(d, p, { reset: true });
@@ -385,6 +423,61 @@ function openDocument(raw) {
   return { ok: true };
 }
 
+/**
+ * Opens a Markdown deck string or parsed DeckInput object in Decks mode.
+ * @param {string|Record<string, any>} raw
+ * @returns {{ok: boolean, error?: string}}
+ */
+function openDeck(raw) {
+  let obj = raw;
+  if (typeof raw === 'string') {
+    const parsed = parseDeck(raw);
+    if (!parsed.ok) {
+      const error = 'The studio could not read this slide deck Markdown. Check the --- front matter and slide headings.';
+      showOpener({ error, details: parsed.errors });
+      return { ok: false, error: `${error} ${parsed.errors.join('; ')}` };
+    }
+    obj = parsed.deck;
+  }
+  const shape = validateDeckShape(obj);
+  if (!shape.ok) {
+    const error = 'The studio cannot open this slide deck as it is. Check its front matter or start a blank deck.';
+    showOpener({ error, details: shape.errors });
+    return { ok: false, error: `${error} ${shape.errors.join('; ')}` };
+  }
+  const dk = /** @type {Record<string, any>} */ (structuredClone(obj));
+  const p = getProfile(dk.profile);
+  state.result = { refusals: [], warnings: [], treatments: [] };
+  previewView.value = '';
+  state.mode = 'deck';
+  editor.setActive(false);
+  state.deck = dk;
+  state.brief = null;
+  state.doc = null;
+  state.arrivedWith = dk.profile;
+  try {
+    previews.clear();
+    docPreviews.clear();
+    deckPreviews.clear();
+    setModePanels('deck');
+    deckSlots.setDeck(dk, p, { reset: true });
+    deckUploads.render();
+    deckForm.render(dk);
+    refreshChrome();
+  } catch (e) {
+    state.mode = null;
+    state.deck = null;
+    const error = `The studio could not open this slide deck (${e instanceof Error ? e.message : e}).`;
+    showOpener({ error });
+    return { ok: false, error };
+  }
+  $('#opener').hidden = true;
+  $('#workspace').hidden = false;
+  writeLink();
+  schedule(0);
+  return { ok: true };
+}
+
 function setFeature(item, mode = state.mode) {
   const eyebrow = $('#feature-eyebrow');
   const title = $('#studio-title');
@@ -393,13 +486,16 @@ function setFeature(item, mode = state.mode) {
   if (!item) {
     eyebrow.textContent = 'Studio';
     title.textContent = 'Make an IEEE design';
-    lead.textContent = 'Start with a graphic template or a multi-page PDF document, or open a link from your AI assistant.';
+    lead.textContent = 'Start with a graphic template, a multi-page PDF document or a 16:9 slide deck, or open a link from your AI assistant.';
     return;
   }
   eyebrow.textContent = `Studio · ${profileName(item.profile)}`;
   if (mode === 'document') {
     title.textContent = documentTitle(item);
     lead.textContent = 'Edit the details and Markdown, upload any logos or figures, check every page and save a vector PDF.';
+  } else if (mode === 'deck') {
+    title.textContent = 'Slide deck';
+    lead.textContent = 'Edit the outline and speaker notes, add visuals and download an editable PowerPoint (.pptx) or 16:9 vector PDF.';
   } else {
     title.textContent = isSpeakerFlyer(item) && item.speakers?.length ? 'Panel flyer' : pieceTitle(item);
     lead.textContent = 'Edit the details, add images and choose a design to download.';
@@ -455,6 +551,52 @@ function refreshChrome() {
     });
     $('#profile-note').innerHTML = profileWarning(state.arrivedWith, d.profile);
     setFeature(d, 'document');
+    return;
+  }
+  if (state.mode === 'deck') {
+    const dk = state.deck;
+    const p = profile();
+    renderDeckToolbar($('#toolbar'), dk, p, {
+      onProfile: (id) => {
+        dk.profile = id;
+        const next = getProfile(id);
+        if (dk.treatment !== undefined && !next.slides?.some((t) => t.id === dk.treatment)) delete dk.treatment;
+        deckSlots.setDeck(dk, next);
+        deckUploads.render();
+        refreshChrome();
+        writeLink();
+        schedule(0);
+      },
+      onNew: () => showOpener(),
+      async onShare() {
+        const share = $('#deck-share');
+        const result = $('#deck-share-status');
+        const url = new URL(location.pathname, location.origin);
+        url.hash = deckToFragment(dk);
+        try {
+          await navigator.clipboard.writeText(url.href);
+          share.hidden = true;
+          result.textContent = 'Deck link copied. Images stay on this device.';
+        } catch {
+          share.hidden = false;
+          share.value = url.href;
+          share.focus();
+          share.select();
+          result.textContent = 'Copy the link below. Images stay on this device.';
+        }
+      },
+      async onCopyMarkdown() {
+        const result = $('#deck-share-status');
+        try {
+          await navigator.clipboard.writeText(serializeDeck(dk));
+          result.textContent = 'Deck Markdown copied.';
+        } catch {
+          result.textContent = 'Could not copy Markdown automatically.';
+        }
+      },
+    });
+    $('#profile-note').innerHTML = profileWarning(state.arrivedWith, dk.profile);
+    setFeature(dk, 'deck');
     return;
   }
   const b = state.brief;
@@ -531,6 +673,10 @@ function syncPreviewView(items) {
 async function renderNow() {
   if (state.mode === 'document') {
     await renderDocumentNow();
+    return;
+  }
+  if (state.mode === 'deck') {
+    await renderDeckNow();
     return;
   }
   const brief = state.brief;
@@ -645,6 +791,97 @@ async function renderDocumentNow() {
   for (const t of treatments) paintDocumentCard(t, refusals.length);
 }
 
+async function renderDeckNow() {
+  const deck = state.deck;
+  if (!deck) return;
+  const p = getProfile(deck.profile);
+  const logos = deckSlots.logos();
+  const assets = deckSlots.assets();
+  const infos = deckSlots.infos();
+  const blockers = deckSlots.blockers();
+  const globalRefusals = [...blockers];
+  const globalWarnings = [];
+
+  const items = availableDeckTreatments(deck, p.id, logos).map((t) => {
+    const base = { id: t.id, title: t.title, note: t.note, ground: t.ground, ok: t.ok, reason: t.reason };
+    try {
+      const built = buildDeck(deck, { profileId: p.id, treatmentId: t.id, logos, assets, images: infos, baseUrl: '/' });
+      for (const w of built.warnings) if (!globalWarnings.includes(w)) globalWarnings.push(w);
+      return {
+        ...base,
+        html: built.html,
+        scenes: built.scenes,
+        fit: built.fit,
+        buildRefusals: built.refusals,
+        width: built.width,
+        height: built.height,
+      };
+    } catch (e) {
+      return {
+        ...base,
+        error: `this deck theme could not be built (${e instanceof Error ? e.message : e})`,
+        scenes: [],
+        buildRefusals: [],
+        width: SLIDE_WIDTH,
+        height: SLIDE_HEIGHT,
+      };
+    }
+  });
+
+  renderBriefProblems($('#problems'), { refusals: globalRefusals, warnings: globalWarnings });
+  const slideCount = deck.slides?.length ?? 0;
+  $('#previews-lead').textContent = `${items.length} themes · ${slideCount} ${slideCount === 1 ? 'slide' : 'slides'} at 16:9 widescreen (1920 x 1080). Download an editable PowerPoint (.pptx) or save a 16:9 vector PDF.`;
+
+  if (deck.treatment) items.sort((a, b) => Number(b.id === deck.treatment) - Number(a.id === deck.treatment));
+  const drawing = deckPreviews.render(items);
+  syncPreviewView(items);
+  for (const it of items) paintDeckCard({ ...it, reasons: [], problems: [], warnings: [], slideCount, downloadable: false, pending: true }, globalRefusals.length);
+  const results = await drawing;
+
+  const treatments = items.map((it, i) => {
+    const r = results[i];
+    const reasons = [
+      ...(it.ok ? [] : [it.reason]),
+      ...(r.error ? [r.error] : []),
+      ...(it.buildRefusals ?? []).filter((msg) => !(it.fit?.problems ?? []).includes(msg)),
+    ];
+    const problems = r.problems ?? [];
+    return {
+      id: it.id,
+      title: it.title || treatmentTitle(it.id),
+      note: it.note,
+      ground: it.ground,
+      width: it.width,
+      height: it.height,
+      slideCount: r.slideCount ?? slideCount,
+      reasons: [...new Set(reasons)],
+      problems,
+      warnings: [],
+      downloadable: !reasons.length && !problems.length && !globalRefusals.length,
+    };
+  });
+  state.result = { refusals: globalRefusals, warnings: globalWarnings, treatments };
+  for (const t of treatments) paintDeckCard(t, globalRefusals.length);
+}
+
+function paintDeckCard(t, refusals) {
+  const parts = deckPreviews.parts(t.id);
+  if (!parts) return;
+  parts.card.dataset.state = t.pending ? 'pending' : t.downloadable ? 'ready' : 'blocked';
+  parts.status.innerHTML = treatmentStatus(t, refusals);
+  const disabled = !t.downloadable || t.pending;
+  const metaLabel = t.slideCount ? `${t.slideCount} ${t.slideCount === 1 ? 'slide' : 'slides'} · 16:9 PPTX (Calibri) + PDF` : 'Preparing slides';
+  parts.actions.innerHTML = `<button type="button" class="btn btn-primary btn-download" data-download-pptx="${esc(t.id)}" aria-label="Download PPTX of ${esc(t.title)}"${disabled ? ' disabled' : ''}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>
+    <span>Download PPTX</span>
+  </button>
+  <button type="button" class="btn btn-secondary btn-download" data-print-deck="${esc(t.id)}" aria-label="Save as PDF of ${esc(t.title)}"${disabled ? ' disabled' : ''}>
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9V4h12v5M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v6H6z"/></svg>
+    <span>Save as PDF</span>
+  </button>
+  <span class="dl-size">${esc(metaLabel)}</span>`;
+}
+
 function paintDocumentCard(t, refusals) {
   const parts = docPreviews.parts(t.id);
   if (!parts) return;
@@ -728,6 +965,29 @@ async function cloneOf(id) {
   return exportClone(previews.frame(id), t);
 }
 
+async function downloadPptx(id) {
+  await ready();
+  if (state.mode !== 'deck' || !state.deck) throw new Error('downloadPptx: no deck is open');
+  const t = state.result.treatments.find((x) => x.id === id);
+  if (!t?.downloadable) {
+    throw new Error(`downloadPptx: ${id} cannot be downloaded yet: ${[...state.result.refusals, ...(t?.reasons ?? []), ...(t?.problems ?? [])].join('; ')}`);
+  }
+  const scenes = deckPreviews.scenes(id);
+  const media = await resolveDeckMediaForPptx(scenes);
+  const bytes = buildPptx(scenes, {
+    profile: profile(),
+    title: state.deck.title || 'IEEE Presentation',
+    author: state.deck.unit || profile().name,
+    media,
+  });
+  return new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+}
+
+function deckFileName(deck, treatmentId) {
+  const slug = String(deck?.title || 'presentation').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 48) || 'presentation';
+  return `${deck.profile}-${slug}-${treatmentId}.pptx`;
+}
+
 /**
  * The treatment's document as drawn, with every image it uses inlined as a data: URL, so the
  * local renderer can open it on a page of its own and print a vector PDF of it (Playwright
@@ -735,22 +995,25 @@ async function cloneOf(id) {
  * fitted text's size), so the renderer can check the print page drew the same. The same
  * download rules apply.
  * @param {string} id
- * @returns {Promise<{html: string, width: number, height: number, layout: {zoom: string|null, fits: string[]}}>}
+ * @returns {Promise<{html: string, width: number, height: number, layout: {zoom?: string|null, fits?: string[], pageCount?: number, slideCount?: number}}>}
  */
 async function printDocument(id) {
   await ready();
   const t = state.result.treatments.find((x) => x.id === id);
   if (!t?.downloadable) throw new Error(`printDocument: ${id} cannot be downloaded yet`);
   const isDoc = state.mode === 'document';
-  const frame = isDoc ? docPreviews.frame(id) : previews.frame(id);
+  const isDeck = state.mode === 'deck';
+  const frame = isDoc ? docPreviews.frame(id) : isDeck ? deckPreviews.frame(id) : previews.frame(id);
   const doc = frame.contentDocument;
   const layout = isDoc
     ? { pageCount: Number(doc.body.dataset.pageCount ?? 0) }
-    : {
-        zoom: doc.body.dataset.zoom ?? null,
-        fits: [...doc.querySelectorAll('[data-fit]')].map((el) => doc.defaultView.getComputedStyle(el).fontSize),
-      };
-  let html = isDoc ? docPreviews.rawHtml(id) : frame.srcdoc;
+    : isDeck
+      ? { slideCount: t.slideCount ?? deckPreviews.scenes(id).length }
+      : {
+          zoom: doc.body.dataset.zoom ?? null,
+          fits: [...doc.querySelectorAll('[data-fit]')].map((el) => doc.defaultView.getComputedStyle(el).fontSize),
+        };
+  let html = isDoc ? docPreviews.rawHtml(id) : isDeck ? deckPreviews.rawHtml(id) : frame.srcdoc;
   const blobs = [...new Set(html.match(/blob:[^"')\s]+/g) ?? [])];
   for (const url of blobs) {
     const blob = await (await fetch(url)).blob();
@@ -767,11 +1030,71 @@ async function printDocument(id) {
     width: t.width,
     height: t.height,
     ...(isDoc ? { paper: t.paper, pageCount: t.pageCount } : {}),
+    ...(isDeck ? { slideCount: t.slideCount } : {}),
     layout,
   };
 }
 
 $('#previews').addEventListener('click', async (e) => {
+  const pptxBtn = e.target.closest('button[data-download-pptx]');
+  if (pptxBtn && !pptxBtn.disabled) {
+    const id = pptxBtn.dataset.downloadPptx;
+    const label = pptxBtn.querySelector('span');
+    pptxBtn.disabled = true;
+    label.textContent = 'Building PPTX';
+    try {
+      const blob = await downloadPptx(id);
+      saveBlob(blob, deckFileName(state.deck, id));
+      label.textContent = 'Download PPTX';
+    } catch (err) {
+      label.textContent = 'Download PPTX';
+      const status = deckPreviews.parts(id)?.status;
+      if (status) {
+        const msg = document.createElement('p');
+        msg.className = 'msg msg-refuse';
+        msg.setAttribute('role', 'alert');
+        msg.textContent = err instanceof Error ? err.message : String(err);
+        status.append(msg);
+      }
+    } finally {
+      pptxBtn.disabled = !state.result.treatments.find((x) => x.id === id)?.downloadable;
+    }
+    return;
+  }
+
+  const printDeckBtn = e.target.closest('button[data-print-deck]');
+  if (printDeckBtn && !printDeckBtn.disabled) {
+    const id = printDeckBtn.dataset.printDeck;
+    const rawHtml = deckPreviews.rawHtml(id);
+    if (!rawHtml) return;
+    const label = printDeckBtn.querySelector('span');
+    printDeckBtn.disabled = true;
+    label.textContent = 'Opening print';
+    try {
+      await printDocumentInBrowser(rawHtml, { width: SLIDE_WIDTH, height: SLIDE_HEIGHT });
+      const status = deckPreviews.parts(id)?.status;
+      if (status && !status.querySelector('.doc-print-hint')) {
+        const hint = document.createElement('p');
+        hint.className = 'doc-print-hint';
+        hint.textContent = 'Choose Save as PDF with Background graphics enabled. 16:9 widescreen slide size is already set.';
+        status.append(hint);
+      }
+    } catch (err) {
+      const status = deckPreviews.parts(id)?.status;
+      if (status) {
+        const msg = document.createElement('p');
+        msg.className = 'msg msg-refuse';
+        msg.setAttribute('role', 'alert');
+        msg.textContent = err instanceof Error ? err.message : String(err);
+        status.append(msg);
+      }
+    } finally {
+      label.textContent = 'Save as PDF';
+      printDeckBtn.disabled = !state.result.treatments.find((x) => x.id === id)?.downloadable;
+    }
+    return;
+  }
+
   const printBtn = e.target.closest('button[data-print-doc]');
   if (printBtn && !printBtn.disabled) {
     const id = printBtn.dataset.printDoc;
@@ -835,13 +1158,21 @@ $('#previews').addEventListener('click', async (e) => {
 // Every "Brand rules" control on the page opens the panel for the current profile.
 document.addEventListener('click', (e) => {
   if (!e.target.closest('[data-open-rules]')) return;
-  const activeProfile = state.mode === 'document' ? state.doc?.profile : state.brief?.profile;
+  const activeProfile = state.mode === 'document' ? state.doc?.profile
+    : state.mode === 'deck' ? state.deck?.profile
+      : state.brief?.profile;
   showBrandRules(rulesDialog, getProfile(activeProfile ?? 'ieee-master'));
 });
 
 // ------------------------------------------------------------------ the link, and the hooks
 
 function openFromHash() {
+  const deckLink = deckFromFragment(location.hash);
+  if (deckLink.deck || deckLink.error) {
+    if (deckLink.deck) openDeck(deckLink.deck);
+    else showOpener({ error: deckLink.error });
+    return;
+  }
   const docLink = documentFromFragment(location.hash);
   if (docLink.doc || docLink.error) {
     if (docLink.doc) openDocument(docLink.doc);
@@ -850,6 +1181,12 @@ function openFromHash() {
   }
   const { brief, error } = briefFromFragment(location.hash);
   const starterId = !error ? new URLSearchParams(location.search).get('starter') : null;
+  const starterDk = starterId ? starterDeck(starterId) : null;
+  if (starterDk) {
+    if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+    openDeck(starterDk);
+    return;
+  }
   const starterDoc = starterId ? starterDocument(starterId) : null;
   if (starterDoc) {
     if (location.search) history.replaceState(null, '', location.pathname + location.hash);
@@ -882,6 +1219,12 @@ window.__studio = {
     if (!r.ok) throw new Error(r.error);
     await ready();
   },
+  /** @param {string|object} deck */
+  async loadDeck(deck) {
+    const r = openDeck(deck);
+    if (!r.ok) throw new Error(r.error);
+    await ready();
+  },
   /**
    * Rejects when the file cannot be read; a photo the rules refuse is shown, not rejected.
    * @param {string} slot @param {File} file
@@ -893,26 +1236,39 @@ window.__studio = {
       if (entry?.error) throw new Error(`setImage ${slot}: ${entry.name}: ${entry.error}`);
       return;
     }
+    if (state.mode === 'deck') {
+      const entry = await deckUploads.setImage(slot, file);
+      await ready();
+      if (entry?.error) throw new Error(`setImage ${slot}: ${entry.name}: ${entry.error}`);
+      return;
+    }
     if (!state.brief) throw new Error('setImage: load a brief first');
     const entry = await uploads.setImage(slot, file);
     await ready();
     if (entry?.error) throw new Error(`setImage ${slot}: ${entry.name}: ${entry.error}`);
   },
-  /** @returns {string[]} the template's or document's treatment ids, default first */
+  /** @returns {string[]} the template's, document's or deck's treatment ids, default first */
   treatments: () => {
     if (state.mode === 'document' && state.doc) return (profile().documents?.[state.doc.document] ?? []).map((t) => t.id);
+    if (state.mode === 'deck' && state.deck) return (profile().slides ?? []).map((t) => t.id);
     return state.brief ? profile().treatments[state.brief.piece][state.brief.template].map((t) => t.id) : [];
   },
   download,
+  downloadPptx,
   // helpers
   cloneOf,
   ready,
   printDocument,
   brief: () => (state.brief ? structuredClone(state.brief) : null),
   document: () => (state.doc ? structuredClone(state.doc) : null),
+  deck: () => (state.deck ? structuredClone(state.deck) : null),
   mode: () => state.mode,
   state: () => structuredClone(state.result),
-  imageInfo: (slot) => (state.mode === 'document' ? docSlots.imageInfo(slot) : slots.imageInfo(slot)),
+  imageInfo: (slot) => (
+    state.mode === 'document' ? docSlots.imageInfo(slot)
+      : state.mode === 'deck' ? deckSlots.imageInfo(slot)
+        : slots.imageInfo(slot)
+  ),
   // the editor
   canvas: () => editor.canvasId(),
   setCanvas: (id) => editor.setCanvas(id),

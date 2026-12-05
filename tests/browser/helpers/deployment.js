@@ -23,6 +23,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { briefToFragment } from '../../../engine/brief.js';
 import { documentToFragment } from '../../../engine/document.js';
+import { deckToFragment } from '../../../engine/deck.js';
 import { PIECES } from '../../../engine/pieces/registry.js';
 import { parseHeaders } from '../../../scripts/assets-server.mjs';
 import { loadPages } from '../../../site/pages.mjs';
@@ -57,6 +58,32 @@ export const SAMPLE_DOC_LINK = `/${documentToFragment(
   readFileSync(new URL('samples/ieee-sri-lanka-section/document-letter.md', ROOT), 'utf8')
     .replace(/^\s*image:.*$/gm, ''),
 )}`;
+
+/** A known-good Section deck link from the home page, #deck=, to verify redirect + Decks CSP. */
+export const SAMPLE_DECK_LINK = `/${deckToFragment({
+  profile: 'ieee-sri-lanka-section',
+  title: 'IEEE Sri Lanka Section Update',
+  subtitle: 'Annual technical overview',
+  event: 'Section Annual Sessions 2026',
+  date: '14 November 2026',
+  venue: 'Colombo',
+  body: `## Welcome
+layout: title
+
+notes:
+Welcome delegates to the annual technical session.
+
+## Session agenda
+layout: agenda
+- Opening remarks
+- Technical milestones
+- Closing Q&A
+
+## Thank you
+layout: closing
+- Website: ieee.lk
+- Email: info@ieee.lk`,
+})}`;
 
 const SITE_ROUTES = loadPages().filter((p) => p.indexed && p.id !== 'studio').map((p) => p.route);
 const NOT_FOUND_HEADING = 'This page is not here';
@@ -170,6 +197,29 @@ export function deploymentTests(origin) {
     const printable = await page.evaluate(() => window.__studio.printDocument('classic'));
     expect(printable.pageCount).toBeGreaterThanOrEqual(1);
     expect(printable.html).toContain('paginateDocument');
+    expect(problems).toEqual([]);
+  });
+
+  test('a #deck= slide deck link on the home page opens Studio Decks mode and builds a PPTX under CSP with no violation', async ({ page }) => {
+    const problems = await watchCsp(page);
+    await page.goto(`${origin()}${SAMPLE_DECK_LINK}`);
+    await page.waitForURL(/\/studio\/#deckz?=/);
+    await page.waitForFunction(() => window.__studio && window.__studio.mode() === 'deck');
+    await page.evaluate(() => window.__studio.ready());
+    expect(problems).toEqual([]);
+    const state = await page.evaluate(() => window.__studio.state());
+    expect(state.refusals).toEqual([]);
+    expect(state.treatments.length).toBe(2);
+    for (const t of state.treatments) {
+      expect([t.id, t.problems, t.downloadable]).toEqual([t.id, [], true]);
+    }
+    const pptx = await page.evaluate(async () => {
+      const blob = await window.__studio.downloadPptx('editorial');
+      const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+      return { size: blob.size, sig: [...head] };
+    });
+    expect(pptx.size).toBeGreaterThan(2000);
+    expect(pptx.sig).toEqual([0x50, 0x4b, 0x03, 0x04]);
     expect(problems).toEqual([]);
   });
 
