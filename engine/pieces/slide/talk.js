@@ -9,6 +9,7 @@
 // photo) is the flyer's, from engine/pieces/flyer/parts.js.
 
 import {
+  editAttr,
   esc, headline, fit, logo, rowsHtml, partnerCard, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg, backgroundBackdrop,
 } from '../flyer/parts.js';
 import { MAX_SPEAKERS } from '../../rules.js';
@@ -32,7 +33,7 @@ function lockup(ctx, lg) {
   const { unit } = ctx.brief;
   // At least as tall as the logo, so the words centre on it; taller when a two-line name sits
   // beside a short, wide logo, so the dividing line always runs the words' full height.
-  return unit && !ctx.profile.identifiers.length ? `<div class="lockup" style="margin-left:${lg.clear}px;min-height:${lg.box.height}px"><span>${esc(unit)}</span></div>` : '';
+  return unit && !ctx.profile.identifiers.length ? `<div class="lockup" style="margin-left:${lg.clear}px;min-height:${lg.box.height}px"><span${editAttr('unit')}>${esc(unit)}</span></div>` : '';
 }
 
 /**
@@ -60,9 +61,9 @@ const speakersOf = (brief) => (Array.isArray(brief.speakers) ? brief.speakers : 
   .slice(0, MAX_SPEAKERS);
 
 /** One speaker: the name, then the role and the affiliation, each on its own line. */
-function speaker(s, twoTone) {
+function speaker(s, twoTone, i = 0) {
   const name = twoTone ? twoToneName(s.name) : esc(s.name);
-  return `<div class="speaker"><div class="sp-name">${name}</div>${s.role ? `<div class="sp-role">${esc(s.role)}</div>` : ''}${s.affiliation ? `<div class="sp-aff">${esc(s.affiliation)}</div>` : ''}</div>`;
+  return `<div class="speaker"><div class="sp-name"${editAttr(`speakers[${i}].name`)}>${name}</div>${s.role ? `<div class="sp-role"${editAttr(`speakers[${i}].role`)}>${esc(s.role)}</div>` : ''}${s.affiliation ? `<div class="sp-aff"${editAttr(`speakers[${i}].affiliation`)}>${esc(s.affiliation)}</div>` : ''}</div>`;
 }
 
 /**
@@ -71,16 +72,16 @@ function speaker(s, twoTone) {
  */
 function event(ctx) {
   const { brief } = ctx;
-  const label = brief.unit && ctx.profile.identifiers.length ? `<div class="unit-label">${esc(brief.unit)}</div>` : '';
-  const rows = rowsHtml([['calendar', brief.date], ['pin', brief.venue]].filter(([, t]) => t));
-  return `<div class="event">${label}<div class="event-title">${esc(brief.eventTitle)}</div><div class="rows">${rows}</div></div>`;
+  const label = brief.unit && ctx.profile.identifiers.length ? `<div class="unit-label"${editAttr('unit')}>${esc(brief.unit)}</div>` : '';
+  const rows = rowsHtml([['calendar', brief.date, 'date'], ['pin', brief.venue, 'venue']].filter(([, t]) => t));
+  return `<div class="event">${label}<div class="event-title"${editAttr('eventTitle')}>${esc(brief.eventTitle)}</div><div class="rows">${rows}</div></div>`;
 }
 
 /**
  * The title in its fit box: three lines at its size; it shrinks no lower than `floor` px, so
  * at the zoom floor (0.94) it is still about 96 px.
  */
-const title = (brief, max, floor) => fit(max, 'title', headline(brief.title), 'h1', floor);
+const title = (brief, max, floor) => fit(max, 'title', headline(brief.title), 'h1', floor, 'title');
 
 /**
  * The page every treatment shares; `cls` names the treatment, `side` and `deco` draw the art.
@@ -95,8 +96,8 @@ const title = (brief, max, floor) => fit(max, 'title', headline(brief.title), 'h
 function page(ctx, { cls, lg, deco = '', bgTone, side = '', twoTone = false, titleBox = [380, 104], footEvent = false }) {
   const { brief } = ctx;
   const speakers = speakersOf(brief);
-  const kicker = brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '';
-  const sub = brief.subtitle ? fit(108, 'sub', esc(brief.subtitle), 'p', 36) : '';
+  const kicker = brief.kicker ? `<div class="kicker"${editAttr('kicker')}>${esc(brief.kicker)}</div>` : '';
+  const sub = brief.subtitle ? fit(108, 'sub', esc(brief.subtitle), 'p', 36, 'subtitle') : '';
   const partners = partnerCard(ctx, partnerShare(ctx, lg.box), side ? PARTNER_ROW_SIDE : PARTNER_ROW);
   const eventInFoot = footEvent && speakers.length < 2 && !partners;
   const bg = bgTone && ctx.assets?.background?.src ? backgroundBackdrop(ctx, bgTone, { autoMode: 'atmosphere' }) : deco;
@@ -104,7 +105,7 @@ function page(ctx, { cls, lg, deco = '', bgTone, side = '', twoTone = false, tit
   ${bg}${side ? `<div class="side-col"><div class="aside">${event(ctx)}</div>${side}</div>` : ''}
   <header class="top">${lg.html}${lockup(ctx, lg)}${side || eventInFoot ? '' : event(ctx)}</header>
   <section class="body">${kicker}${title(brief, ...titleBox)}${sub}</section>
-  <section class="foot n-${speakers.length}"><div class="speakers">${speakers.map((s) => speaker(s, twoTone)).join('')}</div>${eventInFoot ? event(ctx) : ''}${partners}</section>
+  <section class="foot n-${speakers.length}"><div class="speakers">${speakers.map((s, i) => speaker(s, twoTone, i)).join('')}</div>${eventInFoot ? event(ctx) : ''}${partners}</section>
 </main>`;
 }
 

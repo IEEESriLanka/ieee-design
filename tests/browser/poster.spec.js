@@ -256,7 +256,7 @@ test('a blank A4 poster starts from the opener, with its size and an agenda to f
     { time: '10.00 am', item: 'Welcome', who: 'Dr. Jordan Example' },
   ]);
   const html = await page.locator('iframe[data-treatment="navy"]').evaluate((f) => f.srcdoc);
-  expect(html).toContain('<td class="a-item">Welcome<span class="a-who">Dr. Jordan Example</span></td>');
+  expect(html).toContain('<td class="a-item"><span data-edit="agenda[1].item">Welcome</span><span class="a-who" data-edit="agenda[1].who">Dr. Jordan Example</span></td>');
 });
 
 test('the last agenda row can be removed, and a row cleared to nothing goes, so no empty row is left refused', async ({ page, browserName }) => {

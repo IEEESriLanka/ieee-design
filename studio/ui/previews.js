@@ -34,7 +34,10 @@ export function createPreviews(root) {
     c.stage.style.height = `${Math.round(c.height * s)}px`;
   };
   const fitAll = () => cards.forEach(fit);
-  new ResizeObserver(fitAll).observe(root);
+  // Each stage too: the editor resizes one card's stage (the canvas) without the grid changing.
+  // A frame later, so a fit that changes a stage's height never loops the observer.
+  const ro = new ResizeObserver(() => requestAnimationFrame(fitAll));
+  ro.observe(root);
 
   function make(item) {
     const el = document.createElement('article');
@@ -47,6 +50,7 @@ export function createPreviews(root) {
     <div class="treatment-status" aria-live="polite"></div>
     <div class="treatment-actions"></div>
   </div>`;
+    ro.observe(el.querySelector('.stage'));
     return {
       el,
       frame: el.querySelector('iframe'),

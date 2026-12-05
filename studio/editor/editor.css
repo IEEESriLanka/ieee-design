@@ -1,0 +1,174 @@
+/* The studio editor: one design large in the middle (the canvas), the other looks as a strip,
+   the parts of the design outlined where they can be edited, a toolbar that floats over the
+   selected part, an inspector beside it and a dock of tools under it. Page chrome only: none of
+   this is ever inside a piece, so it may use the site's glass and springs (docs/site-look.md).
+   Two 21st.dev references, adapted: "Expandable Tabs" by Victor Welander (the floating
+   toolbar) and "Dock" by ibelick (the dock that magnifies under the pointer). */
+
+/* ------------------------------------------------------------------ the layout */
+@media (min-width: 1280px) {
+  .workspace-grid.has-inspector {
+    grid-template-columns: minmax(320px, 360px) minmax(0, 1fr) minmax(260px, 300px);
+    grid-template-areas: "side previews inspector";
+  }
+}
+.inspector { grid-area: inspector; align-self: start; }
+@media (min-width: 1280px) { .inspector { position: sticky; top: 96px; } }
+@media (max-width: 1279px) { .inspector { grid-area: auto; } }
+
+/* The canvas: the selected look, as large as the window allows. */
+#previews.editor-layout { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; align-items: start; }
+#previews.editor-layout > .treatment[data-canvas] { order: -1; grid-column: 1 / -1; border-color: var(--hair-strong); }
+#previews.editor-layout > .treatment[data-canvas] .stage {
+  inline-size: min(100%, calc((100svh - 260px) * var(--aspect, 0.8)));
+  margin-inline: auto;
+  background: var(--stage);
+}
+#previews.editor-layout > .treatment[data-canvas] .treatment-body { padding: 14px 18px 16px; }
+
+/* The other looks, a strip under the canvas: a click makes one the canvas. */
+.looks-strip {
+  display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 10px;
+  scroll-snap-type: x proximity; overscroll-behavior-x: contain;
+}
+#previews.editor-layout > .treatment:not([data-canvas]) { cursor: pointer; position: relative; min-inline-size: 0; }
+#previews.editor-layout > .treatment:not([data-canvas]) .note,
+#previews.editor-layout > .treatment:not([data-canvas]) .treatment-status { display: none; }
+#previews.editor-layout > .treatment:not([data-canvas]) .treatment-body { padding: 10px 12px; gap: 6px; }
+#previews.editor-layout > .treatment:not([data-canvas]) .treatment-title { font-size: 0.95rem; }
+#previews.editor-layout > .treatment:not([data-canvas]) .ground-tag { display: none; }
+#previews.editor-layout > .treatment:not([data-canvas]) .treatment-actions { gap: 4px 8px; }
+#previews.editor-layout > .treatment:not([data-canvas]) .treatment-actions .btn { min-height: 32px; padding: 4px 10px; font-size: 0.8rem; }
+.look-pick { position: absolute; inset: 0 0 auto; z-index: 2; block-size: var(--pick-h, 60%); border: 0; background: transparent; cursor: pointer; border-radius: var(--radius) var(--radius) 0 0; }
+.look-pick:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
+.looks-label { font-size: 0.84rem; font-weight: 600; color: var(--muted); margin: 4px 0 -4px; }
+
+/* ------------------------------------------------------------------ the parts you can edit */
+.edit-overlay { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.edit-region {
+  position: absolute; padding: 0; margin: 0; border: 0; border-radius: 4px;
+  background: transparent; pointer-events: auto; cursor: pointer;
+  box-shadow: 0 0 0 0 transparent;
+}
+.edit-region[data-kind="text"], .edit-region[data-kind="list-item"] { cursor: text; }
+.edit-region:hover { box-shadow: 0 0 0 1.5px #00B5E2, 0 0 0 4px rgba(0, 181, 226, 0.18); }
+.edit-region:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--focus), 0 0 0 5px rgba(0, 98, 155, 0.22); }
+.edit-region[data-selected] { box-shadow: 0 0 0 2px #00629B, 0 0 0 5px rgba(0, 98, 155, 0.2); }
+.edit-region[data-problem] { box-shadow: 0 0 0 2px #C8102E, 0 0 0 5px rgba(200, 16, 46, 0.18); }
+.edit-region[data-selected]::before, .edit-region[data-selected]::after {
+  content: ""; position: absolute; inline-size: 8px; block-size: 8px; border-radius: 2px;
+  background: #FFFFFF; box-shadow: 0 0 0 1.5px #00629B;
+}
+.edit-region[data-selected]::before { left: -5px; top: -5px; }
+.edit-region[data-selected]::after { right: -5px; bottom: -5px; }
+.edit-overlay.is-editing .edit-region { pointer-events: none; }
+.edit-overlay.is-editing .edit-region:not([data-editing]) { box-shadow: none; }
+.edit-region[data-editing] { box-shadow: 0 0 0 2px #00B5E2; background: transparent; }
+:root[data-theme="dark"] .edit-region[data-selected] { box-shadow: 0 0 0 2px #8CCBF5, 0 0 0 5px rgba(140, 203, 245, 0.22); }
+
+/* ------------------------------------------------------------------ the floating toolbar */
+.edit-toolbar {
+  position: absolute; z-index: 6; transform: translate(-50%, -100%);
+  display: flex; gap: 2px; padding: 4px; border-radius: 999px;
+  background: var(--material); -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
+  box-shadow: var(--material-shadow);
+}
+.edit-toolbar[data-side="below"] { transform: translate(-50%, 0); }
+.edit-toolbar .tool {
+  display: inline-flex; align-items: center; gap: 0; block-size: 36px; padding: 0 9px;
+  border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer;
+  font: 600 0.84rem/1 var(--font); white-space: nowrap;
+}
+.edit-toolbar .tool svg { inline-size: 18px; block-size: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.edit-toolbar .tool-label { max-inline-size: 0; overflow: hidden; opacity: 0; }
+.edit-toolbar .tool:hover, .edit-toolbar .tool:focus-visible { background: var(--lens); gap: 6px; }
+.edit-toolbar .tool:hover .tool-label, .edit-toolbar .tool:focus-visible .tool-label { max-inline-size: 9em; opacity: 1; }
+.edit-toolbar .tool[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); }
+.edit-toolbar .tool:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+/* ------------------------------------------------------------------ the inspector */
+.inspector { display: grid; gap: 12px; }
+.inspector .insp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Done closes the phone sheet; on a wide screen the inspector stays, so it is not needed. */
+.insp-done { display: none; }
+@media (max-width: 759px) { .inspector:not([data-empty]) .insp-done { display: inline-flex; } }
+/* The editor shows one look large and the rest as thumbnails, so the old view picker goes. */
+.workspace-grid.has-inspector .preview-view { display: none; }
+.inspector[data-empty] .insp-body { display: none; }
+.inspector:not([data-empty]) .insp-empty { display: none; }
+.insp-empty { color: var(--muted); font-size: 0.94rem; }
+.insp-body { display: grid; gap: 10px; }
+.insp-kicker { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
+.insp-title { font-size: 1.2rem; font-weight: 700; letter-spacing: -0.015em; }
+.insp-value { font-size: 0.95rem; color: var(--ink); background: var(--surface-2); border: 1px solid var(--hair); border-radius: 10px; padding: 8px 10px; overflow-wrap: anywhere; }
+.insp-note { font-size: 0.88rem; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-line); border-radius: 10px; padding: 8px 10px; }
+.insp-note.insp-problem { color: var(--refuse); background: var(--refuse-bg); border-color: var(--refuse-line); }
+.insp-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.insp-action {
+  display: inline-flex; align-items: center; gap: 8px; min-block-size: 40px; padding: 8px 10px;
+  border: 1px solid var(--hair); border-radius: 12px; background: var(--surface-2); color: var(--ink);
+  font: 600 0.86rem/1.15 var(--font); text-align: left; cursor: pointer;
+}
+.insp-action svg { inline-size: 18px; block-size: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.insp-action:hover:not(:disabled) { border-color: var(--hair-strong); background: var(--btn2-hover); color: var(--link); }
+.insp-action[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); border-color: var(--btn); }
+.insp-action:disabled { color: var(--off-ink); background: var(--off); cursor: not-allowed; }
+.insp-accents { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.insp-accents legend { font-size: 0.86rem; font-weight: 600; margin-bottom: 6px; }
+.swatch-pick { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border: 1px solid var(--hair); border-radius: 999px; cursor: pointer; font-size: 0.84rem; background: var(--surface); }
+.swatch-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.swatch-dot { inline-size: 22px; block-size: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(11, 18, 32, 0.18); }
+.swatch-pick:has(input:checked) { border-color: var(--link); box-shadow: 0 0 0 2px var(--link); }
+.swatch-pick:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* ------------------------------------------------------------------ the dock */
+.editor-dock {
+  position: sticky; bottom: 14px; z-index: 8; justify-self: center; margin-inline: auto;
+  display: flex; align-items: flex-end; gap: 6px; padding: 6px 8px; border-radius: 20px;
+  background: var(--material); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--material-shadow);
+  inline-size: max-content; max-inline-size: 100%;
+}
+.dock-sep { inline-size: 1px; align-self: stretch; background: var(--hair); margin: 6px 2px; }
+.dock-btn {
+  --mag: 1;
+  display: grid; place-items: center; inline-size: 40px; block-size: 40px; border-radius: 12px;
+  border: 0; background: var(--surface-2); color: var(--ink); cursor: pointer; transform-origin: 50% 100%;
+  transform: scale(var(--mag));
+}
+.dock-btn svg { inline-size: 19px; block-size: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.dock-btn:hover:not(:disabled) { background: var(--lens); color: var(--link); }
+.dock-btn:disabled { color: var(--off-ink); cursor: not-allowed; }
+.dock-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.dock-zoom { min-inline-size: 3.2em; text-align: center; font: 600 0.84rem/40px var(--font); color: var(--muted); }
+.dock-status { display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; block-size: 40px; border-radius: 12px; font: 600 0.84rem/1 var(--font); background: var(--surface-2); color: var(--ok); border: 0; cursor: default; }
+.dock-status::before { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--ok-dot); }
+.dock-status[data-problems] { color: var(--refuse); cursor: pointer; }
+.dock-status[data-problems]::before { background: var(--refuse); }
+
+/* ------------------------------------------------------------------ phones: the inspector is a sheet */
+@media (max-width: 759px) {
+  .inspector:not([data-empty]) {
+    position: fixed; inset: auto 8px 8px; z-index: 45; max-block-size: 60svh; overflow: auto;
+    background: var(--material); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+    box-shadow: var(--material-shadow); border-radius: 20px;
+  }
+  .inspector[data-empty] { display: none; }
+  .edit-toolbar { display: none; }
+  .editor-dock { gap: 4px; padding: 5px 6px; }
+  .dock-btn { inline-size: 36px; block-size: 36px; }
+}
+
+/* ------------------------------------------------------------------ motion, only when welcome */
+@media (prefers-reduced-motion: no-preference) {
+  .edit-region { transition: box-shadow 160ms var(--ease-out); }
+  .edit-toolbar { transition: left var(--spring-snappy-ms) var(--spring-snappy), top var(--spring-snappy-ms) var(--spring-snappy); }
+  .edit-toolbar .tool, .edit-toolbar .tool-label { transition: max-inline-size 260ms var(--ease-out), opacity 200ms var(--ease-out), background-color 160ms ease, gap 200ms var(--ease-out); }
+  .dock-btn { transition: transform var(--spring-snappy-ms) var(--spring-snappy), background-color 160ms ease, color 160ms ease; }
+  .insp-action, .swatch-pick { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease; }
+  @starting-style { .edit-toolbar:not([hidden]) { opacity: 0; } }
+  .inspector:not([data-empty]) { transition: transform var(--spring-sheet-ms) var(--spring-sheet); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .edit-toolbar, .editor-dock, .inspector:not([data-empty]) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

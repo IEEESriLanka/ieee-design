@@ -2,7 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { buildPiece as buildTagged, availableTreatments } from '../engine/pieces/index.js';
+
+// These tests read the piece's layout and copy; the studio editor's data-edit marks
+// (tests/edit-tags.test.mjs) are attributes they do not care about.
+const buildPiece = (opts) => {
+  const built = buildTagged(opts);
+  return { ...built, html: built.html.replace(/ data-edit="[^"]*"/g, '') };
+};
 import { PIECES, pieceSize } from '../engine/pieces/registry.js';
 import { STYLES } from '../engine/pieces/poster/styles.js';
 import { stylesModule, cssPath, modulePath } from '../scripts/build-styles.mjs';
@@ -193,7 +200,7 @@ test('the agenda is a table with a row per entry, and takes at most 8 rows', () 
 test('agenda copy is escaped and the agenda label can be changed', () => {
   const c = cases[0];
   const { html } = buildPiece({ brief: { ...c.brief, agendaTitle: 'Schedule', agenda: [{ time: '9 & 10', item: '<b>Talks</b>', who: 'A "B"' }] }, profile: c.profile, assets: c.assets });
-  assert.ok(html.includes('<td class="a-time">9 &amp; 10</td><td class="a-item">&lt;b&gt;Talks&lt;/b&gt;<span class="a-who">A &quot;B&quot;</span></td>'));
+  assert.ok(html.includes('<td class="a-time">9 &amp; 10</td><td class="a-item"><span>&lt;b&gt;Talks&lt;/b&gt;</span><span class="a-who">A &quot;B&quot;</span></td>'));
   assert.match(html, /<h2 class="agenda-title"><span>Schedule<\/span><\/h2>/);
   assert.match(buildPiece({ brief: c.brief, profile: c.profile, assets: c.assets }).html, /<span>Programme<\/span>/);
   assert.ok(!buildPiece({ brief: { ...c.brief, agenda: undefined }, profile: c.profile, assets: c.assets }).html.includes('class="agenda-title"'));

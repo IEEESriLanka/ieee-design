@@ -3,6 +3,7 @@
    Every colour is opaque. The pieces in the preview frames carry their own CSS. */
 
 @import "./ui/chrome.css";
+@import "./editor/editor.css";
 
 /* The toolbar carries the Brand rules button on narrow screens. */
 @media (max-width: 760px) {

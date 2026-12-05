@@ -5,7 +5,8 @@
 import { getProfile } from '../profiles/index.js';
 import { fontsCss, fontStack, FALLBACK_FONTS } from '../fonts.js';
 import { treatmentAvailable } from '../slots.js';
-import { pieceSpec, pieceSize, sizeIds } from './registry.js';
+import { pieceSpec, pieceSize, sizeIds, nudgeSpec } from './registry.js';
+import { accentChoices } from '../rules.js';
 import { STYLES as FLYER_STYLES } from './flyer/styles.js';
 import { STYLES as POSTER_STYLES } from './poster/styles.js';
 import { STYLES as CERTIFICATE_STYLES } from './certificate/styles.js';
@@ -127,10 +128,19 @@ const fitScript = ({ root, zoomFloor, safeBottom }) => `<script>
   for (const el of document.querySelectorAll('[data-fit]')) {
     if (getComputedStyle(el).maxWidth === 'none') el.style.maxWidth = '100%';
   }
+  // The studio editor's size steps (body data-nudge-size, path to -1 or 1): a fit box that
+  // holds a nudged path starts one step smaller or larger, then fits as any other.
+  const nudgeSize = JSON.parse(document.body.dataset.nudgeSize || '{}');
   for (const el of document.querySelectorAll('[data-fit]')) {
     const max = Number(el.dataset.fit);
     let size = parseFloat(getComputedStyle(el).fontSize);
     const floor = el.dataset.fitFloor ? Number(el.dataset.fitFloor) : size * 0.5;
+    const paths = [el.dataset.edit, ...[...el.querySelectorAll('[data-edit]')].map((x) => x.dataset.edit)];
+    const step = nudgeSize[paths.find((p) => p && nudgeSize[p])];
+    if (step) {
+      size = Math.round(size * (1 + 0.1 * step));
+      el.style.fontSize = size + 'px';
+    }
     while ((el.scrollHeight > max || el.scrollWidth > el.clientWidth + 1) && size > floor) {
       size -= 2;
       el.style.fontSize = size + 'px';
@@ -216,16 +226,21 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
   if (!build) throw new Error(`no builder for ${profile.id} ${piece} ${brief.template} ${meta.id}`);
   const body = build(ctx);
 
+  // The studio editor's nudges, only what the piece declares and the brand allows.
+  const allowed = nudgeSpec(piece);
+  const sizeSteps = Object.fromEntries(Object.entries(brief.nudges?.size ?? {}).filter(([p, v]) => allowed.size.includes(p) && (v === 1 || v === -1)));
+  const accent = allowed.accent && brief.nudges?.accent ? accentChoices(profile, meta.ground, meta.id).find((a) => a.id === brief.nudges.accent && !a.default) : null;
+
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>${esc(`${piece} ${brief.template} ${meta.id}`)}</title>
 <style>
 ${fontsCss(`${root}engine/fonts/`, [...profile.fonts.allowed, ...FALLBACK_FONTS])}
-:root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)}; }
+:root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)};${accent ? ` --accent-ink: ${accent.color};` : ''} }
 ${STYLES[piece].shared}
 ${STYLES[piece][profile.id]}
 </style></head>
-<body data-ready="0" class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}">
+<body data-ready="0" class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}"${Object.keys(sizeSteps).length ? ` data-nudge-size="${esc(JSON.stringify(sizeSteps))}"` : ''}>
 ${body}
 ${fitScript(spec.fit)}
 </body></html>`;

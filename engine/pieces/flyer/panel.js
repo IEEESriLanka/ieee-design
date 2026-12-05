@@ -5,6 +5,7 @@
 // odd 3- or 5-speaker rosters), and integrates an optional PDF-safe background image.
 
 import {
+  editAttr,
   backgroundBackdrop,
   backgroundBanner,
   backgroundMode,
@@ -34,9 +35,9 @@ function panelData(ctx) {
   const lead = (n === 3 || n === 5) && isLeadRole(speakers[0]?.role);
   const section = ctx.profile.id === 'ieee-sri-lanka-section';
   const highlights = (brief.highlights ?? []).slice(0, MAX_HIGHLIGHTS);
-  const qr = assets.qr ? `<div class="p-qr"><img src="${esc(assets.qr.src)}" alt=""></div>` : '';
+  const qr = assets.qr ? `<div class="p-qr"${editAttr('qr')}><img src="${esc(assets.qr.src)}" alt=""></div>` : '';
   const hasQr = Boolean(assets.qr);
-  const titleHtml = `${headline(brief.title)}${brief.accent ? ` <span class="accent" data-accent-line>${headline(brief.accent)}</span>` : ''}`;
+  const titleHtml = `<span${editAttr('title')}>${headline(brief.title)}</span>${brief.accent ? ` <span class="accent" data-accent-line${editAttr('accent')}>${headline(brief.accent)}</span>` : ''}`;
   const rosterCls = `panel-roster roster-${n}${lead ? ' roster-lead' : ''}${hasFaces ? ' has-faces' : ' no-faces'}${n > 4 ? ' panel-dense' : ''}`;
   return { speakers, portraits, hasFaces, n, lead, section, highlights, qr, hasQr, titleHtml, rosterCls };
 }
@@ -54,28 +55,28 @@ function rosterHtml(data, { twoTone = false } = {}) {
       if (section) {
         const framed = speaker.photoOnGradient === true;
         stage = framed
-          ? `<div class="sp-stage sp-framed"><img class="panel-face sp-opaque" src="${esc(portrait.src)}" style="object-position:${focalPosition(portrait, '50% 22%')}" alt=""></div>`
-          : `<div class="sp-stage sp-excom"><img class="panel-face sp-cutout" src="${esc(portrait.src)}" alt=""></div>`;
+          ? `<div class="sp-stage sp-framed"><img class="panel-face sp-opaque"${editAttr(`speakers[${i}].photo`)} src="${esc(portrait.src)}" style="object-position:${focalPosition(portrait, '50% 22%')}" alt=""></div>`
+          : `<div class="sp-stage sp-excom"><img class="panel-face sp-cutout"${editAttr(`speakers[${i}].photo`)} src="${esc(portrait.src)}" alt=""></div>`;
       } else {
         const cut = portrait.cutout === true;
         stage = cut
-          ? `<div class="sp-stage sp-disc"><img class="panel-face sp-cutout" src="${esc(portrait.src)}" alt=""></div>`
-          : `<div class="sp-stage sp-photo"><img class="panel-face sp-cover" src="${esc(portrait.src)}" style="object-position:${focalPosition(portrait, '50% 22%')}" alt=""></div>`;
+          ? `<div class="sp-stage sp-disc"><img class="panel-face sp-cutout"${editAttr(`speakers[${i}].photo`)} src="${esc(portrait.src)}" alt=""></div>`
+          : `<div class="sp-stage sp-photo"><img class="panel-face sp-cover"${editAttr(`speakers[${i}].photo`)} src="${esc(portrait.src)}" style="object-position:${focalPosition(portrait, '50% 22%')}" alt=""></div>`;
       }
     } else if (hasFaces) {
       stage = `<div class="sp-stage sp-monogram" aria-hidden="true"><span>${esc(initials(speaker.name))}</span></div>`;
     }
     const nameHtml = twoTone ? twoToneName(speaker.name ?? '') : esc(speaker.name ?? '');
-    const roleHtml = speaker.role ? `<span class="sp-role">${esc(speaker.role)}</span>` : '';
-    const affHtml = speaker.affiliation ? `<span class="sp-aff">${esc(speaker.affiliation)}</span>` : '';
+    const roleHtml = speaker.role ? `<span class="sp-role"${editAttr(`speakers[${i}].role`)}>${esc(speaker.role)}</span>` : '';
+    const affHtml = speaker.affiliation ? `<span class="sp-aff"${editAttr(`speakers[${i}].affiliation`)}>${esc(speaker.affiliation)}</span>` : '';
     const meta = [roleHtml, affHtml].filter(Boolean).join('');
-    return `<li class="panel-speaker">${stage}<div class="panel-speaker-copy">${fit(78, 'panel-name', nameHtml, 'strong', 22)}${meta ? `<div class="panel-role">${meta}</div>` : ''}</div></li>`;
+    return `<li class="panel-speaker">${stage}<div class="panel-speaker-copy">${fit(78, 'panel-name', nameHtml, 'strong', 22, `speakers[${i}].name`)}${meta ? `<div class="panel-role">${meta}</div>` : ''}</div></li>`;
   }).join('');
   return `<ul class="${rosterCls}" aria-label="Speaker lineup">${cards}</ul>`;
 }
 
 const highlightsHtml = (highlights, cls = 'p-chips', tight = false) => (highlights.length
-  ? `<ul class="${cls}"${tight ? ' data-wrap-tight' : ''}>${highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>`
+  ? `<ul class="${cls}"${tight ? ' data-wrap-tight' : ''}>${highlights.map((h, hi) => `<li${editAttr(`highlights[${hi}]`)}>${esc(h)}</li>`).join('')}</ul>`
   : '');
 
 // ------------------------------------------------------------------ Section treatments
@@ -88,15 +89,15 @@ function sectionNavy(ctx, d) {
     ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere' })
     : '<div class="bloom b1"></div><div class="bloom b2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere', cls: 'p-banner' }) : '';
-  const cta = brief.cta ? `<div class="p-cta">${esc(brief.cta)}${d.hasQr ? ' <span class="arrow">&#8594;</span>' : ''}</div>` : '';
-  const link = brief.link ? `<div class="p-link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '';
+  const cta = brief.cta ? `<div class="p-cta"${editAttr('cta')}>${esc(brief.cta)}${d.hasQr ? ' <span class="arrow">&#8594;</span>' : ''}</div>` : '';
+  const link = brief.link ? `<div class="p-link">${icon('link')}<span${editAttr('link')}>${esc(brief.link)}</span></div>` : '';
   return `<main class="flyer navy panel-flyer panel-sl-navy${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
   ${bg}
   <header class="top p-top">${lg.html}</header>
   <section class="p-head">
-    <div class="p-gold-kicker"><i></i><span>${esc(brief.kicker || 'Speaker lineup')}</span><i></i></div>
+    <div class="p-gold-kicker"><i></i><span${editAttr('kicker')}>${esc(brief.kicker || 'Speaker lineup')}</span><i></i></div>
     ${fit(200, 'panel-title', d.titleHtml, 'h1', 48)}
-    ${brief.description ? fit(84, 'panel-description', esc(brief.description), 'p', 22) : ''}
+    ${brief.description ? fit(84, 'panel-description', esc(brief.description), 'p', 22, 'description') : ''}
     ${highlightsHtml(d.highlights, 'p-chips p-chips-dark', true)}
   </section>
   ${banner}
@@ -120,15 +121,15 @@ function sectionLight(ctx, d) {
     ? backgroundBackdrop(ctx, 'sectionLight', { autoMode: 'atmosphere' })
     : '<div class="glow g1"></div><div class="glow g2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere', cls: 'p-banner' }) : '';
-  const cta = brief.cta ? `<div class="p-cta-pill">${esc(brief.cta)}${d.hasQr ? ' <span class="arrow">&#8594;</span>' : ''}</div>` : '';
-  const link = brief.link ? `<div class="p-link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '';
+  const cta = brief.cta ? `<div class="p-cta-pill"${editAttr('cta')}>${esc(brief.cta)}${d.hasQr ? ' <span class="arrow">&#8594;</span>' : ''}</div>` : '';
+  const link = brief.link ? `<div class="p-link">${icon('link')}<span${editAttr('link')}>${esc(brief.link)}</span></div>` : '';
   return `<main class="flyer light panel-flyer panel-sl-light${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
   ${bg}
   <header class="top p-top">${lg.html}</header>
   <section class="p-head">
-    <p class="kicker p-kicker">${esc(brief.kicker || 'Speaker lineup')}</p>
+    <p class="kicker p-kicker"${editAttr('kicker')}>${esc(brief.kicker || 'Speaker lineup')}</p>
     ${fit(200, 'panel-title', d.titleHtml, 'h1', 48)}
-    ${brief.description ? fit(84, 'panel-description', esc(brief.description), 'p', 22) : ''}
+    ${brief.description ? fit(84, 'panel-description', esc(brief.description), 'p', 22, 'description') : ''}
     ${highlightsHtml(d.highlights, 'p-chips p-chips-light', true)}
   </section>
   ${banner}
@@ -156,13 +157,13 @@ function sectionDate(ctx, d) {
   const dt = parseDate(brief.date);
   const dateBox = dt
     ? `<div class="p-date-hero"><div class="p-day">${esc(dt.day)}</div><div class="p-mon"><span class="p-month">${esc(dt.month)}</span>${dt.weekday ? `<span class="p-weekday">${esc(dt.weekday)}</span>` : ''}</div></div>`
-    : `<div class="p-date-hero p-date-text">${esc(brief.date)}</div>`;
+    : `<div class="p-date-hero p-date-text"${editAttr('date')}>${esc(brief.date)}</div>`;
   const rest = [];
-  if (brief.time) rest.push(['clock', brief.time]);
-  if (brief.venue) rest.push(['pin', brief.venue]);
-  if (!dt && brief.date) rest.unshift(['calendar', brief.date]);
-  const cta = brief.cta ? `<div class="p-cta">${esc(brief.cta)}${d.hasQr ? ' <span class="arrow">&#8594;</span>' : ''}</div>` : '';
-  const link = brief.link ? `<div class="p-link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '';
+  if (brief.time) rest.push(['clock', brief.time, 'time']);
+  if (brief.venue) rest.push(['pin', brief.venue, 'venue']);
+  if (!dt && brief.date) rest.unshift(['calendar', brief.date, 'date']);
+  const cta = brief.cta ? `<div class="p-cta"${editAttr('cta')}>${esc(brief.cta)}${d.hasQr ? ' <span class="arrow">&#8594;</span>' : ''}</div>` : '';
+  const link = brief.link ? `<div class="p-link">${icon('link')}<span${editAttr('link')}>${esc(brief.link)}</span></div>` : '';
   return `<main class="flyer navy panel-flyer panel-sl-date${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
   ${bg}
   <header class="top p-top p-top-start">${lg.html}</header>
@@ -170,11 +171,11 @@ function sectionDate(ctx, d) {
     ${dateBox}
     <i class="p-gold-bar" aria-hidden="true"></i>
     <div class="p-date-copy">
-      <p class="kicker p-kicker">${esc(brief.kicker || 'Speaker lineup')}</p>
+      <p class="kicker p-kicker"${editAttr('kicker')}>${esc(brief.kicker || 'Speaker lineup')}</p>
       ${fit(190, 'panel-title', d.titleHtml, 'h1', 44)}
     </div>
   </section>
-  ${brief.description ? fit(78, 'panel-description p-desc-start', esc(brief.description), 'p', 22) : ''}
+  ${brief.description ? fit(78, 'panel-description p-desc-start', esc(brief.description), 'p', 22, 'description') : ''}
   ${highlightsHtml(d.highlights, 'p-chips p-chips-dark p-chips-start')}
   ${banner}
   <div class="p-roster-wrap">
@@ -192,7 +193,7 @@ function sectionDate(ctx, d) {
 // ------------------------------------------------------------------ Master treatments
 
 const masterLogo = (ctx) => logo(ctx, { width: 370, height: 86 });
-const masterCta = (brief) => (brief.cta ? `<div class="p-m-cta">${esc(brief.cta)}${icon('arrow')}</div>` : '');
+const masterCta = (brief) => (brief.cta ? `<div class="p-m-cta"${editAttr('cta')}>${esc(brief.cta)}${icon('arrow')}</div>` : '');
 
 function masterFeature(ctx, d) {
   const { brief } = ctx;
@@ -202,15 +203,15 @@ function masterFeature(ctx, d) {
     ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'atmosphere' })
     : '<div class="glow g1"></div><div class="glow g2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere', cls: 'p-banner' }) : '';
-  const link = brief.link ? `<div class="p-link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '';
+  const link = brief.link ? `<div class="p-link">${icon('link')}<span${editAttr('link')}>${esc(brief.link)}</span></div>` : '';
   const foot = brief.cta || brief.link ? `<div class="p-m-foot">${masterCta(brief)}${link}</div>` : '';
   return `<main class="flyer m-light panel-flyer panel-m-feature${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
   ${bg}
   <header class="top p-top">${lg.html}</header>
   <section class="p-head p-head-start">
-    <div class="kicker">${esc(brief.kicker || 'Speaker lineup')}</div>
+    <div class="kicker"${editAttr('kicker')}>${esc(brief.kicker || 'Speaker lineup')}</div>
     ${fit(196, 'panel-title', d.titleHtml, 'h1', 46)}
-    ${brief.description ? fit(80, 'panel-description', esc(brief.description), 'p', 22) : ''}
+    ${brief.description ? fit(80, 'panel-description', esc(brief.description), 'p', 22, 'description') : ''}
     ${highlightsHtml(d.highlights, 'ticks p-ticks')}
   </section>
   ${banner}
@@ -235,14 +236,14 @@ function masterBlock(ctx, d) {
     ? backgroundBackdrop(ctx, 'masterBlue', { autoMode: 'atmosphere', cls: 'bg-backdrop bg-top-half' })
     : '<div class="deco ring r1"></div><div class="deco ring r2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere', cls: 'p-banner' }) : '';
-  const link = brief.link ? `<div class="p-link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '';
+  const link = brief.link ? `<div class="p-link">${icon('link')}<span${editAttr('link')}>${esc(brief.link)}</span></div>` : '';
   return `<main class="flyer m-block panel-flyer panel-m-block${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
   ${bg}
   <header class="top p-top">${lg.html}</header>
   <section class="p-head p-head-start">
-    <div class="kicker">${esc(brief.kicker || 'Speaker lineup')}</div>
+    <div class="kicker"${editAttr('kicker')}>${esc(brief.kicker || 'Speaker lineup')}</div>
     ${fit(186, 'panel-title', d.titleHtml, 'h1', 46)}
-    ${brief.description ? fit(76, 'panel-description', esc(brief.description), 'p', 22) : ''}
+    ${brief.description ? fit(76, 'panel-description', esc(brief.description), 'p', 22, 'description') : ''}
     ${highlightsHtml(d.highlights, 'ticks p-ticks')}
   </section>
   <section class="p-sheet">
@@ -269,23 +270,23 @@ function masterCalendar(ctx, d) {
   const dt = parseDate(brief.date);
   const cal = dt
     ? `<div class="p-cal"><div class="p-cal-month">${esc(dt.month)}</div><div class="p-cal-day">${esc(dt.day)}</div>${dt.weekday ? `<div class="p-cal-week">${esc(dt.weekday)}</div>` : ''}</div>`
-    : `<div class="p-cal p-cal-text">${esc(brief.date)}</div>`;
+    : `<div class="p-cal p-cal-text"${editAttr('date')}>${esc(brief.date)}</div>`;
   const rest = [];
-  if (brief.time) rest.push(['clock', brief.time]);
-  if (brief.venue) rest.push(['pin', brief.venue]);
-  if (!dt && brief.date) rest.unshift(['calendar', brief.date]);
-  const link = brief.link ? `<div class="p-link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '';
+  if (brief.time) rest.push(['clock', brief.time, 'time']);
+  if (brief.venue) rest.push(['pin', brief.venue, 'venue']);
+  if (!dt && brief.date) rest.unshift(['calendar', brief.date, 'date']);
+  const link = brief.link ? `<div class="p-link">${icon('link')}<span${editAttr('link')}>${esc(brief.link)}</span></div>` : '';
   return `<main class="flyer m-light panel-flyer panel-m-calendar${mode !== 'none' ? ` has-bg bg-mode-${mode}` : ''}">
   ${bg}
   <header class="top p-top">${lg.html}</header>
   <section class="p-cal-when">
     ${cal}
     <div class="p-cal-copy">
-      <div class="kicker">${esc(brief.kicker || 'Speaker lineup')}</div>
+      <div class="kicker"${editAttr('kicker')}>${esc(brief.kicker || 'Speaker lineup')}</div>
       ${fit(196, 'panel-title', d.titleHtml, 'h1', 44)}
     </div>
   </section>
-  ${brief.description ? fit(78, 'panel-description', esc(brief.description), 'p', 22) : ''}
+  ${brief.description ? fit(78, 'panel-description', esc(brief.description), 'p', 22, 'description') : ''}
   ${highlightsHtml(d.highlights, 'ticks p-ticks')}
   ${banner}
   <div class="p-roster-wrap">

@@ -3,7 +3,7 @@
 // put the cut-out on the ExCom gradient; master treatments are new and never use it.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, headline, fit, icon, spark, detailRows, logo, partnerBand, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg } from './parts.js';
+import { esc, editAttr, headline, fit, icon, spark, detailRows, logo, partnerBand, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg } from './parts.js';
 
 /** The copy every person treatment shares, escaped. */
 function copy(ctx) {
@@ -11,10 +11,10 @@ function copy(ctx) {
   const label = brief.topicLabel !== '' ? `<div class="topic-label">${esc(brief.topicLabel ?? 'Speaking on')}</div>` : '';
   return {
     twoTone: twoToneName(brief.name),
-    role: `<div class="role">${esc(brief.role)}</div>`,
-    aff: brief.affiliation ? `<div class="aff">${esc(brief.affiliation)}</div>` : '',
-    kicker: brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '',
-    topic: (max) => (brief.topic ? `<section class="topic">${label}${fit(max, 'topic-title', headline(brief.topic))}</section>` : ''),
+    role: `<div class="role"${editAttr('role')}>${esc(brief.role)}</div>`,
+    aff: brief.affiliation ? `<div class="aff"${editAttr('affiliation')}>${esc(brief.affiliation)}</div>` : '',
+    kicker: brief.kicker ? `<div class="kicker"${editAttr('kicker')}>${esc(brief.kicker)}</div>` : '',
+    topic: (max) => (brief.topic ? `<section class="topic">${label}${fit(max, 'topic-title', headline(brief.topic), 'div', undefined, 'topic')}</section>` : ''),
     photoSrc: esc(ctx.assets.photo?.src ?? ''),
   };
 }
@@ -23,8 +23,8 @@ function copy(ctx) {
 function eventRow(ctx, tone) {
   const { brief } = ctx;
   if (![brief.eventTitle, brief.date, brief.time, brief.venue].some(Boolean)) return '';
-  const rows = detailRows(brief).map(([i, t]) => `<span class="drow">${icon(i)}<span>${esc(t)}</span></span>`).join('');
-  return `<section class="event ${tone}">${brief.eventTitle ? `<div class="event-title">${esc(brief.eventTitle)}</div>` : ''}<div class="event-row">${rows}</div></section>`;
+  const rows = detailRows(brief).map(([i, t, field]) => `<span class="drow">${icon(i)}<span${editAttr(field)}>${esc(t)}</span></span>`).join('');
+  return `<section class="event ${tone}">${brief.eventTitle ? `<div class="event-title"${editAttr('eventTitle')}>${esc(brief.eventTitle)}</div>` : ''}<div class="event-row">${rows}</div></section>`;
 }
 
 // ------------------------------------------------------------------ Section
@@ -37,7 +37,7 @@ function spotlight(ctx) {
   <header class="top">${lg.html}</header>
   <section class="head">${c.kicker}${c.topic(170)}</section>
   <section class="stage"><div class="photo-box${framed ? ' framed' : ''}">${sectionPhotoImg(ctx)}</div></section>
-  <section class="who">${fit(170, 'name', c.twoTone)}${c.role}${c.aff}</section>
+  <section class="who">${fit(170, 'name', c.twoTone, 'div', undefined, 'name')}${c.role}${c.aff}</section>
   ${eventRow(ctx, 'on-dark')}
   ${partnerBand(ctx, lg.box)}
 </main>`;
@@ -53,7 +53,7 @@ function card(ctx) {
   <section class="head">${c.kicker}${c.topic(170)}</section>
   <section class="excard${framed ? ' framed' : ''}">
     <div class="excard-photo">${sectionPhotoImg(ctx)}</div>
-    <div class="excard-text">${fit(140, 'name', c.twoTone)}${c.role}</div>
+    <div class="excard-text">${fit(140, 'name', c.twoTone, 'div', undefined, 'name')}${c.role}</div>
   </section>
   ${c.aff ? `<section class="aff-line">${c.aff}</section>` : ''}
   ${eventRow(ctx, 'on-light')}
@@ -69,7 +69,7 @@ function halo(ctx) {
   const lg = logo(ctx, { width: 430 });
   // The ieee.lk halo set the year as a giant numeral behind the head, where the halo hid most
   // of it. The year now joins the gold kicker, where it reads whole.
-  const kicker = [brief.kicker, brief.year].filter(Boolean).map(esc).join(' &#183; ');
+  const kicker = [['kicker', brief.kicker], ['year', brief.year]].filter(([, v]) => v).map(([k, v]) => `<span${editAttr(k)}>${esc(v)}</span>`).join(' &#183; ');
   return `<main class="flyer navy halo-poster">
   <div class="bloom b1"></div>
   <header class="top">${lg.html}</header>
@@ -78,9 +78,9 @@ function halo(ctx) {
     <div class="halo"></div>
     <svg class="ring" viewBox="0 0 600 600" fill="none" aria-hidden="true"><path d="M72,380 A240,240 0 1,1 528,380" stroke="#D4A84B" stroke-width="4" stroke-linecap="round"/></svg>
     ${spark('spark s1')}${spark('spark s2')}
-    <div class="halo-photo${framed ? ' round' : ''}"><img class="photo" src="${c.photoSrc}" alt=""></div>
+    <div class="halo-photo${framed ? ' round' : ''}"><img class="photo" src="${c.photoSrc}" alt=""${editAttr('photo')}></div>
   </section>
-  <section class="who">${fit(170, 'name', esc(brief.name))}${fit(130, 'role gold', esc(brief.role))}${c.aff}</section>
+  <section class="who">${fit(170, 'name', esc(brief.name), 'div', undefined, 'name')}${fit(130, 'role gold', esc(brief.role), 'div', undefined, 'role')}${c.aff}</section>
   ${c.topic(170)}
   ${eventRow(ctx, 'on-dark')}
   ${partnerBand(ctx, lg.box)}
@@ -98,8 +98,8 @@ const masterLogo = (ctx, align = 'start') => logo(ctx, { width: 400, height: 100
 function eventLine(ctx) {
   const { brief } = ctx;
   if (![brief.eventTitle, brief.date, brief.time, brief.venue].some(Boolean)) return '';
-  const rows = detailRows(brief).map(([i, t]) => `<span class="drow">${icon(i)}<span>${esc(t)}</span></span>`).join('');
-  return `<div class="event-line">${brief.eventTitle ? `<div class="event-title">${esc(brief.eventTitle)}</div>` : ''}<div class="event-row">${rows}</div></div>`;
+  const rows = detailRows(brief).map(([i, t, field]) => `<span class="drow">${icon(i)}<span${editAttr(field)}>${esc(t)}</span></span>`).join('');
+  return `<div class="event-line">${brief.eventTitle ? `<div class="event-title"${editAttr('eventTitle')}>${esc(brief.eventTitle)}</div>` : ''}<div class="event-row">${rows}</div></div>`;
 }
 
 function portrait(ctx) {
@@ -113,7 +113,7 @@ function portrait(ctx) {
   <header class="top center">${lg.html}</header>
   ${c.kicker ? `<section class="head">${c.kicker}</section>` : ''}
   <section class="stage">${stage}</section>
-  <section class="who">${fit(180, 'name', esc(ctx.brief.name))}${c.role}${c.aff}</section>
+  <section class="who">${fit(180, 'name', esc(ctx.brief.name), 'div', undefined, 'name')}${c.role}${c.aff}</section>
   ${talk ? `<section class="talk">${talk}</section>` : ''}
   ${partnerBand(ctx, lg.box)}
 </main>`;
@@ -129,7 +129,7 @@ function stage(ctx) {
   <header class="top">${lg.html}</header>
   ${c.kicker ? `<section class="head">${c.kicker}</section>` : ''}
   <section class="stage${isCutoutPhoto(ctx) ? '' : ' framed-stage'}">${inner}</section>
-  <section class="who">${fit(180, 'name', esc(ctx.brief.name))}${c.role}${c.aff}</section>
+  <section class="who">${fit(180, 'name', esc(ctx.brief.name), 'div', undefined, 'name')}${c.role}${c.aff}</section>
   ${c.topic(170)}
   ${eventLine(ctx)}
   ${partnerBand(ctx, lg.box)}
@@ -142,14 +142,14 @@ function card2(ctx) {
   const lg = masterLogo(ctx, 'center');
   const cut = isCutoutPhoto(ctx);
   const label = brief.topicLabel !== '' ? `<div class="topic-label">${esc(brief.topicLabel ?? 'Speaking on')}</div>` : '';
-  const band = brief.topic ? `<div class="talkband">${label}${fit(130, 'topic-title', headline(brief.topic))}</div>` : '';
+  const band = brief.topic ? `<div class="talkband">${label}${fit(130, 'topic-title', headline(brief.topic), 'div', undefined, 'topic')}</div>` : '';
   return `<main class="flyer m-light m-pcard">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top center">${lg.html}</header>
   ${c.kicker ? `<section class="head">${c.kicker}</section>` : ''}
   <section class="pcard">
     <div class="pcard-photo${cut ? '' : ' framed'}">${masterPhotoImg(ctx)}</div>
-    <div class="who">${fit(140, 'name', esc(brief.name))}${c.role}${c.aff}</div>
+    <div class="who">${fit(140, 'name', esc(brief.name), 'div', undefined, 'name')}${c.role}${c.aff}</div>
     ${band}
   </section>
   ${eventLine(ctx)}

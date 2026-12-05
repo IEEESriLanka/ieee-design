@@ -3,11 +3,11 @@
 // nothing else, so it reads at half size in a feed. Each builder takes the build context from
 // index.js and returns the <main> markup.
 
-import { esc, fit, headline, backgroundBackdrop, backgroundMode } from '../flyer/parts.js';
+import { esc, editAttr, fit, headline, backgroundBackdrop, backgroundMode } from '../flyer/parts.js';
 import { sectionLogo, masterLogo, partnerCard, kicker, actions } from './frame.js';
 
 /** The headline, in a fit box two lines high at its resting size. */
-const head = (brief, max = 170) => fit(max, 'title', headline(brief.title), 'h1', 48);
+const head = (brief, max = 170) => fit(max, 'title', headline(brief.title), 'h1', 48, 'title');
 /**
  * The call to action and link, with the partner card beside them when there are partners (it
  * wraps under them if the row is too narrow), so the partners take no line of their own.
@@ -18,7 +18,7 @@ const foot = (ctx, lg, arrow = false) => {
 };
 
 /** The one line of body: up to two lines across the card, three in the narrower feature card. */
-const sub = (brief, max = 80) => (brief.description ? fit(max, 'sub', esc(brief.description), 'p', 22) : '');
+const sub = (brief, max = 80) => (brief.description ? fit(max, 'sub', esc(brief.description), 'p', 22, 'description') : '');
 
 // ------------------------------------------------------------------ Section
 
