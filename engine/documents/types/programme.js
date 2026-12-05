@@ -165,7 +165,9 @@ export function buildProgramme(ctx) {
   const contacts = contactsSection(ctx, nextNum);
   const partners = docPartnerBand(ctx, idBox);
 
-  const footLeft = [doc.title, wholeDate(doc.date || '')].filter(Boolean).join('  ·  ');
+  const footLeft = isA5
+    ? (doc.title || unit)
+    : [doc.title, wholeDate(doc.date || '')].filter(Boolean).join('  ·  ');
 
   return `${coverSheet(ctx)}
 <div class="doc-flow doc-flow-programme" data-first-header="running">

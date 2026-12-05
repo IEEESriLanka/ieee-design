@@ -13,6 +13,7 @@ import { buildLetter } from './types/letter.js';
 import { buildGuide } from './types/guide.js';
 import { buildReport } from './types/report.js';
 import { buildProgramme } from './types/programme.js';
+import { buildProposal } from './types/proposal.js';
 
 /** Registered builders by document type (`letter`, `guide`, `report`, `programme`, `proposal`). */
 const BUILDERS = new Map([
@@ -20,6 +21,7 @@ const BUILDERS = new Map([
   ['guide', buildGuide],
   ['report', buildReport],
   ['programme', buildProgramme],
+  ['proposal', buildProposal],
 ]);
 
 export function registerDocumentBuilder(type, builder) {

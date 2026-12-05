@@ -929,17 +929,21 @@ body[data-paper="a5"] .cover-subtitle { font-size: 9.8pt; }
 body[data-paper="a5"] .prog-day-head { font-size: 9pt; margin: 3mm 0 1.4mm; }
 .prog-timetable .col-time {
   width: 18mm;
+  white-space: nowrap;
+}
+.prog-timetable tbody td.col-time {
   font-weight: 700;
   color: var(--doc-heading);
-  white-space: nowrap;
 }
 body[data-paper="a5"] .prog-timetable .col-time { width: 13mm; }
 .prog-timetable .col-hall {
   width: 28mm;
+}
+.prog-timetable tbody td.col-hall {
   color: var(--doc-muted);
 }
 body[data-paper="a5"] .prog-timetable .col-hall { width: 22mm; }
-.prog-timetable .col-session { font-weight: 600; color: var(--doc-heading); }
+.prog-timetable tbody td.col-session { font-weight: 600; color: var(--doc-heading); }
 .prog-track {
   display: inline-block;
   margin-left: 2mm;
@@ -1069,8 +1073,10 @@ body[data-paper="a5"] .cover-stamp { font-size: 6.8pt; padding: 1.2mm 2.8mm; }
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 3.5mm;
-  margin: 4mm 0;
+  margin: 0 0 4.5mm;
 }
+.doc-metrics.cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.doc-metrics.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .doc-metric-card {
   background: var(--doc-surface);
   border: 0.35mm solid var(--doc-hair);
@@ -1081,6 +1087,7 @@ body[data-paper="a5"] .cover-stamp { font-size: 6.8pt; padding: 1.2mm 2.8mm; }
 }
 .doc-metric-val {
   display: block;
+  font-family: var(--doc-display);
   font-size: 15pt;
   font-weight: 700;
   color: var(--doc-heading);
@@ -1117,6 +1124,7 @@ body[data-paper="a5"] .cover-stamp { font-size: 6.8pt; padding: 1.2mm 2.8mm; }
 .tier-badge {
   display: inline-block;
   align-self: flex-start;
+  font-family: var(--doc-display);
   font-size: 7pt;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -1129,6 +1137,7 @@ body[data-paper="a5"] .cover-stamp { font-size: 6.8pt; padding: 1.2mm 2.8mm; }
 }
 .tier-name {
   margin: 0 0 1mm;
+  font-family: var(--doc-display);
   font-size: 11pt;
   font-weight: 700;
   color: var(--doc-heading);
@@ -1136,6 +1145,7 @@ body[data-paper="a5"] .cover-stamp { font-size: 6.8pt; padding: 1.2mm 2.8mm; }
 .doc-tier-card.is-featured .tier-name { color: #FFFFFF; }
 .tier-amount {
   margin: 0 0 2.5mm;
+  font-family: var(--doc-display);
   font-size: 13pt;
   font-weight: 700;
   color: var(--doc-accent);

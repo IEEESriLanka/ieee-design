@@ -70,6 +70,11 @@ The table below records twenty-five representative technical sessions and outrea
 | SL-23 | Open Source Telemetry Workshop | Computer Chapter | November | 148 |
 | SL-24 | Regional Volunteer Handover Forum | Section ExCom | December | 195 |
 | SL-25 | Annual General Meeting and Assembly | IEEE Sri Lanka Section | December | 310 |
+| SL-26 | Young Professionals Mentorship Mixer | YP Affinity Group | December | 140 |
+| SL-27 | Student Branch Webmasters Clinic | Editorial Committee | December | 115 |
+| SL-28 | Year-End Technical Standards Briefing | Standards Group | December | 98 |
+
+All twenty-eight programmes recorded complete attendance rosters and speaker summaries in IEEE vTools Events prior to year-end reconciliation.
 
 ## Volunteer Governance and Outlook
 

@@ -90,6 +90,18 @@ Every template and treatment is approved by Sachintha (the Section Editor) at fu
 | document | ieee-master | guide | blue | 2026-12-05 | Sachintha Wickramasinghe |
 | document | ieee-sri-lanka-section | guide | editorial | 2026-12-05 | Sachintha Wickramasinghe |
 | document | ieee-sri-lanka-section | guide | navy | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-master | report | dark | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-master | report | light | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-sri-lanka-section | report | navy | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-sri-lanka-section | report | light | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-master | programme | blue | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-master | programme | clean | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-sri-lanka-section | programme | navy | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-sri-lanka-section | programme | light | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-master | proposal | blue | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-master | proposal | clean | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-sri-lanka-section | proposal | navy | 2026-12-05 | Sachintha Wickramasinghe |
+| document | ieee-sri-lanka-section | proposal | light | 2026-12-05 | Sachintha Wickramasinghe |
 
 Approval as given, 2026-12-03, for the flyer sheets of both profiles (post and story, tiles A to L): "Approve all 24".
 
@@ -98,6 +110,8 @@ Approval as given, 2026-12-04, for the poster, certificate, LinkedIn card and sl
 Approval as given, 2026-12-04, for the speaker lineup event flyer sheets (post and story, 4-speaker, 6-speaker and 3-speaker lead-promoted with portraits across all six event treatments) and the event flyer background visual sheets (auto atmosphere/banner and full atmosphere across all six event treatments) of both profiles on the New Flyers Review Board, plus the updated design.ieee.lk header, footer and Get the kit UI: "approve and start with next steps! get them done and deploy!".
 
 Approval as given, 2026-12-05, for Plan 2 Approval Stop 1 (Letter and Quick guide, 8 treatments across both profiles, rendered from vector PDFs at 150 dpi): "approve".
+
+Approval as given, 2026-12-05, for Plan 2 Approval Stop 2 (Report, Programme in A4 and A5, and Proposal, 12 treatments across 16 paper variants in both profiles, rendered from vector PDFs at 150 dpi): "approve!".
 
 ## Website
 

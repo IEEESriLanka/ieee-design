@@ -75,6 +75,11 @@ The ledger below lists twenty-five branch workshops, study groups and technical 
 | EX-23 | Open Hardware Showcase | Hardware | November | 160 |
 | EX-24 | New Member Orientation | Membership | December | 150 |
 | EX-25 | Branch Annual General Meeting | Governance | December | 175 |
+| EX-26 | Embedded Firmware Testing Clinic | Embedded | December | 84 |
+| EX-27 | Technical Documentation Workshop | Publications | December | 92 |
+| EX-28 | Year-End Volunteer Recognition Evening | Branch ExCom | December | 160 |
+
+Attendance across all twenty-eight sessions was recorded through vTools Events and verified by the Student Branch Secretary prior to handover.
 
 ## Priorities for 2028
 
