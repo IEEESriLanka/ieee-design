@@ -1,0 +1,192 @@
+/* The home page: a centred headline over a full-width stage where real flyers made with the
+   kit turn on a ring seen through a wide lens (site/warp-carousel.js), then the sections in a
+   centred column. Page chrome only: it never becomes a PDF or an image. */
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The home page runs edge to edge; every block but the hero keeps the reading column. */
+.page-home .page { max-width: none; padding-inline: 0; padding-top: 0; gap: clamp(56px, 8vw, 120px); }
+.page-home .page > :not(.hero) { width: min(1200px, 100% - 2 * max(var(--gutter), 2.5vw)); margin-inline: auto; }
+
+/* The page glow sits behind the headline, centred, and ends on the ground before the stage. */
+.page-home .site-main::before {
+  left: 50%; translate: -50% 0; width: min(1500px, 100%); height: 520px;
+  background: radial-gradient(farthest-side at 50% 34%, var(--glow) 0%, var(--ground) 100%);
+}
+.page-home .site-main::after { top: 1240px; }
+
+/* ------------------------------------------------------------------ the headline */
+.hero { display: grid; justify-items: center; text-align: center; padding-top: clamp(28px, 4.4vw, 64px); }
+.hero .page-head { width: min(1040px, 100% - 2 * max(var(--gutter), 2.5vw)); display: grid; justify-items: center; }
+.hero .kicker {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
+  padding: 6px 14px 6px 10px; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; text-transform: none;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--hair);
+}
+.hero .kicker::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #00B5E2; box-shadow: 0 0 0 3px var(--pill); }
+.hero h1 {
+  font-size: clamp(2.6rem, 1rem + 5.2vw, 5.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.042em;
+  font-weight: 700;
+  max-width: 15ch;
+  text-wrap: balance;
+}
+.hero .lead {
+  margin-top: clamp(18px, 2vw, 26px);
+  font-size: clamp(1.08rem, 0.95rem + 0.5vw, 1.32rem);
+  line-height: 1.5;
+  letter-spacing: -0.005em;
+  color: var(--muted);
+  max-width: 58ch;
+}
+.hero .actions { margin-top: clamp(24px, 2.6vw, 34px); justify-content: center; }
+.hero .actions .btn { min-height: 48px; padding: 12px 24px; font-size: 1rem; }
+
+/* ------------------------------------------------------------------ the stage */
+.warp { width: 100%; margin-top: clamp(16px, 3vw, 36px); display: grid; justify-items: center; }
+.warp-stage {
+  --warp-ground: var(--ground);
+  position: relative;
+  width: 100%;
+  height: clamp(340px, 40vw, 600px);
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+  overflow: clip;
+}
+:root[data-theme="dark"] .warp-stage { --warp-ground: #000A27; }
+.warp[data-dragging] .warp-stage { cursor: grabbing; }
+.warp-stage:focus-visible { box-shadow: inset 0 0 0 3px var(--focus); border-radius: 18px; }
+.warp-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2;
+  /* The stage melts into the page above and below, so the ring floats on the ground. */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 6%, #000 94%, transparent 100%);
+  opacity: 0;
+}
+.warp[data-live] .warp-canvas { opacity: 1; }
+.warp[data-live][data-mode="gl"] .warp-still { visibility: hidden; transition: visibility 0s 700ms; }
+
+/* The light ring (no WebGL 2, a software renderer, or a slow device): the still's own figures
+   turn on the same ring as CSS 3D transforms (warp-carousel.js writes each one's pose). */
+.warp-still.is-ring { transform-style: preserve-3d; }
+.warp-still.is-ring figure {
+  display: block; left: 50%; top: 50%; width: var(--card-w); height: var(--card-h); aspect-ratio: auto;
+  margin: calc(var(--card-h) / -2) 0 0 calc(var(--card-w) / -2);
+  transform: none; visibility: hidden; backface-visibility: visible; will-change: transform;
+}
+.warp-still.is-ring img { box-shadow: 0 0 0 1px var(--hair); }
+
+/* The light the card in front casts above and below the ring (the lens draws its own). */
+@property --warp-glow { syntax: "<color>"; inherits: true; initial-value: #00B5E2; }
+.warp-stage::before, .warp-stage::after {
+  content: ""; position: absolute; z-index: 0; left: 50%; translate: -50% 0;
+  width: min(64%, 520px); height: 34px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--warp-glow), transparent);
+  filter: blur(10px);
+}
+.warp-stage::before { top: 3%; }
+.warp-stage::after { bottom: 3%; }
+
+/* The still: the same flyers fanned out, what the page shows before the ring turns (and
+   without script). Each is 4:5, sized from the stage's height. */
+.warp-still { position: absolute; inset: 0; z-index: 1; perspective: 1100px; }
+.warp-still figure { display: none; margin: 0; position: absolute; left: 50%; top: 50%; height: 74%; aspect-ratio: 4 / 5; }
+.warp-still figure[class^="still-"] { display: block; }
+.warp-still img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; box-shadow: 0 30px 60px -30px #0A2540, 0 0 0 1px var(--hair); }
+:root[data-theme="dark"] .warp-still img { box-shadow: 0 30px 60px -30px #000411, 0 0 0 1px var(--hair); }
+.warp-still .still-1 { z-index: 5; transform: translate(-50%, -50%); }
+.warp-still .still-2 { z-index: 4; transform: translate(calc(-50% - 74%), -50%) rotateY(42deg) scale(0.9); }
+.warp-still .still-3 { z-index: 4; transform: translate(calc(-50% + 74%), -50%) rotateY(-42deg) scale(0.9); }
+.warp-still .still-4 { z-index: 3; transform: translate(calc(-50% - 128%), -50%) rotateY(58deg) scale(0.8); }
+.warp-still .still-5 { z-index: 3; transform: translate(calc(-50% + 128%), -50%) rotateY(-58deg) scale(0.8); }
+@media (max-width: 700px) {
+  .warp-still .still-2 { transform: translate(calc(-50% - 50%), -50%) rotateY(40deg) scale(0.8); }
+  .warp-still .still-3 { transform: translate(calc(-50% + 50%), -50%) rotateY(-40deg) scale(0.8); }
+  .warp-still .still-4, .warp-still .still-5 { display: none; }
+}
+
+/* The bar under the stage: what is in front, and the controls (pause first among equals:
+   anything that moves on its own for more than five seconds can be stopped, WCAG 2.2.2). */
+.warp-bar {
+  width: min(1200px, 100% - 2 * max(var(--gutter), 2.5vw));
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: clamp(4px, 1vw, 12px);
+}
+.warp-caption { display: grid; gap: 2px; min-width: 0; text-align: left; }
+.warp-caption-k { font-size: 0.78rem; font-weight: 600; color: var(--muted); letter-spacing: 0.01em; }
+.warp-caption-v { font-size: 0.98rem; font-weight: 600; color: var(--ink); letter-spacing: -0.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.warp-controls { display: flex; gap: 8px; flex: none; }
+.warp-btn {
+  inline-size: 42px; block-size: 42px; border-radius: 50%;
+  display: inline-grid; place-items: center; padding: 0; cursor: pointer;
+  border: 1px solid var(--hair); background: var(--surface); color: var(--ink);
+}
+.warp-btn:hover { border-color: var(--hair-strong); background: var(--btn2-hover); color: var(--link); }
+.warp-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.warp-btn .warp-icon-play { fill: currentColor; stroke: none; display: none; }
+.warp[data-paused] .warp-icon-pause { display: none; }
+.warp[data-paused] .warp-icon-play { display: block; }
+/* Without script the controls have nothing to drive. */
+:root:not(.js) .warp-controls { display: none; }
+
+/* ------------------------------------------------------------------ the sections below */
+.page-home .section-head { gap: 10px; margin-bottom: clamp(20px, 2.4vw, 32px); }
+.page-home .section-head h2,
+.page-home .studio-section-head h2 {
+  font-size: clamp(2rem, 1.1rem + 3vw, 3.4rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  max-width: 20ch;
+  text-wrap: balance;
+}
+.page-home .section-head p { font-size: clamp(1rem, 0.95rem + 0.25vw, 1.12rem); line-height: 1.55; }
+
+/* How it works: three steps on hairlines, the numbers set large and quiet, not boxed. */
+.page-home .workflow-steps { gap: clamp(22px, 3vw, 44px); }
+.page-home .workflow-steps li {
+  background: none; border: 0; border-top: 1px solid var(--hair-strong); border-radius: 0;
+  padding: clamp(18px, 2vw, 26px) 0 0; gap: 8px;
+}
+.page-home .wf-num {
+  display: block; width: auto; height: auto; border-radius: 0; background: none;
+  font-size: clamp(2.6rem, 2rem + 2vw, 3.8rem); font-weight: 400; line-height: 1; letter-spacing: -0.05em;
+  color: var(--link);
+}
+.page-home .workflow-steps h3 { font-size: clamp(1.15rem, 1.05rem + 0.4vw, 1.35rem); letter-spacing: -0.015em; }
+
+/* The formats: a shelf of glass folders. Three across on a wide screen, two on a tablet, and a
+   row that scrolls sideways on a phone. */
+.folder-shelf {
+  display: flex; flex-wrap: wrap; justify-content: center;
+  gap: clamp(28px, 4vw, 56px) clamp(20px, 3vw, 48px);
+  padding-top: clamp(40px, 5vw, 70px);
+}
+.folder-shelf .gf-root { --gf-k: 0.94; }
+@media (max-width: 1100px) { .folder-shelf .gf-root { --gf-k: 0.86; } }
+@media (max-width: 700px) {
+  .folder-shelf {
+    flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory; scroll-padding-inline: max(var(--gutter), 2.5vw);
+    margin-inline: calc(-1 * max(var(--gutter), 2.5vw)); padding-inline: max(var(--gutter), 2.5vw);
+    padding-bottom: 8px; scrollbar-width: none;
+  }
+  .folder-shelf::-webkit-scrollbar { display: none; }
+  .folder-shelf .gf-root { --gf-k: 0.8; scroll-snap-align: center; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .warp[data-live] .warp-canvas { transition: opacity 600ms var(--ease-out); }
+  .warp-stage { transition: --warp-glow 700ms var(--ease-out); }
+  .warp-btn { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform var(--spring-snappy-ms) var(--spring-snappy); }
+  .warp-btn:active { transform: scale(0.92); transition-duration: 90ms; }
+  .page-home .wf-num { transition: color 200ms ease; }
+}
+@media (max-width: 700px) {
+  .hero h1 { letter-spacing: -0.04em; }
+  .warp-caption-k { display: none; }
+}

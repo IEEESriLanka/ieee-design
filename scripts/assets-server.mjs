@@ -142,7 +142,8 @@ export function serveAssets({ dir, port = 0 }) {
       res.end();
       return;
     }
-    res.setHeader('Content-Type', TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream');
+    // A Content-Type from _headers wins, as it does on Cloudflare (the speculation rules file).
+    if (!res.hasHeader('Content-Type')) res.setHeader('Content-Type', TYPES[extname(file).toLowerCase()] ?? 'application/octet-stream');
     res.end(req.method === 'HEAD' ? undefined : readFileSync(file));
   });
   return new Promise((resolve, reject) => {

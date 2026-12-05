@@ -1,0 +1,34 @@
+{
+  "prerender": [
+    {
+      "source": "document",
+      "where": {
+        "and": [
+          {
+            "href_matches": "/*"
+          },
+          {
+            "not": {
+              "href_matches": "/studio/*"
+            }
+          },
+          {
+            "not": {
+              "selector_matches": "[target], [download], [rel~=nofollow]"
+            }
+          }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ],
+  "prefetch": [
+    {
+      "source": "document",
+      "where": {
+        "href_matches": "/studio/*"
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}

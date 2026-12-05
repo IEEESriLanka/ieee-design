@@ -8,6 +8,7 @@ This is the IEEE Design Kit (IEEESriLanka/ieee-design): an in-browser design eng
 2. `README.md`: setup, every gate, local render, the approval flow, the website build, deploy.
 3. `docs/design.md` (the spec) and `docs/plans/roadmap.md` (five plans; Plan 1 is done, Plans 2 to 5 are not written yet).
 4. `docs/decisions.md` (why the code is the way it is) and `docs/approvals.md` (what Sachintha approved, exactly as he said it).
+5. `docs/site-look.md` before any change to the website or studio chrome: the header, menu, page transitions, home page components, motion tokens, and the rules that keep them working. New site pages and sections join that look.
 
 ## Rules that bind every change
 

@@ -21,8 +21,8 @@ function fakeDist() {
   return dir;
 }
 
-const HERO = 'flyer/ieee-sri-lanka-section/event-navy.webp';
-const withoutHero = () => readApprovals().filter((r) => !(r.piece === 'flyer' && r.profile === 'ieee-sri-lanka-section' && r.template === 'event' && r.treatment === 'navy'));
+const HERO = 'flyer/ieee-sri-lanka-section/event-date.webp';
+const withoutHero = () => readApprovals().filter((r) => !(r.piece === 'flyer' && r.profile === 'ieee-sri-lanka-section' && r.template === 'event' && r.treatment === 'date'));
 
 test('a hero treatment pulled for re-approval: the non-strict build leaves it out and still writes every page', () => {
   const dir = fakeDist();
@@ -31,9 +31,13 @@ test('a hero treatment pulled for re-approval: the non-strict build leaves it ou
     const routes = buildSite({ outDir: dir, strict: false, log: (m) => logs.push(m), approvals: withoutHero() });
     assert.equal(routes.length, 18);
     const home = readFileSync(join(dir, 'index.html'), 'utf8');
-    assert.ok(!home.includes(HERO), 'the pulled treatment is not in the hero');
-    assert.ok(home.includes('flyer/ieee-master/person-portrait.webp'), 'the other hero images stay');
-    assert.match(home, /aria-label="Two designs made with the kit: a speaker flyer and a LinkedIn event card"/, 'the label counts the designs shown');
+    const block = (start) => home.slice(home.indexOf(start), home.indexOf('</section>', home.indexOf(start)));
+    const hero = block('<section class="hero"');
+    assert.ok(!hero.includes(HERO), 'the pulled treatment is not in the hero');
+    assert.ok(!block('<div class="folder-shelf">').includes(HERO), 'nor in the flyer folder');
+    assert.ok(hero.includes('flyer/ieee-master/event-calendar.webp'), 'the other hero images stay');
+    // The ring's first card, and the caption that names it, move on to the next approved flyer.
+    assert.match(home, /data-warp-caption aria-live="polite">Calendar event flyer, IEEE master brand</, 'the caption names the card in front');
     assert.ok(logs.some((m) => m.includes('hero images that are not approved') && m.includes(HERO)), logs.join('\n'));
   } finally {
     rmSync(dir, { recursive: true, force: true });

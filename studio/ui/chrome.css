@@ -78,9 +78,28 @@
   --gutter: 16px;
   --font: "Outfit", Verdana, Arial, sans-serif;
   --font-head: "Outfit", Verdana, Arial, sans-serif;
-  /* Motion: crisp ease-out curve for chrome entrances and pointer interactions. */
+  /* Motion. --ease-out for colour and small chrome changes. The springs are step responses
+     sampled into linear(), after Apple's damping-and-response springs (WWDC 2018, "Designing
+     Fluid Interfaces"): critically damped by default, a little bounce only where something
+     was thrown or dropped. Each one's duration is its settle time; keep them paired. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --spring-snappy: linear(0, 0.0299, 0.1006, 0.1915, 0.2891, 0.3854, 0.4755, 0.5572, 0.6294, 0.692, 0.7457, 0.7911, 0.8292, 0.8609, 0.8871, 0.9087, 0.9264, 0.9407, 0.9524, 0.9619, 0.9695, 0.9757, 0.9806, 0.9846, 0.9878, 0.9903, 0.9923, 0.9939, 0.9952, 0.9962, 0.997, 0.9976, 1);
+  --spring-snappy-ms: 435ms;
+  --spring-smooth: linear(0, 0.0297, 0.1002, 0.1907, 0.288, 0.3841, 0.4741, 0.5557, 0.6279, 0.6906, 0.7443, 0.7898, 0.828, 0.8598, 0.8862, 0.9079, 0.9256, 0.9401, 0.9519, 0.9615, 0.9692, 0.9754, 0.9804, 0.9844, 0.9876, 0.9901, 0.9922, 0.9938, 0.9951, 0.9961, 0.9969, 0.9976, 1);
+  --spring-smooth-ms: 610ms;
+  --spring-sheet: linear(0, 0.0278, 0.0962, 0.1875, 0.289, 0.3918, 0.4902, 0.5806, 0.6611, 0.731, 0.7904, 0.8399, 0.8803, 0.9129, 0.9385, 0.9584, 0.9735, 0.9846, 0.9927, 0.9983, 1.0021, 1.0044, 1.0057, 1.0062, 1.0063, 1.0059, 1.0054, 1.0048, 1.0042, 1.0035, 1.0029, 1.0024, 1);
+  --spring-sheet-ms: 490ms;
+  --spring-bouncy: linear(0, 0.0125, 0.0459, 0.0946, 0.1539, 0.2201, 0.29, 0.361, 0.4312, 0.4992, 0.5637, 0.624, 0.6797, 0.7304, 0.776, 0.8167, 0.8525, 0.8837, 0.9106, 0.9336, 0.9529, 0.969, 0.9821, 0.9927, 1.0011, 1.0076, 1.0124, 1.0158, 1.018, 1.0193, 1.0199, 1.0198, 1.0193, 1.0185, 1.0173, 1.0161, 1.0147, 1.0133, 1.0119, 1.0105, 1.0092, 1.008, 1.0068, 1.0058, 1.0048, 1.004, 1.0032, 1.0026, 1);
+  --spring-bouncy-ms: 530ms;
   --header-height: 74px;
+  /* The header's glass: a light material over the page, a bright top edge where light catches
+     it. Page chrome only, never a piece, so it may be see-through. */
+  --material: rgba(255, 255, 255, 0.74);
+  --material-edge: rgba(255, 255, 255, 0.9);
+  --material-line: rgba(11, 31, 56, 0.1);
+  --material-shadow: 0 1px 0 0 var(--material-edge) inset, 0 0 0 1px var(--material-line), 0 18px 40px -18px rgba(10, 37, 64, 0.32), 0 2px 6px -2px rgba(10, 37, 64, 0.08);
+  --lens: #E2ECF5;
+  --scrim: rgba(0, 10, 39, 0.26);
 }
 
 /* Dark: the Section's navy grounds, only when chosen with the theme toggle. Text pairs are WCAG AA. */
@@ -123,6 +142,17 @@
   --footer-link: #C8DDF2;
   --social-bg: #0D2749;
   --social-ink: #D8ECFC;
+  --material: rgba(7, 27, 54, 0.72);
+  --material-edge: rgba(140, 203, 245, 0.16);
+  --material-line: rgba(140, 203, 245, 0.14);
+  --material-shadow: 0 1px 0 0 var(--material-edge) inset, 0 0 0 1px var(--material-line), 0 22px 44px -18px rgba(0, 4, 17, 0.9);
+  --lens: #12305A;
+  --scrim: rgba(0, 4, 17, 0.5);
+}
+/* Less see-through for those who ask for it: the glass turns solid. */
+@media (prefers-reduced-transparency: reduce) {
+  :root { --material: #FFFFFF; }
+  :root[data-theme="dark"] { --material: #071B36; }
 }
 
 /* Lockup and theme icons follow the theme in force. */
@@ -196,9 +226,11 @@ p { margin: 0; }
 }
 
 /* ------------------------------------------------------------------ state-aware sticky header
-   Constant outer height (74 px desktop, 64 px mobile) and constant inner bar geometry guarantee
-   CLS = 0: at top of page .site-header-backdrop fills 100% width with a hairline border; once
-   stuck, the backdrop fades out and .site-header-bar floats down via transform as a rounded pill. */
+   Constant outer height (74 px desktop, 64 px mobile) and constant inner bar geometry keep
+   CLS at 0. At the top of a page the bar sits flush on the page ground, part of the page. Once
+   content scrolls under it, it lifts into a floating glass capsule: a translucent material
+   with a bright top edge, blurring what passes beneath (Apple's toolbar material), moved by
+   transform only. */
 .header-sentinel { height: 1px; margin-top: -1px; pointer-events: none; }
 .site-header {
   position: sticky;
@@ -212,8 +244,7 @@ p { margin: 0; }
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: var(--header);
-  border-bottom: 1px solid var(--hair);
+  background: var(--ground);
   pointer-events: none;
   opacity: 1;
 }
@@ -223,11 +254,25 @@ p { margin: 0; }
   block-size: calc(100% - 1px);
   inline-size: min(1260px, calc(100% - 24px));
   margin-inline: auto;
-  background: var(--header);
-  border: 1px solid transparent;
-  border-radius: 20px;
+  border-radius: 22px;
   display: flex;
   align-items: center;
+  isolation: isolate;
+}
+/* The material lives on its own layer, so the bar's contents never inherit the blur. */
+.site-header-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--material);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(180%);
+  box-shadow: var(--material-shadow);
+  opacity: 0;
+  transform: scale(0.985);
+  pointer-events: none;
 }
 .site-header-inner {
   inline-size: 100%;
@@ -237,96 +282,99 @@ p { margin: 0; }
   justify-content: space-between;
   gap: 14px;
 }
-.brand-group { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; min-width: 0; flex-shrink: 0; }
+.brand-group { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); text-decoration: none; min-width: 0; flex-shrink: 0; border-radius: 10px; }
 .brand-logo { height: 30px; width: auto; display: block; }
 .brand-separator { width: 1px; height: 26px; background: var(--hair-strong); flex: none; }
-.brand-text { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.015em; white-space: nowrap; }
+.brand-text { font-family: var(--font-head); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.02em; white-space: nowrap; }
 
-.site-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.site-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .nav-cluster { position: relative; display: flex; align-items: center; }
 
-/* Navigation pill rail shared across site pages and studio quick links */
+/* The inline menu: quiet links on the glass, the current section on a solid IEEE Blue pill, and
+   a lens that glides under the pointer. The pill is a named view transition (nav-active), so
+   following a link slides it from the old section to the new one. */
 .site-nav {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   padding: 4px;
   border-radius: 999px;
-  background: var(--surface-2);
-  border: 1px solid var(--hair);
+  --lens-x: 0px;
+  --lens-w: 0px;
 }
 .site-nav a {
   position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  color: var(--ink);
+  color: var(--muted);
   text-decoration: none;
-  font-weight: 600;
-  font-size: 0.9rem;
-  padding: 7px 13px;
+  font-weight: 500;
+  font-size: 0.92rem;
+  letter-spacing: -0.005em;
+  padding: 8px 14px;
   border-radius: 999px;
   white-space: nowrap;
 }
-.site-nav a:hover { background: var(--btn2-hover); color: var(--link); }
-.site-nav a[aria-current="page"] {
-  background: var(--btn);
-  color: var(--btn-ink);
-  font-weight: 700;
-}
-.site-nav a[aria-current="page"]::before {
-  content: "";
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #7CCCF5;
-  flex: none;
-}
-
-/* ieee.lk signature angled cyan accent rail beneath desktop navigation at top of page */
-.nav-cyan-accent {
+.site-nav a:hover { color: var(--ink); }
+.site-nav .nav-text { position: relative; z-index: 1; }
+/* The current link carries the blue itself too (so its white text always has its ground, in
+   forced colours and for the contrast check); during a page change only the named pill shows,
+   so the blue slides rather than cross-fading in place. */
+.site-nav a[aria-current="page"] { color: var(--btn-ink); font-weight: 600; background: var(--btn); }
+html.vt-nav .site-nav a[aria-current="page"] { background: transparent; }
+.nav-active {
   position: absolute;
-  left: -10px;
-  right: 0;
-  bottom: -11px;
-  display: flex;
-  align-items: flex-end;
+  inset: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--btn);
+  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.22) inset, 0 6px 16px -8px #00629B;
+}
+:root[data-theme="dark"] .nav-active { box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.18) inset, 0 6px 16px -8px #000411; }
+.nav-lens {
+  position: absolute;
+  z-index: 0;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  inline-size: var(--lens-w);
+  translate: var(--lens-x) 0;
+  border-radius: 999px;
+  background: var(--lens);
+  opacity: 0;
+  scale: 0.92;
   pointer-events: none;
 }
-.nav-cyan-tick { flex: none; display: block; }
-.nav-cyan-line { block-size: 1.5px; inline-size: 100%; background: var(--cyan); margin-left: -0.5px; display: block; }
+.site-nav[data-lens] .nav-lens { opacity: 1; scale: 1; }
+.site-nav a:focus-visible { outline-offset: -2px; }
 
 .header-ieee-link {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   min-block-size: 38px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 999px;
-  border: 1px solid var(--hair);
-  background: var(--surface-2);
-  color: var(--link);
+  color: var(--muted);
   text-decoration: none;
-  font-weight: 700;
-  font-size: 0.86rem;
+  font-weight: 500;
+  font-size: 0.9rem;
   white-space: nowrap;
 }
 .header-ieee-link svg {
-  width: 14px;
-  height: 14px;
+  width: 15px;
+  height: 15px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex: none;
 }
-.header-ieee-link:hover {
-  border-color: var(--link);
-  background: var(--btn2-hover);
-  text-decoration: none;
-}
-.header-cta { min-height: 38px; padding: 7px 16px; font-size: 0.88rem; white-space: nowrap; }
+.header-ieee-link:hover { color: var(--link); text-decoration: none; background: var(--lens); }
+.header-cta { min-height: 38px; padding: 7px 17px; font-size: 0.9rem; white-space: nowrap; }
 .header-rules { min-height: 38px; padding: 7px 14px; font-size: 0.9rem; white-space: nowrap; }
 
 .icon-btn {
@@ -339,16 +387,21 @@ p { margin: 0; }
 .icon-btn:hover { border-color: var(--hair-strong); background: var(--btn2-hover); color: var(--link); }
 .icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; }
 .theme-icon { line-height: 0; }
+/* The theme toggle is a round icon button; its name stays for screen readers and as a tooltip. */
+.theme-toggle { padding: 0; inline-size: 38px; justify-content: center; border-color: transparent; background: transparent; color: var(--muted); }
+.theme-toggle:hover { background: var(--lens); border-color: transparent; color: var(--ink); }
+.theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-/* Compositor scroll-progress indicator inset cleanly inside the pill's rounded bottom edge */
+/* Compositor scroll-progress indicator inset inside the capsule's rounded bottom edge. */
 .scroll-progress-track {
   position: absolute;
-  inset-inline: 18px;
+  inset-inline: 22px;
   inset-block-end: 0;
-  block-size: 2.5px;
+  block-size: 2px;
   overflow: hidden;
   border-radius: 999px;
   pointer-events: none;
+  opacity: 0;
 }
 .scroll-progress {
   inline-size: 100%;
@@ -358,54 +411,106 @@ p { margin: 0; }
   transform: scaleX(0);
 }
 
-/* Stuck floating pill state (native scroll-state query + JS fallback class; zero layout shift) */
+/* The floating capsule (native scroll-state query, and the JS fallback class). */
 @container site-header scroll-state(stuck: top) {
   .site-header-backdrop { opacity: 0; }
-  .site-header-bar {
-    border-color: var(--hair-strong);
-    box-shadow: var(--header-shadow);
-    transform: translate3d(0, 10px, 0);
-  }
-  .nav-cyan-accent { opacity: 0; transform: translateY(-4px); }
+  .site-header-bar { transform: translate3d(0, 10px, 0); }
+  .site-header-bar::before { opacity: 1; transform: none; }
+  .scroll-progress-track { opacity: 1; }
 }
 .site-header.is-stuck .site-header-backdrop { opacity: 0; }
-.site-header.is-stuck .site-header-bar {
-  border-color: var(--hair-strong);
-  box-shadow: var(--header-shadow);
-  transform: translate3d(0, 10px, 0);
-}
-.site-header.is-stuck .nav-cyan-accent { opacity: 0; transform: translateY(-4px); }
+.site-header.is-stuck .site-header-bar { transform: translate3d(0, 10px, 0); }
+.site-header.is-stuck .site-header-bar::before { opacity: 1; transform: none; }
+.site-header.is-stuck .scroll-progress-track { opacity: 1; }
 
-@media (max-width: 1220px) {
-  .site-actions .header-cta { display: none; }
+/* ------------------------------------------------------------------ the narrow screen menu
+   A <details>, so it opens without script. Open, it drops a glass sheet from the capsule, the
+   links settle in one after another, and the page behind dims. */
+.site-menu { position: static; display: none; }
+.site-menu summary {
+  list-style: none; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-block-size: 38px; min-inline-size: 38px;
+  border: 0; background: transparent; color: var(--ink);
+  border-radius: 999px; padding: 7px 12px 7px 9px; font-size: 0.92rem; font-weight: 600;
+}
+.site-menu summary::-webkit-details-marker { display: none; }
+.site-menu summary:hover, .site-menu[open] summary { background: var(--lens); }
+.menu-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; display: block; overflow: visible; }
+.menu-icon path { transform-box: fill-box; transform-origin: center; }
+.site-menu[open] .bar-a { transform: translateY(3px) rotate(45deg); }
+.site-menu[open] .bar-b { transform: translateY(-3px) rotate(-45deg); }
+.menu-sheet {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 8px);
+  z-index: 15;
+  border-radius: 22px;
+  background: var(--material);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--material-shadow);
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+  transform-origin: 90% 0;
+}
+/* Closed, the sheet has no box at all (a closed <details> still lays its content out). */
+.site-menu:not([open]) .menu-sheet { display: none; }
+.menu-sheet nav { display: grid; gap: 2px; }
+.menu-sheet nav a {
+  display: flex; align-items: center; justify-content: space-between;
+  min-block-size: 50px;
+  color: var(--ink); text-decoration: none; font-weight: 600; font-size: 1.18rem; letter-spacing: -0.015em;
+  padding: 10px 16px; border-radius: 14px;
+}
+.menu-sheet nav a:hover { background: var(--lens); }
+.menu-sheet nav a[aria-current="page"] { background: var(--btn); color: var(--btn-ink); }
+.menu-sheet nav a[aria-current="page"]::after {
+  content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7CCCF5; flex: none;
+}
+.menu-extras { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; border-top: 1px solid var(--hair); margin-top: 4px; }
+.menu-extras .btn { flex: 1; }
+.menu-ext { display: inline-flex; align-items: center; gap: 4px; padding: 10px 14px; color: var(--link); font-weight: 600; text-decoration: none; border-radius: 999px; }
+.menu-ext svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.menu-ext:hover { background: var(--lens); }
+/* The page dims behind the open sheet (under the header, which stays bright). */
+html[data-menu-open] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 39;
+  background: var(--scrim);
 }
 @media (max-width: 960px) {
+  .site-menu { display: block; }
   .nav-cluster { position: static; }
-  .site-nav, .nav-cyan-accent { display: none; }
+  .site-nav { display: none; }
+}
+
+@media (max-width: 1100px) {
+  .site-actions .header-cta { display: none; }
 }
 @media (max-width: 760px) {
   :root { --header-height: 64px; }
-  .site-header-bar { inline-size: calc(100% - 16px); border-radius: 16px; }
+  .site-header-bar { inline-size: calc(100% - 16px); border-radius: 18px; }
   .site-header-inner { padding-inline: 10px; gap: 8px; }
-  .scroll-progress-track { inset-inline: 14px; }
+  .scroll-progress-track { inset-inline: 16px; }
   .brand-logo { height: 24px; }
   .brand-text { font-size: 0.98rem; }
   .brand-group { gap: 8px; }
-  .site-actions { gap: 6px; }
-  .header-ieee-link { padding: 5px 10px; font-size: 0.82rem; gap: 4px; min-block-size: 36px; }
-  .header-ieee-link svg { width: 13px; height: 13px; }
-  .theme-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .icon-btn { padding: 8px; min-block-size: 36px; min-inline-size: 36px; justify-content: center; }
+  .site-actions { gap: 4px; }
+  .header-ieee-link { display: none; }
+  .site-menu .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .site-menu summary { padding: 8px; }
+  .menu-sheet { border-radius: 18px; }
 }
 @media (max-width: 520px) {
   .brand-separator, .brand-text { display: none; }
 }
 @media (max-width: 420px) {
   .site-header-inner { padding-inline: 8px; gap: 6px; }
-  .brand-logo { height: 20px; }
-  .site-actions { gap: 5px; }
-  .header-ieee-link { padding: 4px 8px; font-size: 0.78rem; min-block-size: 34px; }
-  .header-ieee-link svg { width: 11px; height: 11px; }
+  .brand-logo { height: 21px; }
 }
 
 /* ------------------------------------------------------------------ cards and type */
@@ -578,25 +683,65 @@ p { margin: 0; }
 /* ------------------------------------------------------------------ motion
    Page chrome only (it never becomes a PDF or an image). Compositor-friendly transforms and
    opacity only. Every animation sits behind prefers-reduced-motion: no-preference so reduced
-   motion gets zero animations and instant state changes. */
+   motion gets zero animations and instant state changes. Things a pointer moves follow the
+   spring curves (tokens above); the rest uses --ease-out. */
+:root { --vt-x: 0; --vt-y: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  /* Cross-document view transitions for seamless MPA navigation across design.ieee.lk */
+  /* Page changes are cross-document view transitions. The IEEE bar and the header stay put
+     (named, so they are not part of the page that moves), the active pill in the menu slides
+     to its new section, and the page itself hands over in the direction the visitor moved
+     through the site's sections (public/theme-init.js names it forward or back). */
   @view-transition { navigation: auto; }
-  .site-header { view-transition-name: site-header; }
-  ::view-transition-old(root) { animation: vt-fade-out 240ms var(--ease-out) both; }
-  ::view-transition-new(root) { animation: vt-fade-in 300ms var(--ease-out) both; }
+  /* Named only while a page change runs (public/theme-init.js sets vt-nav): a named element is
+     a backdrop root, so a header named all the time could not blur the page under its glass. */
+  html.vt-nav .ieee-meta-nav { view-transition-name: meta-nav; }
+  html.vt-nav .site-header { view-transition-name: site-header; }
+  html.vt-nav .nav-active { view-transition-name: nav-active; }
+  html:active-view-transition-type(forward) { --vt-x: 1; --vt-y: 0; }
+  html:active-view-transition-type(back) { --vt-x: -1; --vt-y: 0; }
+  ::view-transition-group(*) { animation-duration: var(--spring-smooth-ms); animation-timing-function: var(--spring-smooth); }
+  ::view-transition-old(root) { animation: vt-out 200ms cubic-bezier(0.4, 0, 1, 1) both; }
+  ::view-transition-new(root) { animation: vt-in var(--spring-smooth-ms) var(--spring-smooth) 50ms both; }
+  ::view-transition-group(nav-active) { animation-duration: var(--spring-bouncy-ms); animation-timing-function: var(--spring-bouncy); }
+  ::view-transition-old(nav-active) { display: none; }
+  ::view-transition-new(nav-active) { animation: none; block-size: 100%; inline-size: 100%; }
+  ::view-transition-old(site-header), ::view-transition-new(site-header) { animation-duration: 240ms; }
+
+  /* The theme toggle: the new theme spreads out from the button (header.js sets the centre
+     and reach). Nothing else moves while it does. */
+  html.theme-switching .ieee-meta-nav, html.theme-switching .site-header, html.theme-switching .nav-active { view-transition-name: none; }
+  html.theme-switching::view-transition-old(root) { animation: none; }
+  html.theme-switching::view-transition-new(root) { animation: theme-reveal 640ms var(--ease-out) both; }
 
   .site-header-backdrop { transition: opacity 260ms var(--ease-out); }
-  .site-header-bar {
-    transition: transform 320ms var(--ease-out), box-shadow 320ms var(--ease-out), border-color 240ms ease;
+  .site-header-bar { transition: transform var(--spring-smooth-ms) var(--spring-smooth); }
+  .site-header-bar::before { transition: opacity 280ms var(--ease-out), transform var(--spring-smooth-ms) var(--spring-smooth); }
+  .scroll-progress-track { transition: opacity 280ms var(--ease-out); }
+  .nav-lens {
+    transition: translate var(--spring-snappy-ms) var(--spring-snappy), inline-size var(--spring-snappy-ms) var(--spring-snappy),
+      opacity 200ms var(--ease-out), scale 260ms var(--ease-out);
   }
-  .nav-cyan-accent { transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out); }
-  .btn, .icon-btn, .social-btn, .footer-top-btn, .site-nav a, .header-ieee-link {
-    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform 200ms var(--ease-out);
+  .site-nav a, .header-ieee-link, .theme-toggle { transition: color 160ms ease, background-color 160ms ease; }
+  .menu-icon path { transition: transform var(--spring-snappy-ms) var(--spring-snappy); }
+
+  /* The sheet drops from the capsule and the links settle one after another. */
+  .site-menu[open] .menu-sheet { transition: opacity 220ms var(--ease-out), transform var(--spring-sheet-ms) var(--spring-sheet); }
+  .site-menu[open] .menu-sheet nav a, .site-menu[open] .menu-extras {
+    transition: opacity 260ms var(--ease-out) calc(var(--i, 0) * 32ms + 50ms), transform var(--spring-sheet-ms) var(--spring-sheet) calc(var(--i, 0) * 32ms + 50ms), background-color 160ms ease;
+  }
+  @starting-style {
+    .site-menu[open] .menu-sheet { opacity: 0; transform: translate3d(0, -10px, 0) scale(0.965); }
+    .site-menu[open] .menu-sheet nav a, .site-menu[open] .menu-extras { opacity: 0; transform: translate3d(0, -10px, 0); }
+  }
+  html[data-menu-open] body::after { animation: scrim-in 260ms var(--ease-out) both; }
+
+  .btn, .icon-btn, .social-btn, .footer-top-btn {
+    transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, transform var(--spring-snappy-ms) var(--spring-snappy);
   }
   .footer-col a { transition: color 160ms ease, transform 200ms var(--ease-out); }
-  .theme-icon svg, .header-ieee-link svg { transition: transform 280ms var(--ease-out); }
-  .btn:active:not(:disabled), .icon-btn:active, .social-btn:active, .footer-top-btn:active, .header-ieee-link:active { transform: scale(0.96); }
+  .theme-icon svg, .header-ieee-link svg, .menu-ext svg { transition: transform var(--spring-snappy-ms) var(--spring-snappy); }
+  /* Feedback on the press, at once (Apple: respond on pointer down, not on release). */
+  .btn:active:not(:disabled), .icon-btn:active, .social-btn:active, .footer-top-btn:active { transform: scale(0.96); transition-duration: 90ms; }
   .brand-logo { transition: transform 240ms var(--ease-out); }
 
   /* Native compositor scroll-driven progress indicator where supported */
@@ -608,11 +753,11 @@ p { margin: 0; }
   }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
-  .btn:hover:not(:disabled), .icon-btn:hover, .footer-top-btn:hover, .header-ieee-link:hover { transform: translateY(-2px); }
-  .btn:active:not(:disabled), .icon-btn:active, .footer-top-btn:active, .header-ieee-link:active { transform: translateY(0) scale(0.96); }
-  .header-ieee-link:hover svg { transform: translate(1.5px, -1.5px); }
-  .brand-group:hover .brand-logo { transform: scale(1.03); }
-  .theme-toggle:hover .theme-icon svg { transform: rotate(-16deg) scale(1.08); }
+  .btn:hover:not(:disabled), .footer-top-btn:hover { transform: translateY(-1px); }
+  .btn:active:not(:disabled), .footer-top-btn:active { transform: translateY(0) scale(0.96); }
+  .header-ieee-link:hover svg, .menu-ext:hover svg { transform: translate(1.5px, -1.5px); }
+  .brand-group:hover .brand-logo { transform: scale(1.02); }
+  .theme-toggle:hover .theme-icon svg { transform: rotate(-18deg) scale(1.08); }
   .social-btn:hover { transform: translateY(-3px) scale(1.06); }
   .footer-col a:hover { transform: translateX(4px); }
   .footer-top-btn:hover svg { transform: translateY(-2px); }
@@ -622,13 +767,18 @@ p { margin: 0; }
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
-@keyframes vt-fade-out {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-6px); }
+@keyframes vt-out {
+  to { opacity: 0; transform: translate3d(calc(var(--vt-x) * -36px), calc(var(--vt-y) * -6px), 0) scale(0.992); }
 }
-@keyframes vt-fade-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes vt-in {
+  from { opacity: 0; transform: translate3d(calc(var(--vt-x) * 52px), calc(var(--vt-y) * 14px), 0); }
+}
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--theme-x, 100%) var(--theme-y, 0)); }
+  to { clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 100%) var(--theme-y, 0)); }
+}
+@keyframes scrim-in {
+  from { opacity: 0; }
 }
 
 /* The slow drift of the two page glows (site.css and studio.css run them on their page ground). */

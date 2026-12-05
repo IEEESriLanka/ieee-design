@@ -8,7 +8,7 @@ import { getProfile } from '../engine/profiles/index.js';
 import { checkBrief, isSpeakerFlyer } from '../engine/rules.js';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { PIECES, briefSize, pieceSize, pieceSpec, sizeIds } from '../engine/pieces/registry.js';
-import { metaNav, siteHeader, wireTheme } from './ui/header.js';
+import { metaNav, siteHeader, siteNav, wireTheme } from './ui/header.js';
 import { complianceFooter, wireFooter } from './ui/footer.js';
 import { renderOpener, renderToolbar, createBriefForm, profileWarning, pieceTitle, profileName } from './ui/brief-form.js';
 import { createSlots } from './slots-model.js';
@@ -28,7 +28,8 @@ const $ = (sel) => document.querySelector(sel);
 
 $('#site-top').innerHTML = metaNav() + siteHeader({
   home: '/',
-  actions: '<nav class="site-nav studio-quick-nav" aria-label="Site"><a href="/studio/" aria-current="page">Studio</a><a href="/guides/">Guides</a><a href="/gallery/">Gallery</a><a href="/get-the-kit/">Get the kit</a></nav>',
+  // The studio's own Brand rules button opens the rules in place, so its menu leaves out the link.
+  actions: siteNav('/studio/', { omit: ['/brand/'] }),
   cta: '<button type="button" class="btn btn-quiet header-rules" data-open-rules>Brand rules</button>',
 });
 $('#site-bottom').innerHTML = complianceFooter({
