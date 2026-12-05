@@ -298,7 +298,7 @@ test('a master slide takes an ordinary photo, framed, and its unit lockup line',
   expect(state.refusals.filter((r) => !r.startsWith('logo:'))).toEqual([]);
   const html = await page.locator('iframe[data-treatment="speaker"]').evaluate((f) => f.srcdoc);
   expect(html).toMatch(/<div class="portrait"><div class="round"><img class="photo" src="blob:/);
-  expect(html).toContain('<span>IEEE Student Branch, Example University</span>');
+  expect(html).toContain('<span data-edit="unit">IEEE Student Branch, Example University</span>');
 });
 
 test('a blank slide cover starts from the opener, and its speakers are edited in the form', async ({ page, browserName }) => {
@@ -328,7 +328,7 @@ test('a blank slide cover starts from the opener, and its speakers are edited in
   let state = await page.evaluate(() => window.__studio.state());
   expect(state.refusals).toEqual([]);
   expect(state.treatments.map((t) => [t.id, t.downloadable])).toEqual([['navy', true], ['light', true], ['speaker', false]]);
-  expect(await page.locator('iframe[data-treatment="navy"]').evaluate((f) => f.srcdoc)).toContain('<div class="speaker"><div class="sp-name">Dr. Jordan Example</div><div class="sp-role">Senior Lecturer</div></div>');
+  expect(await page.locator('iframe[data-treatment="navy"]').evaluate((f) => f.srcdoc)).toContain('<div class="speaker"><div class="sp-name" data-edit="speakers[0].name">Dr. Jordan Example</div><div class="sp-role" data-edit="speakers[0].role">Senior Lecturer</div></div>');
 
   // A second speaker, then no more: the slide names at most two, and the speaker-led one is for one.
   await page.getByRole('button', { name: 'Add a speaker' }).click();
