@@ -12,12 +12,14 @@ import { STYLES } from './styles.js';
 import { buildLetter } from './types/letter.js';
 import { buildGuide } from './types/guide.js';
 import { buildReport } from './types/report.js';
+import { buildProgramme } from './types/programme.js';
 
 /** Registered builders by document type (`letter`, `guide`, `report`, `programme`, `proposal`). */
 const BUILDERS = new Map([
   ['letter', buildLetter],
   ['guide', buildGuide],
   ['report', buildReport],
+  ['programme', buildProgramme],
 ]);
 
 export function registerDocumentBuilder(type, builder) {

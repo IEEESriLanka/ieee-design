@@ -90,11 +90,12 @@ export function speakerDirectoryCard(speaker, idx, ctx) {
   const photo = ctx.assets?.speakers?.[idx] ?? null;
   let portraitHtml = '';
   if (photo?.src) {
+    const spCtx = { brief: { photoOnGradient: speaker.photoOnGradient === true }, assets: { photo } };
     if (isSection) {
-      portraitHtml = `<div class="sp-avatar sp-excom">${sectionPhotoImg(photo, speaker.photoOnGradient === true, speaker.name)}</div>`;
+      portraitHtml = `<div class="sp-avatar sp-excom">${sectionPhotoImg(spCtx)}</div>`;
     } else {
-      const cutout = isCutoutPhoto(photo);
-      portraitHtml = `<div class="sp-avatar sp-master${cutout ? ' is-cutout' : ''}">${masterPhotoImg(photo, speaker.name)}</div>`;
+      const cutout = isCutoutPhoto(spCtx);
+      portraitHtml = `<div class="sp-avatar sp-master${cutout ? ' is-cutout' : ''}">${masterPhotoImg(spCtx)}</div>`;
     }
   } else {
     portraitHtml = `<div class="sp-avatar ${isSection ? 'sp-excom' : 'sp-master'} sp-monogram"><span>${esc(initials(speaker.name))}</span></div>`;

@@ -917,16 +917,59 @@ body[data-paper="a5"] .cover-subtitle { font-size: 9.8pt; }
   color: var(--doc-on-dark-soft);
 }
 
-/* Speaker directory cards (Programme) */
+/* Speaker directory cards & Programme layout */
+.prog-day-head {
+  font-family: var(--doc-display);
+  font-size: 10.2pt;
+  font-weight: 700;
+  color: var(--doc-accent);
+  margin: 4mm 0 1.8mm;
+  letter-spacing: 0.02em;
+}
+body[data-paper="a5"] .prog-day-head { font-size: 9pt; margin: 3mm 0 1.4mm; }
+.prog-timetable .col-time {
+  width: 18mm;
+  font-weight: 700;
+  color: var(--doc-heading);
+  white-space: nowrap;
+}
+body[data-paper="a5"] .prog-timetable .col-time { width: 13mm; }
+.prog-timetable .col-hall {
+  width: 28mm;
+  color: var(--doc-muted);
+}
+body[data-paper="a5"] .prog-timetable .col-hall { width: 22mm; }
+.prog-timetable .col-session { font-weight: 600; color: var(--doc-heading); }
+.prog-track {
+  display: inline-block;
+  margin-left: 2mm;
+  padding: 0.3mm 1.6mm;
+  border-radius: 999px;
+  background: var(--doc-wash);
+  color: var(--doc-accent);
+  font-size: 7pt;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+body[data-paper="a5"] .prog-track { font-size: 6.2pt; padding: 0.2mm 1.2mm; }
+.doc-speaker-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4mm;
+  margin-bottom: 3.5mm;
+}
 .doc-speaker-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 4mm;
   margin: 3.5mm 0;
 }
-body[data-paper="a5"] .doc-speaker-grid {
+body[data-paper="a5"] .doc-speaker-grid,
+body[data-paper="a5"] .doc-speaker-row {
   grid-template-columns: 1fr;
-  gap: 3mm;
+  gap: 2.5mm;
 }
 .doc-speaker-card {
   display: flex;
@@ -938,6 +981,11 @@ body[data-paper="a5"] .doc-speaker-grid {
   padding: 3mm;
   align-items: flex-start;
 }
+body[data-paper="a5"] .doc-speaker-card {
+  margin-bottom: 2.5mm;
+  padding: 2.4mm;
+  gap: 2.8mm;
+}
 .sp-avatar {
   width: 22mm;
   height: 22mm;
@@ -947,6 +995,11 @@ body[data-paper="a5"] .doc-speaker-grid {
   display: flex;
   align-items: flex-end;
   justify-content: center;
+}
+body[data-paper="a5"] .sp-avatar {
+  width: 17mm;
+  height: 17mm;
+  flex-basis: 17mm;
 }
 .sp-avatar img {
   width: 100%;
@@ -970,6 +1023,7 @@ body[data-paper="a5"] .doc-speaker-grid {
 }
 .sp-name {
   margin: 0 0 0.8mm;
+  font-family: var(--doc-display);
   font-size: 9.8pt;
   font-weight: 700;
   color: var(--doc-heading);
@@ -977,6 +1031,38 @@ body[data-paper="a5"] .doc-speaker-grid {
 .sp-role { margin: 0 0 0.6mm; font-size: 8.2pt; font-weight: 600; color: var(--doc-accent); }
 .sp-aff { margin: 0 0 1mm; font-size: 7.8pt; color: var(--doc-muted); }
 .sp-topic, .sp-bio { margin: 0 0 0.8mm; font-size: 7.8pt; line-height: 1.38; color: var(--doc-ink); }
+body[data-paper="a5"] .sp-name { font-size: 8.8pt; }
+body[data-paper="a5"] .sp-role, body[data-paper="a5"] .sp-aff, body[data-paper="a5"] .sp-topic, body[data-paper="a5"] .sp-bio { font-size: 7.2pt; }
+
+/* Contact cards (Programme and Proposal) */
+.doc-contact-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3.5mm;
+  margin: 3.5mm 0;
+}
+body[data-paper="a5"] .doc-contact-grid { gap: 2.5mm; }
+.doc-contact-card {
+  background: var(--doc-surface);
+  border: 0.35mm solid var(--doc-hair);
+  border-left: 1mm solid var(--doc-accent);
+  border-radius: 2mm;
+  padding: 3mm 3.8mm;
+}
+.contact-name {
+  margin: 0 0 0.6mm;
+  font-family: var(--doc-display);
+  font-size: 9.6pt;
+  font-weight: 700;
+  color: var(--doc-heading);
+}
+.contact-role { margin: 0 0 1mm; font-size: 8pt; font-weight: 600; color: var(--doc-accent); }
+.contact-line { margin: 0; font-size: 8pt; color: var(--doc-muted); }
+body[data-paper="a5"] .doc-partners .partners-row { gap: 4mm; height: 10mm; }
+body[data-paper="a5"] .doc-partners .partners-row img { max-height: 8mm; max-width: 24mm; }
+body[data-paper="a5"] .cover-facts { grid-template-columns: 1fr; gap: 2.2mm; }
+body[data-paper="a5"] .cover-feature { padding: 4mm 4.5mm; margin-top: 3.5mm; }
+body[data-paper="a5"] .cover-stamp { font-size: 6.8pt; padding: 1.2mm 2.8mm; }
 
 /* Proposal metrics & tier cards */
 .doc-metrics {
