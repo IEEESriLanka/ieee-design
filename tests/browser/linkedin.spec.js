@@ -334,7 +334,7 @@ test('a blank LinkedIn announcement starts from the opener and draws as it is ty
   expect(state.refusals).toEqual([]);
   for (const t of state.treatments) expect([t.id, t.problems, t.downloadable]).toEqual([t.id, [], true]);
   const html = await page.locator('iframe[data-treatment="navy"]').evaluate((f) => f.srcdoc);
-  expect(html).toContain('<p class="sub" data-fit-floor="22" data-fit="80">Put forward a volunteer whose work deserves it.</p>');
+  expect(html).toContain('<p class="sub" data-fit-floor="22" data-fit="80" data-edit="description">Put forward a volunteer whose work deserves it.</p>');
   // No photo or QR code on an announcement.
   await expect(page.locator('#slot-photo')).toHaveCount(0);
   await expect(page.locator('#slot-qr')).toHaveCount(0);

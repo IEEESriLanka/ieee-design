@@ -20,6 +20,8 @@ import { exportClone } from './export.js';
 import { starterBrief } from './starters.js';
 import { cutWarning } from './cut-warning.js';
 import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
+import { createEditor } from './editor/editor.js';
+import { setPath } from './editor/paths.js';
 
 const EDIT_DEBOUNCE_MS = 250;
 const $ = (sel) => document.querySelector(sel);
@@ -105,6 +107,7 @@ const uploads = createUploads($('#uploads'), slots, {
 });
 const form = createBriefForm($('#brief-form'), {
   onEdit: ({ debounce = false } = {}) => {
+    editor.record(state.brief, 'form');
     writeLink();
     schedule(debounce ? EDIT_DEBOUNCE_MS : 0);
   },
@@ -117,6 +120,79 @@ const form = createBriefForm($('#brief-form'), {
   onSigners: ({ removed } = {}) => {
     if (removed !== undefined) slots.removeSignature(removed);
     uploads.render();
+  },
+});
+
+// ------------------------------------------------------------------ the editor
+
+/**
+ * The order of the speakers in next, as indices into prev, when next only reorders them (the
+ * uploaded portraits live in the slots by index and must follow); null otherwise.
+ */
+function speakerOrder(prev = [], next = []) {
+  if (!Array.isArray(prev) || !Array.isArray(next) || prev.length !== next.length || prev.length < 2) return null;
+  const key = (s) => JSON.stringify([s?.name, s?.role, s?.affiliation]);
+  const used = new Set();
+  const order = next.map((s) => {
+    const i = prev.findIndex((p, j) => !used.has(j) && key(p) === key(s));
+    used.add(i);
+    return i;
+  });
+  return order.includes(-1) || order.every((i, j) => i === j) ? null : order;
+}
+
+/**
+ * Puts a whole new brief in place (the canvas, the inspector, undo and redo), keeping the
+ * brief object the form and the uploads hold, then redraws as typing in the form does.
+ * @param {object} next
+ * @param {{record?: boolean, coalesce?: string}} [opts]
+ */
+function applyBrief(next, { record = true, coalesce } = {}) {
+  const b = state.brief;
+  if (!b) return;
+  const order = speakerOrder(b.speakers, next.speakers);
+  for (const k of Object.keys(b)) delete b[k];
+  Object.assign(b, structuredClone(next));
+  if (order) {
+    slots.reorderSpeakers(order);
+    uploads.render();
+  }
+  form.render(b);
+  if (record) editor.record(b, coalesce);
+  writeLink();
+  schedule(0);
+}
+
+const editor = createEditor({
+  grid: $('.workspace-grid'),
+  previewsRoot: $('#previews'),
+  previews,
+  getBrief: () => state.brief,
+  applyBrief,
+  result: () => state.result,
+  profile: () => profile(),
+  setFocal(target, y) {
+    slots.setFocal(target, 0.5, y);
+    slots.commitFocal(target);
+    uploads.render();
+    editor.record(state.brief);
+    writeLink();
+    schedule(0);
+  },
+  move(list, from, to) {
+    const items = state.brief[list];
+    if (!Array.isArray(items) || to < 0 || to >= items.length) return;
+    const next = structuredClone(state.brief);
+    [next[list][from], next[list][to]] = [next[list][to], next[list][from]];
+    applyBrief(next);
+  },
+  remove(path) {
+    const m = /^(\w+)\[(\d+)\]$/.exec(path);
+    if (m?.[1] === 'speakers') {
+      slots.removeSpeaker(Number(m[2]));
+      uploads.render();
+    }
+    applyBrief(setPath(state.brief, path, ''));
   },
 });
 
@@ -184,6 +260,7 @@ function openBrief(raw) {
   previewView.value = '';
   state.brief = b;
   state.arrivedWith = b.profile;
+  editor.reset(b);
   try {
     previews.clear();
     slots.setBrief(b, p, { reset: true });
@@ -327,6 +404,7 @@ async function renderNow() {
 
   if (brief.treatment) items.sort((a, b) => Number(b.id === brief.treatment) - Number(a.id === brief.treatment));
   const drawing = previews.render(items);
+  editor.rendered(items);
   syncPreviewView(items);
   for (const it of items) paintCard({ ...it, title: treatmentTitle(it.id), reasons: [], problems: [], downloadable: false, pending: true }, refusals.length);
   const results = await drawing;
@@ -350,6 +428,7 @@ async function renderNow() {
   });
   state.result = { refusals, warnings, treatments };
   for (const t of treatments) paintCard(t, refusals.length);
+  editor.drawn();
 }
 
 /** "at post size, 1080 x 1350 px" or, for a print piece, its paper size. */
@@ -532,4 +611,16 @@ window.__studio = {
   brief: () => (state.brief ? structuredClone(state.brief) : null),
   state: () => structuredClone(state.result),
   imageInfo: (slot) => slots.imageInfo(slot),
+  // the editor
+  canvas: () => editor.canvasId(),
+  setCanvas: (id) => editor.setCanvas(id),
+  select: (path) => editor.select(path),
+  selected: () => editor.selected(),
+  /** Types words into a part of the design, as the canvas does. */
+  async editText(path, text) {
+    applyBrief(setPath(state.brief, path, text), { coalesce: `text:${path}` });
+    await ready();
+  },
+  undo: () => editor.undo(),
+  redo: () => editor.redo(),
 };
