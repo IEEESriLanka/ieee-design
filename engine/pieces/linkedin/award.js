@@ -3,7 +3,7 @@
 // Section refuses, master warns). A photo is optional and stands on the right. Each builder
 // takes the build context from index.js and returns the <main> markup.
 
-import { esc, headline, fit, icon, onGradient, isCutoutPhoto, focalPosition } from '../flyer/parts.js';
+import { esc, editAttr, headline, fit, icon, onGradient, isCutoutPhoto, focalPosition } from '../flyer/parts.js';
 import { sectionLogo, masterLogo, partnerCard } from './frame.js';
 
 /** The copy every award treatment shares, escaped. */
@@ -11,11 +11,11 @@ function copy(ctx) {
   const { brief, assets } = ctx;
   return {
     kicker: esc(brief.kicker ?? 'Congratulations'),
-    recipient: fit(96, 'recipient-name', esc(brief.recipient), 'div', 30),
+    recipient: fit(96, 'recipient-name', esc(brief.recipient), 'div', 30, 'recipient'),
     // On the light band, the last line a full card leaves out (data-cut), after the kicker.
     lead: (cut) => `<div class="lead"${cut ? ' data-cut="3" data-cut-field="lead"' : ''}>${esc(brief.lead ?? 'on receiving the')}</div>`,
-    award: (max) => fit(max, 'award-name', headline(brief.award), 'div', 44),
-    by: [brief.awardingBody, brief.year].filter(Boolean).map(esc).join(' &#183; '),
+    award: (max) => fit(max, 'award-name', headline(brief.award), 'div', 44, 'award'),
+    by: [['awardingBody', brief.awardingBody], ['year', brief.year]].filter(([, v]) => v).map(([k, v]) => `<span${editAttr(k)}>${esc(v)}</span>`).join(' &#183; '),
     photoSrc: assets.photo ? esc(assets.photo.src) : '',
   };
 }
@@ -32,7 +32,7 @@ const byLine = (c) => (c.by ? `<div class="by" data-cut="1" data-cut-field="awar
  */
 function sectionMedal(ctx, c) {
   if (!c.photoSrc) return `<div class="side medal emblem"><div class="halo"></div>${icon('ribbon', 'emblem-icon')}</div>`;
-  return `<div class="side medal${onGradient(ctx) ? ' round' : ''}"><div class="halo"></div><div class="medal-photo"><img src="${c.photoSrc}" alt=""></div></div>`;
+  return `<div class="side medal${onGradient(ctx) ? ' round' : ''}"><div class="halo"></div><div class="medal-photo"><img src="${c.photoSrc}" alt=""${editAttr('photo')}></div></div>`;
 }
 
 function navyGold(ctx) {
@@ -43,7 +43,7 @@ function navyGold(ctx) {
   ${sectionMedal(ctx, c)}
   <header class="top">${lg.html}</header>
   <section class="body">
-    <div class="gold-kicker" data-cut="2" data-cut-field="kicker"><span>${c.kicker}</span><i></i></div>
+    <div class="gold-kicker" data-cut="2" data-cut-field="kicker"><span${editAttr('kicker')}>${c.kicker}</span><i></i></div>
     ${c.recipient}${c.lead()}
     ${c.award(150)}
     ${byLine(c)}
@@ -58,13 +58,13 @@ function lightBand(ctx) {
   const lg = sectionLogo(ctx);
   const card = partnerCard(ctx, lg, 'narrow');
   const photo = c.photoSrc
-    ? `<div class="mini${onGradient(ctx) ? ' round' : ''}"><div class="halo"></div><img src="${c.photoSrc}" alt=""></div>`
+    ? `<div class="mini${onGradient(ctx) ? ' round' : ''}"><div class="halo"></div><img src="${c.photoSrc}" alt=""${editAttr('photo')}></div>`
     : '';
   return `<main class="piece linkedin sl-light sl-band">
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   <section class="body">
-    <div class="recipient">${photo}<div class="recipient-text"><div class="congrats" data-cut="2" data-cut-field="kicker">${c.kicker}</div>${c.recipient}${c.lead(true)}</div>${card}</div>
+    <div class="recipient">${photo}<div class="recipient-text"><div class="congrats" data-cut="2" data-cut-field="kicker"${editAttr('kicker')}>${c.kicker}</div>${c.recipient}${c.lead(true)}</div>${card}</div>
     <div class="band">${c.award(130)}</div>
     ${byLine(c)}
   </section>
@@ -78,8 +78,8 @@ function lightBand(ctx) {
 function masterMedal(ctx, c, cls = 'side medal') {
   if (!c.photoSrc) return '';
   const img = isCutoutPhoto(ctx)
-    ? `<div class="cut"><img src="${c.photoSrc}" alt=""></div>`
-    : `<div class="round"><img src="${c.photoSrc}" alt="" style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}"></div>`;
+    ? `<div class="cut"><img src="${c.photoSrc}" alt=""${editAttr('photo')}></div>`
+    : `<div class="round"><img src="${c.photoSrc}" alt=""${editAttr('photo')} style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}"></div>`;
   return `<div class="${cls}"><div class="ring"></div>${img}</div>`;
 }
 
@@ -92,7 +92,7 @@ function hero(ctx) {
   ${medal || '<div class="deco ring r1"></div><div class="deco ring r2"></div>'}
   <header class="top">${lg.html}</header>
   <section class="body">
-    <div class="gold" data-cut="2" data-cut-field="kicker"><span>${c.kicker}</span><i></i></div>
+    <div class="gold" data-cut="2" data-cut-field="kicker"><span${editAttr('kicker')}>${c.kicker}</span><i></i></div>
     ${c.recipient}${c.lead()}
     ${c.award(150)}
     ${byLine(c)}
@@ -114,7 +114,7 @@ function feature(ctx) {
   <div class="glow g1"></div><div class="glow g2"></div>
   <header class="top">${lg.html}</header>
   <section class="body"><div class="cols">
-    <div class="col-main">${medal}<div class="kicker" data-cut="2" data-cut-field="kicker">${c.kicker}</div>${c.recipient}</div>
+    <div class="col-main">${medal}<div class="kicker" data-cut="2" data-cut-field="kicker"${editAttr('kicker')}>${c.kicker}</div>${c.recipient}</div>
     <div class="award-card">${c.lead()}${c.award(150)}${byLine(c)}</div>
   </div></section>
   ${partnerCard(ctx, lg)}

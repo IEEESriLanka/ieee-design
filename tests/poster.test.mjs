@@ -2,7 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { buildPiece as buildTagged, availableTreatments } from '../engine/pieces/index.js';
+
+// These tests read the piece's layout and copy; the studio editor's data-edit marks
+// (tests/edit-tags.test.mjs) are attributes they do not care about.
+const buildPiece = (opts) => {
+  const built = buildTagged(opts);
+  return { ...built, html: built.html.replace(/ data-edit="[^"]*"/g, '') };
+};
 import { PIECES, pieceSize } from '../engine/pieces/registry.js';
 import { STYLES } from '../engine/pieces/poster/styles.js';
 import { stylesModule, cssPath, modulePath } from '../scripts/build-styles.mjs';

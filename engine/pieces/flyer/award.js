@@ -4,7 +4,7 @@
 // (handbook/flyer/templates.mjs, awardFlyer); master treatments are new.
 // Each builder takes the build context from index.js and returns the <main> markup.
 
-import { esc, headline, cutHeadline, fit, icon, logo, partnerBand, focalPosition, backgroundBackdrop, backgroundBanner, backgroundMode } from './parts.js';
+import { esc, editAttr, headline, cutHeadline, fit, icon, logo, partnerBand, focalPosition, backgroundBackdrop, backgroundBanner, backgroundMode } from './parts.js';
 
 const NBSP = '\u00a0';
 
@@ -17,12 +17,15 @@ function copy(ctx) {
   const awards = Array.isArray(brief.awards) ? brief.awards : [];
   const kicker = esc(brief.kicker ?? 'Congratulations');
   const body = [brief.awardingBody, brief.year].filter(Boolean).map(esc).join(' &#183; ');
+  // The same line for the page, each part tagged for the studio editor.
+  const bodyHtml = [['awardingBody', brief.awardingBody], ['year', brief.year]].filter(([, v]) => v).map(([k, v]) => `<span${editAttr(k)}>${esc(v)}</span>`).join(' &#183; ');
   return {
     awards,
     single: awards.length === 1,
     a: awards[0] ?? { award: '', recipient: '' },
     kicker,
     body,
+    bodyHtml,
     lead: esc(brief.lead ?? 'on receiving the'),
     photoSrc: assets.photo ? esc(assets.photo.src) : '',
     hasBg: Boolean(assets.background?.src),
@@ -35,7 +38,7 @@ function copy(ctx) {
 
 function sectionPhoto(ctx, c) {
   if (!c.photoSrc) return '';
-  return `<div class="award-photo${ctx.brief.photoOnGradient ? ' round' : ''}"><div class="award-halo"></div><img src="${c.photoSrc}" alt=""></div>`;
+  return `<div class="award-photo${ctx.brief.photoOnGradient ? ' round' : ''}"><div class="award-halo"></div><img src="${c.photoSrc}" alt=""${editAttr('photo')}></div>`;
 }
 
 function navyGold(ctx) {
@@ -43,14 +46,14 @@ function navyGold(ctx) {
   const c = copy(ctx);
   const lg = logo(ctx, { width: 430 });
   const photo = sectionPhoto(ctx, c);
-  const citation = brief.citation ? fit(120, 'citation', esc(brief.citation)) : '';
-  const heading = brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title)) : '';
+  const citation = brief.citation ? fit(120, 'citation', esc(brief.citation), 'div', undefined, 'citation') : '';
+  const heading = brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title), 'div', undefined, 'title') : '';
   const main = c.single
     ? `${photo}
-  <section class="recipient">${fit(150, 'recipient-name', esc(c.a.recipient))}<div class="lead">${c.lead}</div></section>
-  <section class="hero">${fit(tall(ctx, photo ? 260 : 360), 'award-name', headline(c.a.award))}${c.body ? `<div class="body">${c.body}</div>` : ''}</section>
+  <section class="recipient">${fit(150, 'recipient-name', esc(c.a.recipient), 'div', undefined, 'awards[0].recipient')}<div class="lead"${editAttr('lead')}>${c.lead}</div></section>
+  <section class="hero">${fit(tall(ctx, photo ? 260 : 360), 'award-name', headline(c.a.award), 'div', undefined, 'awards[0].award')}${c.body ? `<div class="body">${c.bodyHtml}</div>` : ''}</section>
   ${citation}`
-    : `${heading}<ol class="award-list">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></li>`).join('')}</ol>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
+    : `${heading}<ol class="award-list">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award"${editAttr(`awards[${i}].award`)}>${headline(x.award)}</div><div class="li-recipient"${editAttr(`awards[${i}].recipient`)}>${esc(x.recipient)}</div></div></li>`).join('')}</ol>${c.body ? `<div class="body">${c.bodyHtml}</div>` : ''}`;
   const mode = backgroundMode(ctx, 'atmosphere');
   const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionNavy', { autoMode: 'atmosphere' }) : '<div class="bloom b1"></div><div class="bloom b2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
@@ -58,7 +61,7 @@ function navyGold(ctx) {
   ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
-  <div class="gold-kicker"><i></i><span>${c.kicker}</span><i></i></div>
+  <div class="gold-kicker"><i></i><span${editAttr('kicker')}>${c.kicker}</span><i></i></div>
   ${banner}
   ${main}
   </section>
@@ -71,14 +74,14 @@ function lightBand(ctx) {
   const c = copy(ctx);
   const lg = logo(ctx, { width: 430 });
   const photo = sectionPhoto(ctx, c);
-  const heading = brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title)) : '';
+  const heading = brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title), 'div', undefined, 'title') : '';
   const main = c.single
     ? `${photo}
-  <section class="recipient">${fit(150, 'recipient-name', esc(c.a.recipient))}<div class="lead">${c.lead}</div></section>
-  <section class="band">${fit(tall(ctx, 230), 'award-name', headline(c.a.award))}</section>
-  ${c.body ? `<div class="body">${c.body}</div>` : ''}
-  ${brief.citation ? `<div class="citation-pill">${esc(brief.citation)}</div>` : ''}`
-    : `${heading}<section class="bands">${c.awards.map((x) => `<div class="band small"><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div>`).join('')}</section>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
+  <section class="recipient">${fit(150, 'recipient-name', esc(c.a.recipient), 'div', undefined, 'awards[0].recipient')}<div class="lead"${editAttr('lead')}>${c.lead}</div></section>
+  <section class="band">${fit(tall(ctx, 230), 'award-name', headline(c.a.award), 'div', undefined, 'awards[0].award')}</section>
+  ${c.body ? `<div class="body">${c.bodyHtml}</div>` : ''}
+  ${brief.citation ? `<div class="citation-pill"${editAttr('citation')}>${esc(brief.citation)}</div>` : ''}`
+    : `${heading}<section class="bands">${c.awards.map((x, i) => `<div class="band small"><div class="li-award"${editAttr(`awards[${i}].award`)}>${headline(x.award)}</div><div class="li-recipient"${editAttr(`awards[${i}].recipient`)}>${esc(x.recipient)}</div></div>`).join('')}</section>${c.body ? `<div class="body">${c.bodyHtml}</div>` : ''}`;
   const mode = backgroundMode(ctx, 'atmosphere');
   const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
@@ -86,7 +89,7 @@ function lightBand(ctx) {
   ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
-  <div class="congrats">${c.kicker}</div>
+  <div class="congrats"${editAttr('kicker')}>${c.kicker}</div>
   ${banner}
   ${main}
   </section>
@@ -99,7 +102,7 @@ function frame(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = logo(ctx, { width: 430 });
-  const citation = brief.citation ? fit(120, 'citation', esc(brief.citation)) : '';
+  const citation = brief.citation ? fit(120, 'citation', esc(brief.citation), 'div', undefined, 'citation') : '';
   // Two-tone title, ink line then IEEE blue line, as on Achievement Series 03. The lines break
   // where the bound headline allows, nearest its balance point, so neither is a short word
   // alone; a title bound whole ("Awards 2026") stays on one line, ink then blue.
@@ -108,13 +111,13 @@ function frame(ctx) {
   const card = c.single
     ? `<section class="frame-card single">
     <div class="tile">${icon('ribbon')}</div>
-    <div class="fc-kicker">${c.kicker}</div>
-    ${fit(160, 'recipient-name', esc(c.a.recipient))}
-    <div class="lead">${c.lead}</div>
-    ${fit(tall(ctx, 220), 'award-name', headline(c.a.award))}
-    ${c.body ? `<div class="body">${c.body}</div>` : ''}
+    <div class="fc-kicker"${editAttr('kicker')}>${c.kicker}</div>
+    ${fit(160, 'recipient-name', esc(c.a.recipient), 'div', undefined, 'awards[0].recipient')}
+    <div class="lead"${editAttr('lead')}>${c.lead}</div>
+    ${fit(tall(ctx, 220), 'award-name', headline(c.a.award), 'div', undefined, 'awards[0].award')}
+    ${c.body ? `<div class="body">${c.bodyHtml}</div>` : ''}
   </section>${citation}`
-    : `<section class="frame-card">${c.awards.map((x, i) => `<div class="fc-row"><div class="tile">${icon('ribbon')}</div><div class="fc-text"><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div><span class="pill">${c.num(i)}</span></div>`).join('')}</section>${c.body ? `<div class="body">${c.body}</div>` : ''}`;
+    : `<section class="frame-card">${c.awards.map((x, i) => `<div class="fc-row"><div class="tile">${icon('ribbon')}</div><div class="fc-text"><div class="li-award"${editAttr(`awards[${i}].award`)}>${headline(x.award)}</div><div class="li-recipient"${editAttr(`awards[${i}].recipient`)}>${esc(x.recipient)}</div></div><span class="pill">${c.num(i)}</span></div>`).join('')}</section>${c.body ? `<div class="body">${c.bodyHtml}</div>` : ''}`;
   const mode = backgroundMode(ctx, 'atmosphere');
   const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'sectionLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
@@ -122,7 +125,7 @@ function frame(ctx) {
   ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
-  ${c.single ? '' : fit(tall(ctx, 220), 'frame-title', title2, 'h1')}
+  ${c.single ? '' : fit(tall(ctx, 220), 'frame-title', title2, 'h1', undefined, brief.title ? 'title' : undefined)}
   ${banner}
   ${card}
   </section>
@@ -140,8 +143,8 @@ const masterLogo = (ctx, align = 'start') => logo(ctx, { width: 400, height: 100
 function masterPhoto(ctx, c) {
   if (!c.photoSrc) return '';
   return ctx.assets.photo?.cutout === true
-    ? `<div class="award-photo"><div class="ring"></div><div class="cut"><img src="${c.photoSrc}" alt=""></div></div>`
-    : `<div class="award-photo"><div class="ring"></div><div class="round"><img src="${c.photoSrc}" alt="" style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}"></div></div>`;
+    ? `<div class="award-photo"><div class="ring"></div><div class="cut"><img src="${c.photoSrc}" alt=""${editAttr('photo')}></div></div>`
+    : `<div class="award-photo"><div class="ring"></div><div class="round"><img src="${c.photoSrc}" alt=""${editAttr('photo')} style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}"></div></div>`;
 }
 
 function hero(ctx) {
@@ -149,14 +152,14 @@ function hero(ctx) {
   const c = copy(ctx);
   const lg = masterLogo(ctx, 'center');
   const photo = masterPhoto(ctx, c);
-  const body = c.body ? `<div class="body">${c.body}</div>` : '';
+  const body = c.body ? `<div class="body">${c.bodyHtml}</div>` : '';
   const main = c.single
     ? `${photo}
-  ${fit(150, 'recipient-name', esc(c.a.recipient))}<div class="lead">${c.lead}</div>
-  ${fit(tall(ctx, photo ? 250 : 370), 'award-name', headline(c.a.award))}${body}
-  ${brief.citation ? fit(130, 'citation', esc(brief.citation)) : ''}`
-    : `${brief.title ? fit(tall(ctx, 170), 'list-title', headline(brief.title)) : ''}
-  <ol class="rows">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></li>`).join('')}</ol>${body}`;
+  ${fit(150, 'recipient-name', esc(c.a.recipient), 'div', undefined, 'awards[0].recipient')}<div class="lead"${editAttr('lead')}>${c.lead}</div>
+  ${fit(tall(ctx, photo ? 250 : 370), 'award-name', headline(c.a.award), 'div', undefined, 'awards[0].award')}${body}
+  ${brief.citation ? fit(130, 'citation', esc(brief.citation), 'div', undefined, 'citation') : ''}`
+    : `${brief.title ? fit(tall(ctx, 170), 'list-title', headline(brief.title), 'div', undefined, 'title') : ''}
+  <ol class="rows">${c.awards.map((x, i) => `<li><span class="num">${c.num(i)}</span><div><div class="li-award"${editAttr(`awards[${i}].award`)}>${headline(x.award)}</div><div class="li-recipient"${editAttr(`awards[${i}].recipient`)}>${esc(x.recipient)}</div></div></li>`).join('')}</ol>${body}`;
   const mode = backgroundMode(ctx, 'atmosphere');
   const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterDark', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
@@ -164,7 +167,7 @@ function hero(ctx) {
   ${bg}
   <header class="top center">${lg.html}</header>
   <section class="stack">
-  <div class="gold"><i></i><span>${c.kicker}</span><i></i></div>
+  <div class="gold"><i></i><span${editAttr('kicker')}>${c.kicker}</span><i></i></div>
   ${banner}
   ${main}
   </section>
@@ -177,13 +180,13 @@ function featureAward(ctx) {
   const c = copy(ctx);
   const lg = masterLogo(ctx);
   const photo = masterPhoto(ctx, c);
-  const body = c.body ? `<div class="body">${c.body}</div>` : '';
+  const body = c.body ? `<div class="body">${c.bodyHtml}</div>` : '';
   const main = c.single
-    ? `<div class="recipient">${photo}<div class="recipient-text">${fit(220, 'recipient-name', esc(c.a.recipient))}<div class="lead">${c.lead}</div></div></div>
-  <div class="award-card">${fit(tall(ctx, 300), 'award-name', headline(c.a.award))}${body}</div>
-  ${brief.citation ? fit(130, 'citation', esc(brief.citation)) : ''}`
-    : `${brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title)) : ''}
-  <div class="award-card list">${c.awards.map((x, i) => `<div class="row"><span class="num">${c.num(i)}</span><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
+    ? `<div class="recipient">${photo}<div class="recipient-text">${fit(220, 'recipient-name', esc(c.a.recipient), 'div', undefined, 'awards[0].recipient')}<div class="lead"${editAttr('lead')}>${c.lead}</div></div></div>
+  <div class="award-card">${fit(tall(ctx, 300), 'award-name', headline(c.a.award), 'div', undefined, 'awards[0].award')}${body}</div>
+  ${brief.citation ? fit(130, 'citation', esc(brief.citation), 'div', undefined, 'citation') : ''}`
+    : `${brief.title ? fit(tall(ctx, 200), 'list-title', headline(brief.title), 'div', undefined, 'title') : ''}
+  <div class="award-card list">${c.awards.map((x, i) => `<div class="row"><span class="num">${c.num(i)}</span><div><div class="li-award"${editAttr(`awards[${i}].award`)}>${headline(x.award)}</div><div class="li-recipient"${editAttr(`awards[${i}].recipient`)}>${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
   const mode = backgroundMode(ctx, 'atmosphere');
   const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';
@@ -191,7 +194,7 @@ function featureAward(ctx) {
   ${bg}
   <header class="top">${lg.html}</header>
   <section class="stack">
-  <div class="kicker">${c.kicker}</div>
+  <div class="kicker"${editAttr('kicker')}>${c.kicker}</div>
   ${banner}
   ${main}
   </section>
@@ -203,7 +206,7 @@ function roll(ctx) {
   const { brief } = ctx;
   const c = copy(ctx);
   const lg = masterLogo(ctx);
-  const body = c.body ? `<div class="body">${c.body}</div>` : '';
+  const body = c.body ? `<div class="body">${c.bodyHtml}</div>` : '';
   // Two-tone title, Dark Blue then IEEE Blue, cut after the middle word and joined by the space
   // the bound headline has there, so the colours never open a break the binding closed.
   const cut = cutHeadline(brief.title ?? c.kicker);
@@ -211,16 +214,16 @@ function roll(ctx) {
   const main = c.single
     ? `<div class="roll-single">${masterPhoto(ctx, c)}
     <div class="tile">${icon('ribbon')}</div>
-    <div class="kicker">${c.kicker}</div>
-    ${fit(140, 'recipient-name', esc(c.a.recipient))}
-    <div class="lead">${c.lead}</div>
-    ${fit(tall(ctx, 280), 'award-name', headline(c.a.award))}
+    <div class="kicker"${editAttr('kicker')}>${c.kicker}</div>
+    ${fit(140, 'recipient-name', esc(c.a.recipient), 'div', undefined, 'awards[0].recipient')}
+    <div class="lead"${editAttr('lead')}>${c.lead}</div>
+    ${fit(tall(ctx, 280), 'award-name', headline(c.a.award), 'div', undefined, 'awards[0].award')}
     ${body}
   </div>
-  ${brief.citation ? fit(130, 'citation', esc(brief.citation)) : ''}`
-    : `<div class="kicker">${c.kicker}</div>
-  ${fit(tall(ctx, 210), 'two-tone', title, 'h1')}
-  <div class="cards">${c.awards.map((x) => `<div class="roll-card"><div class="tile">${icon('ribbon')}</div><div><div class="li-award">${headline(x.award)}</div><div class="li-recipient">${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
+  ${brief.citation ? fit(130, 'citation', esc(brief.citation), 'div', undefined, 'citation') : ''}`
+    : `<div class="kicker"${editAttr('kicker')}>${c.kicker}</div>
+  ${fit(tall(ctx, 210), 'two-tone', title, 'h1', undefined, brief.title ? 'title' : undefined)}
+  <div class="cards">${c.awards.map((x, i) => `<div class="roll-card"><div class="tile">${icon('ribbon')}</div><div><div class="li-award"${editAttr(`awards[${i}].award`)}>${headline(x.award)}</div><div class="li-recipient"${editAttr(`awards[${i}].recipient`)}>${esc(x.recipient)}</div></div></div>`).join('')}</div>${body}`;
   const mode = backgroundMode(ctx, 'atmosphere');
   const bg = mode === 'atmosphere' ? backgroundBackdrop(ctx, 'masterLight', { autoMode: 'atmosphere' }) : '<div class="glow g1"></div><div class="glow g2"></div>';
   const banner = mode === 'banner' ? backgroundBanner(ctx, { autoMode: 'atmosphere' }) : '';

@@ -19,6 +19,13 @@ export const esc = (s) => String(s ?? '')
 
 // The headline mark and the one way a word is counted (graphemes), shared with the page script
 // and the lone word check (engine/headline-mark.js).
+/**
+ * The studio editor's mark: the brief path a drawn element holds (data-edit="speakers[0].name"),
+ * in the rules' own path syntax (copyFields). An attribute only: it draws nothing.
+ * @param {string} [path]
+ */
+export const editAttr = (path) => (path ? ` data-edit="${esc(path)}"` : '');
+
 export { HEADLINE_MARK, LONE_WORD_MAX, shortWord, graphemes } from './headline-mark.js';
 
 const NBSP = '\u00a0';
@@ -83,8 +90,8 @@ export function cutHeadline(s, { atBreak = false } = {}) {
  * @param {string} [accent]
  */
 export function titleAccent(title, accent) {
-  const t = `<span class="tl">${headline(title)}</span>`;
-  return accent ? `${t}&nbsp;<span class="accent">${headline(accent)}</span>` : t;
+  const t = `<span class="tl"${editAttr('title')}>${headline(title)}</span>`;
+  return accent ? `${t}&nbsp;<span class="accent"${editAttr('accent')}>${headline(accent)}</span>` : t;
 }
 
 /**
@@ -100,7 +107,7 @@ export function wholeDate(s) {
 /**
  * Text the page script shrinks until it fits `max` px high (see pieces/index.js).
  */
-export const fit = (max, cls, html, tag = 'div', floor) => `<${tag} class="${cls}"${floor ? ` data-fit-floor="${floor}"` : ''} data-fit="${Math.round(max)}">${html}</${tag}>`;
+export const fit = (max, cls, html, tag = 'div', floor, edit) => `<${tag} class="${cls}"${floor ? ` data-fit-floor="${floor}"` : ''} data-fit="${Math.round(max)}"${editAttr(edit)}>${html}</${tag}>`;
 
 const round = (n) => Math.round(n * 100) / 100;
 
@@ -159,16 +166,16 @@ const SPARK = 'M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z';
 export const icon = (name, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
 export const spark = (cls = 'spark') => `<svg class="${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${SPARK}"/></svg>`;
 
-/** Date, time and venue rows, as [icon, text], for the fields the brief has. */
+/** Date, time and venue rows, as [icon, text, field], for the fields the brief has. */
 export function detailRows(brief) {
   const rows = [];
-  if (brief.date) rows.push(['calendar', brief.date]);
-  if (brief.time) rows.push(['clock', brief.time]);
-  if (brief.venue) rows.push(['pin', brief.venue]);
+  if (brief.date) rows.push(['calendar', brief.date, 'date']);
+  if (brief.time) rows.push(['clock', brief.time, 'time']);
+  if (brief.venue) rows.push(['pin', brief.venue, 'venue']);
   return rows;
 }
 
-export const rowsHtml = (rows, tag = 'div') => rows.map(([i, t]) => `<${tag} class="drow">${icon(i)}<span>${esc(t)}</span></${tag}>`).join('');
+export const rowsHtml = (rows, tag = 'div') => rows.map(([i, t, field]) => `<${tag} class="drow">${icon(i)}<span${editAttr(field)}>${esc(t)}</span></${tag}>`).join('');
 
 /** The Section identifier file for a ground and layout: Original on light, White on dark. */
 export function sectionIdentifier(profile, ground, layout = 'horizontal') {
@@ -216,7 +223,7 @@ export function logo(ctx, { width, height = Infinity, cls = 'logo', align = 'sta
     const clear = round(clearSpace(box.height, rule));
     const src = `${base}engine/profiles/${profile.id}/identifiers/${encodeURIComponent(file.file)}`;
     return {
-      html: `<img class="${cls}" src="${esc(src)}" alt="${esc(profile.name)}" data-clear="${clear}" style="width:${box.width}px;height:${box.height}px">`,
+      html: `<img class="${cls}" src="${esc(src)}" alt="${esc(profile.name)}"${editAttr('logo')} data-clear="${clear}" style="width:${box.width}px;height:${box.height}px">`,
       box,
       clear,
       layout,
@@ -230,7 +237,7 @@ export function logo(ctx, { width, height = Infinity, cls = 'logo', align = 'sta
     const clear = round(clearSpace(h, rule));
     const label = files.length && ground === 'dark' ? 'Your reversed logo' : 'Your unit logo';
     return {
-      html: `<div class="${cls} logo-placeholder on-${ground}" data-clear="${clear}" style="width:${width}px;height:${h}px"><span>${label}</span></div>`,
+      html: `<div class="${cls} logo-placeholder on-${ground}"${editAttr('logo')} data-clear="${clear}" style="width:${width}px;height:${h}px"><span>${label}</span></div>`,
       box,
       clear,
     };
@@ -240,7 +247,7 @@ export function logo(ctx, { width, height = Infinity, cls = 'logo', align = 'sta
   const clear = round(clearSpace(box.height, rule));
   printMinimum(ctx, box.width);
   return {
-    html: `<img class="${cls}" src="${esc(file.src)}" alt="" data-clear="${clear}"${align === 'start' ? ' data-ink="start"' : ''} style="width:${box.width}px;height:${box.height}px">`,
+    html: `<img class="${cls}" src="${esc(file.src)}" alt=""${editAttr('logo')} data-clear="${clear}"${align === 'start' ? ' data-ink="start"' : ''} style="width:${box.width}px;height:${box.height}px">`,
     box,
     clear,
   };
@@ -250,10 +257,10 @@ export function logo(ctx, { width, height = Infinity, cls = 'logo', align = 'sta
 export function partnerBand(ctx, identifierBox, row = { width: 960, height: 80, labelled: 66, gap: 72 }) {
   const partners = Array.isArray(ctx.assets.partners) ? ctx.assets.partners : [];
   if (!partners.length) return '';
-  const label = ctx.brief.partnersLabel ? `<div class="partners-label">${esc(ctx.brief.partnersLabel)}</div>` : '';
+  const label = ctx.brief.partnersLabel ? `<div class="partners-label"${editAttr('partnersLabel')}>${esc(ctx.brief.partnersLabel)}</div>` : '';
   const band = { width: row.width, height: label ? row.labelled : row.height, gap: row.gap };
   const boxes = fitPartners(partners, band, identifierBox);
-  const imgs = boxes.map((b, i) => `<img class="partner" src="${esc(partners[i].src)}" alt="" style="left:${round(b.x)}px;top:${round(b.y)}px;width:${round(b.width)}px;height:${round(b.height)}px">`);
+  const imgs = boxes.map((b, i) => `<img class="partner" src="${esc(partners[i].src)}" alt=""${editAttr(`partners[${i}]`)} style="left:${round(b.x)}px;top:${round(b.y)}px;width:${round(b.width)}px;height:${round(b.height)}px">`);
   const rules = boxes.slice(1).map((b) => `<i class="partners-rule" style="left:${round(b.x - band.gap / 2 - 1)}px"></i>`);
   return `<footer class="partners">${label}<div class="partners-row" style="width:${band.width}px;height:${band.height}px">${imgs.join('')}${rules.join('')}</div></footer>`;
 }
@@ -284,7 +291,7 @@ export function twoToneName(name) {
 export const onGradient = (ctx) => ctx.brief.photoOnGradient === true;
 
 /** The Section person photo tag: a cut-out, or (photoOnGradient) an opaque headshot, framed. */
-export const sectionPhotoImg = (ctx) => `<img class="photo${onGradient(ctx) ? ' opaque' : ''}" src="${esc(ctx.assets.photo?.src ?? '')}" alt="">`;
+export const sectionPhotoImg = (ctx) => `<img class="photo${onGradient(ctx) ? ' opaque' : ''}" src="${esc(ctx.assets.photo?.src ?? '')}" alt=""${editAttr('photo')}>`;
 
 /** Master: a cut-out is preferred; an ordinary photo is framed instead. */
 export const isCutoutPhoto = (ctx) => ctx.assets.photo?.cutout === true;
@@ -293,8 +300,8 @@ export const isCutoutPhoto = (ctx) => ctx.assets.photo?.cutout === true;
 export function masterPhotoImg(ctx) {
   const src = esc(ctx.assets.photo?.src ?? '');
   return isCutoutPhoto(ctx)
-    ? `<img class="photo" src="${src}" alt="">`
-    : `<img class="photo" src="${src}" alt="" style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}">`;
+    ? `<img class="photo" src="${src}" alt=""${editAttr('photo')}>`
+    : `<img class="photo" src="${src}" alt=""${editAttr('photo')} style="object-position:${focalPosition(ctx.assets.photo, '50% 42%')}">`;
 }
 
 /**
@@ -336,7 +343,7 @@ export function backgroundBackdrop(ctx, tone, { autoMode, cls = 'bg-backdrop' } 
   if (backgroundMode(ctx, autoMode) !== 'atmosphere') return '';
   const src = backgroundSrc(ctx, tone);
   const pos = focalPosition(ctx.assets.background, '50% 38%');
-  return `<div class="deco ${cls}" aria-hidden="true"><img class="bg-img" src="${esc(src)}" alt="" style="object-position:${pos}"></div>`;
+  return `<div class="deco ${cls}" aria-hidden="true"><img class="bg-img" src="${esc(src)}" alt=""${editAttr('background')} style="object-position:${pos}"></div>`;
 }
 
 /**
@@ -349,5 +356,5 @@ export function backgroundBanner(ctx, { autoMode, cls = 'bg-banner' } = {}) {
   if (backgroundMode(ctx, autoMode) !== 'banner') return '';
   const bg = ctx.assets.background;
   const pos = focalPosition(bg, '50% 42%');
-  return `<figure class="${cls}" aria-hidden="true"><img src="${esc(bg.src)}" alt="" style="object-position:${pos}"></figure>`;
+  return `<figure class="${cls}" aria-hidden="true"><img src="${esc(bg.src)}" alt=""${editAttr('background')} style="object-position:${pos}"></figure>`;
 }

@@ -3,7 +3,7 @@
 // feed is tapped, not scanned). Each builder takes the build context from index.js and
 // returns the <main> markup.
 
-import { esc, fit, parseDate, backgroundBackdrop, backgroundMode } from '../flyer/parts.js';
+import { esc, editAttr, fit, parseDate, backgroundBackdrop, backgroundMode } from '../flyer/parts.js';
 import { sectionLogo, masterLogo, partnerCard, kicker, titleHtml, actions, details } from './frame.js';
 
 /**
@@ -15,7 +15,7 @@ const title = (brief, max = 210) => fit(max, 'title', titleHtml(brief), 'h1', 48
 /** The date as day, month and weekday when it reads as one, else as written. */
 function dateTile(brief, cls) {
   const d = parseDate(brief.date);
-  if (!d) return `<div class="${cls} text">${esc(brief.date)}</div>`;
+  if (!d) return `<div class="${cls} text"${editAttr('date')}>${esc(brief.date)}</div>`;
   return `<div class="${cls}"><span class="month">${esc(d.month)}</span><span class="day">${esc(d.day)}</span>${d.weekday ? `<span class="weekday">${esc(d.weekday)}</span>` : ''}</div>`;
 }
 

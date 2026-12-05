@@ -4,7 +4,7 @@
 // photo, framed, and never use the gradient. Each builder takes the build context from
 // index.js and returns the <main> markup.
 
-import { esc, headline, fit, icon, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg } from '../flyer/parts.js';
+import { esc, editAttr, headline, fit, icon, twoToneName, onGradient, sectionPhotoImg, isCutoutPhoto, masterPhotoImg } from '../flyer/parts.js';
 import { sectionLogo, masterLogo, partnerCard, kicker } from './frame.js';
 
 /**
@@ -25,24 +25,24 @@ function copy(ctx) {
   }
   return {
     kicker: kicker(brief),
-    role: `<div class="role">${esc(brief.role)}</div>`,
-    aff: brief.affiliation && !event ? `<div class="aff">${esc(brief.affiliation)}</div>` : '',
+    role: `<div class="role"${editAttr('role')}>${esc(brief.role)}</div>`,
+    aff: brief.affiliation && !event ? `<div class="aff"${editAttr('affiliation')}>${esc(brief.affiliation)}</div>` : '',
     event,
-    topic: brief.topic ? `<div class="topic">${label}${fit(84, 'topic-title', headline(brief.topic), 'div', 22)}</div>` : '',
+    topic: brief.topic ? `<div class="topic">${label}${fit(84, 'topic-title', headline(brief.topic), 'div', 22, 'topic')}</div>` : '',
   };
 }
 
 /** The event under the person: its title (when `titled`) and one row of date, time and venue. */
 function eventLine(ctx, titled) {
   const { brief } = ctx;
-  const parts = [['calendar', brief.date], ['clock', brief.time], ['pin', brief.venue]].filter(([, v]) => v);
+  const parts = [['calendar', brief.date, 'date'], ['clock', brief.time, 'time'], ['pin', brief.venue, 'venue']].filter(([, v]) => v);
   const title = titled && brief.eventTitle;
   if (!title && !parts.length) return '';
-  const row = parts.map(([i, t]) => `<span class="drow">${icon(i)}<span>${esc(t)}</span></span>`).join('');
+  const row = parts.map(([i, t, field]) => `<span class="drow">${icon(i)}<span${editAttr(field)}>${esc(t)}</span></span>`).join('');
   // The first line a full card leaves out (data-cut): the topic says what the talk is.
   // The fields it shows, so the studio can name each one if a full card leaves it out.
   const fields = title ? 'eventTitle event' : 'event';
-  return `<div class="event-line" data-cut="1" data-cut-field="${fields}">${title ? `<div class="event-title">${esc(title)}</div>` : ''}${row ? `<div class="event-row">${row}</div>` : ''}</div>`;
+  return `<div class="event-line" data-cut="1" data-cut-field="${fields}">${title ? `<div class="event-title"${editAttr('eventTitle')}>${esc(title)}</div>` : ''}${row ? `<div class="event-row">${row}</div>` : ''}</div>`;
 }
 
 // ------------------------------------------------------------------ Section
@@ -58,7 +58,7 @@ function arch(ctx) {
   <header class="top">${lg.html}</header>
   <section class="body">
     ${c.kicker}
-    <div class="who">${fit(124, 'name', twoToneName(ctx.brief.name), 'div', 40)}${c.role}${c.aff}</div>
+    <div class="who">${fit(124, 'name', twoToneName(ctx.brief.name), 'div', 40, 'name')}${c.role}${c.aff}</div>
     ${c.topic}${c.event}
   </section>
   ${partnerCard(ctx, lg, 'narrow')}
@@ -74,7 +74,7 @@ function card(ctx) {
   <header class="top">${lg.html}</header>
   <section class="body">
     ${c.kicker}
-    <div class="who">${fit(124, 'name', twoToneName(ctx.brief.name), 'div', 40)}${c.role}${c.aff}</div>
+    <div class="who">${fit(124, 'name', twoToneName(ctx.brief.name), 'div', 40, 'name')}${c.role}${c.aff}</div>
     ${c.topic}${c.event}
   </section>
   ${partnerCard(ctx, lg, 'narrow')}
@@ -96,7 +96,7 @@ function portrait(ctx) {
   <header class="top">${lg.html}</header>
   <section class="body">
     ${c.kicker}
-    <div class="who">${fit(124, 'name', esc(ctx.brief.name), 'div', 40)}${c.role}${c.aff}</div>
+    <div class="who">${fit(124, 'name', esc(ctx.brief.name), 'div', 40, 'name')}${c.role}${c.aff}</div>
     ${c.topic}${c.event}
   </section>
   ${partnerCard(ctx, lg, 'narrow')}
@@ -114,7 +114,7 @@ function stage(ctx) {
   <header class="top">${lg.html}</header>
   <section class="body">
     ${c.kicker}
-    <div class="who">${fit(124, 'name', esc(ctx.brief.name), 'div', 40)}${c.role}${c.aff}</div>
+    <div class="who">${fit(124, 'name', esc(ctx.brief.name), 'div', 40, 'name')}${c.role}${c.aff}</div>
     ${c.topic}${c.event}
   </section>
   ${partnerCard(ctx, lg, 'narrow')}

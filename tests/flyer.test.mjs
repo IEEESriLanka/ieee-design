@@ -2,7 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { buildPiece as buildTagged, availableTreatments } from '../engine/pieces/index.js';
+
+// These tests read the piece's layout and copy; the studio editor's data-edit marks
+// (tests/edit-tags.test.mjs) are attributes they do not care about.
+const buildPiece = (opts) => {
+  const built = buildTagged(opts);
+  return { ...built, html: built.html.replace(/ data-edit="[^"]*"/g, '') };
+};
 import { IDENTIFIER_SIZE, parseDate, splitName, headline, cutHeadline, HEADLINE_MARK, LONE_WORD_MAX } from '../engine/pieces/flyer/parts.js';
 import { STYLES } from '../engine/pieces/flyer/styles.js';
 import { stylesModule, CSS_PATH, MODULE_PATH } from '../scripts/build-styles.mjs';
@@ -459,12 +466,13 @@ test('the Section halo shows the year in its kicker, with no hidden watermark', 
   const b = built.find((x) => x.profile === SECTION && x.treatment.id === 'halo' && x.brief.year);
   assert.ok(b);
   assert.ok(!b.out.html.includes('class="year"'));
-  assert.match(b.out.html, new RegExp(`<span>${b.brief.kicker} &#183; ${b.brief.year}</span>`));
+  const kicker = b.out.html.match(/<div class="gold-kicker"><i><\/i><span>(.*?)<\/span><i><\/i><\/div>/)?.[1].replace(/<\/?span[^>]*>/g, '');
+  assert.equal(kicker, `${b.brief.kicker} &#183; ${b.brief.year}`);
 });
 
 test('a thank-you title is not repeated in the line under the hero', () => {
   const c = cases.find((x) => x.profile === SECTION && x.brief.template === 'recap');
-  const line = (brief) => buildPiece({ brief, treatment: 'thanks', profile: SECTION, assets: c.assets }).html.match(/<div class="thanks-title">([^<]*)<\/div>/)?.[1];
+  const line = (brief) => buildPiece({ brief, treatment: 'thanks', profile: SECTION, assets: c.assets }).html.match(/<div class="thanks-title">(.*?)<\/div>/)?.[1].replace(/<\/?span[^>]*>/g, '');
   assert.match(c.brief.title, /^Thank you/);
   assert.equal(line(c.brief), `${c.brief.eventTitle} &#183; ${c.brief.date}`);
   assert.equal(line({ ...c.brief, title: 'Open Day 2027' }), `Open Day 2027 &#183; ${c.brief.date}`);
