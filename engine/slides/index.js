@@ -8,8 +8,9 @@ import { checkDeck } from './rules.js';
 import { checkScenesTwoFontFit } from './metrics.js';
 import { renderDeckHtml } from './html.js';
 import { LAYOUT_IDS, SLIDE_HEIGHT, SLIDE_WIDTH } from './registry.js';
+import { CORE_LAYOUTS } from './layouts/core.js';
 
-const BUILDERS = new Map();
+const BUILDERS = new Map(Object.entries(CORE_LAYOUTS));
 
 export function registerSlideLayout(layoutId, builder) {
   if (!LAYOUT_IDS.includes(layoutId)) throw new Error(`unknown slide layout "${layoutId}"`);
@@ -30,10 +31,13 @@ export function availableDeckTreatments(deck, profileId, logos = []) {
     if (isSection) return { ...t, ok: true, reason: null };
     const needDark = t.coverGround === 'dark' || t.ground === 'dark';
     const picked = pickLogo(logos, needDark ? 'dark' : 'light');
-    if (picked.ok) return { ...t, ok: true, reason: null };
-    // Even without a logo yet, Master treatments still render with a clear upload placeholder;
-    // Studio blocks download when `hasLogo` is false.
-    return { ...t, ok: true, reason: picked.reason, needsLogo: true };
+    if (picked) return { ...t, ok: true, reason: null };
+    return {
+      ...t,
+      ok: true,
+      reason: needDark ? 'Add a reversed (white) unit logo for dark slides before downloading.' : 'Add a full-colour unit logo before downloading.',
+      needsLogo: true,
+    };
   });
 }
 
@@ -60,8 +64,8 @@ export function buildDeck(deck, {
   if (profile.identifiers.length === 0) {
     const needDark = treatment.coverGround === 'dark' || treatment.ground === 'dark';
     const picked = pickLogo(logos, needDark ? 'dark' : 'light');
-    if (!picked.ok) {
-      buildRefusals.push(picked.reason || 'Add your unit logo under Your images before downloading.');
+    if (!picked) {
+      buildRefusals.push(needDark ? 'Add a reversed (white) unit logo under Your images before downloading.' : 'Add your unit logo under Your images before downloading.');
     }
   }
 
