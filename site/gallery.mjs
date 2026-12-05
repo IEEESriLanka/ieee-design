@@ -6,9 +6,10 @@
 // sample file path ever leaks into a link.
 import { readFileSync } from 'node:fs';
 import { briefToFragment, TEMPLATES } from '../engine/brief.js';
+import { documentToFragment, parseDocument, serializeDocument, DOCUMENT_TYPES } from '../engine/document.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { PIECE_IDS, PIECES, sizeIds } from '../engine/pieces/registry.js';
-import { loadCatalog, hasGolden } from '../scripts/catalog.mjs';
+import { loadCatalog, loadDocumentCatalog, documentGoldens, hasGolden } from '../scripts/catalog.mjs';
 import { isApproved, readApprovals } from '../scripts/approvals.mjs';
 import { esc } from '../studio/ui/html.js';
 import { PROFILE_NAMES } from './pages.mjs';
@@ -21,6 +22,7 @@ import { PROFILE_NAMES } from './pages.mjs';
 export const THUMB_WIDTHS = { portrait: 800, landscape: 1120 };
 /** Whether the piece is wider than it is tall, at its first size. */
 export const isLandscape = (piece) => {
+  if (piece === 'document') return false;
   const s = PIECES[piece].sizes[sizeIds(piece)[0]];
   return s.width > s.height;
 };
@@ -51,15 +53,59 @@ export function linkBrief(sample, treatment) {
   return b;
 }
 
+/**
+ * The sample document as a gallery link carries it: the treatment and paper size named, and
+ * every image field turned into an upload placeholder so no sample file path leaks into a link.
+ * @param {Record<string, any>} sampleDoc
+ * @param {string} treatment
+ * @param {string} [paper]
+ */
+export function linkDocument(sampleDoc, treatment, paper) {
+  const d = structuredClone(sampleDoc);
+  d.treatment = treatment;
+  if (paper) d.paper = paper;
+  for (const key of ['logo', 'coverImage']) if (d[key] !== undefined) d[key] = placeholder(d[key]);
+  for (const key of ['logos', 'partners']) if (Array.isArray(d[key])) d[key] = d[key].map(placeholder);
+  if (d.images && typeof d.images === 'object') {
+    const next = {};
+    for (const [k, v] of Object.entries(d.images)) next[k] = placeholder(v);
+    d.images = next;
+  }
+  if (Array.isArray(d.signatures)) {
+    d.signatures = d.signatures.map((s) => (s && typeof s === 'object' && s.image !== undefined ? { ...s, image: placeholder(s.image) } : s));
+  }
+  if (Array.isArray(d.speakers)) {
+    d.speakers = d.speakers.map((s) => (s && typeof s === 'object' && s.photo !== undefined ? { ...s, photo: placeholder(s.photo) } : s));
+  }
+  if (typeof d.body === 'string') {
+    d.body = d.body.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, target) => (
+      target.startsWith('slot:') || target.startsWith('upload:') ? m : `![${alt}](${PLACEHOLDER})`
+    ));
+  }
+  return serializeDocument(d);
+}
+
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const SAMPLE_LABELS = { panel: 'Speaker lineup', scene: 'Event + scene' };
+const DOC_LABELS = { letter: 'Official letter', guide: 'Quick guide', report: 'Report', programme: 'Programme', proposal: 'Proposal' };
 const SAMPLE_ORDER = ['event', 'panel', 'scene'];
 const sampleRank = (e) => {
   if (e.sample === e.template) return 0;
   const i = SAMPLE_ORDER.indexOf(e.sample);
   return i >= 0 ? i : 99;
 };
-const templateLabel = (e) => (e.sample && e.sample !== e.template ? (SAMPLE_LABELS[e.sample] ?? `${cap(e.template)} (${e.sample})`) : cap(e.template));
+const docBaseLabel = (e) => {
+  const base = DOC_LABELS[e.template] ?? cap(e.template);
+  return e.template === 'programme' && e.paper ? `${base} (${e.paper.toUpperCase()})` : base;
+};
+const templateLabel = (e) => {
+  if (e.piece === 'document') {
+    const base = docBaseLabel(e);
+    return e.pages ? `${base} · ${e.pages} ${e.pages === 1 ? 'page' : 'pages'}` : base;
+  }
+  return e.sample && e.sample !== e.template ? (SAMPLE_LABELS[e.sample] ?? `${cap(e.template)} (${e.sample})`) : cap(e.template);
+};
+const pieceNoun = (e) => (e.piece === 'document' ? `${docBaseLabel(e).toLowerCase()} document` : `${templateLabel(e).toLowerCase()} ${PIECES[e.piece].noun}`);
 
 /**
  * @typedef {object} GalleryEntry
@@ -76,7 +122,7 @@ const templateLabel = (e) => (e.sample && e.sample !== e.template ? (SAMPLE_LABE
  */
 
 /** @returns {GalleryEntry[]} in gallery order: piece, profile (master first), template, treatment */
-export function galleryEntries({ approvals = readApprovals(), catalog = loadCatalog() } = {}) {
+export function galleryEntries({ approvals = readApprovals(), catalog = loadCatalog(), docCatalog = loadDocumentCatalog() } = {}) {
   const profiles = ['ieee-master', 'ieee-sri-lanka-section'];
   const out = catalog
     .filter((e) => e.size === sizeIds(e.piece)[0] && isApproved(approvals, e) && hasGolden(e))
@@ -107,6 +153,37 @@ export function galleryEntries({ approvals = readApprovals(), catalog = loadCata
         ],
       };
     });
+  for (const e of docCatalog.filter((x) => isApproved(approvals, x) && hasGolden(x))) {
+    const parsed = parseDocument(readFileSync(e.docFile, 'utf8'));
+    if (!parsed.ok) continue;
+    const profile = getProfile(e.profile);
+    const profileName = PROFILE_NAMES[e.profile];
+    const pages = documentGoldens(e).length;
+    const base = docBaseLabel({ template: e.document, paper: e.paper });
+    out.push({
+      piece: 'document',
+      profile: e.profile,
+      template: e.document,
+      sample: e.paper,
+      paper: e.paper,
+      pages,
+      treatment: e.treatment,
+      title: e.title,
+      note: e.note,
+      golden: e.golden,
+      thumbWidth: thumbWidth('document'),
+      thumb: `document/${e.profile}/${e.document}-${e.treatment}-${e.paper}.webp`,
+      href: `/studio/${documentToFragment(linkDocument(parsed.doc, e.treatment, e.paper))}`,
+      alt: `${e.title} treatment of the ${base.toLowerCase()} document, ${profileName}, page 1 of ${pages} shown with sample copy`,
+      order: [
+        PIECE_IDS.length,
+        profiles.indexOf(e.profile),
+        DOCUMENT_TYPES.indexOf(e.document),
+        e.paper === 'a5' ? 1 : 0,
+        (profile.documents?.[e.document] ?? []).findIndex((t) => t.id === e.treatment),
+      ],
+    });
+  }
   out.sort((a, b) => a.order.reduce((d, v, i) => d || v - b.order[i], 0));
   return out.map(({ order, ...rest }) => rest);
 }
@@ -117,12 +194,13 @@ const PIECE_LEADS = {
   certificate: 'A4 landscape certificates of participation, appreciation and award, as PDF or PNG.',
   linkedin: 'Feed cards at 1200 x 627 that still read at half size in a LinkedIn feed.',
   slide: 'The title slide of a 16:9 deck at 1920 x 1080, for a talk or a session.',
+  document: 'Multi-page letters, quick guides, reports, A4 and A5 programmes and partnership proposals, exported as selectable-text vector PDFs.',
 };
 const PROFILE_LEADS = {
   'ieee-master': 'For any IEEE unit, with its own logo',
   'ieee-sri-lanka-section': 'For the Section itself and its own projects',
 };
-const PIECE_PLURAL = { flyer: 'Flyers', poster: 'A4 posters', certificate: 'Certificates', linkedin: 'LinkedIn cards', slide: 'Slide covers' };
+const PIECE_PLURAL = { flyer: 'Flyers', poster: 'A4 posters', certificate: 'Certificates', linkedin: 'LinkedIn cards', slide: 'Slide covers', document: 'Documents' };
 
 /**
  * How many tiles a profile's grid shows across on a wide screen: four or three for a portrait
@@ -157,7 +235,7 @@ export function galleryHtml(entries, sizes) {
         <p class="tile-template">${esc(templateLabel(e))}</p>
         <h4 class="tile-title">${esc(e.title)}</h4>
         <p class="tile-note">${esc(e.note)}</p>
-        <a class="tile-open" href="${esc(e.href)}" aria-label="Open the ${esc(e.title.toLowerCase())} ${esc(templateLabel(e).toLowerCase())} ${esc(PIECES[e.piece].noun)} in the studio">Open in the studio</a>
+        <a class="tile-open" href="${esc(e.href)}" aria-label="Open the ${esc(e.title.toLowerCase())} ${esc(pieceNoun(e))} in the studio">Open in the studio</a>
       </div>
     </li>`;
   };

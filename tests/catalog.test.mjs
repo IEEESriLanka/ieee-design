@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { relative } from 'node:path';
-import { loadCatalog, loadDocumentCatalog, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
+import { loadCatalog, loadDocumentCatalog, documentGoldens, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
 import { APPROVALS_HEADER, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
 import { updateGoldens, updateDocumentGoldens } from '../scripts/goldens-update.mjs';
 import { renderEntries } from '../scripts/render-entries.mjs';
@@ -152,12 +152,12 @@ test('rendering an entry at a size its piece does not have is refused before any
   await assert.rejects(renderEntries([{ ...flyerEntry, size: 'a4' }]), /a flyer has no "a4" size; use post or story/);
 });
 
-test('loadDocumentCatalog lists built document types across both profiles and updateDocumentGoldens skips unapproved entries', async () => {
+test('loadDocumentCatalog lists all five built document types across both profiles and updateDocumentGoldens skips unapproved entries', async () => {
   const entries = loadDocumentCatalog();
-  assert.ok(entries.length >= 8, `expected at least 8 letter/guide entries, got ${entries.length}`);
+  assert.equal(entries.length, 24, `expected 24 document entries across 5 types and 2 profiles (including A4/A5 programmes), got ${entries.length}`);
   assert.equal(new Set(entries.map((e) => e.key)).size, entries.length, 'document catalog keys are unique');
   for (const profile of ['ieee-master', 'ieee-sri-lanka-section']) {
-    for (const docType of ['letter', 'guide']) {
+    for (const docType of ['letter', 'guide', 'report', 'proposal']) {
       const mine = entries.filter((e) => e.profile === profile && e.document === docType);
       assert.equal(mine.length, 2, `${profile} ${docType} should have 2 A4 treatments`);
       for (const e of mine) {
@@ -166,6 +166,13 @@ test('loadDocumentCatalog lists built document types across both profiles and up
         assert.equal(e.template, docType);
       }
     }
+    const progs = entries.filter((e) => e.profile === profile && e.document === 'programme');
+    assert.equal(progs.length, 4, `${profile} programme should have 4 entries (2 treatments x A4/A5)`);
+    assert.deepEqual([...new Set(progs.map((e) => e.paper))].sort(), ['a4', 'a5']);
+  }
+  const approvals = readApprovals();
+  for (const e of entries.filter((x) => isApproved(approvals, x))) {
+    assert.ok(documentGoldens(e).length >= 1, `${e.key} is approved and must have page goldens`);
   }
   const none = await updateDocumentGoldens(() => {}, { approvals: parseApprovals(TABLE()), render: noRender });
   assert.deepEqual({ written: none.written.length, skipped: none.skipped.length, failed: none.failed.length }, { written: 0, skipped: entries.length, failed: 0 });

@@ -2,8 +2,9 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { briefFromFragment, briefToFragment, validateBriefShape } from '../../engine/brief.js';
+import { documentFromFragment, documentToFragment, validateDocumentShape } from '../../engine/document.js';
 import { getProfile } from '../../engine/profiles/index.js';
-import { loadCatalog, hasGolden, ROOT } from '../../scripts/catalog.mjs';
+import { loadCatalog, loadDocumentCatalog, hasGolden, ROOT } from '../../scripts/catalog.mjs';
 import { isApproved, readApprovals } from '../../scripts/approvals.mjs';
 import { startPreview } from '../../render/server.mjs';
 import { assetProblems } from '../../site/asset-manifest.mjs';
@@ -14,7 +15,7 @@ import { contrastFailures } from './helpers/contrast.js';
 // full set; the home page's #brief= forward also runs in Firefox and WebKit.
 
 const SITE = 'https://design.ieee.lk';
-const GUIDES = ['flyer', 'poster', 'certificate', 'linkedin-card', 'slide-cover', 'cut-out-photo', 'logos-for-dark-grounds', 'claude-ai', 'chatgpt', 'claude-code'];
+const GUIDES = ['flyer', 'poster', 'certificate', 'linkedin-card', 'slide-cover', 'document', 'cut-out-photo', 'logos-for-dark-grounds', 'claude-ai', 'chatgpt', 'claude-code'];
 const ROUTES = [
   '/',
   '/studio/',
@@ -209,15 +210,21 @@ test('no built page has an em or en dash', async ({ request, browserName }) => {
   for (const route of ROUTES) expect(DASH.test(await (await request.get(`${origin}${route}`)).text()), route).toBe(false);
 });
 
-test('the gallery shows every approved treatment, and each link opens the studio with a valid brief', async ({ page, browserName }) => {
+test('the gallery shows every approved treatment, and each link opens the studio with a valid brief or document', async ({ page, browserName }) => {
   chromiumOnly(browserName);
   const approvals = readApprovals();
   const variantKey = (e) => (e.sample && e.sample !== e.template ? `${e.template}-${e.sample}` : e.template);
-  const expected = new Set(loadCatalog()
-    .filter((e) => isApproved(approvals, e) && hasGolden(e))
-    .map((e) => `${e.piece}/${e.profile}/${variantKey(e)}/${e.treatment}`));
+  const expected = new Set([
+    ...loadCatalog()
+      .filter((e) => isApproved(approvals, e) && hasGolden(e))
+      .map((e) => `${e.piece}/${e.profile}/${variantKey(e)}/${e.treatment}`),
+    ...loadDocumentCatalog()
+      .filter((e) => isApproved(approvals, e) && hasGolden(e))
+      .map((e) => `document/${e.profile}/${e.document}-${e.paper}/${e.treatment}`),
+  ]);
   await page.goto(`${origin}/gallery/`);
   const tiles = await page.locator('.gallery-tile').evaluateAll((els) => els.map((el) => ({
+    section: el.closest('section.gallery-piece')?.id ?? '',
     href: el.querySelector('a.tile-open')?.getAttribute('href') ?? '',
     link: el.querySelector('a.tile-open')?.textContent.trim() ?? '',
     title: el.querySelector('.tile-title')?.textContent.trim() ?? '',
@@ -225,25 +232,41 @@ test('the gallery shows every approved treatment, and each link opens the studio
     img: el.querySelector('img') ? { w: el.querySelector('img').naturalWidth, alt: el.querySelector('img').alt, src: el.querySelector('img').getAttribute('src') } : null,
   })));
   const seen = new Set();
+  let firstGraphic = null;
+  let firstDocument = null;
   for (const t of tiles) {
-    expect(t.href.startsWith('/studio/#brief='), t.href).toBe(true);
     expect(t.link).toBe('Open in the studio');
     expect(t.title).toBeTruthy();
     expect(t.note).toBeTruthy();
-    const { brief, error } = briefFromFragment(t.href.slice(t.href.indexOf('#')));
-    expect(error).toBeNull();
-    expect(validateBriefShape(brief)).toEqual({ ok: true, errors: [] });
-    const treatments = getProfile(brief.profile).treatments[brief.piece]?.[brief.template] ?? [];
-    expect(treatments.some((x) => x.id === brief.treatment), `${brief.piece} ${brief.template} ${brief.treatment}`).toBe(true);
-    // Every image field is an upload placeholder: no sample file path leaks into a link.
-    const json = JSON.stringify(brief);
-    expect(json).not.toMatch(/assets\/|\.png|\.svg|\.jpe?g/i);
-    const briefTemplate = brief.template === 'event' && brief.speakers?.length
-      ? 'event-panel'
-      : brief.template === 'event' && brief.background !== undefined
-        ? 'event-scene'
-        : brief.template;
-    seen.add(`${brief.piece}/${brief.profile}/${briefTemplate}/${brief.treatment}`);
+    if (t.section === 'document') {
+      expect(/^\/studio\/#docz?=/.test(t.href), t.href).toBe(true);
+      const { doc, markdown, error } = documentFromFragment(t.href.slice(t.href.indexOf('#')));
+      expect(error, t.title).toBeNull();
+      expect(validateDocumentShape(doc), t.title).toEqual({ ok: true, errors: [] });
+      const treatments = getProfile(doc.profile).documents?.[doc.document] ?? [];
+      expect(treatments.some((x) => x.id === doc.treatment), `${doc.document} ${doc.treatment}`).toBe(true);
+      // Every image field is an upload placeholder: no sample file path leaks into a link.
+      expect(markdown).not.toMatch(/assets\/|\.png|\.svg|\.jpe?g/i);
+      seen.add(`document/${doc.profile}/${doc.document}-${doc.paper ?? 'a4'}/${doc.treatment}`);
+      if (!firstDocument) firstDocument = { href: t.href, doc };
+    } else {
+      expect(t.href.startsWith('/studio/#brief='), t.href).toBe(true);
+      const { brief, error } = briefFromFragment(t.href.slice(t.href.indexOf('#')));
+      expect(error).toBeNull();
+      expect(validateBriefShape(brief)).toEqual({ ok: true, errors: [] });
+      const treatments = getProfile(brief.profile).treatments[brief.piece]?.[brief.template] ?? [];
+      expect(treatments.some((x) => x.id === brief.treatment), `${brief.piece} ${brief.template} ${brief.treatment}`).toBe(true);
+      // Every image field is an upload placeholder: no sample file path leaks into a link.
+      const json = JSON.stringify(brief);
+      expect(json).not.toMatch(/assets\/|\.png|\.svg|\.jpe?g/i);
+      const briefTemplate = brief.template === 'event' && brief.speakers?.length
+        ? 'event-panel'
+        : brief.template === 'event' && brief.background !== undefined
+          ? 'event-scene'
+          : brief.template;
+      seen.add(`${brief.piece}/${brief.profile}/${briefTemplate}/${brief.treatment}`);
+      if (!firstGraphic) firstGraphic = { href: t.href, brief };
+    }
     expect(t.img?.alt, t.title).toBeTruthy();
     expect(t.img?.src, t.title).toMatch(/^\/gallery\/img\/.+\.webp$/);
   }
@@ -258,27 +281,66 @@ test('the gallery shows every approved treatment, and each link opens the studio
   });
   const broken = await page.locator('.gallery-tile img').evaluateAll((els) => els.filter((i) => !i.naturalWidth).map((i) => i.getAttribute('src')));
   expect(broken).toEqual([]);
-  // And one link really opens in the studio.
-  await page.goto(`${origin}${tiles[0].href}`);
+  // One graphic link and one document link both really open in the studio.
+  await page.goto(`${origin}${firstGraphic.href}`);
   await page.waitForFunction(() => Boolean(window.__studio));
   const opened = await page.evaluate(() => window.__studio.brief());
-  expect(opened.template).toBe(briefFromFragment(tiles[0].href.slice(tiles[0].href.indexOf('#'))).brief.template);
+  expect(opened.template).toBe(firstGraphic.brief.template);
+  expect(firstDocument).toBeTruthy();
+  await page.goto(`${origin}${firstDocument.href}`);
+  await page.waitForFunction(() => Boolean(window.__studio));
+  await page.evaluate(() => window.__studio.ready());
+  const openedDoc = await page.evaluate(() => window.__studio.document());
+  expect(openedDoc.document).toBe(firstDocument.doc.document);
+  expect(openedDoc.profile).toBe(firstDocument.doc.profile);
 });
 
-test('the home page forwards a #brief= link to the studio with that brief loaded', async ({ page }) => {
+test('the home page forwards a #brief= or #doc= link to the studio with it loaded', async ({ page }) => {
   const brief = { v: 1, profile: 'ieee-sri-lanka-section', piece: 'linkedin', template: 'announcement', title: 'Nominations are open', kicker: 'Section news' };
   await page.goto(`${origin}/${briefToFragment(brief)}`);
   await page.waitForURL(`${origin}/studio/${briefToFragment(brief)}`);
   await page.waitForFunction(() => Boolean(window.__studio));
   await page.evaluate(() => window.__studio.ready());
   expect(await page.evaluate(() => window.__studio.brief())).toMatchObject(brief);
+  const docFrag = documentToFragment({
+    v: 1,
+    profile: 'ieee-sri-lanka-section',
+    document: 'letter',
+    title: 'Forwarded Letter',
+    date: '12 March 2027',
+    recipient: 'Chair\nExample Branch',
+    salutation: 'Dear Chair,',
+    subject: 'Forwarded test letter',
+    valediction: 'Yours sincerely,',
+    body: 'This letter tests forwarding from the home page.',
+  });
+  await page.goto(`${origin}/${docFrag}`);
+  await page.waitForURL(`${origin}/studio/${docFrag}`);
+  await page.waitForFunction(() => Boolean(window.__studio));
+  await page.evaluate(() => window.__studio.ready());
+  expect(await page.evaluate(() => window.__studio.document())).toMatchObject({ document: 'letter', title: 'Forwarded Letter' });
   // /index.html is the home page too.
   await page.goto(`${origin}/index.html${briefToFragment(brief)}`);
   await page.waitForURL(`${origin}/studio/${briefToFragment(brief)}`);
-  // Without a brief the home page stays put.
+  // Without a brief or doc the home page stays put.
   await page.goto(`${origin}/`);
   await expect(page.locator('h1')).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/');
+});
+
+test('get-the-kit offers both ieee-graphics and ieee-documents ZIP and Markdown downloads', async ({ page, request, browserName }) => {
+  chromiumOnly(browserName);
+  await page.goto(`${origin}/get-the-kit/`);
+  const liveCards = page.locator('.skill-card.skill-live');
+  await expect(liveCards).toHaveCount(2);
+  await expect(liveCards.nth(0)).toContainText('ieee-graphics');
+  await expect(liveCards.nth(1)).toContainText('ieee-documents');
+  for (const href of ['/kit/ieee-graphics.zip', '/kit/ieee-graphics.md', '/kit/ieee-documents.zip', '/kit/ieee-documents.md']) {
+    await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
+    const res = await request.get(`${origin}${href}`);
+    expect(res.status(), href).toBe(200);
+    expect((await res.body()).length, href).toBeGreaterThan(500);
+  }
 });
 
 test('the copyright year is the current one when the page is read, not when it was built', async ({ page, browserName }) => {

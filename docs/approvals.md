@@ -116,3 +116,5 @@ Approval as given, 2026-12-05, for Plan 2 Approval Stop 2 (Report, Programme in 
 ## Website
 
 Approval as given, 2026-12-04, by Sachintha Wickramasinghe, for the design.ieee.lk website at commit d910e09: the home page, the flyer guide, the gallery and the IEEE Sri Lanka Section brand rules page at 1440 and 375 px in the light and dark themes, the 17 link preview cards and the site icon: "Approve all".
+
+Approval as given, 2026-12-05, by Sachintha Wickramasinghe, for Plan 2 Approval Stop 3 (design.ieee.lk website updates: `/guides/document/`, `/gallery/#document` with all 24 approved document cover thumbnails, `/get-the-kit/` with both `ieee-graphics` and `ieee-documents` live downloads, and the updated link preview share cards at 1440 and 375 px in the light and dark themes): "approve".
