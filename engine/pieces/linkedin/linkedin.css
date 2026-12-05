@@ -111,7 +111,7 @@ html, body { background: #05223E; }
 .sl-navy .bloom.b2 { right: -340px; bottom: -420px; width: 700px; height: 620px;
   background: radial-gradient(closest-side, #0A4FA0 0%, #04205E 48%, #000A27 100%); }
 .sl-navy .kicker { color: #58B0EC; }
-.sl-navy .title .accent { color: #58B0EC; }
+.sl-navy .title .accent { color: var(--accent-ink, #58B0EC); }
 .sl-navy .sub { color: #C9D8E8; }
 .sl-navy .drow .icon { stroke: #58B0EC; }
 .sl-navy .cta { color: #D4A84B; letter-spacing: .16em; text-transform: uppercase; }
@@ -143,7 +143,7 @@ html, body { background: #05223E; }
   background: radial-gradient(closest-side, #D6E9F7 0%, #E6F0F7 55%, #F2F5F9 100%); }
 .sl-light .kicker { color: #00629B; }
 .sl-light .title { color: #0B4F8A; }
-.sl-light .title .accent { color: #00629B; }
+.sl-light .title .accent { color: var(--accent-ink, #00629B); }
 .sl-light .sub { color: #46566B; }
 .sl-light .drow .icon { stroke: #00629B; }
 .sl-light .cta { color: #FFFFFF; background: #00629B; border-radius: 999px; padding: 12px 26px; box-shadow: 0 5px 0 0 #0B4F8A; }
@@ -249,7 +249,7 @@ html, body { background: #F1F2F2; }
 .kicker { display: flex; align-items: center; gap: 14px; color: #00629B; }
 .kicker::before { content: ""; display: block; width: 36px; height: 5px; background: currentColor; flex: none; }
 .title, .name, .award-name { font-weight: 800; letter-spacing: -.035em; line-height: 1; }
-.title .accent { color: #00629B; }
+.title .accent { color: var(--accent-ink, #00629B); }
 .icon { stroke: currentColor; }
 .cta { border-radius: 999px; padding: 12px 22px 12px 26px; }
 .recipient-name { font-weight: 700; letter-spacing: -.02em; }
@@ -291,7 +291,7 @@ html, body { background: #F1F2F2; }
 .m-block .deco.r2 { right: -50px; top: -140px; width: 360px; height: 360px; border-color: #CCE0EB; }
 .m-block .kicker { color: #CCE0EB; }
 .m-block .title { max-width: 780px; }
-.m-block .title .accent { color: #CCE0EB; }
+.m-block .title .accent { color: var(--accent-ink, #CCE0EB); }
 .m-block .sub { color: #E6EFF5; }
 .m-block .body .cta { background: #FFFFFF; color: #00629B; box-shadow: 0 5px 0 0 #002855; }
 .m-block .body .link { color: #FFFFFF; }

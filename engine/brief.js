@@ -124,6 +124,18 @@ export function validateBriefShape(brief) {
       });
     }
   }
+  // The studio editor's adjustments: a size step per path (-1, 0 or 1) and an accent id.
+  if (b.nudges !== undefined) {
+    if (!isObject(b.nudges)) errors.push('nudges must be an object');
+    else {
+      const { size, accent } = b.nudges;
+      if (size !== undefined) {
+        if (!isObject(size)) errors.push('nudges.size must map a brief path to -1, 0 or 1');
+        else for (const [k, v] of Object.entries(size)) if (![-1, 0, 1].includes(v)) errors.push(`nudges.size.${k} must be -1, 0 or 1`);
+      }
+      if (accent !== undefined && typeof accent !== 'string') errors.push('nudges.accent must be the id of an approved accent');
+    }
+  }
   return { ok: errors.length === 0, errors };
 }
 

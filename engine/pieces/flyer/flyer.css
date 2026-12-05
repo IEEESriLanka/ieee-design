@@ -148,7 +148,7 @@ figure.p-banner img { width: 100%; height: 100%; object-fit: cover; display: blo
 .panel-sl-navy .p-gold-kicker i { display: block; width: 64px; height: 3px; background: #D4A84B; border-radius: 2px; }
 .panel-sl-navy .p-gold-kicker span { font-size: 23px; font-weight: 700; letter-spacing: .28em; padding-left: .28em; text-transform: uppercase; color: #F2D58C; }
 .panel-sl-navy .panel-title { color: #FFFFFF; }
-.panel-sl-navy .panel-title .accent { color: #58B0EC; }
+.panel-sl-navy .panel-title .accent { color: var(--accent-ink, #58B0EC); }
 .panel-sl-navy .panel-description { color: #C9D8E8; }
 .p-chips-dark li { background: #071B36; color: #FFFFFF; border: 2px solid #1C3F66; }
 .panel-sl-navy .p-lineup-head i { background: #D4A84B; }
@@ -165,7 +165,7 @@ figure.p-banner img { width: 100%; height: 100%; object-fit: cover; display: blo
 .panel-sl-light { --pb: 92px; }
 .panel-sl-light .p-kicker { color: #00629B; }
 .panel-sl-light .panel-title { color: #0B4F8A; text-transform: uppercase; letter-spacing: -.02em; }
-.panel-sl-light .panel-title .accent { color: #00629B; }
+.panel-sl-light .panel-title .accent { color: var(--accent-ink, #00629B); }
 .panel-sl-light .panel-description { color: #46566B; }
 .p-chips-light li { background: #FFFFFF; color: #0B4F8A; border: 2px solid #C5D7E8; }
 .panel-sl-light .p-lineup-head i { background: #00629B; }
@@ -195,7 +195,7 @@ figure.p-banner img { width: 100%; height: 100%; object-fit: cover; display: blo
 .panel-sl-date .p-date-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; text-align: left; gap: 8px; }
 .panel-sl-date .p-kicker { padding-left: 0; color: #58B0EC; text-align: left; }
 .panel-sl-date .panel-title { font-size: 62px; color: #FFFFFF; text-align: left; }
-.panel-sl-date .panel-title .accent { color: #58B0EC; }
+.panel-sl-date .panel-title .accent { color: var(--accent-ink, #58B0EC); }
 .panel-sl-date .panel-description { color: #C9D8E8; }
 .panel-sl-date .panel-lineup-label { color: #F2D58C; }
 .panel-sl-date .panel-speaker { background: #071B36; border: 2px solid #1C3F66; }
@@ -241,7 +241,7 @@ html, body { background: #05223E; }
 /* event / navy */
 .v-navy .head { margin-top: 4px; padding: 0 80px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
 .v-navy .title { font-weight: 700; font-size: 98px; line-height: 1.02; letter-spacing: -.025em; max-width: 920px; text-wrap: balance; }
-.v-navy .title .accent, .date .title .accent { color: #58B0EC; }
+.v-navy .title .accent, .date .title .accent { color: var(--accent-ink, #58B0EC); }
 /* Title and accent are two block lines, each balanced (a forced <br> stops the balancing). */
 .v-navy .title > *, .v-light .title > * { display: block; text-wrap: balance; }
 .v-navy .sub { font-size: 31px; line-height: 1.38; color: #C9D8E8; max-width: 820px; font-weight: 400; }
@@ -270,7 +270,7 @@ html, body { background: #05223E; }
 /* event / light */
 .v-light .head { margin-top: 30px; padding: 0 80px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
 .v-light .title { font-weight: 800; font-size: 92px; line-height: 1.04; letter-spacing: -.02em; text-transform: uppercase; color: #0B4F8A; max-width: 940px; text-wrap: balance; }
-.v-light .title .accent { color: #00629B; }
+.v-light .title .accent { color: var(--accent-ink, #00629B); }
 .v-light .sub { font-size: 31px; line-height: 1.4; color: #46566B; max-width: 820px; }
 /* Pills wrap from a common left edge; the page script shrinks the row to its widest line
    (data-wrap-tight), so the group sits centred and a short last row never floats alone. */
@@ -586,7 +586,7 @@ html, body { background: #F1F2F2; }
 .kicker { display: flex; align-items: center; gap: 18px; font-weight: 700; font-size: 24px; letter-spacing: .2em; text-transform: uppercase; color: #00629B; }
 .kicker::before { content: ""; display: block; width: 44px; height: 6px; background: currentColor; flex: none; }
 .title { font-weight: 800; letter-spacing: -.035em; line-height: .98; text-wrap: balance; }
-.title .accent { color: #00629B; }
+.title .accent { color: var(--accent-ink, #00629B); }
 .sub { font-size: 32px; line-height: 1.42; font-weight: 400; text-wrap: pretty; }
 .icon { stroke: currentColor; }
 .drow { display: flex; align-items: center; gap: 18px; font-size: 31px; font-weight: 600; line-height: 1.2; }
@@ -644,7 +644,7 @@ html, body { background: #F1F2F2; }
 .m-block .ticks li::before { background: #CCE0EB; }
 .m-block .kicker { color: #CCE0EB; }
 .m-block .title { font-size: 104px; max-width: 888px; }
-.m-block .title .accent { color: #CCE0EB; }
+.m-block .title .accent { color: var(--accent-ink, #CCE0EB); }
 .m-block .sub { color: #E6EFF5; max-width: 820px; }
 /* The pale lower sheet is an ordinary block (the page script may zoom it); its ground and
    Dark Blue top rule are painted full bleed by a border-image outset, which stays opaque. */
@@ -935,7 +935,7 @@ html, body { background: #F1F2F2; }
 
 /* Master speaker lineup / feature */
 .panel-m-feature .panel-title { color: #002855; text-align: left; }
-.panel-m-feature .panel-title .accent { color: #00629B; }
+.panel-m-feature .panel-title .accent { color: var(--accent-ink, #00629B); }
 .panel-m-feature .panel-description { color: #002855; text-align: left; }
 .panel-m-feature .p-m-card { flex: none; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 18px 28px; background: #00629B; color: #FFFFFF; border-radius: 26px; padding: 28px 34px; box-shadow: 0 10px 0 0 #CCE0EB; }
 .panel-m-feature .p-m-rows { display: flex; flex-direction: column; gap: 10px; }
@@ -950,7 +950,7 @@ html, body { background: #F1F2F2; }
 .panel-m-block { background: #00629B; color: #FFFFFF; gap: 16px; }
 .panel-m-block .kicker { color: #CCE0EB; }
 .panel-m-block .panel-title { color: #FFFFFF; text-align: left; }
-.panel-m-block .panel-title .accent { color: #CCE0EB; }
+.panel-m-block .panel-title .accent { color: var(--accent-ink, #CCE0EB); }
 .panel-m-block .panel-description { color: #E6EFF5; text-align: left; }
 .panel-m-block .p-ticks li { background: #00629B; color: #FFFFFF; border-color: #CCE0EB; }
 .panel-m-block .p-ticks li::before { background: #CCE0EB; }

@@ -3,9 +3,68 @@
 // or rule it is about, so the studio can show it to a volunteer and tests can match it.
 
 import { validateBriefShape } from './brief.js';
-import { PIECES } from './pieces/registry.js';
+import { PIECES, nudgeSpec } from './pieces/registry.js';
 
 /** @typedef {{width?: number, height?: number, hasAlpha: boolean, edgeAlpha: number}} ImageInfo */
+
+/**
+ * The accent colours the studio editor offers, per profile and per ground, the treatment's own
+ * first (default). Each reads at 3:1 or better (the large text floor; accents are headline
+ * words) on every ground in ACCENT_GROUNDS, which tests/nudges.test.mjs checks. Gold is the
+ * Section's accent for congratulations, roles and calls to action; on light grounds it does not
+ * reach 3:1, so it is offered only on dark ones.
+ */
+export const ACCENTS = {
+  'ieee-sri-lanka-section': {
+    dark: [{ id: 'sky', label: 'Sky blue', color: '#58B0EC', default: true }, { id: 'cyan', label: 'Cyan', color: '#00B5E2' }, { id: 'gold', label: 'Gold', color: '#D4A84B' }, { id: 'white', label: 'White', color: '#FFFFFF' }],
+    light: [{ id: 'ieee-blue', label: 'IEEE Blue', color: '#00629B', default: true }, { id: 'dark-blue', label: 'Dark blue', color: '#002855' }, { id: 'teal', label: 'Dark teal', color: '#007377' }],
+  },
+  'ieee-master': {
+    dark: [{ id: 'pale-blue', label: 'Pale blue', color: '#CCE0EB', default: true }, { id: 'white', label: 'White', color: '#FFFFFF' }, { id: 'yellow', label: 'IEEE yellow', color: '#FFC72C' }],
+    light: [{ id: 'ieee-blue', label: 'IEEE Blue', color: '#00629B', default: true }, { id: 'dark-blue', label: 'Dark blue', color: '#002855' }, { id: 'teal', label: 'Dark teal', color: '#007377' }],
+  },
+};
+/** The grounds an accent sits on, per profile and ground, that every choice must read on. */
+export const ACCENT_GROUNDS = {
+  'ieee-sri-lanka-section': { dark: ['#000A27', '#0D2943'], light: ['#FFFFFF', '#F2F5F9'] },
+  'ieee-master': { dark: ['#00629B'], light: ['#FFFFFF', '#F1F2F2'] },
+};
+/** Treatments whose accent sits on a band of another ground than the treatment's own. */
+const ACCENT_ON_BAND = { 'ieee-master': ['block'] };
+
+/**
+ * The accents a treatment may take: its profile's for its ground; none where the accent sits on a
+ * band whose ground the treatment's does not name (the master block's blue masthead).
+ * @param {{id: string}} profile
+ * @param {'light'|'dark'} ground
+ * @param {string} [treatment]
+ */
+export function accentChoices(profile, ground, treatment) {
+  if (treatment && ACCENT_ON_BAND[profile.id]?.includes(treatment)) return [];
+  return (ACCENTS[profile.id]?.[ground] ?? []).map((a) => ({ ...a }));
+}
+
+/**
+ * The studio editor's nudges, checked: a size step only on a path the piece declares, -1 to 1;
+ * an accent only from the profile's choices.
+ * @returns {string[]} refusals
+ */
+export function checkNudges(brief, profile) {
+  const out = [];
+  const n = brief?.nudges;
+  if (!n) return out;
+  const spec = nudgeSpec(brief.piece);
+  for (const [path, step] of Object.entries(n.size ?? {})) {
+    if (!spec.size.includes(path)) out.push(`nudges: the ${path} size cannot be changed on a ${PIECES[brief.piece]?.noun ?? brief.piece}`);
+    else if (![-1, 0, 1].includes(step)) out.push(`nudges: the ${path} size moves one step up or down only`);
+  }
+  if (n.accent !== undefined) {
+    const ids = new Set(['light', 'dark'].flatMap((g) => accentChoices(profile, g).map((a) => a.id)));
+    if (!spec.accent) out.push(`nudges: the accent colour cannot be changed on a ${PIECES[brief.piece]?.noun ?? brief.piece}`);
+    else if (!ids.has(n.accent)) out.push(`nudges: the accent "${n.accent}" is not one of the brand's accents`);
+  }
+  return out;
+}
 
 // Award instruments: anything a recipient is given rather than recognised for. Verbatim.
 const PRIZE = /\b(?:prizes?|cash|money|monetary|USD|LKR|rupees?|dollars?|plaques?|trophy|trophies|medals?|certificates?|cheques?|vouchers?|gift\s?cards?|stipends?|scholarships?|fee\s+waivers?|subsid(?:y|ies|ised|ized)|reimburse(?:d|ment|ments)?|award\s+instruments?|worth)\b|\bRs\.?\s?\d|US\s?\$|\$\s?\d/i;
@@ -176,6 +235,8 @@ export function checkBrief(brief, profile, images = {}) {
 
   const shape = validateBriefShape(brief);
   if (!shape.ok) return { refusals: shape.errors.map((e) => `brief: ${e}`), warnings };
+
+  refusals.push(...checkNudges(brief, profile));
 
   const { piece, template } = brief;
   if (brief.profile !== profile.id) {

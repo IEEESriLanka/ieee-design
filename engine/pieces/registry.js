@@ -45,6 +45,9 @@
  *   is above zoomFloor, so it stops at the first step at or below it (0.77 stops at 0.76), and
  *   a print piece keeps its type at a readable size; and how far above the bottom band the copy
  *   must end (inspectPage checks SAFE_BOTTOM - 8, so a larger value here leaves a margin).
+ * @property {{size: string[], accent: boolean}} [nudges] what the studio editor may adjust: the
+ *   brief paths whose fit box may go one size step up or down (brief.nudges.size), and whether an
+ *   approved accent colour may replace the treatment's own (brief.nudges.accent)
  * @property {{safeBottom?: number, safeEdge?: number}} [check] the options inspectPage
  *   (engine/checks.js) takes for this piece, which buildPiece hands back with the document;
  *   none for the flyer, the poster and the certificate (inspectPage's defaults)
@@ -64,6 +67,7 @@ export const PIECES = {
     pdf: null,
     medium: 'screen',
     fit: { root: '.flyer', zoomFloor: 0.77, safeBottom: 56 },
+    nudges: { size: ['title', 'awards[0].award', 'awards[0].recipient', 'topic', 'name'], accent: true },
   },
   poster: {
     name: 'A4 poster',
@@ -111,6 +115,7 @@ export const PIECES = {
     // The 60 px safe area on every side: inspectPage's floor sits safeBottom - 8 above the
     // bottom, and safeEdge holds every word and logo 60 px from the left, right and top too.
     check: { safeBottom: 68, safeEdge: 60 },
+    nudges: { size: ['title', 'award', 'recipient', 'topic', 'name'], accent: true },
   },
   slide: {
     name: 'Slide cover',
@@ -132,6 +137,12 @@ export const PIECES = {
     check: { safeBottom: 88, safeEdge: 80 },
   },
 };
+
+/** What the studio editor may adjust on a piece (none when its entry declares nothing). */
+export function nudgeSpec(piece) {
+  const n = PIECES[piece]?.nudges;
+  return { size: [...(n?.size ?? [])], accent: Boolean(n?.accent) };
+}
 
 /** Pieces with a registry entry, in table order. */
 export const PIECE_IDS = Object.keys(PIECES);
