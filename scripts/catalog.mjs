@@ -10,6 +10,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { availableTreatments } from '../engine/pieces/index.js';
 import { PIECE_IDS, sizeIds } from '../engine/pieces/registry.js';
+import { parseDocument } from '../engine/document.js';
+import { availableDocumentTreatments, hasDocumentBuilder } from '../engine/documents/index.js';
+import { DOCUMENTS, paperIds } from '../engine/documents/registry.js';
 import { treatmentTitle } from '../studio/ui/previews.js';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -99,3 +102,68 @@ export function loadCatalog({ piece, profile } = {}) {
 }
 
 export const hasGolden = (entry) => existsSync(entry.golden);
+
+/**
+ * Document catalog: every built document sample across profiles, available treatments, and
+ * supported paper sizes. Separate from loadCatalog() so graphic goldens stay untouched.
+ * Entry key: document/<profile>/<type>-<treatment>-<paper>
+ * Page goldens: tests/goldens/document/<profile>/<type>-<treatment>-<paper>-pNN.png
+ * @param {{document?: string, profile?: string}} [filter]
+ */
+export function loadDocumentCatalog({ document: docType, profile } = {}) {
+  const entries = [];
+  for (const prof of sampleProfiles().filter((x) => !profile || x === profile)) {
+    const dir = join(SAMPLES, prof);
+    const files = readdirSync(dir)
+      .filter((n) => n.startsWith('document-') && n.endsWith('.md'))
+      .sort();
+    for (const file of files) {
+      const docFile = join(dir, file);
+      const parsed = parseDocument(readFileSync(docFile, 'utf8'));
+      if (!parsed.ok) throw new Error(`catalog: invalid document sample ${docFile}: ${parsed.errors.join('; ')}`);
+      const doc = parsed.doc;
+      if (docType && doc.document !== docType) continue;
+      if (!hasDocumentBuilder(doc.document)) continue;
+      const spec = DOCUMENTS[doc.document];
+      if (!spec) throw new Error(`catalog: unknown document type "${doc.document}" in ${docFile}`);
+      const logos = (Array.isArray(doc.logos) ? doc.logos : doc.logo ? [doc.logo] : [])
+        .map((l) => ({ src: l?.src ?? l, ground: l?.ground, confirmed: true }));
+      const treatments = availableDocumentTreatments(doc, prof, logos).filter((t) => t.ok);
+      for (const t of treatments) {
+        for (const paper of paperIds(doc.document)) {
+          const stem = `${doc.document}-${t.id}-${paper}`;
+          const goldenDir = join(GOLDENS, 'document', prof);
+          entries.push({
+            key: `document/${prof}/${stem}`,
+            piece: 'document',
+            profile: prof,
+            template: doc.document,
+            document: doc.document,
+            treatment: t.id,
+            title: t.title || treatmentTitle(t.id),
+            note: t.note,
+            size: paper,
+            paper,
+            sample: doc.document,
+            docFile,
+            goldenDir,
+            goldenStem: stem,
+            golden: join(goldenDir, `${stem}-p01.png`),
+            goldenForPage: (pageNumber) => join(goldenDir, `${stem}-p${String(pageNumber).padStart(2, '0')}.png`),
+          });
+        }
+      }
+    }
+  }
+  return entries;
+}
+
+/** Sorted existing page golden files for a document catalog entry. */
+export function documentGoldens(entry) {
+  if (!existsSync(entry.goldenDir)) return [];
+  const prefix = `${entry.goldenStem}-p`;
+  return readdirSync(entry.goldenDir)
+    .filter((n) => n.startsWith(prefix) && /^p\d{2}\.png$/.test(n.slice(entry.goldenStem.length + 1)))
+    .sort()
+    .map((n) => join(entry.goldenDir, n));
+}

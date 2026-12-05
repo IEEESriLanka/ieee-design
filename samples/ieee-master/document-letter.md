@@ -30,6 +30,7 @@ signatures:
   - name: Taylor Sample
     role: Event Coordinator
     unit: Robotics Week 2027
+    image: ../assets/signature-2.png
 ---
 
 On behalf of the IEEE Student Branch of Example University, we warmly invite your engineering team to join **Robotics Week 2027**, an undergraduate technical symposium taking place from 14 to 16 May 2027 at the Main Engineering Auditorium.

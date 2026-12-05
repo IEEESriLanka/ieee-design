@@ -5,7 +5,7 @@ import { DOCUMENT_CSS_PATH, DOCUMENT_MODULE_PATH, stylesModule } from '../script
 import { STYLES } from '../engine/documents/styles.js';
 import { DOCUMENT_IDS, documentPaper } from '../engine/documents/registry.js';
 import { compileDocumentMarkdown } from '../engine/documents/markdown.js';
-import { availableDocumentTreatments } from '../engine/documents/index.js';
+import { availableDocumentTreatments, buildDocument } from '../engine/documents/index.js';
 import { getProfile } from '../engine/profiles/index.js';
 
 const FORBIDDEN_CSS = [
@@ -107,4 +107,15 @@ test('compileDocumentMarkdown renders callouts, step cards, framed figures, tabl
   assert.match(html, /<thead><tr><th>Item<\/th><th>Status<\/th><\/tr><\/thead>/);
   assert.doesNotMatch(html, /<script>alert/);
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
+});
+
+test('buildDocument embeds only profile-allowed webfonts pointed at engine/fonts/', () => {
+  const doc = { profile: 'ieee-master', document: 'letter', title: 'Test', date: '1 May 2027', recipient: 'A', subject: 'B', body: 'Hello.' };
+  const master = buildDocument({ doc, treatment: 'clean', profile: 'ieee-master', base: 'https://design.ieee.lk/' }).html;
+  assert.match(master, /url\("https:\/\/design\.ieee\.lk\/engine\/fonts\/open-sans\//);
+  assert.doesNotMatch(master, /engine\/fonts\/outfit\//, 'master never embeds Section Outfit');
+
+  const section = buildDocument({ doc: { ...doc, profile: 'ieee-sri-lanka-section' }, treatment: 'classic', profile: 'ieee-sri-lanka-section', base: 'https://design.ieee.lk/' }).html;
+  assert.match(section, /url\("https:\/\/design\.ieee\.lk\/engine\/fonts\/outfit\//);
+  assert.match(section, /url\("https:\/\/design\.ieee\.lk\/engine\/fonts\/open-sans\//);
 });

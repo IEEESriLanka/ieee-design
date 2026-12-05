@@ -3,7 +3,7 @@
 // browser print-to-PDF, or Playwright page.pdf(). Plain ES module, no Node APIs.
 
 import { getProfile } from '../profiles/index.js';
-import { fontsCss, fontStack } from '../fonts.js';
+import { FALLBACK_FONTS, fontsCss, fontStack } from '../fonts.js';
 import { treatmentAvailable } from '../slots.js';
 import { esc } from '../parts.js';
 import { documentPaper, documentSpec } from './registry.js';
@@ -75,6 +75,7 @@ export function buildDocument({ doc, treatment, paper, profile: profileOrId, ass
   const builder = BUILDERS.get(doc.document);
   if (!builder) throw new Error(`no builder registered yet for document type "${doc.document}"`);
 
+  const root = base.endsWith('/') ? base : `${base}/`;
   const warnings = [];
   const ctx = {
     doc,
@@ -83,17 +84,18 @@ export function buildDocument({ doc, treatment, paper, profile: profileOrId, ass
     ground: meta.ground,
     paper: paperSpec,
     assets,
-    base,
+    base: root,
     warnings,
   };
 
   const innerHtml = builder(ctx);
   const [wMm, hMm] = paperSpec.mm;
-  const face = doc.font && profile.fonts.allowed.includes(doc.font) ? doc.font : profile.fonts.body;
+  const bodyFace = doc.font && profile.fonts.allowed.includes(doc.font) ? doc.font : profile.fonts.body;
+  const headingFace = doc.font && profile.fonts.allowed.includes(doc.font) ? doc.font : profile.fonts.heading;
   const css = [
-    fontsCss(base),
+    fontsCss(`${root}engine/fonts/`, [...profile.fonts.allowed, ...FALLBACK_FONTS]),
     `@page { size: ${wMm}mm ${hMm}mm; margin: 0; }`,
-    `:root { --paper-w: ${wMm}mm; --paper-h: ${hMm}mm; --doc-font: ${fontStack(face)}; }`,
+    `:root { --paper-w: ${wMm}mm; --paper-h: ${hMm}mm; --doc-font: ${fontStack(bodyFace)}; --doc-display: ${fontStack(headingFace)}; }`,
     STYLES.shared,
     STYLES[profile.id] ?? '',
   ].join('\n');

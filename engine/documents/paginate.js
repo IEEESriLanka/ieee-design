@@ -220,7 +220,15 @@ const PAGINATE_SCRIPT = `(() => {
             slot.content.removeChild(probe);
           } else {
             slot.content.appendChild(next);
-            fitsWithNext = !overflows(slot);
+            const after = children[idx + 2];
+            const pairFigure = next.tagName === 'P' && after && after.matches('.doc-figure') && next.getBoundingClientRect().height < 64;
+            if (pairFigure) {
+              slot.content.appendChild(after);
+              fitsWithNext = !overflows(slot);
+              slot.content.removeChild(after);
+            } else {
+              fitsWithNext = !overflows(slot);
+            }
             slot.content.removeChild(next);
           }
           if (!fitsWithNext && slot.content.children.length > 1) {
@@ -291,7 +299,6 @@ const PAGINATE_SCRIPT = `(() => {
     }
 
     body.dataset.pageCount = String(total);
-    body.dataset.ready = '1';
     return { pages, pageCount: total };
   }
 
@@ -307,6 +314,8 @@ const PAGINATE_SCRIPT = `(() => {
       await document.fonts.ready;
       await waitImages();
       paginateDocument(document);
+      await waitImages();
+      document.body.dataset.ready = '1';
     } catch (e) {
       document.body.dataset.paginateError = String(e && e.message ? e.message : e);
       document.body.dataset.ready = '1';

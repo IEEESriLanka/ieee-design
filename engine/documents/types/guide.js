@@ -15,10 +15,8 @@ function coverHtml(ctx, headings) {
   const toneKey = isDark ? (profile.id === 'ieee-sri-lanka-section' ? 'navy' : 'darkBlue') : 'light';
   const idSlot = docLogo(ctx, { width: 290, height: 54, cls: 'doc-logo cover-logo' });
 
-  const stampParts = [doc.version, doc.audience].filter(Boolean);
-  const stamp = stampParts.length
-    ? `<span class="cover-stamp">${esc(stampParts.join(' · '))}</span>`
-    : '<span class="cover-stamp">Quick guide</span>';
+  const stampText = doc.version || doc.audience || 'Quick guide';
+  const stamp = `<span class="cover-stamp">${esc(stampText)}</span>`;
 
   let featureBlock = '';
   if (Array.isArray(doc.facts) && doc.facts.length) {

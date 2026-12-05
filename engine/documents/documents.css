@@ -122,6 +122,7 @@ body[data-paper="a5"] {
   display: inline-block;
   background: var(--doc-accent);
   color: #FFFFFF;
+  font-family: var(--doc-display);
   font-size: 8.5pt;
   font-weight: 700;
   padding: 0.7mm 2.2mm;
@@ -131,6 +132,7 @@ body[data-paper="a5"] {
 }
 .doc-chapter-head h2 {
   margin: 0;
+  font-family: var(--doc-display);
   font-size: 14pt;
   line-height: 1.22;
   font-weight: 700;
@@ -139,6 +141,7 @@ body[data-paper="a5"] {
 body[data-paper="a5"] .doc-chapter-head h2 { font-size: 11.5pt; }
 
 h3 {
+  font-family: var(--doc-display);
   font-size: 11.2pt;
   line-height: 1.28;
   font-weight: 700;
@@ -305,7 +308,7 @@ table.doc-table tbody tr:nth-child(even) td {
   text-align: center;
 }
 .fig-w-full { width: 100%; }
-.fig-w-wide { width: 84%; }
+.fig-w-wide { width: 76%; }
 .fig-w-half { width: 52%; }
 .doc-figure img {
   display: block;
@@ -316,7 +319,7 @@ table.doc-table tbody tr:nth-child(even) td {
   margin-top: 2mm;
   font-size: 8.2pt;
   color: var(--doc-muted);
-  text-align: left;
+  text-align: center;
 }
 .frame-card {
   background: #FFFFFF;
@@ -353,7 +356,7 @@ table.doc-table tbody tr:nth-child(even) td {
   overflow: hidden;
 }
 .frame-phone {
-  width: 58mm;
+  width: 46mm;
   margin: 0 auto;
   background: var(--doc-heading);
   border: 0.6mm solid var(--doc-heading);
@@ -424,6 +427,7 @@ table.doc-table tbody tr:nth-child(even) td {
 }
 .sig-name {
   margin: 0;
+  font-family: var(--doc-display);
   font-size: 10.6pt;
   font-weight: 700;
   color: var(--doc-heading);
@@ -548,6 +552,7 @@ table.doc-table tbody tr:nth-child(even) td {
 .letter-salutation { margin: 0 0 3.8mm; }
 .letter-subject {
   margin: 0 0 4.5mm;
+  font-family: var(--doc-display);
   font-size: 10.6pt;
   font-weight: 700;
   line-height: 1.38;
@@ -589,15 +594,17 @@ body[data-paper="a5"] .doc-cover {
 .cover-top {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
   gap: 8mm;
 }
 .cover-stamp {
+  font-family: var(--doc-display);
   font-size: 8pt;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  padding: 1.6mm 3.2mm;
+  white-space: nowrap;
+  padding: 1.6mm 3.8mm;
   border-radius: 999px;
   background: var(--doc-wash);
   color: var(--doc-accent);
@@ -613,6 +620,7 @@ body[data-paper="a5"] .doc-cover {
   padding: 8mm 0;
 }
 .cover-kicker {
+  font-family: var(--doc-display);
   font-size: 8.8pt;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -622,8 +630,9 @@ body[data-paper="a5"] .doc-cover {
 }
 .doc-cover-dark .cover-kicker { color: var(--doc-highlight-text); }
 .cover-title {
-  font-size: 30pt;
-  line-height: 1.1;
+  font-family: var(--doc-display);
+  font-size: 31pt;
+  line-height: 1.09;
   font-weight: 700;
   margin: 0 0 4.5mm;
   color: var(--doc-heading);
@@ -711,6 +720,7 @@ body[data-paper="a5"] .cover-subtitle { font-size: 9.8pt; }
   margin: 0 0 2mm;
 }
 .toc-title {
+  font-family: var(--doc-display);
   font-size: 22pt;
   font-weight: 700;
   color: var(--doc-heading);
