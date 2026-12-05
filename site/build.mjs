@@ -235,6 +235,7 @@ const BENTO_THUMBS = {
   'guides/certificate': 'certificate/ieee-sri-lanka-section/appreciation-classic.webp',
   'guides/linkedin-card': 'linkedin/ieee-sri-lanka-section/event-navy.webp',
   'guides/slide-cover': 'slide/ieee-sri-lanka-section/talk-navy.webp',
+  'guides/document': 'document/ieee-sri-lanka-section/guide-editorial-a4.webp',
 };
 const PROMPT = 'Make an IEEE flyer for our robotics panel. We have a moderator and four speakers.';
 function bentoArt(g, ctx) {

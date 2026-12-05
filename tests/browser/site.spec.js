@@ -336,7 +336,7 @@ test('get-the-kit offers both ieee-graphics and ieee-documents ZIP and Markdown 
   await expect(liveCards.nth(0)).toContainText('ieee-graphics');
   await expect(liveCards.nth(1)).toContainText('ieee-documents');
   for (const href of ['/kit/ieee-graphics.zip', '/kit/ieee-graphics.md', '/kit/ieee-documents.zip', '/kit/ieee-documents.md']) {
-    await expect(page.locator(`a[href="${href}"]`).first()).toBeVisible();
+    await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
     const res = await request.get(`${origin}${href}`);
     expect(res.status(), href).toBe(200);
     expect((await res.body()).length, href).toBeGreaterThan(500);
