@@ -89,6 +89,31 @@ them.
 - Tracking tightens as type grows (`-0.04em` on the hero, `-0.035em` on section heads, `0` for
   body).
 
+## The studio editor
+
+The studio is a canvas editor (design and plan: `docs/superpowers/specs/2026-12-05-studio-editor-design.md`,
+`docs/superpowers/plans/2026-12-05-studio-editor.md`). Brand-locked: the engine still lays out every
+piece; the editor changes the brief, never the layout.
+
+- **Tags.** Every piece template marks the element that holds a brief field with
+  `data-edit="<path>"`, in the rules' path syntax (`title`, `speakers[0].name`, `highlights[1]`),
+  through `editAttr(path)` and the `edit` argument of `fit()` in `engine/parts.js`.
+  `tests/edit-tags.test.mjs` fails when a drawn field is untagged. A new template, or a new field in
+  one (Plan 2's documents included, if they get the canvas), tags what it draws.
+- **Nudges.** `brief.nudges`: a size step (-1 or 1) per path the piece declares in the registry
+  (`nudges.size`), and an accent id from `ACCENTS` in `engine/rules.js` (each 3:1 or better on its
+  ground). Accents reach the CSS through `--accent-ink`, with each treatment's own colour as the
+  fallback; write a new accent rule as `color: var(--accent-ink, #XXXXXX)`. Photo position is the
+  uploads' focal point, not a nudge.
+- **Studio.** `studio/editor/`: `canvas.js` (the outlines, drawn in the studio page over the frame;
+  only an edit in progress touches the frame, with a contenteditable that the rebuild discards),
+  `inspector.js` (the panel and the floating toolbar, after Expandable Tabs by Victor Welander,
+  21st.dev), `editor.js` (the looks, the dock after Dock by ibelick, 21st.dev, undo and redo),
+  `history.js`, `paths.js`, `editor.css`. Every change goes through `applyBrief` in
+  `studio/main.js`, so the form, the link, the rebuild and the checks follow. Tests:
+  `tests/browser/editor.spec.js`.
+- Exports carry no editor mark; the editor spec checks it.
+
 ## Rules the tests and guards enforce (learned the hard way)
 
 - No element inside `<main>` may rest at `opacity` below 1 (the reduced motion and no-script

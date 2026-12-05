@@ -47,10 +47,11 @@ export function createEditor(deps) {
   panel.className = 'inspector card';
   panel.setAttribute('aria-labelledby', 'inspector-title');
   panel.setAttribute('data-empty', '');
-  panel.innerHTML = `<div class="insp-head"><h2 class="card-title" id="inspector-title">Edit</h2></div>
+  panel.innerHTML = `<div class="insp-head"><h2 class="card-title" id="inspector-title">Edit</h2><button type="button" class="btn btn-small btn-secondary insp-done">Done</button></div>
     <p class="insp-empty">Click any part of the design to change it: the words, a photo, a speaker. Double-click words, or press Enter, to type over them.</p>
     <div class="insp-body" aria-live="polite"></div>`;
   grid.append(panel);
+  panel.querySelector('.insp-done').addEventListener('click', () => canvas?.select(null));
   grid.classList.add('has-inspector');
 
   const toolbar = document.createElement('div');

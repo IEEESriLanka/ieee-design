@@ -29,6 +29,10 @@ npx playwright install
 
 Use Node 22 or newer (what CI and Cloudflare run): `npm test` passes a quoted glob that older Node does not expand. `npx playwright install` downloads Chromium, Firefox and WebKit, which the browser suites need. The pre-push hook runs `npm run check`.
 
+## The studio editor
+
+The studio shows the chosen look large, as a canvas. Click any part of it to select it; double-click or press Enter to type over it in place. The inspector beside it offers what that part allows: a size step for a headline, an approved accent colour, replacing or positioning an image, moving a speaker. Undo and redo (Ctrl+Z, Ctrl+Shift+Z) and the download sit in the dock under the canvas. The layout stays the engine's, so every download is still on brand. How it is built: `docs/site-look.md`.
+
 ## Develop
 
 ```

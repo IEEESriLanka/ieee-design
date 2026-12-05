@@ -88,7 +88,12 @@
 
 /* ------------------------------------------------------------------ the inspector */
 .inspector { display: grid; gap: 12px; }
-.inspector .insp-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.inspector .insp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+/* Done closes the phone sheet; on a wide screen the inspector stays, so it is not needed. */
+.insp-done { display: none; }
+@media (max-width: 759px) { .inspector:not([data-empty]) .insp-done { display: inline-flex; } }
+/* The editor shows one look large and the rest as thumbnails, so the old view picker goes. */
+.workspace-grid.has-inspector .preview-view { display: none; }
 .inspector[data-empty] .insp-body { display: none; }
 .inspector:not([data-empty]) .insp-empty { display: none; }
 .insp-empty { color: var(--muted); font-size: 0.94rem; }

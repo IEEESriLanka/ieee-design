@@ -114,3 +114,23 @@ test('an exported design carries no editor mark: no outline, no contenteditable'
   expect(html).toMatch(/Clean(\s|&nbsp;|&#160;|\u00a0)+export/);
   expect(html).not.toMatch(/contenteditable|edit-overlay|edit-region|edit-toolbar/);
 });
+
+test('on a phone, tapping a part opens the inspector as a sheet, and Done closes it', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await open(page, sectionEvent);
+  const inspector = page.locator('.inspector');
+  await expect(inspector).toBeHidden();
+  await region(page, 'title').click();
+  await expect(inspector).toBeVisible();
+  expect(await inspector.evaluate((el) => getComputedStyle(el).position)).toBe('fixed');
+  await inspector.getByRole('button', { name: 'Done' }).click();
+  await expect(inspector).toBeHidden();
+  expect(await page.evaluate(() => window.__studio.selected())).toBeNull();
+});
+
+test('with reduced motion the editor runs no animations', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await open(page, sectionEvent);
+  await region(page, 'title').click();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+});
