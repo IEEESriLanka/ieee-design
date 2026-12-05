@@ -7,7 +7,7 @@ import { fit, headline } from '../flyer/parts.js';
 import { buildersFor } from './layout.js';
 
 /** The award name, balanced, on at most two lines; a long one shrinks, never below 28 px. */
-const awardTitle = (ctx) => fit(96, 'award-name', headline(ctx.brief.award), 'span', 28);
+const awardTitle = (ctx) => fit(96, 'award-name', headline(ctx.brief.award), 'span', 28, 'award');
 
 /** Builders by profile id, then treatment id. */
 export const builders = buildersFor(awardTitle);

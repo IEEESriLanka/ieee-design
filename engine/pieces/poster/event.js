@@ -7,7 +7,7 @@
 // (escaping, headlines, fit boxes, the logo slot, the partner band) are the flyer's.
 
 import { MAX_AGENDA, MAX_HIGHLIGHTS } from '../../rules.js';
-import { esc, titleAccent, wholeDate, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand, backgroundBackdrop, backgroundBanner, backgroundMode } from '../flyer/parts.js';
+import { esc, editAttr, titleAccent, wholeDate, fit, icon, detailRows, rowsHtml, parseDate, logo, partnerBand, backgroundBackdrop, backgroundBanner, backgroundMode } from '../flyer/parts.js';
 
 /** The partner row on a poster: the content width, a shorter row, a smaller gap. */
 const PARTNER_ROW = { width: 682, height: 48, labelled: 40, gap: 48 };
@@ -21,24 +21,24 @@ function copy(ctx) {
   return {
     // The accent (a year) runs on after the title, so it never sits alone on a line.
     title: titleAccent(brief.title, brief.accent),
-    kicker: brief.kicker ? `<div class="kicker">${esc(brief.kicker)}</div>` : '',
-    sub: brief.description ? fit(84, 'sub', esc(brief.description), 'div', 17) : '',
+    kicker: brief.kicker ? `<div class="kicker"${editAttr('kicker')}>${esc(brief.kicker)}</div>` : '',
+    sub: brief.description ? fit(84, 'sub', esc(brief.description), 'div', 17, 'description') : '',
     highlights: (brief.highlights ?? []).slice(0, MAX_HIGHLIGHTS),
-    qr: assets.qr ? `<div class="qr"><img src="${esc(assets.qr.src)}" alt=""></div>` : '',
+    qr: assets.qr ? `<div class="qr"${editAttr('qr')}><img src="${esc(assets.qr.src)}" alt=""></div>` : '',
     hasBg: Boolean(assets.background?.src),
     bgPref: brief.backgroundStyle,
-    cta: brief.cta ? `<div class="cta">${esc(brief.cta)}</div>` : '',
-    link: brief.link ? `<div class="link">${icon('link')}<span>${esc(brief.link)}</span></div>` : '',
+    cta: brief.cta ? `<div class="cta"${editAttr('cta')}>${esc(brief.cta)}</div>` : '',
+    link: brief.link ? `<div class="link">${icon('link')}<span${editAttr('link')}>${esc(brief.link)}</span></div>` : '',
   };
 }
 
 /** Date, time and venue rows; the date line breaks only after its weekday, never before its year. */
-const details = (brief) => rowsHtml(detailRows(brief).map(([i, t]) => [i, i === 'calendar' ? wholeDate(t) : t]));
+const details = (brief) => rowsHtml(detailRows(brief).map(([i, t, f]) => [i, i === 'calendar' ? wholeDate(t) : t, f]));
 
 /** The call to action and the link side by side under the details, when there are any. */
 const actions = (c) => (c.cta || c.link ? `<div class="acts">${c.cta}${c.link}</div>` : '');
 
-const chips = (c, cls = 'chips') => (c.highlights.length ? `<ul class="${cls}">${c.highlights.map((h) => `<li>${esc(h)}</li>`).join('')}</ul>` : '');
+const chips = (c, cls = 'chips') => (c.highlights.length ? `<ul class="${cls}">${c.highlights.map((h, hi) => `<li${editAttr(`highlights[${hi}]`)}>${esc(h)}</li>`).join('')}</ul>` : '');
 
 /** A hyphenated word ("sign-in") is held whole, so its last part never starts a line alone. */
 const unbroken = (html) => html.replace(/(?<=^|\s)([^\s<>]+-[^\s<>]+)/g, '<span class="nobr">$1</span>');
@@ -51,7 +51,7 @@ function agenda(ctx, cls = 'agenda-block') {
   const rows = (Array.isArray(ctx.brief.agenda) ? ctx.brief.agenda : []).slice(0, MAX_AGENDA);
   if (!rows.length) return '';
   const label = esc(ctx.brief.agendaTitle || 'Programme');
-  const body = rows.map((r) => `<tr><td class="a-time">${esc(r?.time)}</td><td class="a-item">${unbroken(esc(r?.item))}${r?.who ? `<span class="a-who">${esc(r.who)}</span>` : ''}</td></tr>`).join('');
+  const body = rows.map((r, ai) => `<tr><td class="a-time"${editAttr(`agenda[${ai}].time`)}>${esc(r?.time)}</td><td class="a-item"><span${editAttr(`agenda[${ai}].item`)}>${unbroken(esc(r?.item))}</span>${r?.who ? `<span class="a-who"${editAttr(`agenda[${ai}].who`)}>${esc(r.who)}</span>` : ''}</td></tr>`).join('');
   return `<section class="${cls}"><h2 class="agenda-title"><span>${label}</span></h2><table class="agenda"><tbody>${body}</tbody></table></section>`;
 }
 
@@ -107,15 +107,15 @@ function light(ctx) {
 function dateBlock(brief, cls = 'when') {
   const d = parseDate(brief.date);
   return d
-    ? `<div class="${cls}"><span class="day">${esc(d.day)}</span><span class="month">${esc(d.month)}</span>${d.weekday ? `<span class="weekday">${esc(d.weekday)}</span>` : ''}</div>`
-    : `<div class="${cls} text">${esc(brief.date)}</div>`;
+    ? `<div class="${cls}"${editAttr('date')}><span class="day">${esc(d.day)}</span><span class="month">${esc(d.month)}</span>${d.weekday ? `<span class="weekday">${esc(d.weekday)}</span>` : ''}</div>`
+    : `<div class="${cls} text"${editAttr('date')}>${esc(brief.date)}</div>`;
 }
 
 /** Time and venue rows (the date is drawn on its own). */
 function timeVenue(brief) {
   const rows = [];
-  if (brief.time) rows.push(['clock', brief.time]);
-  if (brief.venue) rows.push(['pin', brief.venue]);
+  if (brief.time) rows.push(['clock', brief.time, 'time']);
+  if (brief.venue) rows.push(['pin', brief.venue, 'venue']);
   return rowsHtml(rows);
 }
 

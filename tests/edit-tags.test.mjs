@@ -8,7 +8,7 @@ import { getProfile } from '../engine/profiles/index.js';
 import { copyFields } from '../engine/rules.js';
 import { sampleCases } from './helpers/samples.mjs';
 
-export const EDIT_PIECES = ['flyer', 'linkedin'];
+export const EDIT_PIECES = ['flyer', 'linkedin', 'poster', 'certificate', 'slide'];
 
 const reEsc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** The words a page shows: tags, comments and the headline's binding spaces out, entities read. */
@@ -75,7 +75,7 @@ for (const piece of EDIT_PIECES) {
 }
 
 test('a tag names a real brief path, never an invented one', () => {
-  const known = /^(title|accent|kicker|description|eventTitle|topic|topicLabel|awardingBody|lead|date|time|venue|cta|link|award|recipient|year|unit|unitName|partnersLabel|logo|photo|background|qr|role|name|affiliation|event|thanks|message|caption|subtitle|citation|speaker|org|headline|body|quote|tag|note)$|^(highlights|partners|photos|awards|speakers)\[\d+\](\.(name|role|affiliation|photo|award|recipient))?$/;
+  const known = /^(title|accent|kicker|description|eventTitle|topic|topicLabel|awardingBody|lead|date|time|venue|cta|link|award|recipient|year|unit|unitName|partnersLabel|logo|photo|background|qr|role|name|affiliation|event|thanks|message|caption|subtitle|citation|speaker|org|headline|body|quote|tag|note)$|^(highlights|partners|photos|awards|speakers|agenda|signatures)\[\d+\](\.(name|role|affiliation|photo|award|recipient|time|item|who|image))?$|^(certificateId|issuer|subtitle|unit|eventTitle)$/;
   for (const piece of EDIT_PIECES) {
     for (const b of builds(piece)) {
       for (const [, path] of b.html.matchAll(/ data-edit="([^"]+)"/g)) assert.match(path, known, `${b.label}: unexpected tag ${path}`);

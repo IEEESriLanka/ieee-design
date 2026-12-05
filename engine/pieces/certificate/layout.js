@@ -12,7 +12,7 @@
 // checks it there. The parts (escaping, fit boxes, the logo slot) are the flyer's.
 
 import { MAX_SIGNATURES } from '../../rules.js';
-import { esc, fit, logo } from '../flyer/parts.js';
+import { esc, editAttr, fit, logo } from '../flyer/parts.js';
 
 /** The line above the recipient's name, unless the brief gives its own. */
 export const DEFAULT_LEAD = 'Presented to';
@@ -32,6 +32,7 @@ const WHEN_ONE_LINE = 58;
 function words(ctx, heading) {
   const { brief } = ctx;
   const when = [brief.date, brief.venue].filter(Boolean).map(esc);
+  const whenFields = [['date', brief.date], ['venue', brief.venue]].filter(([, v]) => v).map(([k]) => k);
   // Date and venue share a line with a dot between them while they are short enough to stay
   // on one; longer, they take a line each, so a wrap never leaves the dot at a line's end.
   const oneLine = when.join('').length <= WHEN_ONE_LINE;
@@ -40,10 +41,10 @@ function words(ctx, heading) {
     lead: `<p class="lead">${esc(brief.lead || DEFAULT_LEAD)}</p>`,
     // One line at 62 px, or two lines once a long name is down to 42 px; never below 40, so it
     // stays bigger than the award name (38 px), the second hero.
-    name: `${fit(96, 'name', esc(brief.recipient), 'div', 40)}<i class="rule"></i>`,
-    citation: brief.citation ? fit(86, 'citation', esc(brief.citation), 'div', 17) : '',
-    event: brief.eventTitle ? `<div class="event">${esc(brief.eventTitle)}</div>` : '',
-    when: when.length ? `<div class="when${oneLine ? '' : ' stacked'}">${when.map((w) => `<span>${w}</span>`).join(oneLine ? '<i class="sep"></i>' : '')}</div>` : '',
+    name: `${fit(96, 'name', esc(brief.recipient), 'div', 40, 'recipient')}<i class="rule"></i>`,
+    citation: brief.citation ? fit(86, 'citation', esc(brief.citation), 'div', 17, 'citation') : '',
+    event: brief.eventTitle ? `<div class="event"${editAttr('eventTitle')}>${esc(brief.eventTitle)}</div>` : '',
+    when: when.length ? `<div class="when${oneLine ? '' : ' stacked'}">${when.map((w, wi) => `<span${editAttr(whenFields[wi])}>${w}</span>`).join(oneLine ? '<i class="sep"></i>' : '')}</div>` : '',
   };
 }
 
@@ -59,9 +60,9 @@ function signatures(ctx) {
   if (!list.length) return '';
   const scans = Array.isArray(ctx.assets.signatures) ? ctx.assets.signatures : [];
   const cells = list.map((s, i) => {
-    const scan = scans[i]?.src ? `<img class="sig-img" src="${esc(scans[i].src)}" alt="">` : '';
+    const scan = scans[i]?.src ? `<img class="sig-img" src="${esc(scans[i].src)}" alt=""${editAttr(`signatures[${i}].image`)}>` : '';
     // A long name or role takes two lines (a name drops to 15 px first); the band grows with it.
-    return `<div class="sig"><div class="sig-ink">${scan}</div>${fit(40, 'sig-name', esc(s?.name), 'div', 15)}${fit(40, 'sig-role', esc(s?.role), 'div', 15)}</div>`;
+    return `<div class="sig"><div class="sig-ink">${scan}</div>${fit(40, 'sig-name', esc(s?.name), 'div', 15, `signatures[${i}].name`)}${fit(40, 'sig-role', esc(s?.role), 'div', 15, `signatures[${i}].role`)}</div>`;
   });
   return `<div class="sig-row n${list.length}">${cells.join('')}</div>`;
 }
@@ -70,8 +71,8 @@ function signatures(ctx) {
 function foot(ctx) {
   const { brief } = ctx;
   const parts = [];
-  if (brief.issuer) parts.push(`<span class="issuer">${esc(brief.issuer)}</span>`);
-  if (brief.certificateId) parts.push(`<span class="cert-id"><span class="cert-k">ID</span>${esc(brief.certificateId)}</span>`);
+  if (brief.issuer) parts.push(`<span class="issuer"${editAttr('issuer')}>${esc(brief.issuer)}</span>`);
+  if (brief.certificateId) parts.push(`<span class="cert-id"><span class="cert-k">ID</span><span${editAttr('certificateId')}>${esc(brief.certificateId)}</span></span>`);
   return parts.length ? `<div class="foot">${parts.join('')}</div>` : '';
 }
 

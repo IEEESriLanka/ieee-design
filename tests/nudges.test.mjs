@@ -73,7 +73,8 @@ test('checkNudges refuses a nudge the piece does not declare, and an accent outs
   assert.deepEqual(checkNudges({ ...base, nudges: { size: { title: 1 } } }, profile), []);
   assert.match(checkNudges({ ...base, nudges: { size: { venue: 1 } } }, profile).join(' '), /venue/);
   assert.match(checkNudges({ ...base, nudges: { accent: 'neon-pink' } }, profile).join(' '), /accent/);
-  assert.match(checkNudges({ ...base, piece: 'poster', template: 'event', nudges: { size: { title: 1 } } }, profile).join(' '), /title/);
+  assert.match(checkNudges({ ...base, piece: 'poster', template: 'event', nudges: { size: { venue: 1 } } }, profile).join(' '), /venue/);
+  assert.match(checkNudges({ ...base, piece: 'poster', template: 'event', nudges: { accent: 'teal' } }, profile).join(' '), /accent/);
   // checkBrief carries them as refusals.
   assert.match(checkBrief({ ...base, nudges: { accent: 'neon-pink' } }, profile).refusals.join(' '), /accent/);
 });
@@ -87,9 +88,11 @@ test('validateBriefShape accepts nudges and refuses nudges.size.title = 2', () =
   assert.equal(validateBriefShape({ ...base, nudges: 'big' }).ok, false);
 });
 
-test('the flyer and the LinkedIn card declare their nudges; other pieces none yet', () => {
+test('every piece declares its nudges; accents only where the CSS routes them', () => {
   assert.ok(nudgeSpec('flyer').size.includes('title'));
   assert.equal(nudgeSpec('flyer').accent, true);
   assert.ok(nudgeSpec('linkedin').size.includes('title'));
-  assert.deepEqual(nudgeSpec('poster'), { size: [], accent: false });
+  assert.deepEqual(nudgeSpec('poster'), { size: ['title'], accent: false });
+  assert.deepEqual(nudgeSpec('certificate'), { size: ['recipient', 'award'], accent: false });
+  assert.deepEqual(nudgeSpec('slide'), { size: ['title'], accent: false });
 });

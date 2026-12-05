@@ -83,6 +83,7 @@ export const PIECES = {
     // 60 px above the band, 12 px clear of the 48 px inspectPage checks, so a page that fits
     // keeps that margin against font hinting and small edits.
     fit: { root: '.piece', zoomFloor: 0.89, safeBottom: 60 },
+    nudges: { size: ['title'], accent: false },
   },
   certificate: {
     name: 'Certificate',
@@ -97,6 +98,7 @@ export const PIECES = {
     // As the poster: the copy zooms no lower than 0.88 (17 px is still 11 pt) and ends 60 px
     // above the signature band, 12 px clear of what inspectPage checks.
     fit: { root: '.piece', zoomFloor: 0.89, safeBottom: 60 },
+    nudges: { size: ['recipient', 'award'], accent: false },
   },
   linkedin: {
     name: 'LinkedIn card',
@@ -135,6 +137,7 @@ export const PIECES = {
     // floor inspectPage checks sits safeBottom - 8 above the bottom, and safeEdge holds every
     // word and logo 80 px from the left, right and top too.
     check: { safeBottom: 88, safeEdge: 80 },
+    nudges: { size: ['title'], accent: false },
   },
 };
 
