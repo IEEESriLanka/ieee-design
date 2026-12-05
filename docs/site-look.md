@@ -79,6 +79,26 @@ them.
   `site/folders.mjs` lists them. When Plan 2 ships documents or decks, a folder for each is the
   natural way to show them on the home page. Ported from "Glass Folder Cards" (21st.dev).
 
+## Subpages (`site/pages.css`, `site/page-motion.js`)
+
+- **Page heads** on every page but home: the kicker is the same chip with a cyan dot as the
+  home hero, the h1 is large and tight (`clamp(2.4rem, ..., 4.6rem)`, `-0.04em`), crumbs are
+  quiet with chevrons.
+- **Guides page**: a bento grid after 21st.dev's Bento Grid (Manu Arora). Each guide card leads
+  with a picture of what it is about (`bentoArt` in `site/build.mjs`): a real approved design
+  for the piece guides, the Section identifiers on white and navy, the ExCom gradient, a sample
+  prompt or a terminal line. The first of the five piece guides spans two columns.
+- **Guide pages**: the sections are numbered steps on a rail that fills in IEEE Blue as the reader
+  goes (after 21st.dev's How It Works by chamaac; `animation-timeline: view()` where supported),
+  and the side panel ends with "On this page", which marks the section in view and stays in view
+  on a wide screen. Section headings get ids at build time (`withSectionIds`).
+- **Gallery**: the pieces are sticky glass slide tabs under the header (after 21st.dev's Slide
+  Tabs by Le Thanh): a pill follows the piece in view, a lens follows the pointer, and on a phone
+  the rail scrolls sideways to keep the current piece in sight.
+- **Cursor spotlight** on link cards, gallery tiles, brand cards, engine cards and swatches: a
+  soft light follows the pointer (fine pointers, motion welcome only), drawn between the card's
+  ground and its content so text keeps its own ground.
+
 ## Layout and type
 
 - Home page sections sit in a 1200 px column; the hero runs edge to edge.

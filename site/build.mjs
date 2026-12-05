@@ -88,7 +88,7 @@ const md = (text) => marked.parse(text).replace(/<table>/g, '<div class="table-w
 function pageHead(page, { crumbs = [], extra = '', id = '' } = {}) {
   const m = page.meta;
   const trail = crumbs.length
-    ? `<nav class="crumbs" aria-label="Breadcrumb">${crumbs.map(([text, href]) => `<a href="${href}">${esc(text)}</a><span aria-hidden="true">/</span>`).join('')}<span>${esc(m.label ?? m.heading)}</span></nav>`
+    ? `<nav class="crumbs" aria-label="Breadcrumb">${crumbs.map(([text, href]) => `<a href="${href}">${esc(text)}</a><svg class="crumb-sep" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9.5,6l6,6l-6,6"/></svg>`).join('')}<span>${esc(m.label ?? m.heading)}</span></nav>`
     : '';
   const actions = [1, 2]
     .map((n) => [m[`action${n === 1 ? '' : n}`], m[`action${n === 1 ? '' : n}-href`]])
@@ -106,7 +106,32 @@ function pageHead(page, { crumbs = [], extra = '', id = '' } = {}) {
 }
 
 /** The side panel of a guide or a reading page: the studio, then the other guides. */
-function aside(page, all) {
+/** Section headings in rendered prose get ids, so the aside can link to them. */
+const slug = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/&[a-z]+;/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+function withSectionIds(html) {
+  const seen = new Map();
+  const sections = [];
+  const out = html.replace(/<h2>([\s\S]*?)<\/h2>/g, (_, inner) => {
+    let id = slug(inner) || 'section';
+    const n = (seen.get(id) ?? 0) + 1;
+    seen.set(id, n);
+    if (n > 1) id = `${id}-${n}`;
+    sections.push([id, inner.replace(/<[^>]+>/g, '')]);
+    return `<h2 id="${id}">${inner}</h2>`;
+  });
+  return { html: out, sections };
+}
+
+/** "On this page": the page's sections, the one in view marked as the reader moves (site/page-motion.js). */
+function onThisPage(sections) {
+  if (sections.length < 2) return '';
+  return `<nav class="aside-card toc" aria-labelledby="aside-toc">
+    <h2 id="aside-toc">On this page</h2>
+    <ol>${sections.map(([id, text], i) => `<li><a href="#${id}"><span class="toc-n" aria-hidden="true">${String(i + 1).padStart(2, '0')}</span>${esc(text)}</a></li>`).join('')}</ol>
+  </nav>`;
+}
+
+function aside(page, all, sections = []) {
   const list = guides(all);
   const studio = `<section class="feature-card" aria-labelledby="aside-studio">
     <h2 id="aside-studio">Make it now</h2>
@@ -117,7 +142,7 @@ function aside(page, all) {
     <h2 id="aside-guides">Guides</h2>
     <ul>${list.map((g) => `<li><a href="${g.route}"${g.route === page.route ? ' aria-current="page"' : ''}>${esc(g.meta.label)}</a></li>`).join('')}</ul>
   </nav>`;
-  return `<aside class="guide-aside">${studio}${more}</aside>`;
+  return `<aside class="guide-aside">${studio}${more}${onThisPage(sections)}</aside>`;
 }
 
 // ------------------------------------------------------------------ page kinds
@@ -194,9 +219,41 @@ function identifiersHtml() {
 }
 
 function guideMain(page, ctx) {
-  const body = md(page.body).replace('<!-- identifiers -->', () => identifiersHtml());
+  const { html, sections } = withSectionIds(md(page.body).replace('<!-- identifiers -->', () => identifiersHtml()));
   return `${pageHead(page, { crumbs: [['Guides', '/guides/']] })}
-<div class="guide-layout"><article class="prose">${body}</article>${aside(page, ctx.pages)}</div>`;
+<div class="guide-layout"><article class="prose guide-prose">${html}</article>${aside(page, ctx.pages, sections)}</div>`;
+}
+
+/**
+ * The picture at the top of each guide's card on the guides page (after 21st.dev's Bento Grid
+ * by Manu Arora: a grid of cards, each led by a small visual). Piece guides show a real approved
+ * design; the others draw what they are about. Decorative: the card's title and text carry it.
+ */
+const BENTO_THUMBS = {
+  'guides/flyer': 'flyer/ieee-sri-lanka-section/event-date.webp',
+  'guides/poster': 'poster/ieee-sri-lanka-section/event-navy.webp',
+  'guides/certificate': 'certificate/ieee-sri-lanka-section/appreciation-classic.webp',
+  'guides/linkedin-card': 'linkedin/ieee-sri-lanka-section/event-navy.webp',
+  'guides/slide-cover': 'slide/ieee-sri-lanka-section/talk-navy.webp',
+};
+const PROMPT = 'Make an IEEE flyer for our robotics panel. We have a moderator and four speakers.';
+function bentoArt(g, ctx) {
+  const thumb = BENTO_THUMBS[g.id];
+  if (thumb && ctx.sizes[`gallery/${thumb}`]) {
+    const s = ctx.sizes[`gallery/${thumb}`];
+    return `<div class="bento-art bento-thumb" aria-hidden="true"><img src="/gallery/img/${thumb}" alt="" width="${s.width}" height="${s.height}" loading="lazy" decoding="async"></div>`;
+  }
+  const id = (file) => `/engine/profiles/ieee-sri-lanka-section/identifiers/${encodeURIComponent(file)}`;
+  if (g.id === 'guides/logos-for-dark-grounds') {
+    return `<div class="bento-art bento-grounds" aria-hidden="true"><span class="g-light"><img src="${id('IEEE SL Logo - Horizontal - Original.svg')}" alt=""></span><span class="g-navy"><img src="${id('IEEE SL Logo - Horizontal - White.svg')}" alt=""></span></div>`;
+  }
+  if (g.id === 'guides/cut-out-photo') {
+    return '<div class="bento-art bento-cutout" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="44" r="20"/><path d="M22,120c4-26,20-40,38-40s34,14,38,40z"/></svg></div>';
+  }
+  if (g.id === 'guides/claude-code') {
+    return '<div class="bento-art bento-term" aria-hidden="true"><span class="t-dot"></span><span class="t-dot"></span><span class="t-dot"></span><code><b>&gt;</b> make the robotics panel flyer, section profile</code></div>';
+  }
+  return `<div class="bento-art bento-chat" aria-hidden="true"><span class="bubble">${esc(PROMPT)}</span><span class="bubble reply">Here is your Studio link.</span></div>`;
 }
 
 function guidesIndexMain(page, ctx) {
@@ -206,7 +263,8 @@ function guidesIndexMain(page, ctx) {
     if (!items.length) return '';
     return `<section aria-labelledby="group-${id}">
   <div class="section-head"><h2 id="group-${id}">${esc(title)}</h2><p>${esc(lead)}</p></div>
-  <div class="card-grid">${items.map((g) => `<article class="link-card">
+  <div class="card-grid bento bento-${items.length}">${items.map((g) => `<article class="link-card bento-card">
+    ${bentoArt(g, ctx)}
     <h3><a href="${g.route}">${esc(g.meta.label)}</a></h3>
     <p>${esc(g.meta.description)}</p>
     <span class="more" aria-hidden="true">Read the guide ${ARROW}</span>
