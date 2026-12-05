@@ -8,7 +8,7 @@
   if ((path === '/' || path === '/index.html') && location.hash) {
     var parts = location.hash.slice(1).split('&');
     for (var i = 0; i < parts.length; i++) {
-      if (parts[i].indexOf('brief=') === 0 || parts[i].indexOf('doc=') === 0 || parts[i].indexOf('docz=') === 0) {
+      if (parts[i].indexOf('brief=') === 0 || parts[i].indexOf('doc=') === 0 || parts[i].indexOf('docz=') === 0 || parts[i].indexOf('deck=') === 0 || parts[i].indexOf('deckz=') === 0) {
         location.replace('/studio/' + location.hash);
         return;
       }

@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://design.ieee.lk/engine/deck.schema.json",
+  "title": "IEEE Design Kit Presentation Deck",
+  "description": "YAML front matter plus Markdown outline (one ## heading per slide) for 16:9 IEEE presentation decks.",
+  "type": "object",
+  "required": ["v", "deck", "profile", "title"],
+  "properties": {
+    "v": { "const": 1 },
+    "deck": { "const": true },
+    "profile": {
+      "type": "string",
+      "enum": ["ieee-master", "ieee-sri-lanka-section"]
+    },
+    "title": { "type": "string" },
+    "subtitle": { "type": "string" },
+    "event": { "type": "string" },
+    "date": { "type": "string" },
+    "venue": { "type": "string" },
+    "unit": { "type": "string" },
+    "treatment": { "type": "string" },
+    "award": { "type": "boolean" },
+    "partnersLabel": { "type": "string" },
+    "contact": { "type": "string" },
+    "email": { "type": "string" },
+    "web": { "type": "string" },
+    "logo": { "$ref": "#/$defs/slot" },
+    "logos": { "type": "array", "items": { "$ref": "#/$defs/slot" } },
+    "partners": { "type": "array", "items": { "$ref": "#/$defs/slot" }, "maxItems": 6 },
+    "qr": { "$ref": "#/$defs/slot" },
+    "images": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/slot" }
+    },
+    "speakers": {
+      "type": "array",
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "affiliation": { "type": "string" },
+          "photo": { "$ref": "#/$defs/slot" },
+          "photoOnGradient": { "type": "boolean" }
+        }
+      }
+    },
+    "body": { "type": "string" },
+    "slides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["layout", "title"],
+        "properties": {
+          "layout": {
+            "type": "string",
+            "enum": [
+              "title",
+              "agenda",
+              "section",
+              "bullets",
+              "two-column",
+              "image-text",
+              "full-image",
+              "stats",
+              "quote",
+              "people",
+              "timeline",
+              "partners",
+              "closing"
+            ]
+          },
+          "title": { "type": "string" },
+          "kicker": { "type": "string" },
+          "subtitle": { "type": "string" },
+          "number": { "type": "string" },
+          "attribution": { "type": "string" },
+          "role": { "type": "string" },
+          "image": { "$ref": "#/$defs/slot" },
+          "imagePosition": { "type": "string", "enum": ["left", "right"] },
+          "qr": { "$ref": "#/$defs/slot" },
+          "email": { "type": "string" },
+          "web": { "type": "string" },
+          "contact": { "type": "string" },
+          "award": { "type": "boolean" },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "slot": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["src"],
+          "properties": {
+            "src": { "type": "string" },
+            "ground": { "type": "string", "enum": ["light", "dark"] },
+            "alt": { "type": "string" },
+            "caption": { "type": "string" },
+            "focal": {
+              "type": "object",
+              "required": ["x", "y"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "x-layouts": {
+    "title": { "slots": ["logo", "logos"] },
+    "agenda": { "slots": [] },
+    "section": { "slots": [] },
+    "bullets": { "slots": [] },
+    "two-column": { "slots": [] },
+    "image-text": { "slots": ["image"] },
+    "full-image": { "slots": ["image"] },
+    "stats": { "slots": [] },
+    "quote": { "slots": [] },
+    "people": { "slots": ["speakers"] },
+    "timeline": { "slots": [] },
+    "partners": { "slots": ["partners"] },
+    "closing": { "slots": ["qr"] }
+  }
+}
