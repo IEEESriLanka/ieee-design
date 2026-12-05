@@ -5,10 +5,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import schema from '../engine/brief.schema.json' with { type: 'json' };
+import docSchema from '../engine/document.schema.json' with { type: 'json' };
 import { MAX_HIGHLIGHTS } from '../engine/rules.js';
+import { DOCUMENT_REQUIRED } from '../engine/documents/rules.js';
 import { PIECES } from '../engine/pieces/registry.js';
 import { buildPiece } from '../engine/pieces/index.js';
 import { PHOTO_SLOT, QR_SLOT, BACKGROUND_SLOT, NO_PARTNER_PIECES } from '../studio/template-facts.js';
+import { DOCUMENT_FIELDS, DOCUMENT_PAPERS, DOCUMENT_TYPE_IDS, documentTakesSlot } from '../studio/document-facts.js';
 import { sampleCases } from './helpers/samples.mjs';
 
 const listing = (field) => (piece) => Object.entries(schema['x-templates'][piece])
@@ -44,5 +47,18 @@ test('the highlights limit is what the flyer and the poster draw', () => {
     const { html } = buildPiece({ brief: { ...c.brief, highlights }, profile: c.profile, assets: c.assets });
     const shown = highlights.filter((h) => html.includes(h)).length;
     assert.equal(shown, MAX_HIGHLIGHTS, piece);
+  }
+});
+
+test('document studio facts stay in step with document.schema.json and document rules', () => {
+  assert.deepEqual(DOCUMENT_TYPE_IDS, Object.keys(docSchema['x-documents']));
+  assert.deepEqual(DOCUMENT_PAPERS.programme, ['a4', 'a5']);
+  assert.deepEqual(DOCUMENT_PAPERS.letter, ['a4']);
+  assert.equal(documentTakesSlot('letter', 'signatures'), true);
+  assert.equal(documentTakesSlot('letter', 'partners'), false);
+  assert.equal(documentTakesSlot('guide', 'figures'), true);
+  assert.equal(documentTakesSlot('programme', 'speakers'), true);
+  for (const type of DOCUMENT_TYPE_IDS) {
+    assert.deepEqual(DOCUMENT_FIELDS[type].required, DOCUMENT_REQUIRED[type], `${type} required`);
   }
 });

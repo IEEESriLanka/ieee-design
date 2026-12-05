@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { SITE_DIR, loadPages } from './pages.mjs';
 import { galleryEntries, THUMB_QUALITY } from './gallery.mjs';
 import { shareBrief, SHARE_PROFILE } from './share.mjs';
-import { GOLDENS, loadCatalog, hasGolden } from '../scripts/catalog.mjs';
+import { GOLDENS, loadCatalog, loadDocumentCatalog, hasGolden } from '../scripts/catalog.mjs';
 import { isApproved, readApprovals } from '../scripts/approvals.mjs';
 import { sizeIds } from '../engine/pieces/registry.js';
 
@@ -65,14 +65,17 @@ export function readManifest() {
  * What is missing or stale, one line each; empty when every derived file is current.
  * @returns {string[]}
  */
-export function assetProblems({ approvals = readApprovals(), catalog = loadCatalog(), ...opts } = {}) {
+export function assetProblems({ approvals = readApprovals(), catalog = loadCatalog(), docCatalog = loadDocumentCatalog(), ...opts } = {}) {
   const manifest = readManifest();
   const problems = [];
   // An approved treatment whose golden is not written yet is not in the gallery: say so.
   for (const e of catalog.filter((x) => x.size === sizeIds(x.piece)[0] && isApproved(approvals, x) && !hasGolden(x))) {
     problems.push(`gallery: ${e.piece} ${e.profile} ${e.template} ${e.treatment} is approved but has no golden, so the gallery leaves it out (npm run goldens:update)`);
   }
-  const expected = expectedAssets({ entries: galleryEntries({ approvals, catalog }), ...opts, problems });
+  for (const e of docCatalog.filter((x) => isApproved(approvals, x) && !hasGolden(x))) {
+    problems.push(`gallery: document ${e.profile} ${e.document} ${e.treatment} ${e.paper} is approved but has no golden, so the gallery leaves it out (npm run goldens:update -- document)`);
+  }
+  const expected = expectedAssets({ entries: galleryEntries({ approvals, catalog, docCatalog }), ...opts, problems });
   for (const a of expected) {
     const rec = manifest.files[a.path];
     const file = join(ASSETS, a.path);
