@@ -66,51 +66,6 @@
   gap: clamp(28px, 4vw, 48px);
 }
 
-/* ------------------------------------------------------------------ site mobile navigation */
-.site-menu { position: static; display: none; }
-.site-menu summary {
-  list-style: none; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 8px;
-  min-block-size: 38px;
-  border: 1px solid var(--hair); background: var(--surface-2); color: var(--ink);
-  border-radius: 999px; padding: 7px 14px; font-size: 0.9rem; font-weight: 600;
-}
-.site-menu summary::-webkit-details-marker { display: none; }
-.site-menu summary svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
-.site-menu summary:hover { border-color: var(--hair-strong); background: var(--btn2-hover); color: var(--link); }
-.site-menu[open] summary { border-color: var(--link); background: var(--btn2-hover); color: var(--link); }
-.site-menu:not([open]) nav { display: none; }
-.site-menu nav {
-  position: absolute; right: 10px; top: calc(100% + 10px); z-index: 15;
-  width: min(290px, calc(100vw - 24px));
-  background: var(--surface); border: 1px solid var(--hair-strong); border-radius: 18px;
-  box-shadow: var(--header-shadow);
-  padding: 8px; display: grid; gap: 3px;
-}
-.site-menu nav a {
-  display: flex; align-items: center; gap: 8px;
-  min-block-size: 44px;
-  color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem;
-  padding: 10px 14px; border-radius: 12px;
-}
-.site-menu nav a:hover { background: var(--btn2-hover); color: var(--link); }
-.site-menu nav a[aria-current="page"] { background: var(--btn); color: var(--btn-ink); font-weight: 700; }
-.site-menu nav a[aria-current="page"]::before {
-  content: ""; width: 6px; height: 6px; border-radius: 50%; background: #7CCCF5; flex: none;
-}
-@media (max-width: 960px) {
-  .site-menu { display: block; }
-}
-/* A phone has no room for the site name beside the lockup and two buttons: the lockup stays
-   whole, and the page itself names the kit. */
-@media (max-width: 440px) {
-  .site-header .brand-separator, .site-header .brand-text { display: none; }
-}
-@media (max-width: 760px) {
-  .site-menu summary { padding: 7px 9px; min-block-size: 36px; min-inline-size: 36px; justify-content: center; }
-  .site-menu .menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-}
-
 /* ------------------------------------------------------------------ page heads */
 .crumbs { font-size: 0.9rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: 14px; }
 .crumbs a { color: var(--link); font-weight: 600; }
@@ -122,20 +77,6 @@
 .page-head h1 { font-size: clamp(2.1rem, 1.3rem + 3vw, 3.5rem); font-weight: 700; max-width: 20ch; letter-spacing: -0.015em; text-wrap: balance; }
 .page-head .lead { margin-top: 16px; font-size: clamp(1.05rem, 0.98rem + 0.35vw, 1.25rem); color: var(--muted); max-width: 62ch; }
 .page-head .actions { margin-top: 26px; display: flex; flex-wrap: wrap; gap: 12px; }
-
-/* ------------------------------------------------------------------ home hero */
-.hero { display: grid; gap: clamp(28px, 4vw, 48px); grid-template-columns: minmax(0, 1fr); align-items: center; }
-@media (min-width: 960px) { .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); } }
-/* The cards are sized by the box's width, so its height follows its width too. */
-.hero-art { position: relative; aspect-ratio: 10 / 9; max-width: 560px; width: 100%; justify-self: center; }
-.hero-art figure {
-  position: absolute; margin: 0; background: var(--surface); border: 1px solid var(--hair-strong);
-  border-radius: 14px; padding: 8px; line-height: 0;
-}
-.hero-art img { border-radius: 8px; display: block; width: 100%; height: auto; }
-.hero-art .art-1 { width: 54%; left: 0; top: 4%; rotate: -4deg; z-index: 1; }
-.hero-art .art-2 { width: 54%; right: 0; top: 0; rotate: 3deg; z-index: 2; }
-.hero-art .art-3 { width: 78%; left: 11%; bottom: 0; z-index: 3; }
 
 /* ------------------------------------------------------------------ sections and cards */
 .section-head { display: grid; gap: 6px; margin-bottom: 18px; }
@@ -339,15 +280,8 @@
    Curves and durations follow the chrome's (--ease-out, under 300 ms for anything a pointer
    starts; longer only for the reveal and the ambient float and drift). */
 @media (prefers-reduced-motion: no-preference) {
-  .site-menu summary, .site-menu nav a, .jump a, .copy-button {
+  .jump a, .copy-button {
     transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, transform 200ms var(--ease-out);
-  }
-  .site-menu[open] nav {
-    transition: opacity 200ms var(--ease-out), transform 220ms var(--ease-out), display 200ms allow-discrete;
-    transition-behavior: allow-discrete;
-  }
-  @starting-style {
-    .site-menu[open] nav { opacity: 0; transform: translate3d(0, -8px, 0) scale(0.97); }
   }
   .link-card, .piece-chip, .gallery-tile, .workflow-steps li, .engine-card,
   .swatch-card, .dodont-card, .brand-profile-card, .id-card, .showcase-art {
@@ -363,15 +297,6 @@
   .site-main::before { transform-origin: 0 0; animation: glow-drift-a 26s ease-in-out infinite alternate; }
   .site-main::after { transform-origin: 100% 50%; animation: glow-drift-b 32s ease-in-out infinite alternate; }
 
-  /* The home hero's three cards float, each on its own beat, only ever upwards so they never
-     reach the section below. translate and rotate are separate properties, so the float
-     keeps each card's tilt. */
-  .hero-art figure {
-    animation: hero-float 7s ease-in-out infinite alternate;
-    transition: rotate 420ms var(--ease-out), scale 420ms var(--ease-out), box-shadow 360ms var(--ease-out);
-  }
-  .hero-art .art-2 { animation-duration: 8.5s; animation-delay: -3s; }
-  .hero-art .art-3 { animation-duration: 10s; animation-delay: -6s; }
 }
 @media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
   .link-card:hover, .piece-chip:hover, .gallery-tile:hover, .workflow-steps li:hover,
@@ -391,11 +316,6 @@
   .brand-profile-card:hover .bp-swatches i { transform: translateY(-2px); }
   .engine-card:hover .ev-glow-orb { transform: scale(1.1); }
   .jump a:hover { transform: translateY(-2px); }
-  .hero-art figure:hover { rotate: 0deg; scale: 1.05; z-index: 6; }
-}
-@keyframes hero-float {
-  from { translate: 0 0; }
-  to { translate: 0 -12px; }
 }
 
 /* The reveal. site.js gives a block below the fold the reveal class (only when the page runs
@@ -411,23 +331,6 @@
 }
 
 /* The public front page leads with real kit output and puts the editor one click away. */
-.page-home .page { max-width: 1260px; }
-.page-home .hero { position: relative; isolation: isolate; min-height: clamp(420px, 46vw, 620px); padding: clamp(32px, 5.5vw, 76px); grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); border: 1px solid #163958; border-radius: 28px; background: #0D2943 radial-gradient(ellipse at 86% 27%, #164567, #0D2943 52%, #071C30 93%); color: #fff; overflow: hidden; }
-.page-home .hero::before { content: ""; z-index: -1; position: absolute; inset: 0; background-image: repeating-linear-gradient(134deg, transparent 0 70px, #234661 71px 72px, transparent 73px 144px); mask-image: linear-gradient(90deg, transparent 24%, #000 100%); pointer-events: none; }
-.page-home .hero .page-head { container-type: inline-size; min-width: 0; }
-.page-home .hero .kicker { background: #143D60; color: #C5E8FF; }
-.page-home .hero h1 { color: #fff; max-width: 13ch; font-size: clamp(2.35rem, 13.5cqi, 4.85rem); line-height: 1.02; letter-spacing: -0.028em; text-wrap: balance; }
-.page-home .hero .eyebrow { color: #9AD6FC; }
-.page-home .hero .lead, .page-home .hero .page-lead { color: #D5E8F7; font-size: clamp(1rem, 1.4vw, 1.22rem); max-width: 42ch; }
-.page-home .hero .btn-primary { background: #C4EDFD; color: #08243A; border-color: #C4EDFD; }
-.page-home .hero .btn-primary:hover { background: #fff; color: #08243A; }
-.page-home .hero .btn-secondary { background: #15374F; color: #fff; border-color: #5C87A5; }
-.page-home .hero-art { width: 100%; max-width: 540px; aspect-ratio: 1.1; }
-.page-home .hero-art figure { padding: 0; border: 1px solid #87AFCC; border-radius: 11px; box-shadow: 0 16px 31px #041323; overflow: hidden; }
-.page-home .hero-art img { border-radius: 0; }
-.page-home .hero-art .art-1 { width: 48%; left: 5%; top: 0; rotate: -8deg; }
-.page-home .hero-art .art-2 { width: 51%; right: 1%; top: 6%; rotate: 7deg; }
-.page-home .hero-art .art-3 { width: 65%; bottom: 0; left: 18%; rotate: -2.5deg; }
 .eyebrow, .bv-eyebrow { margin: 0 0 4px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--link); }
 .bv-eyebrow-dark { margin: 0 0 6px; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #D6EDFF; }
 .studio-section-head { display: flex; align-items: end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
@@ -547,12 +450,9 @@
 .assistant-example blockquote { margin: 10px 0 0; font-size: clamp(1.1rem, 1.8vw, 1.5rem); letter-spacing: -0.015em; line-height: 1.38; font-weight: 600; color: #FFFFFF; }
 
 @media (max-width: 850px) {
-  .page-home .hero { grid-template-columns: 1fr; padding: clamp(24px, 6vw, 48px); gap: 20px; }
-  .page-home .hero-art { width: min(92%, 460px); margin-top: 4px; }
   .assistant-band { grid-template-columns: 1fr; }
 }
 @media (max-width: 650px) {
-  .page-home .hero { border-radius: 20px; }
   .showcase-grid { grid-template-columns: 1fr; gap: 22px; }
   .showcase-art { min-height: 220px; }
   .showcase-art-panel { padding-inline: 20px; }

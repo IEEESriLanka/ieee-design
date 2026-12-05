@@ -15,7 +15,7 @@ share-cta: Open the studio
 ---
 
 <section class="workflow-strip" aria-labelledby="workflow-title">
-  <div class="section-head"><p class="eyebrow">How it works</p><h2 id="workflow-title">From event brief to ready-to-post in three steps.</h2></div>
+  <div class="section-head"><h2 id="workflow-title">From event brief to ready to post, in three steps.</h2></div>
   <ol class="workflow-steps">
     <li>
       <span class="wf-num" aria-hidden="true">01</span>
@@ -37,7 +37,7 @@ share-cta: Open the studio
 
 <section class="showcase" aria-labelledby="showcase-title">
 <div class="section-head studio-section-head">
-  <div><p class="eyebrow">Template library</p><h2 id="showcase-title">Start with a design you can use.</h2></div>
+  <div><h2 id="showcase-title">Start with a design you can use.</h2></div>
   <a class="btn btn-secondary" href="/gallery/">Browse the gallery</a>
 </div>
 <div class="showcase-grid">
@@ -48,7 +48,7 @@ share-cta: Open the studio
 </section>
 
 <section class="smart-engine" aria-labelledby="engine-title">
-  <div class="section-head"><p class="eyebrow">Built-in design intelligence</p><h2 id="engine-title">Smart layout rules that guard the brand for you.</h2><p>The engine does the quiet typographic and brand-compliance work automatically so volunteers never fight margins, contrast or broken mobile PDFs.</p></div>
+  <div class="section-head"><h2 id="engine-title">The brand rules are built in, so nobody has to police them.</h2><p>The engine does the quiet typographic and brand-compliance work automatically so volunteers never fight margins, contrast or broken mobile PDFs.</p></div>
   <div class="engine-grid">
     <article class="engine-card">
       <div class="engine-vis ev-roster" aria-hidden="true">
@@ -93,18 +93,12 @@ share-cta: Open the studio
 </section>
 
 <section class="formats-strip" aria-labelledby="pieces-title">
-  <div class="section-head"><p class="eyebrow">Ready-made formats</p><h2 id="pieces-title">Formats for social, print and presentation</h2></div>
-  <div class="pieces">
-    <a class="piece-chip" href="/guides/flyer/"><span class="ratio-box rb-flyer" aria-hidden="true"></span><strong>Flyers</strong><span>1080 × 1350 &amp; 1920</span></a>
-    <a class="piece-chip" href="/guides/poster/"><span class="ratio-box rb-poster" aria-hidden="true"></span><strong>Posters</strong><span>A4 portrait PDF</span></a>
-    <a class="piece-chip" href="/guides/certificate/"><span class="ratio-box rb-cert" aria-hidden="true"></span><strong>Certificates</strong><span>A4 landscape PDF</span></a>
-    <a class="piece-chip" href="/guides/linkedin-card/"><span class="ratio-box rb-linkedin" aria-hidden="true"></span><strong>LinkedIn cards</strong><span>1200 × 627 PNG</span></a>
-    <a class="piece-chip" href="/guides/slide-cover/"><span class="ratio-box rb-slide" aria-hidden="true"></span><strong>Slide covers</strong><span>1920 × 1080 PNG</span></a>
-  </div>
+  <div class="section-head"><h2 id="pieces-title">Five formats, one brand.</h2><p>Open a folder to see what is inside. Every design opens in the studio, ready for your own copy, logos and photos, and the arrow takes you to its guide.</p></div>
+  <!-- folders -->
 </section>
 
 <section class="brand-preview-strip" aria-labelledby="brand-strip-title">
-  <div class="section-head"><p class="eyebrow">Visual brand guides</p><h2 id="brand-strip-title">Two profiles, visualised in full.</h2><p>Inspect colour palettes with one-click hex copy, official identifiers, clear-space blueprints and Do vs Avoid rules.</p></div>
+  <div class="section-head"><h2 id="brand-strip-title">Two brands, every rule on show.</h2><p>Inspect colour palettes with one-click hex copy, official identifiers, clear-space blueprints and Do vs Avoid rules.</p></div>
   <div class="brand-profile-cards">
     <a class="brand-profile-card" href="/brand/ieee-master/">
       <span class="bp-swatches" aria-hidden="true"><i style="background:#00629B"></i><i style="background:#002855"></i><i style="background:#00B5E2"></i><i style="background:#FFC72C"></i><i style="background:#E6EFF5"></i></span>

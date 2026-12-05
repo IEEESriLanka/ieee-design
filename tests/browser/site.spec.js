@@ -330,6 +330,8 @@ for (const width of [375, 650, 1440]) {
           // cut-off element: every visible element must also end inside the window, unless it
           // sits in a box that scrolls on its own (a code block, a wide table).
           const scrolls = (el) => {
+            // The hero stage clips its ring on purpose: cards run off its edges as they turn.
+            if (el.closest('.warp-stage')) return true;
             for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
               if (['auto', 'scroll'].includes(getComputedStyle(n).overflowX)) return true;
             }
@@ -349,12 +351,14 @@ for (const width of [375, 650, 1440]) {
         expect(r.scroll, route).toBeLessThanOrEqual(r.inner);
         expect(r.out, route).toEqual([]);
         if (route === '/') {
-          // The hero's floating cards stay in the hero, clear of the section below.
+          // The hero's still fan of flyers stays on its stage, clear of the section below.
           const spill = await page.evaluate(() => {
-            const hero = document.querySelector('.hero').getBoundingClientRect();
-            return Math.max(...[...document.querySelectorAll('.hero-art figure')].map((f) => f.getBoundingClientRect().bottom - hero.bottom));
+            const stage = document.querySelector('.warp-stage').getBoundingClientRect();
+            return Math.max(...[...document.querySelectorAll('.warp-still figure[class^="still-"]')]
+              .filter((f) => getComputedStyle(f).display !== 'none')
+              .map((f) => f.getBoundingClientRect().bottom - stage.bottom));
           });
-          expect(spill, 'hero art below the hero').toBeLessThanOrEqual(0);
+          expect(spill, 'hero art below the stage').toBeLessThanOrEqual(0);
         }
         expect(r.theme, route).toBe(colorScheme);
       }
@@ -462,7 +466,7 @@ test('site pages set body text, headings and controls in Outfit; the IEEE bars k
   for (const u of urls) expect(u, u).toMatch(new RegExp(`^${origin}/assets/outfit-latin(-ext)?-[4-7]00-normal-[\\w-]+\\.woff2$`));
 });
 
-test('sections below the fold rise in as they scroll into view, and the hero cards float', async ({ page, browserName }) => {
+test('sections below the fold rise in as they scroll into view, and the hero ring of flyers turns', async ({ page, browserName }) => {
   chromiumOnly(browserName);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -471,7 +475,6 @@ test('sections below the fold rise in as they scroll into view, and the hero car
     js: document.documentElement.classList.contains('js'),
     hidden: [...document.querySelectorAll('.reveal')].map((el) => [el.getBoundingClientRect().top > window.innerHeight, getComputedStyle(el).opacity]),
     onScreen: [...document.querySelectorAll('h1, .hero .lead, .hero .actions')].map((el) => getComputedStyle(el).opacity),
-    float: [...document.querySelectorAll('.hero-art figure')].map((f) => getComputedStyle(f).animationName),
     glows: ['::before', '::after'].map((p) => getComputedStyle(document.querySelector('.site-main'), p).animationName),
   }));
   expect(r.js).toBe(true);
@@ -479,8 +482,31 @@ test('sections below the fold rise in as they scroll into view, and the hero car
   // Only blocks below the fold wait; what a reader sees first is there at once.
   for (const [below, opacity] of r.hidden) expect([below, opacity]).toEqual([true, '0']);
   expect(r.onScreen.every((o) => o === '1')).toBe(true);
-  expect(r.float).toEqual(['hero-float', 'hero-float', 'hero-float']);
   expect(r.glows).toEqual(['glow-drift-a', 'glow-drift-b']);
+  // The ring goes live (the WebGL lens on a real GPU, the CSS 3D ring on a software renderer like
+  // this headless one), and turns on its own: the caption follows the front card.
+  await expect(page.locator('.warp[data-live]')).toHaveCount(1);
+  expect(['gl', 'dom']).toContain(await page.locator('.warp').getAttribute('data-mode'));
+  const first = await page.locator('[data-warp-caption]').textContent();
+  await expect.poll(() => page.locator('[data-warp-caption]').textContent(), { timeout: 8000 }).not.toBe(first);
+  // The pause button stops it, and says so.
+  await page.locator('[data-warp-pause]').click();
+  await expect(page.locator('[data-warp-pause]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('[data-warp-pause]')).toHaveAccessibleName('Play the designs');
+  // The folders hold real designs that open in the studio, and open with a click.
+  const folder = page.locator('.gf-root').first();
+  await folder.scrollIntoViewIfNeeded();
+  const hit = folder.locator('.gf-hit');
+  await expect(hit).toHaveAttribute('aria-expanded', 'false');
+  expect(await folder.locator('.gf-files').evaluate((el) => el.inert)).toBe(true);
+  await hit.click();
+  await expect(hit).toHaveAttribute('aria-expanded', 'true');
+  expect(await folder.locator('.gf-files').evaluate((el) => el.inert)).toBe(false);
+  const hrefs = await folder.locator('a.gf-sheet').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(hrefs.length).toBeGreaterThan(1);
+  for (const h of hrefs) expect(h.startsWith('/studio/#brief='), h).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(hit).toHaveAttribute('aria-expanded', 'false');
   // Scrolled to the end, every block has risen and handed back its own styles.
   await page.evaluate(async () => {
     for (let y = 0; y < document.documentElement.scrollHeight; y += 400) {

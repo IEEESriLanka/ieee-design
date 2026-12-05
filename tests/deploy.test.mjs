@@ -58,14 +58,21 @@ test('wrangler is a pinned dev dependency, so Workers Builds deploys with a know
   assert.match(pkg.devDependencies.wrangler ?? '', /^\d+\.\d+\.\d+$/);
 });
 
-test('public/_headers: one rule for every path, one CSP, no referrer, no sniffing', () => {
-  assert.deepEqual(HEADERS.map((r) => r.pattern), ['/*']);
+test('public/_headers: one rule for every path, one CSP, no referrer, no sniffing, speculation rules', () => {
+  // The second rule only gives the speculation rules file the MIME type browsers require of it.
+  assert.deepEqual(HEADERS.map((r) => r.pattern), ['/*', '/speculation-rules.json']);
   const names = HEADERS[0].headers.map(([n]) => n.toLowerCase()).sort();
-  assert.deepEqual(names, [CSP_NAME, 'referrer-policy', 'x-content-type-options']);
+  assert.deepEqual(names, [CSP_NAME, 'referrer-policy', 'speculation-rules', 'x-content-type-options']);
   assert.deepEqual(headersFor(HEADERS, '/robots.txt').map(([n]) => n.toLowerCase()).sort(), names);
+  assert.deepEqual(HEADERS[1].headers, [['Content-Type', 'application/speculationrules+json']]);
   const value = (name) => HEADERS[0].headers.find(([n]) => n.toLowerCase() === name)[1];
   assert.equal(value('referrer-policy'), 'no-referrer');
   assert.equal(value('x-content-type-options'), 'nosniff');
+  // Pages change instantly: site pages prerender on hover, the heavy studio is only prefetched.
+  assert.equal(value('speculation-rules'), '"/speculation-rules.json"');
+  const rules = JSON.parse(read('public/speculation-rules.json'));
+  assert.equal(rules.prerender[0].eagerness, 'moderate');
+  assert.ok(JSON.stringify(rules.prerender).includes('/studio/*'), 'the studio is not prerendered');
 });
 
 const ANALYTICS_SCRIPT = 'https://static.cloudflareinsights.com';

@@ -14,7 +14,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } fr
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Marked } from 'marked';
-import { metaNav, siteHeader } from '../studio/ui/header.js';
+import { metaNav, siteHeader, siteNav } from '../studio/ui/header.js';
+import { glassFoldersHtml } from './folders.mjs';
 import { complianceFooter } from '../studio/ui/footer.js';
 import { renderMarkdown } from '../studio/ui/brand-rules.js';
 import { esc } from '../studio/ui/html.js';
@@ -35,22 +36,7 @@ const marked = new Marked({ gfm: true });
 // ------------------------------------------------------------------ pieces of every page
 
 const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-const MENU = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const STUDIO_CTA = '<a class="btn btn-primary header-cta" href="/studio/">Launch Studio</a>';
-const NAV = [
-  ['Studio', '/studio/', '/studio/'],
-  ['Guides', '/guides/', '/guides/'],
-  ['Gallery', '/gallery/', '/gallery/'],
-  ['Brand rules', '/brand/ieee-master/', '/brand/'],
-  ['Get the kit', '/get-the-kit/', '/get-the-kit/'],
-];
-
-/** The site's menu, in the header: inline pill track on wide screens, a disclosure on narrow ones. */
-function siteNav(route) {
-  const links = NAV.map(([text, href, section]) => `<a href="${href}"${route.startsWith(section) ? ' aria-current="page"' : ''}>${text}</a>`).join('');
-  return `<nav class="site-nav" aria-label="Site">${links}</nav>
-      <details class="site-menu"><summary>${MENU}<span class="menu-label">Menu</span></summary><nav aria-label="Site">${links}</nav></details>`;
-}
 
 /**
  * The head tags every page carries (the studio's too): description, canonical, Open Graph and
@@ -99,7 +85,7 @@ export function headTags(page, sharePage = page, withImage = true) {
 const md = (text) => marked.parse(text).replace(/<table>/g, '<div class="table-wrap"><table>').replace(/<\/table>/g, '</table></div>');
 
 /** A page's head block: crumbs, kicker, the one h1, the lead and its actions. */
-function pageHead(page, { crumbs = [], extra = '' } = {}) {
+function pageHead(page, { crumbs = [], extra = '', id = '' } = {}) {
   const m = page.meta;
   const trail = crumbs.length
     ? `<nav class="crumbs" aria-label="Breadcrumb">${crumbs.map(([text, href]) => `<a href="${href}">${esc(text)}</a><span aria-hidden="true">/</span>`).join('')}<span>${esc(m.label ?? m.heading)}</span></nav>`
@@ -112,7 +98,7 @@ function pageHead(page, { crumbs = [], extra = '' } = {}) {
   return `<header class="page-head">
   ${trail}
   ${m.kicker ? `<p class="kicker">${esc(m.kicker)}</p>` : ''}
-  <h1>${esc(m.heading)}</h1>
+  <h1${id ? ` id="${id}"` : ''}>${esc(m.heading)}</h1>
   ${m.lead ? `<p class="lead">${esc(m.lead)}</p>` : ''}
   ${actions ? `<div class="actions">${actions}</div>` : ''}
   ${extra}
@@ -136,29 +122,58 @@ function aside(page, all) {
 
 // ------------------------------------------------------------------ page kinds
 
-const HERO_ART = [
-  ['flyer/ieee-sri-lanka-section/event-navy.webp', 'a Section event flyer'],
-  ['flyer/ieee-master/person-portrait.webp', 'a speaker flyer'],
-  ['linkedin/ieee-master/event-feature.webp', 'a LinkedIn event card'],
+/**
+ * The hero's ring of flyers, in turning order, each with the colour of the light it casts on
+ * the stage (the flyer's own accent: IEEE cyan and blue, or the Section's gold). Each must be
+ * an approved gallery treatment; flyers are 4:5, the shape of a card on the ring.
+ */
+const HERO_CARDS = [
+  ['flyer/ieee-sri-lanka-section/event-date.webp', '#00B5E2'],
+  ['flyer/ieee-master/event-calendar.webp', '#7CCCF5'],
+  ['flyer/ieee-sri-lanka-section/person-halo.webp', '#D4A84B'],
+  ['flyer/ieee-sri-lanka-section/event-light-panel.webp', '#5DB8EC'],
+  ['flyer/ieee-master/award-hero.webp', '#2E8BD8'],
+  ['flyer/ieee-sri-lanka-section/recap-thanks.webp', '#E0A24E'],
+  ['flyer/ieee-master/event-block-scene.webp', '#1F8FD6'],
+  ['flyer/ieee-sri-lanka-section/award-navy-gold.webp', '#D4A84B'],
+  ['flyer/ieee-sri-lanka-section/event-navy-panel.webp', '#00B5E2'],
 ];
+const PROFILE_SHORT = { 'ieee-master': 'IEEE master brand', 'ieee-sri-lanka-section': 'IEEE Sri Lanka Section' };
+const FLYER_KIND = { event: 'event flyer', person: 'speaker flyer', award: 'award flyer', recap: 'recap flyer' };
+const PAUSE = '<svg class="warp-icon-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6.5v11M15 6.5v11"/></svg><svg class="warp-icon-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6.2v11.6L18 12z"/></svg>';
+const CHEVRON = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`;
 
 function homeMain(page, ctx) {
   // A hero image must be an approved gallery treatment. The strict build refuses one that is
   // not; any other build leaves it out and says so, so a treatment pulled for re-approval
   // never stops the renderer that makes its new golden.
-  const missing = HERO_ART.filter(([thumb]) => !ctx.entries.some((e) => e.thumb === thumb)).map(([t]) => t);
+  const missing = HERO_CARDS.filter(([thumb]) => !ctx.entries.some((e) => e.thumb === thumb)).map(([t]) => t);
   if (missing.length) ctx.problem(`home: hero images that are not approved gallery treatments with a golden: ${missing.join(', ')}`);
-  const art = HERO_ART.filter(([thumb]) => !missing.includes(thumb)).map(([thumb], i) => {
+  const cards = HERO_CARDS.filter(([thumb]) => !missing.includes(thumb)).map(([thumb, glow]) => {
+    const e = ctx.entries.find((x) => x.thumb === thumb);
     const size = ctx.sizes[`gallery/${thumb}`] ?? { width: 640, height: 800 };
-    return `<figure class="art-${i + 1}"><img src="/gallery/img/${thumb}" alt="" width="${size.width}" height="${size.height}"></figure>`;
-  }).join('');
-  // The label counts the designs actually drawn, so a non-strict build that left one out does not claim it.
-  const shown = HERO_ART.filter(([thumb]) => !missing.includes(thumb)).map(([, name]) => name);
-  const count = ['No designs', 'One design', 'Two designs', 'Three designs'][shown.length];
-  const list = shown.length > 1 ? `${shown.slice(0, -1).join(', ')} and ${shown.at(-1)}` : shown.join('');
-  const label = shown.length ? `${count} made with the kit: ${list}` : '';
-  return `<div class="hero">${pageHead(page)}<div class="hero-art" role="img" aria-label="${esc(label)}">${art}</div></div>
-${md(page.body)}`;
+    const kind = e.sample === 'panel' ? 'speaker lineup flyer' : (FLYER_KIND[e.template] ?? 'flyer');
+    const title = `${e.title} ${kind}, ${PROFILE_SHORT[e.profile]}`;
+    return { thumb, glow, title, size };
+  });
+  // Five flyers make the still fan the page shows before the ring turns (and without script).
+  const figures = cards.map((c, i) => `<figure data-glow="${c.glow}" data-title="${esc(c.title)}"${i < 5 ? ` class="still-${i + 1}"` : ''}><img src="/gallery/img/${c.thumb}" alt="${esc(c.title)}" width="${c.size.width}" height="${c.size.height}"${i < 5 ? (i < 3 ? ' fetchpriority="high"' : '') : ' loading="lazy"'} decoding="async"></figure>`).join('');
+  const warp = cards.length ? `<div class="warp" data-warp data-interval="3.4" role="group" aria-roledescription="carousel" aria-label="Flyers made with the kit">
+  <div class="warp-stage" style="--warp-glow: ${cards[0].glow}" tabindex="0" aria-label="Flyers made with the kit. Use the left and right arrow keys to turn the ring.">
+    <div class="warp-still">${figures}</div>
+  </div>
+  <div class="warp-bar">
+    <p class="warp-caption"><span class="warp-caption-k">Made with the kit</span><span class="warp-caption-v" data-warp-caption aria-live="polite">${esc(cards[0].title)}</span></p>
+    <div class="warp-controls">
+      <button type="button" class="warp-btn" data-warp-prev aria-label="Previous flyer">${CHEVRON('M14.5 6l-6 6 6 6')}</button>
+      <button type="button" class="warp-btn warp-btn-pause" data-warp-pause aria-pressed="false">${PAUSE}<span class="visually-hidden" data-warp-pause-label>Pause the designs</span></button>
+      <button type="button" class="warp-btn" data-warp-next aria-label="Next flyer">${CHEVRON('M9.5 6l6 6-6 6')}</button>
+    </div>
+  </div>
+</div>` : '';
+  const body = md(page.body).replace('<!-- folders -->', () => glassFoldersHtml(ctx.entries, ctx.thumbSizes));
+  return `<section class="hero" aria-labelledby="hero-title">${pageHead(page, { id: 'hero-title' })}${warp}</section>
+${body}`;
 }
 
 const VARIATION = { 'full-colour': 'Full colour', 'reversed-white': 'Reversed white', monochrome: 'Monochrome black' };
@@ -261,8 +276,13 @@ function builtAssets(outDir) {
   const manifest = JSON.parse(readFileSync(file, 'utf8'));
   const entry = manifest['site/site.js'];
   if (!entry?.file || entry.css?.length !== 1) throw new Error('site: the Vite manifest has no site/site.js entry with one stylesheet');
-  return { js: `/${entry.file}`, css: `/${entry.css[0]}` };
+  // The Outfit faces every page paints first, preloaded so a page change never flashes the
+  // fallback face while the stylesheet finds them.
+  const fonts = (entry.assets ?? []).filter((a) => /outfit-latin-(400|600|700)-normal-[\w-]+\.woff2$/.test(a)).map((a) => `/${a}`);
+  return { js: `/${entry.file}`, css: `/${entry.css[0]}`, fonts };
 }
+
+const preloads = (fonts) => fonts.map((f) => `<link rel="preload" href="${f}" as="font" type="font/woff2" crossorigin>`).join('\n');
 
 function fill(template, values) {
   return template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
@@ -287,7 +307,7 @@ export function buildSite({ outDir = DIST, strict = false, log = () => {}, appro
   };
   const problems = checkAssets({ approvals, catalog, ...(shareGoldenOf ? { shareGoldenOf } : {}) });
   if (problems.length) problem(`site: derived images are not current:\n  ${problems.join('\n  ')}`);
-  const { js, css } = builtAssets(outDir);
+  const { js, css, fonts } = builtAssets(outDir);
   const pages = loadPages();
   const entries = galleryEntries({ approvals, catalog });
   const manifest = readManifest();
@@ -322,7 +342,7 @@ export function buildSite({ outDir = DIST, strict = false, log = () => {}, appro
     }
     const html = fill(LAYOUT, {
       title: esc(documentTitle(page)),
-      head: headTags(page, page.indexed ? page : home, shareMade(page.indexed ? page : home)),
+      head: `${headTags(page, page.indexed ? page : home, shareMade(page.indexed ? page : home))}\n${preloads(fonts)}`,
       css,
       js,
       bodyClass: `page-${page.id.replace(/\//g, '-')}`,

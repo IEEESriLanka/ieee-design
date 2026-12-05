@@ -1,12 +1,17 @@
 // The one script of every content page (no inline scripts: Task 17 sets a strict CSP). It
 // forwards a brief link that lands on the home page to the studio (ruling R1, so the spec's
-// https://design.ieee.lk/#brief=... links keep working), wires the shared header's theme
-// toggle, the compliance footer, accessible Invoker Command copy buttons on brand swatches,
-// and lets the sections below the fold rise in as they scroll into view.
+// https://design.ieee.lk/#brief=... links keep working), wires the shared header (theme
+// toggle, menu, nav lens), the compliance footer, accessible Invoker Command copy buttons on
+// brand swatches, and lets the sections below the fold rise in as they scroll into view. The
+// home page's two showpieces (the warp carousel and the glass folders) load as their own
+// chunks, only on the page that has them.
 
 import { wireTheme } from '../studio/ui/header.js';
 import { wireFooter } from '../studio/ui/footer.js';
 import './site.css';
+// After site.css, so the home page's own rules win where they meet the shared ones.
+import './hero.css';
+import './glass-folder.css';
 
 const hasBrief = location.hash.replace(/^#/, '').split('&').some((p) => p.startsWith('brief='));
 if ((location.pathname === '/' || location.pathname === '/index.html') && hasBrief) {
@@ -16,19 +21,9 @@ if ((location.pathname === '/' || location.pathname === '/index.html') && hasBri
   wireFooter();
   wireCopyButtons();
   revealOnScroll();
-  // The narrow screen menu (a <details>) closes on Escape and on a click outside it.
-  const menu = document.querySelector('.site-menu');
-  if (menu) {
-    document.addEventListener('click', (e) => {
-      if (menu.open && !menu.contains(e.target)) menu.open = false;
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && menu.open) {
-        menu.open = false;
-        menu.querySelector('summary').focus();
-      }
-    });
-  }
+  const warp = document.querySelector('[data-warp]');
+  if (warp) import('./warp-carousel.js').then(({ mountWarpCarousel }) => mountWarpCarousel(warp)).catch(() => {});
+  if (document.querySelector('[data-glass-folder]')) import('./glass-folder.js').then(({ mountGlassFolders }) => mountGlassFolders()).catch(() => {});
 }
 
 /**
