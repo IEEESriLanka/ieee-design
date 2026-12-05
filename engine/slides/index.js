@@ -9,8 +9,9 @@ import { checkScenesTwoFontFit } from './metrics.js';
 import { renderDeckHtml } from './html.js';
 import { LAYOUT_IDS, SLIDE_HEIGHT, SLIDE_WIDTH } from './registry.js';
 import { CORE_LAYOUTS } from './layouts/core.js';
+import { EXTENDED_LAYOUTS } from './layouts/extended.js';
 
-const BUILDERS = new Map(Object.entries(CORE_LAYOUTS));
+const BUILDERS = new Map([...Object.entries(CORE_LAYOUTS), ...Object.entries(EXTENDED_LAYOUTS)]);
 
 export function registerSlideLayout(layoutId, builder) {
   if (!LAYOUT_IDS.includes(layoutId)) throw new Error(`unknown slide layout "${layoutId}"`);
