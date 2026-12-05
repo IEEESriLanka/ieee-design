@@ -706,12 +706,69 @@ body[data-paper="a5"] .cover-subtitle { font-size: 9.8pt; }
   color: var(--doc-on-dark-soft);
 }
 
+/* Report cover accents (100% opaque geometric rings and top rule) */
+.cover-rings {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cover-rings .ring-a {
+  position: absolute;
+  right: -28mm;
+  top: -28mm;
+  width: 112mm;
+  height: 112mm;
+  border-radius: 999px;
+  border: 0.7mm solid var(--doc-dark-hair);
+}
+.cover-rings .ring-b {
+  position: absolute;
+  right: -12mm;
+  top: -12mm;
+  width: 78mm;
+  height: 78mm;
+  border-radius: 999px;
+  border: 0.45mm solid var(--doc-dark-hair);
+}
+.cover-top-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3.2mm;
+  background: var(--doc-accent);
+  z-index: 2;
+}
+.report-cover-summary {
+  margin: 0 0 3.5mm;
+  font-size: 9.8pt;
+  line-height: 1.5;
+  color: #FFFFFF;
+}
+.report-cover-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3mm 6mm;
+  padding-top: 3mm;
+  border-top: 0.3mm solid var(--doc-dark-hair);
+}
+
 /* Table of Contents sheet (Report) */
 .doc-toc {
-  padding: 20mm 20mm 16mm;
+  padding: 15mm 19mm 13mm;
   background: #FFFFFF;
+  justify-content: space-between;
+}
+.toc-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding-top: 4mm;
 }
 .toc-kicker {
+  font-family: var(--doc-display);
   font-size: 8.2pt;
   font-weight: 700;
   letter-spacing: 0.14em;
@@ -738,7 +795,7 @@ body[data-paper="a5"] .cover-subtitle { font-size: 9.8pt; }
   align-items: baseline;
   justify-content: space-between;
   gap: 4mm;
-  padding: 3.2mm 0;
+  padding: 3.6mm 0;
   border-bottom: 0.25mm solid var(--doc-hair);
 }
 .toc-item-left {
@@ -747,42 +804,117 @@ body[data-paper="a5"] .cover-subtitle { font-size: 9.8pt; }
   gap: 3.5mm;
 }
 .toc-num {
+  font-family: var(--doc-display);
   font-size: 9.2pt;
   font-weight: 700;
   color: var(--doc-accent);
   min-width: 7mm;
 }
 .toc-name {
-  font-size: 10.6pt;
+  font-family: var(--doc-display);
+  font-size: 10.8pt;
   font-weight: 600;
   color: var(--doc-heading);
 }
+.toc-leader {
+  flex: 1 1 auto;
+  border-bottom: 0.3mm dotted var(--doc-hair);
+  margin: 0 2mm;
+  align-self: center;
+}
 .toc-page {
+  font-family: var(--doc-display);
   font-size: 10pt;
   font-weight: 700;
   color: var(--doc-heading);
   white-space: nowrap;
+}
+.toc-credits {
+  margin-top: auto;
+  padding: 4mm 5mm;
+  background: var(--doc-surface);
+  border: 0.3mm solid var(--doc-hair);
+  border-left: 1.2mm solid var(--doc-accent);
+  border-radius: 2mm;
+}
+.toc-credits-label {
+  margin: 0 0 1mm;
+  font-size: 7.6pt;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--doc-accent);
+}
+.toc-credits-text {
+  margin: 0;
+  font-size: 9pt;
+  color: var(--doc-heading);
 }
 
 /* Back cover sheet (Report) */
 .doc-back {
   padding: 22mm 20mm 18mm;
   justify-content: space-between;
-  background: var(--doc-back-bg);
-  color: var(--doc-back-ink);
+}
+.doc-back-light {
+  background: var(--doc-cover-light-bg);
+  color: var(--doc-ink);
+}
+.doc-back-dark {
+  background: var(--doc-cover-dark-bg);
+  color: #FFFFFF;
+}
+.back-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8mm;
+}
+.doc-back-dark .cover-stamp {
+  background: var(--doc-dark-panel);
+  color: var(--doc-highlight-text);
+  border-color: var(--doc-dark-hair);
 }
 .doc-back-card {
   background: #FFFFFF;
   color: var(--doc-ink);
   border: 0.35mm solid var(--doc-hair);
+  border-top: 1.2mm solid var(--doc-accent);
   border-radius: 3mm;
-  padding: 6mm 7mm;
+  padding: 6.5mm 7.5mm;
+}
+.doc-back-dark .doc-back-card {
+  border-top-color: var(--doc-highlight);
 }
 .doc-back-title {
-  font-size: 14pt;
+  font-family: var(--doc-display);
+  font-size: 15pt;
   font-weight: 700;
   color: var(--doc-heading);
-  margin: 0 0 2.5mm;
+  margin: 0 0 3mm;
+}
+.back-colophon {
+  margin: 0 0 3.5mm;
+  font-size: 9.4pt;
+  line-height: 1.54;
+  color: var(--doc-ink);
+}
+.back-contact {
+  margin: 0;
+  padding-top: 3mm;
+  border-top: 0.3mm solid var(--doc-hair);
+  font-size: 8.6pt;
+  font-weight: 600;
+  color: var(--doc-accent);
+}
+.back-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 4mm;
+}
+.doc-back-dark .cover-foot {
+  border-top-color: var(--doc-dark-hair);
+  color: var(--doc-on-dark-soft);
 }
 
 /* Speaker directory cards (Programme) */
