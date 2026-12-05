@@ -162,7 +162,9 @@ export function galleryHtml(entries, sizes) {
     </li>`;
   };
   const pieces = [...by(entries, 'piece')];
-  const jump = `<nav class="jump" aria-label="Pieces">${pieces.map(([piece]) => `<a href="#${piece}">${PIECE_PLURAL[piece]}</a>`).join('')}</nav>`;
+  // The pieces as sticky slide tabs (after 21st.dev's Slide Tabs by Le Thanh): a pill that
+  // follows the piece in view, and a lens under the pointer (site/page-motion.js moves both).
+  const jump = `<div class="jump-bar"><nav class="jump" aria-label="Pieces"><span class="jump-pill" aria-hidden="true"></span><span class="jump-lens" aria-hidden="true"></span>${pieces.map(([piece]) => `<a href="#${piece}" data-piece="${piece}">${PIECE_PLURAL[piece]}</a>`).join('')}</nav></div>`;
   const sections = pieces.map(([piece, list]) => `<section class="gallery-piece${isLandscape(piece) ? ' landscape' : ''}" id="${piece}" aria-labelledby="${piece}-title">
     <header><h2 id="${piece}-title">${PIECE_PLURAL[piece]}</h2><p>${esc(PIECE_LEADS[piece])}</p></header>
     ${[...by(list, 'profile')].map(([profile, plist]) => `<div class="gallery-profile">
