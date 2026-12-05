@@ -1,0 +1,191 @@
+/* The subpages around the studio: guides, gallery, brand rules, get the kit and the 404 page.
+   Page chrome only (never a PDF or an image). Adapted, not copied, from 21st.dev references,
+   each credited where it is used: Bento Grid (Manu Arora), Slide Tabs (Le Thanh), How It Works
+   (chamaac), and the cursor spotlight cards common there. site/page-motion.js drives the parts
+   that move; without it everything is still in place. */
+
+/* ------------------------------------------------------------------ page heads */
+.kicker {
+  display: inline-flex; align-items: center; gap: 8px; margin-bottom: 18px;
+  padding: 6px 14px 6px 10px; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 600; letter-spacing: 0.02em; text-transform: none;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--hair);
+}
+.kicker::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #00B5E2; box-shadow: 0 0 0 3px var(--pill); flex: none; }
+body:not(.page-home) .page-head { padding-top: clamp(8px, 2vw, 24px); }
+body:not(.page-home) .page-head h1 {
+  font-size: clamp(2.4rem, 1rem + 4.6vw, 4.6rem);
+  line-height: 0.98;
+  letter-spacing: -0.04em;
+  max-width: 16ch;
+}
+body:not(.page-home) .page-head .lead { max-width: 58ch; margin-top: clamp(14px, 1.6vw, 22px); line-height: 1.55; }
+.crumbs { gap: 4px; margin-bottom: 18px; font-size: 0.88rem; }
+.crumbs a { color: var(--muted); font-weight: 500; text-decoration: none; }
+.crumbs a:hover { color: var(--link); text-decoration: underline; }
+.crumbs > span:last-child { color: var(--ink); font-weight: 600; }
+.crumb-sep { width: 14px; height: 14px; fill: none; stroke: var(--hair-strong); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Section heads on the subpages speak like the home page's, a little smaller. */
+body:not(.page-home) .section-head h2,
+.gallery-piece > header h2 { font-size: clamp(1.75rem, 1.1rem + 2.2vw, 2.7rem); letter-spacing: -0.03em; line-height: 1.04; }
+
+/* ------------------------------------------------------------------ guides: a bento grid
+   After 21st.dev's Bento Grid (Manu Arora): every card led by a picture of what it is about;
+   the first guide of the five spans two columns on a wide screen. */
+.bento { gap: clamp(14px, 1.8vw, 20px); }
+@media (min-width: 900px) {
+  .bento-6, .bento-5, .bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bento-5 > :first-child { grid-column: span 2; }
+  .bento-5 > :first-child .bento-thumb img { width: min(30%, 210px); }
+  .bento-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.bento-card { border-radius: 22px; padding: clamp(14px, 1.6vw, 18px) clamp(14px, 1.6vw, 18px) clamp(18px, 2vw, 24px); gap: 8px; }
+.bento-card h3, .bento-card p, .bento-card .more { padding-inline: 6px; }
+.bento-art {
+  position: relative; height: clamp(150px, 15vw, 190px); border-radius: 14px; overflow: hidden;
+  margin-bottom: 8px; background: var(--stage); border: 1px solid var(--hair);
+}
+.bento-thumb img {
+  position: absolute; left: 50%; bottom: -34%; width: min(46%, 190px); height: auto; translate: -50% 0; rotate: -4deg;
+  border-radius: 8px; box-shadow: 0 22px 40px -18px #0A2540, 0 0 0 1px var(--hair);
+}
+.bento-thumb:has(img[width="1120"]) img { width: min(78%, 330px); bottom: -22%; }
+.bento-grounds { display: grid; grid-template-columns: 1fr 1fr; }
+.bento-grounds span { display: grid; place-items: center; padding: 18px; }
+.bento-grounds img { width: 92%; height: auto; }
+.bento-grounds .g-light { background: #FFFFFF; }
+.bento-grounds .g-navy { background: #000A27; }
+.bento-cutout { background: linear-gradient(180deg, #0F6092 0%, #011F32 100%); display: grid; place-items: end center; }
+.bento-cutout svg { width: 46%; max-width: 150px; fill: #CFE6F7; }
+.bento-term { background: #0B1220; padding: 16px 18px; display: grid; align-content: start; grid-template-columns: repeat(3, 10px) 1fr; gap: 6px; }
+.bento-term .t-dot { width: 10px; height: 10px; border-radius: 50%; background: #2B3A50; }
+.bento-term code { grid-column: 1 / -1; margin-top: 18px; color: #CFE6F7; font-size: 0.86rem; line-height: 1.6; white-space: normal; }
+.bento-term code b { color: #00B5E2; }
+.bento-chat { display: grid; align-content: center; gap: 8px; padding: 16px 18px; }
+.bento-chat .bubble {
+  justify-self: start; max-width: 88%; padding: 9px 13px; border-radius: 16px 16px 16px 4px;
+  background: var(--surface); color: var(--ink); border: 1px solid var(--hair); font-size: 0.84rem; line-height: 1.4;
+}
+.bento-chat .reply { justify-self: end; border-radius: 16px 16px 4px 16px; background: #00629B; color: #FFFFFF; border-color: #00629B; }
+
+/* ------------------------------------------------------------------ the cursor spotlight
+   A soft cyan light that follows the pointer over a card (page-motion.js writes --mx, --my).
+   It sits between the card's ground and its content, so text keeps its own ground. */
+.gallery-tile, .brand-profile-card, .engine-card, .swatch-card { position: relative; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .link-card, .gallery-tile, .brand-profile-card, .engine-card, .swatch-card { isolation: isolate; }
+  :is(.link-card, .gallery-tile, .brand-profile-card, .engine-card, .swatch-card)::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 0%), rgba(0, 181, 226, 0.13), rgba(0, 181, 226, 0) 70%);
+    opacity: 0; transition: opacity 260ms var(--ease-out);
+  }
+  :root[data-theme="dark"] :is(.link-card, .gallery-tile, .brand-profile-card, .engine-card, .swatch-card)::before {
+    background: radial-gradient(340px circle at var(--mx, 50%) var(--my, 0%), rgba(140, 203, 245, 0.12), rgba(140, 203, 245, 0) 70%);
+  }
+  :is(.link-card, .gallery-tile, .brand-profile-card, .engine-card, .swatch-card):hover::before { opacity: 1; }
+  .bento-thumb img { transition: translate var(--spring-smooth-ms) var(--spring-smooth), rotate var(--spring-smooth-ms) var(--spring-smooth); }
+  .bento-card:hover .bento-thumb img { translate: -50% -8%; rotate: 0deg; }
+}
+
+/* ------------------------------------------------------------------ guide pages: a step rail
+   After 21st.dev's How It Works (chamaac): the guide's sections are numbered steps on a rail
+   down the left of the page, and the rail fills in IEEE Blue as the reader goes. */
+.guide-prose { --rail: clamp(40px, 4vw, 56px); counter-reset: section; position: relative; border-radius: 22px; }
+.guide-prose > * { margin-left: var(--rail); }
+.guide-prose > h2 { counter-increment: section; position: relative; scroll-margin-top: calc(var(--header-height) + 28px); }
+.guide-prose > h2::before {
+  content: counter(section, decimal-leading-zero);
+  position: absolute; left: calc(-1 * var(--rail)); top: 50%; translate: 0 -50%;
+  width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
+  font-size: 0.86rem; font-weight: 700; letter-spacing: 0; font-variant-numeric: tabular-nums;
+  background: var(--btn); color: var(--btn-ink); box-shadow: 0 0 0 5px var(--surface);
+}
+.guide-prose::before, .guide-prose::after {
+  content: ""; position: absolute; z-index: 0; width: 2px; border-radius: 2px;
+  left: calc(clamp(22px, 3.2vw, 44px) + 16px); top: calc(clamp(22px, 3.2vw, 44px) + 18px); bottom: clamp(22px, 3.2vw, 44px);
+}
+.guide-prose::before { background: var(--hair); }
+.guide-prose::after { background: linear-gradient(180deg, #00B5E2 0%, #00629B 100%); transform-origin: 0 0; transform: scaleY(0); }
+.guide-prose > h2 { z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .guide-prose::after { animation: rail-fill linear both; animation-timeline: view(); animation-range: contain 0% contain 100%; }
+  }
+}
+@keyframes rail-fill { to { transform: scaleY(1); } }
+@media (max-width: 599px) {
+  .guide-prose { --rail: 0px; }
+  .guide-prose::before, .guide-prose::after { display: none; }
+  .guide-prose > h2 { padding-top: 44px; }
+  .guide-prose > h2::before { left: 0; top: 0; translate: none; }
+}
+
+/* "On this page": the guide's sections in the side panel, the one in view marked by a bar that
+   slides beside it. It stays in view on a wide screen; below that the panel follows the page,
+   where the list would only repeat the headings just read. */
+.guide-layout { align-items: stretch; }
+.guide-aside { align-content: start; }
+@media (min-width: 1000px) {
+  .guide-aside { position: static; }
+  .toc { position: sticky; top: calc(var(--header-height) + 24px); }
+}
+@media (max-width: 999px) { .toc { display: none; } }
+.toc ol { list-style: none; margin: 0; padding: 0 0 0 14px; display: grid; gap: 2px; position: relative; --toc-y: 0px; --toc-h: 0px; }
+.toc ol::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--hair); }
+.toc ol::after {
+  content: ""; position: absolute; left: 0; top: 0; width: 2px; border-radius: 2px; background: var(--btn);
+  height: var(--toc-h); transform: translateY(var(--toc-y)); opacity: 0;
+}
+.toc[data-ready] ol::after { opacity: 1; }
+.toc a { display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 8px; color: var(--muted); font-weight: 500; text-decoration: none; font-size: 0.94rem; line-height: 1.35; }
+.toc a:hover { color: var(--ink); background: var(--lens); }
+.toc a[aria-current] { color: var(--ink); font-weight: 600; }
+.toc-n { font-size: 0.76rem; font-weight: 700; color: var(--link); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) {
+  .toc ol::after { transition: transform var(--spring-snappy-ms) var(--spring-snappy), height var(--spring-snappy-ms) var(--spring-snappy), opacity 200ms ease; }
+}
+
+/* ------------------------------------------------------------------ gallery: slide tabs
+   After 21st.dev's Slide Tabs (Le Thanh): the pieces on a glass rail that stays under the
+   header; a pill follows the piece in view and a lens follows the pointer. */
+.jump-bar { position: sticky; top: calc(var(--header-height) + 18px); z-index: 20; display: flex; justify-content: center; pointer-events: none; }
+.jump {
+  position: relative; pointer-events: auto; max-width: 100%; overflow-x: auto; scrollbar-width: none;
+  display: flex; flex-wrap: nowrap; gap: 2px; padding: 5px; border-radius: 999px;
+  background: var(--material); -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: var(--material-shadow);
+  --pill-x: 0px; --pill-w: 0px; --lens-x: 0px; --lens-w: 0px;
+}
+.jump::-webkit-scrollbar { display: none; }
+.jump a {
+  position: relative; z-index: 1; flex: none; white-space: nowrap;
+  background: transparent; color: var(--muted); font-weight: 600; font-size: 0.92rem; padding: 8px 16px; border-radius: 999px;
+}
+.jump a:hover { text-decoration: none; color: var(--ink); }
+.jump a[aria-current] { color: var(--link); }
+.jump-pill, .jump-lens { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; border-radius: 999px; pointer-events: none; }
+/* At rest both are clear (nothing in the page rests see-through by opacity): colour arrives
+   with the script's first measure, and the lens with the pointer. */
+.jump-pill { width: var(--pill-w); transform: translateX(var(--pill-x)); background: transparent; }
+.jump[data-ready] .jump-pill { background: var(--lens); box-shadow: inset 0 0 0 1px var(--hair-strong); }
+.jump-lens { width: var(--lens-w); transform: translateX(var(--lens-x)); background: transparent; }
+.jump[data-lens] .jump-lens { background: var(--surface-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .jump-pill { transition: transform var(--spring-smooth-ms) var(--spring-smooth), width var(--spring-smooth-ms) var(--spring-smooth), background-color 200ms ease; }
+  .jump-lens { transition: transform var(--spring-snappy-ms) var(--spring-snappy), width var(--spring-snappy-ms) var(--spring-snappy), background-color 200ms ease; }
+}
+.gallery-piece { scroll-margin-top: calc(var(--header-height) + 90px); }
+
+/* Gallery tiles: rounder, the design on a quiet stage, the link an arrow that moves. */
+.gallery-tile { border-radius: 20px; }
+.tile-stage { padding: clamp(10px, 1.4vw, 18px); }
+.tile-stage img { border-radius: 6px; box-shadow: 0 14px 28px -18px #0A2540; }
+:root[data-theme="dark"] .tile-stage img { box-shadow: 0 14px 28px -18px #000411; }
+.tile-open { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; }
+.tile-open::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 2px 0 0; rotate: 45deg; }
+.tile-open:hover { text-decoration: underline; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .tile-open::after { transition: translate 200ms var(--ease-out); }
+  .gallery-tile:hover .tile-open::after { translate: 3px 0; }
+}

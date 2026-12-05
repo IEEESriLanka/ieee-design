@@ -6,14 +6,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { briefFromFragment, validateBriefShape, TEMPLATES } from '../engine/brief.js';
+import { documentFromFragment, parseDocument, validateDocumentShape } from '../engine/document.js';
+import { checkDocument } from '../engine/documents/rules.js';
+import { DOCUMENTS, paperIds } from '../engine/documents/registry.js';
 import { PIECES } from '../engine/pieces/registry.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { FONTS } from '../engine/fonts.js';
 import { MAX_AGENDA, MAX_AWARDS, MAX_FLYER_SPEAKERS, MAX_PARTNERS, MAX_SIGNATURES, MAX_SPEAKERS } from '../engine/rules.js';
 import schema from '../engine/brief.schema.json' with { type: 'json' };
+import docSchema from '../engine/document.schema.json' with { type: 'json' };
 
 const SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-graphics.md', import.meta.url)), 'utf8');
+const DOC_SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-documents.md', import.meta.url)), 'utf8');
 
 /** Front matter between the first two --- lines, as key: value text. */
 function frontMatter(text) {
@@ -156,4 +161,74 @@ test('the skill holds no em or en dash and states its hard rules', () => {
   assert.match(SKILL, /ieee-sri-lanka-section/);
   assert.match(SKILL, /ieee-master/);
   assert.match(SKILL, /--vector-pdf/);
+});
+
+// ------------------------------------------------------------------ ieee-documents skill
+
+test('ieee-documents front matter has the handbook skill keys', () => {
+  const fm = frontMatter(DOC_SKILL);
+  for (const key of ['name', 'description', 'whenToUse', 'tools', 'requiresCredentials', 'writeGate', 'audience']) {
+    assert.ok(fm[key] !== undefined && fm[key] !== '', `front matter has ${key}`);
+  }
+  assert.equal(fm.name, 'ieee-documents');
+  assert.equal(fm.requiresCredentials, '[]');
+  assert.equal(fm.writeGate, 'none');
+  assert.equal(fm.audience, 'public');
+});
+
+test('ieee-documents table matches document.schema.json, document registry papers and profile treatments', () => {
+  const rows = tableRows(DOC_SKILL, 'Document');
+  const seen = [];
+  for (const [docCell, required, optional, papersCell, master, section] of rows) {
+    const type = codes(docCell)[0];
+    assert.ok(Object.hasOwn(DOCUMENTS, type), `document type ${type} exists`);
+    const spec = docSchema['x-documents'][type];
+    assert.deepEqual(codes(required), spec.required, `${type} required fields`);
+    assert.deepEqual(codes(optional), spec.optional, `${type} optional fields`);
+    assert.deepEqual(codes(papersCell), paperIds(type), `${type} papers`);
+    for (const field of [...codes(required), ...codes(optional)]) {
+      assert.ok(Object.hasOwn(docSchema.properties, field), `${field} is a document schema property`);
+    }
+    for (const [id, cell] of [['ieee-master', master], ['ieee-sri-lanka-section', section]]) {
+      const real = (getProfile(id).documents?.[type] ?? []).map((t) => t.id);
+      const named = codes(cell);
+      assert.deepEqual([...named].sort(), [...real].sort(), `${id} ${type} treatments`);
+    }
+    seen.push(type);
+  }
+  assert.deepEqual(seen, Object.keys(DOCUMENTS), 'every document type is listed in the skill table');
+});
+
+test('ieee-documents fonts and limits match the engine', () => {
+  for (const line of block(DOC_SKILL, 'fonts').split(/\r?\n/)) {
+    const [profile, rest] = line.split(':');
+    const named = codes(rest);
+    const allowed = getProfile(profile.trim()).fonts.allowed.filter((f) => f !== 'open-sans' && f !== 'lora');
+    assert.deepEqual(named, allowed, `${profile} fonts`);
+  }
+  const stated = Object.fromEntries(block(DOC_SKILL, 'limits').split(/\r?\n/).map((l) => l.split(' ')).map(([k, n]) => [k, Number(n)]));
+  assert.deepEqual(stated, { signatures: MAX_SIGNATURES, partners: MAX_PARTNERS });
+});
+
+test('ieee-documents example link decodes to valid Markdown matching the example block and passes checkDocument', () => {
+  const link = block(DOC_SKILL, 'link');
+  assert.match(link, /^https:\/\/design\.ieee\.lk\/studio\/#docz?=[A-Za-z0-9_-]+$/);
+  const decoded = documentFromFragment(link.slice(link.indexOf('#')));
+  assert.equal(decoded.error, null);
+  const exampleMd = block(DOC_SKILL, 'markdown');
+  assert.equal(decoded.markdown.trim(), exampleMd.trim(), 'the link encodes the Markdown shown');
+  const parsed = parseDocument(exampleMd);
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(validateDocumentShape(parsed.doc), { ok: true, errors: [] });
+  const checked = checkDocument(parsed.doc, getProfile(parsed.doc.profile));
+  assert.deepEqual(checked.refusals, []);
+});
+
+test('ieee-documents holds no em or en dash and states its hard rules', () => {
+  assert.deepEqual(findDashes(DOC_SKILL), []);
+  assert.match(DOC_SKILL, /never (?:posts|post)/i);
+  assert.match(DOC_SKILL, /\bchairs?\b[\s\S]*\bProfessors\b[\s\S]*\bDoctors\b/);
+  assert.match(DOC_SKILL, /ieee-sri-lanka-section/);
+  assert.match(DOC_SKILL, /ieee-master/);
+  assert.match(DOC_SKILL, /npm run render/);
 });

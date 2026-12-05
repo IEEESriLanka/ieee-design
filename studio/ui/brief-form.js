@@ -4,6 +4,9 @@
 
 import schema from '../../engine/brief.schema.json' with { type: 'json' };
 import { briefFromFragment, TEMPLATES, PIECES as BRIEF_PIECES } from '../../engine/brief.js';
+import { documentFromFragment, parseDocument } from '../../engine/document.js';
+import { DOCUMENTS } from '../../engine/documents/registry.js';
+import { hasDocumentBuilder } from '../../engine/documents/index.js';
 import { FONTS } from '../../engine/fonts.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
 import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, isSpeakerFlyer, speakerLimit, speakerOrderRank, speakersOutOfProtocol } from '../../engine/rules.js';
@@ -100,61 +103,81 @@ export const pieceTitle = (brief) => `${titleCase(brief.template)} ${PIECES[brie
  */
 export function readPasted(text) {
   const t = String(text ?? '').trim();
-  if (!t) return { brief: null, error: 'Paste the brief your AI assistant gave you, or its design.ieee.lk link.' };
+  if (!t) return { brief: null, doc: null, error: 'Paste the brief or Markdown document your AI assistant gave you, or its design.ieee.lk link.' };
+  const docAt = t.search(/#docz?=/);
+  if (docAt >= 0) {
+    const r = documentFromFragment(t.slice(docAt));
+    return r.doc ? { brief: null, doc: r.doc, markdown: r.markdown, error: null } : { brief: null, doc: null, error: r.error };
+  }
+  if (t.startsWith('---')) {
+    const r = parseDocument(t);
+    return r.ok ? { brief: null, doc: r.doc, markdown: t, error: null } : { brief: null, doc: null, error: r.errors.join('; ') };
+  }
   const at = t.indexOf('#brief=');
-  if (at >= 0) return briefFromFragment(t.slice(at));
+  if (at >= 0) return { ...briefFromFragment(t.slice(at)), doc: null };
   if (t.startsWith('{')) {
     try {
-      return { brief: JSON.parse(t), error: null };
+      return { brief: JSON.parse(t), doc: null, error: null };
     } catch {
-      return { brief: null, error: 'That is not a complete brief. Copy all of it, from the first { to the last }, and paste it again.' };
+      return { brief: null, doc: null, error: 'That is not a complete brief. Copy all of it, from the first { to the last }, and paste it again.' };
     }
   }
   const r = briefFromFragment(`#brief=${t}`);
-  return r.brief ? r : { brief: null, error: 'That does not look like a brief. Paste the JSON your AI assistant printed, or the whole link.' };
+  return r.brief ? { ...r, doc: null } : { brief: null, doc: null, error: 'That does not look like a brief or Markdown document. Paste the JSON, the Markdown with --- front matter, or the whole link.' };
 }
 
 /**
  * @param {HTMLElement} root
  * @param {{error?: string|null, details?: string[], canCancel?: boolean}} state
- * @param {{onOpen: (brief: object) => void, onBlank: (brief: object) => void, onCancel: () => void}} hooks
+ * @param {{onOpen: (brief: object) => void, onOpenDocument?: (doc: object) => void, onBlank: (brief: object) => void, onBlankDocument?: (doc: object) => void, onCancel: () => void}} hooks
  */
-export function renderOpener(root, { error = null, details = [], canCancel = false }, { onOpen, onBlank, onCancel }) {
+export function renderOpener(root, { error = null, details = [], canCancel = false }, { onOpen, onOpenDocument, onBlank, onBlankDocument, onCancel }) {
   const pieceOptions = Object.entries(PIECE_NAMES)
     .map(([id, name]) => `<option value="${id}"${isReady(id) ? '' : ' disabled'}>${esc(name)}${isReady(id) ? '' : ' (coming later)'}</option>`).join('');
+  const docOptions = Object.values(DOCUMENTS)
+    .map((d) => {
+      const ready = hasDocumentBuilder(d.id);
+      return `<option value="${d.id}"${ready ? '' : ' disabled'}>${esc(d.name)}${ready ? '' : ' (coming next)'}</option>`;
+    }).join('');
   const templateOptions = (piece) => TEMPLATES[piece].map((t) => `<option value="${t}">${esc(titleCase(t))}</option>`).join('');
   const profileOptions = PROFILE_OPTIONS.map(([id, name]) => `<option value="${id}">${esc(name)}</option>`).join('');
   root.innerHTML = `${error ? `<div class="panel panel-refuse opener-error" role="alert">
-      <h2 class="panel-title">This brief did not open</h2>
+      <h2 class="panel-title">This design did not open</h2>
       <p>${esc(error)}</p>
       ${details.length ? `<ul class="issues">${details.map((d) => `<li class="issue refuse"><span class="issue-text">${esc(d)}</span></li>`).join('')}</ul>` : ''}
     </div>` : ''}
     <div class="opener-grid">
       <section class="card open-paste" aria-labelledby="paste-title">
-        <h2 class="card-title" id="paste-title">Open a brief</h2>
-        <p class="card-lead">Your AI assistant gives you a design.ieee.lk link that opens here. When the brief is too long for a link, it prints the brief instead: paste it below.</p>
+        <h2 class="card-title" id="paste-title">Open a brief or document</h2>
+        <p class="card-lead">Your AI assistant gives you a design.ieee.lk link that opens here. When the brief or Markdown document is too long for a link, paste it below.</p>
         <label class="field-label" for="paste">Paste a brief</label>
-        <textarea id="paste" class="input paste-box" rows="7" spellcheck="false" aria-describedby="paste-hint paste-error" placeholder='{"v": 1, "profile": "ieee-master", ...}'></textarea>
-        <p class="field-hint" id="paste-hint">The brief's JSON, or the whole link.</p>
+        <textarea id="paste" class="input paste-box" rows="7" spellcheck="false" aria-describedby="paste-hint paste-error" placeholder='{"v": 1, ...} or ---\nprofile: ieee-master\ndocument: letter\n---'></textarea>
+        <p class="field-hint" id="paste-hint">A graphic brief's JSON, a Markdown document with --- front matter, or the whole link.</p>
         <p class="field-error" id="paste-error" role="status"></p>
         <div class="row-actions">
           <button type="button" class="btn btn-primary" data-open-pasted>Open this brief</button>
-          ${canCancel ? '<button type="button" class="btn btn-quiet" data-cancel>Back to the current brief</button>' : ''}
+          ${canCancel ? '<button type="button" class="btn btn-quiet" data-cancel>Back to the current design</button>' : ''}
         </div>
       </section>
       <section class="card open-blank" aria-labelledby="blank-title">
         <h2 class="card-title" id="blank-title">Start from a blank brief</h2>
-        <p class="card-lead">Pick the piece and its template, then fill in the words and add your images.</p>
-        <div class="field"><label class="field-label" for="blank-piece">Piece</label><select id="blank-piece" class="input">${pieceOptions}</select></div>
+        <p class="card-lead">Pick a graphic piece or a multi-page vector PDF document, then fill in the words and add your images.</p>
+        <div class="field"><label class="field-label" for="blank-piece">Graphic piece</label><select id="blank-piece" class="input">${pieceOptions}</select></div>
         <div class="field"><label class="field-label" for="blank-template">Template</label><select id="blank-template" class="input">${templateOptions('flyer')}</select></div>
         <div class="field"><label class="field-label" for="blank-profile">Brand profile</label><select id="blank-profile" class="input" aria-describedby="blank-profile-hint">${profileOptions}</select>
           <p class="field-hint" id="blank-profile-hint">Student branches, chapters and affinity groups use the IEEE master profile with their own logo.</p></div>
         <div class="row-actions"><button type="button" class="btn btn-secondary" data-start-blank>Start a blank brief</button></div>
+        <div class="opener-doc-starter">
+          <h3 class="slot-title">Or start a multi-page PDF document</h3>
+          <div class="field"><label class="field-label" for="blank-doc-type">Document type</label><select id="blank-doc-type" class="input">${docOptions}</select></div>
+          <div class="row-actions"><button type="button" class="btn btn-secondary" data-start-blank-doc>Start a blank document</button></div>
+        </div>
       </section>
     </div>`;
   root.querySelector('[data-open-pasted]').addEventListener('click', () => {
     const r = readPasted(root.querySelector('#paste').value);
-    if (r.brief) onOpen(r.brief);
+    if (r.doc && onOpenDocument) onOpenDocument(r.doc);
+    else if (r.brief) onOpen(r.brief);
     else root.querySelector('#paste-error').textContent = r.error;
   });
   // Each piece has its own templates.
@@ -170,6 +193,18 @@ export function renderOpener(root, { error = null, details = [], canCancel = fal
       template: root.querySelector('#blank-template').value,
       // Only a piece with several sizes names one in the brief.
       ...(sizeIds(piece).length > 1 ? { size: sizeIds(piece)[0] } : {}),
+    });
+  });
+  root.querySelector('[data-start-blank-doc]')?.addEventListener('click', () => {
+    const documentType = root.querySelector('#blank-doc-type').value;
+    const profile = root.querySelector('#blank-profile').value;
+    onBlankDocument?.({
+      v: 1,
+      profile,
+      document: documentType,
+      title: documentType === 'letter' ? 'Official Letter' : `Untitled ${DOCUMENTS[documentType]?.name ?? documentType}`,
+      ...(documentType === 'letter' ? { date: '', recipient: '', subject: '', salutation: 'Dear Sir/Madam,', valediction: 'Yours sincerely,' } : {}),
+      body: '',
     });
   });
   root.querySelector('[data-cancel]')?.addEventListener('click', onCancel);

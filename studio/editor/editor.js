@@ -246,7 +246,26 @@ export function createEditor(deps) {
     }
   });
 
+  /**
+   * On for a brief; off in Documents mode, which shares #previews and draws its pages its own way:
+   * no canvas, no inspector, no dock, no thumbnails.
+   */
+  function setActive(on) {
+    previewsRoot.classList.toggle('editor-layout', on);
+    grid.classList.toggle('has-inspector', on);
+    panel.hidden = !on;
+    dock.hidden = !on;
+    if (!on) {
+      canvas?.destroy();
+      canvas = null;
+      canvasId = null;
+      previewsRoot.querySelectorAll('.look-pick').forEach((b) => b.remove());
+      previewsRoot.querySelectorAll('[data-canvas]').forEach((c) => c.removeAttribute('data-canvas'));
+    }
+  }
+
   return {
+    setActive,
     /** A brief was opened: history starts again, and the default look is the canvas. */
     reset(brief) {
       history = createHistory(brief);

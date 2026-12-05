@@ -18,6 +18,8 @@ export const modulePath = (piece) => fileURLToPath(new URL(`../engine/pieces/${p
 
 export const CSS_PATH = cssPath('flyer');
 export const MODULE_PATH = modulePath('flyer');
+export const DOCUMENT_CSS_PATH = fileURLToPath(new URL('../engine/documents/documents.css', import.meta.url));
+export const DOCUMENT_MODULE_PATH = fileURLToPath(new URL('../engine/documents/styles.js', import.meta.url));
 
 const MARKER = /\/\*\s*@profile\s+([\w-]+)\s*\*\//g;
 
@@ -51,4 +53,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     writeFileSync(modulePath(piece), stylesModule(readFileSync(cssPath(piece), 'utf8'), piece));
     console.log(`wrote engine/pieces/${piece}/styles.js`);
   }
+  writeFileSync(DOCUMENT_MODULE_PATH, stylesModule(readFileSync(DOCUMENT_CSS_PATH, 'utf8'), 'documents'));
+  console.log('wrote engine/documents/styles.js');
 }

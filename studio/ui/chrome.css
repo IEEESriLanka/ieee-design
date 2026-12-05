@@ -288,22 +288,19 @@ p { margin: 0; }
 .brand-text { font-family: var(--font-head); font-weight: 600; font-size: 1.12rem; letter-spacing: -0.02em; white-space: nowrap; }
 
 .site-actions { display: flex; align-items: center; gap: 8px; flex: none; }
-.nav-cluster { position: relative; display: flex; align-items: center; }
+.nav-cluster { position: static; display: flex; align-items: center; }
 
-/* The inline menu: quiet links on the glass, the current section on a solid IEEE Blue pill, and
-   a lens that glides under the pointer. The pill is a named view transition (nav-active), so
-   following a link slides it from the old section to the new one. */
-.site-nav {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0;
-  padding: 4px;
-  border-radius: 999px;
-  --lens-x: 0px;
-  --lens-w: 0px;
+/* The inline menu: quiet section links on the glass, the current one on a solid IEEE Blue pill,
+   a lens that glides under the pointer, and a chevron beside each section that opens its panel
+   (shown on hover and focus; the panel also opens on a short hover over the section). */
+.site-nav { position: static; display: flex; align-items: center; }
+.nav-list {
+  position: relative; display: flex; align-items: center; gap: 0;
+  margin: 0; padding: 4px; list-style: none; border-radius: 999px;
+  --lens-x: 0px; --lens-w: 0px;
 }
-.site-nav a {
+.nav-item { position: relative; display: flex; align-items: center; }
+.site-nav .nav-item > a {
   position: relative;
   z-index: 1;
   display: inline-flex;
@@ -317,13 +314,13 @@ p { margin: 0; }
   border-radius: 999px;
   white-space: nowrap;
 }
-.site-nav a:hover { color: var(--ink); }
+.site-nav .nav-item > a:hover, .nav-item:has(.nav-disclose[aria-expanded="true"]) > a { color: var(--ink); }
 .site-nav .nav-text { position: relative; z-index: 1; }
 /* The current link carries the blue itself too (so its white text always has its ground, in
-   forced colours and for the contrast check); during a page change only the named pill shows,
-   so the blue slides rather than cross-fading in place. */
-.site-nav a[aria-current="page"] { color: var(--btn-ink); font-weight: 600; background: var(--btn); }
-html.vt-nav .site-nav a[aria-current="page"] { background: transparent; }
+   forced colours and for the contrast check). While the pill slides in after a page change
+   (public/theme-init.js), the link lets the moving pill show instead. */
+.site-nav .nav-item > a[aria-current="page"] { color: var(--btn-ink); font-weight: 600; background: var(--btn); }
+.site-nav.pill-moving .nav-item > a[aria-current="page"] { background: transparent; }
 .nav-active {
   position: absolute;
   inset: 0;
@@ -344,11 +341,53 @@ html.vt-nav .site-nav a[aria-current="page"] { background: transparent; }
   border-radius: 999px;
   background: var(--lens);
   opacity: 0;
-  scale: 0.92;
   pointer-events: none;
 }
-.site-nav[data-lens] .nav-lens { opacity: 1; scale: 1; }
-.site-nav a:focus-visible { outline-offset: -2px; }
+.site-nav[data-lens] .nav-lens { opacity: 1; }
+.site-nav .nav-item > a:focus-visible { outline-offset: -2px; }
+/* The chevron: a small tab under its section (no width of its own, so the menu never grows),
+   seen on hover and focus, turned up while its panel is open. */
+.nav-disclose {
+  position: absolute; z-index: 2; left: 50%; bottom: -9px; translate: -50% 0;
+  inline-size: 18px; block-size: 18px; padding: 0; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: var(--surface); color: var(--muted); cursor: pointer;
+  opacity: 0; box-shadow: 0 0 0 1px var(--hair);
+}
+.nav-disclose svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.nav-item:hover .nav-disclose, .nav-disclose:focus-visible, .nav-disclose[aria-expanded="true"] { opacity: 1; }
+.nav-disclose[aria-expanded="true"] svg { rotate: 180deg; }
+.nav-disclose:focus-visible { outline-offset: 1px; }
+.nav-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* The panels: one glass sheet under the capsule, as wide as it, that resizes to the open
+   section's panel and swaps its content in place. */
+.mega {
+  position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 10px);
+  block-size: var(--mega-h, 0px); overflow: hidden;
+  border-radius: 22px;
+  background: var(--material);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--material-shadow);
+  visibility: hidden; opacity: 0; transform: translate3d(0, -6px, 0) scale(0.99); transform-origin: 50% 0;
+  pointer-events: none;
+}
+.mega[data-open] { visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
+.mega-panel { padding: 22px 26px 24px; display: grid; gap: 16px; }
+.mega-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--hair); }
+.mega-lead { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
+.mega-all { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.92rem; color: var(--link); text-decoration: none; white-space: nowrap; }
+.mega-all svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mega-all:hover { text-decoration: underline; }
+.mega-cols { display: grid; gap: 8px 28px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.mega-title { font-size: 0.78rem; font-weight: 600; color: var(--muted); padding: 0 10px 6px; letter-spacing: 0.01em; }
+.mega-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.mega-col a { display: grid; gap: 1px; padding: 8px 10px; border-radius: 12px; text-decoration: none; }
+.mega-col a:hover, .mega-col a:focus-visible { background: var(--lens); }
+.mega-col a:focus-visible { outline-offset: -2px; }
+.mega-link { display: inline-flex; align-items: center; gap: 4px; font-weight: 600; font-size: 0.96rem; color: var(--ink); letter-spacing: -0.01em; }
+.mega-link svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mega-line { font-size: 0.84rem; color: var(--muted); }
 
 .header-ieee-link {
   display: inline-flex;
@@ -454,6 +493,9 @@ html.vt-nav .site-nav a[aria-current="page"] { background: transparent; }
   display: grid;
   gap: 6px;
   transform-origin: 90% 0;
+  max-block-size: calc(100dvh - var(--header-height) - 70px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 /* Closed, the sheet has no box at all (a closed <details> still lays its content out). */
 .site-menu:not([open]) .menu-sheet { display: none; }
@@ -469,6 +511,18 @@ html.vt-nav .site-nav a[aria-current="page"] { background: transparent; }
 .menu-sheet nav a[aria-current="page"]::after {
   content: ""; width: 7px; height: 7px; border-radius: 50%; background: #7CCCF5; flex: none;
 }
+.sheet-pages { display: grid; gap: 14px; padding: 12px 8px 4px; border-top: 1px solid var(--hair); margin-top: 4px; }
+.sheet-group { display: grid; gap: 4px; }
+/* The pages of the section you are in come first. */
+.sheet-group.is-current { order: -1; }
+.sheet-title { font-size: 0.78rem; font-weight: 600; color: var(--muted); padding: 0 8px; }
+.sheet-group ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.menu-sheet .sheet-group a {
+  display: inline-flex; min-block-size: 38px; align-items: center; padding: 7px 13px; border-radius: 999px;
+  font-size: 0.92rem; font-weight: 500; color: var(--ink); text-decoration: none;
+  background: var(--surface); border: 1px solid var(--hair);
+}
+.menu-sheet .sheet-group a:hover { background: var(--lens); }
 .menu-extras { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 6px 4px; border-top: 1px solid var(--hair); margin-top: 4px; }
 .menu-extras .btn { flex: 1; }
 .menu-ext { display: inline-flex; align-items: center; gap: 4px; padding: 10px 14px; color: var(--link); font-weight: 600; text-decoration: none; border-radius: 999px; }
@@ -488,7 +542,15 @@ html[data-menu-open] body::after {
   .site-nav { display: none; }
 }
 
-@media (max-width: 1100px) {
+/* Room for the menu and Launch Studio at every desktop width: ieee.lk leaves the bar first (it
+   is in the Brand rules panel, the phone sheet and the footer), then the "Design Kit" words. */
+@media (max-width: 1240px) {
+  .site-actions > .header-ieee-link { display: none; }
+}
+@media (max-width: 1080px) {
+  .site-header .brand-separator, .site-header .brand-text { display: none; }
+}
+@media (max-width: 520px) {
   .site-actions .header-cta { display: none; }
 }
 @media (max-width: 760px) {
@@ -685,31 +747,19 @@ html[data-menu-open] body::after {
    opacity only. Every animation sits behind prefers-reduced-motion: no-preference so reduced
    motion gets zero animations and instant state changes. Things a pointer moves follow the
    spring curves (tokens above); the rest uses --ease-out. */
-:root { --vt-x: 0; --vt-y: 1; }
 @media (prefers-reduced-motion: no-preference) {
-  /* Page changes are cross-document view transitions. The IEEE bar and the header stay put
-     (named, so they are not part of the page that moves), the active pill in the menu slides
-     to its new section, and the page itself hands over in the direction the visitor moved
-     through the site's sections (public/theme-init.js names it forward or back). */
+  /* Page changes are cross-document view transitions with nothing named: the old page fades out
+     over the new one in 160 ms, while public/theme-init.js slides the new page's content in from
+     the side the visitor moved towards and slides the menu's pill over from the old section, live,
+     with its label above it. Named header parts were tried and dropped: the pill flew across as a
+     blank blob over its own label, the IEEE bar vanished for half the change, and the floating
+     capsule and the flush bar ghosted over each other. */
   @view-transition { navigation: auto; }
-  /* Named only while a page change runs (public/theme-init.js sets vt-nav): a named element is
-     a backdrop root, so a header named all the time could not blur the page under its glass. */
-  html.vt-nav .ieee-meta-nav { view-transition-name: meta-nav; }
-  html.vt-nav .site-header { view-transition-name: site-header; }
-  html.vt-nav .nav-active { view-transition-name: nav-active; }
-  html:active-view-transition-type(forward) { --vt-x: 1; --vt-y: 0; }
-  html:active-view-transition-type(back) { --vt-x: -1; --vt-y: 0; }
-  ::view-transition-group(*) { animation-duration: var(--spring-smooth-ms); animation-timing-function: var(--spring-smooth); }
-  ::view-transition-old(root) { animation: vt-out 200ms cubic-bezier(0.4, 0, 1, 1) both; }
-  ::view-transition-new(root) { animation: vt-in var(--spring-smooth-ms) var(--spring-smooth) 50ms both; }
-  ::view-transition-group(nav-active) { animation-duration: var(--spring-bouncy-ms); animation-timing-function: var(--spring-bouncy); }
-  ::view-transition-old(nav-active) { display: none; }
-  ::view-transition-new(nav-active) { animation: none; block-size: 100%; inline-size: 100%; }
-  ::view-transition-old(site-header), ::view-transition-new(site-header) { animation-duration: 240ms; }
+  ::view-transition-old(root) { animation: vt-out 160ms cubic-bezier(0.4, 0, 1, 1) both; }
+  ::view-transition-new(root) { animation: none; }
 
   /* The theme toggle: the new theme spreads out from the button (header.js sets the centre
-     and reach). Nothing else moves while it does. */
-  html.theme-switching .ieee-meta-nav, html.theme-switching .site-header, html.theme-switching .nav-active { view-transition-name: none; }
+     and reach). */
   html.theme-switching::view-transition-old(root) { animation: none; }
   html.theme-switching::view-transition-new(root) { animation: theme-reveal 640ms var(--ease-out) both; }
 
@@ -718,10 +768,19 @@ html[data-menu-open] body::after {
   .site-header-bar::before { transition: opacity 280ms var(--ease-out), transform var(--spring-smooth-ms) var(--spring-smooth); }
   .scroll-progress-track { transition: opacity 280ms var(--ease-out); }
   .nav-lens {
-    transition: translate var(--spring-snappy-ms) var(--spring-snappy), inline-size var(--spring-snappy-ms) var(--spring-snappy),
-      opacity 200ms var(--ease-out), scale 260ms var(--ease-out);
+    transition: translate var(--spring-snappy-ms) var(--spring-snappy), inline-size var(--spring-snappy-ms) var(--spring-snappy), opacity 200ms var(--ease-out);
   }
-  .site-nav a, .header-ieee-link, .theme-toggle { transition: color 160ms ease, background-color 160ms ease; }
+  .site-nav[data-lens-snap] .nav-lens { transition: opacity 200ms var(--ease-out); }
+  .site-nav .nav-item > a, .header-ieee-link, .theme-toggle { transition: color 160ms ease, background-color 160ms ease; }
+  .nav-disclose { transition: opacity 160ms ease; }
+  .nav-disclose svg { transition: rotate var(--spring-snappy-ms) var(--spring-snappy); }
+  /* The panel glass drops in, resizes to each section's panel, and fades out where it is. */
+  .mega {
+    transition: opacity 200ms var(--ease-out), transform var(--spring-sheet-ms) var(--spring-sheet),
+      block-size var(--spring-smooth-ms) var(--spring-smooth), visibility 0s linear 200ms;
+  }
+  .mega[data-open] { transition-delay: 0s; }
+  .mega-panel:not([hidden]) { animation: mega-in 240ms var(--ease-out) both; }
   .menu-icon path { transition: transform var(--spring-snappy-ms) var(--spring-snappy); }
 
   /* The sheet drops from the capsule and the links settle one after another. */
@@ -768,10 +827,10 @@ html[data-menu-open] body::after {
   to { transform: scaleX(1); }
 }
 @keyframes vt-out {
-  to { opacity: 0; transform: translate3d(calc(var(--vt-x) * -36px), calc(var(--vt-y) * -6px), 0) scale(0.992); }
+  to { opacity: 0; }
 }
-@keyframes vt-in {
-  from { opacity: 0; transform: translate3d(calc(var(--vt-x) * 52px), calc(var(--vt-y) * 14px), 0); }
+@keyframes mega-in {
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
 }
 @keyframes theme-reveal {
   from { clip-path: circle(0 at var(--theme-x, 100%) var(--theme-y, 0)); }

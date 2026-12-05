@@ -37,21 +37,34 @@ them.
   lifts into a floating glass capsule (`scroll-state` container query, `is-stuck` fallback).
 - Inline menu: quiet links, the current section on a solid IEEE Blue pill (`.nav-active`), a lens
   (`.nav-lens`) that glides under the pointer and the keyboard focus.
-- Narrow screens: a `<details>` (works without script) that drops a glass sheet with large links,
-  Launch Studio and ieee.lk, links settling in one after another, the page dimmed behind it.
+- Section panels (an Apple-style menu): every section opens a glass panel of its pages under the
+  capsule, on a short hover (120 ms, so passing over opens nothing; moving to another section
+  swaps the panel in place while the glass resizes), on its chevron (a small tab under the
+  section, shown on hover and focus), or from the keyboard (ArrowDown opens and enters, the arrow
+  keys move, Escape closes and returns focus). The panels' pages are `SITE_MENU` in
+  `studio/ui/header.js`; `tests/menu.test.mjs` checks them against the pages the build makes, so
+  a new guide, piece or profile must be added there too.
+- Launch Studio stays in the bar at every desktop width: ieee.lk leaves it at 1240 px and below
+  (it is in the Brand rules panel, the phone sheet and the footer), the "Design Kit" words at
+  1080 px and below.
+- Narrow screens: a `<details>` (works without script) that drops a glass sheet with the five
+  sections, then every page as grouped chips (the current section's first), then Launch Studio
+  and ieee.lk; it scrolls inside itself and dims the page behind it.
 - The theme toggle is an icon button (its name stays for screen readers and as a tooltip). The
   new theme spreads out from the button in a circle (a view transition).
 
 ## Page changes
 
 - Cross-document view transitions (`@view-transition { navigation: auto; }`).
-- `public/theme-init.js` (a classic script in the head, the only place early enough) tells the
-  transition which way the visitor moved through the sections, in menu order: `forward` slides
-  the new page in from the right, `back` from the left, anything else rises in.
-- The IEEE bar, the header and the active pill are named view transitions **only while a page
-  change runs** (the `vt-nav` class on `<html>`). Do not give any element a permanent
-  `view-transition-name` if it, or anything inside it, uses `backdrop-filter`: a named element is
-  a backdrop root and its glass stops blurring the page.
+- `public/theme-init.js` (a classic script in the head, the only place early enough) works out
+  which way the visitor moved through the sections, in menu order: on to a later section or
+  deeper slides in from the right, back from the left, anything else rises in.
+- Nothing is a named view transition. The old page fades out over the new one in 160 ms; on
+  arrival `public/theme-init.js` slides the new page's content in (live, on `.site-main`) and
+  slides the menu's pill over from the section the visitor came from (live, so its label stays on
+  top). Named header parts were tried and dropped: the pill flew as a blank blob over its own
+  label, the IEEE bar vanished for half the change, and the floating capsule and the flush bar
+  ghosted over each other. A named element is also a backdrop root, which stops glass blurring.
 - The Outfit faces are preloaded on every built page, so a page change never flashes the
   fallback face.
 - Speculation rules (`public/speculation-rules.json`, sent as a `Speculation-Rules` header from
@@ -78,6 +91,26 @@ them.
   generated artwork in the IEEE palette (`ART` in `glass-folder.js`). `FOLDERS` in
   `site/folders.mjs` lists them. When Plan 2 ships documents or decks, a folder for each is the
   natural way to show them on the home page. Ported from "Glass Folder Cards" (21st.dev).
+
+## Subpages (`site/pages.css`, `site/page-motion.js`)
+
+- **Page heads** on every page but home: the kicker is the same chip with a cyan dot as the
+  home hero, the h1 is large and tight (`clamp(2.4rem, ..., 4.6rem)`, `-0.04em`), crumbs are
+  quiet with chevrons.
+- **Guides page**: a bento grid after 21st.dev's Bento Grid (Manu Arora). Each guide card leads
+  with a picture of what it is about (`bentoArt` in `site/build.mjs`): a real approved design
+  for the piece guides, the Section identifiers on white and navy, the ExCom gradient, a sample
+  prompt or a terminal line. The first of the five piece guides spans two columns.
+- **Guide pages**: the sections are numbered steps on a rail that fills in IEEE Blue as the reader
+  goes (after 21st.dev's How It Works by chamaac; `animation-timeline: view()` where supported),
+  and the side panel ends with "On this page", which marks the section in view and stays in view
+  on a wide screen. Section headings get ids at build time (`withSectionIds`).
+- **Gallery**: the pieces are sticky glass slide tabs under the header (after 21st.dev's Slide
+  Tabs by Le Thanh): a pill follows the piece in view, a lens follows the pointer, and on a phone
+  the rail scrolls sideways to keep the current piece in sight.
+- **Cursor spotlight** on link cards, gallery tiles, brand cards, engine cards and swatches: a
+  soft light follows the pointer (fine pointers, motion welcome only), drawn between the card's
+  ground and its content so text keeps its own ground.
 
 ## Layout and type
 

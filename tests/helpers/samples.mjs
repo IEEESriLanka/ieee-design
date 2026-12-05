@@ -8,6 +8,7 @@ import { PNG } from 'pngjs';
 import { analysePixels } from '../../studio/image-probe.js';
 import { BG_TONES, tonePixels } from '../../engine/tone.js';
 import { isCutout, MAX_AGENDA } from '../../engine/rules.js';
+import { parseDocument } from '../../engine/document.js';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 const SAMPLES = join(ROOT, 'samples');
@@ -310,4 +311,84 @@ export function fullSlide(c, speakers = 2) {
   const brief = { ...c.brief, ...FULL_SLIDE, speakers: FULL_SLIDE.speakers.slice(0, speakers), unit: FULL_UNIT[c.profile], partnersLabel: 'With thanks to', partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'] };
   const file = join(SAMPLES, c.profile, 'slide-talk.json');
   return { ...c, name: `${c.name} fullest${speakers === 1 ? ' one speaker' : ''}`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
+}
+
+/**
+ * Loads Markdown sample documents (`samples/<profile>/document-<type>.md`).
+ * @param {string} [type] optional document type filter
+ */
+export function loadDocumentSamples(type) {
+  const out = [];
+  for (const profile of readdirSync(SAMPLES).filter((d) => d !== 'assets').sort()) {
+    for (const name of readdirSync(join(SAMPLES, profile)).filter((n) => n.startsWith('document-') && n.endsWith('.md')).sort()) {
+      const sampleType = name.slice('document-'.length, -'.md'.length);
+      if (type && sampleType !== type) continue;
+      const file = join(SAMPLES, profile, name);
+      const markdown = readFileSync(file, 'utf8');
+      const parsed = parseDocument(markdown);
+      if (!parsed.ok) throw new Error(`sample ${file} failed to parse: ${parsed.errors.join('; ')}`);
+      out.push({ file, profile, type: parsed.doc.document, markdown, doc: parsed.doc });
+    }
+  }
+  return out;
+}
+
+/** Resolves all image slots declared in a sample Markdown document (logos, coverImage, signatures, speakers, images, partners). */
+export function sampleDocumentAssets(docFile, doc, urlBase = '/') {
+  const dir = dirname(docFile);
+  const resolveSlot = (slot) => {
+    const src = typeof slot === 'string' ? slot : slot?.src;
+    if (!src || src.startsWith('upload:')) return null;
+    const path = resolve(dir, src);
+    const { width, height, cutout } = info(path);
+    return { path, url: urlBase + relative(ROOT, path).split(sep).join('/'), width, height, cutout, slot };
+  };
+  const assets = {};
+  if (Array.isArray(doc.logos)) {
+    assets.logo = doc.logos.map((s) => {
+      const r = resolveSlot(s);
+      return r ? { src: r.url, ground: s.ground, confirmed: true, width: r.width, height: r.height } : null;
+    }).filter(Boolean);
+  } else if (doc.logo) {
+    const r = resolveSlot(doc.logo);
+    if (r) assets.logo = [{ src: r.url, ground: doc.logo.ground ?? 'light', confirmed: true, width: r.width, height: r.height }];
+  }
+  if (doc.coverImage) {
+    const r = resolveSlot(doc.coverImage);
+    if (r) {
+      assets.coverImage = {
+        src: r.url,
+        width: r.width,
+        height: r.height,
+        tones: tonesOf(r.path),
+        ...(doc.coverImage.focal ? { focal: doc.coverImage.focal } : {}),
+      };
+    }
+  }
+  if (doc.images && typeof doc.images === 'object') {
+    assets.images = {};
+    for (const [k, v] of Object.entries(doc.images)) {
+      const r = resolveSlot(v);
+      if (r) assets.images[k] = { src: r.url, width: r.width, height: r.height, ...(v?.focal ? { focal: v.focal } : {}) };
+    }
+  }
+  if (Array.isArray(doc.signatures)) {
+    assets.signatures = doc.signatures.map((s) => {
+      const r = resolveSlot(s?.image);
+      return r ? { src: r.url, width: r.width, height: r.height } : null;
+    });
+  }
+  if (Array.isArray(doc.speakers)) {
+    assets.speakers = doc.speakers.map((s) => {
+      const r = resolveSlot(s?.photo);
+      return r ? { src: r.url, width: r.width, height: r.height, cutout: r.cutout } : null;
+    });
+  }
+  if (Array.isArray(doc.partners)) {
+    assets.partners = doc.partners.map((s) => {
+      const r = resolveSlot(s);
+      return r ? { src: r.url, width: r.width, height: r.height } : null;
+    }).filter(Boolean);
+  }
+  return assets;
 }

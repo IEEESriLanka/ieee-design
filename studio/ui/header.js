@@ -49,22 +49,134 @@ export const SITE_NAV = [
 ];
 
 /**
- * The site menu for a page at `route`: an inline track on wide screens, where the current
- * section carries the active pill (a named view transition, so it slides to the new section
- * when a link is followed) and a lens glides under the pointer; and on narrow screens a
- * disclosure that drops a sheet from the header, with the studio and ieee.lk under the links.
+ * What each section holds, for its menu panel and the phone sheet: groups of [label, href,
+ * one line]. Written here because the studio builds its header in the browser with no access
+ * to the site's pages; tests/menu.test.mjs checks it against the pages the build makes (every
+ * guide in its group and order, every gallery piece, both brand profiles), so it cannot drift.
+ */
+export const SITE_MENU = {
+  '/studio/': {
+    lead: 'Make a design in your browser',
+    groups: [
+      ['Start from', [
+        ['Event flyer', '/studio/?starter=flyer', 'A workshop, webinar or meetup'],
+        ['Panel flyer', '/studio/?starter=panel', 'Up to six speakers'],
+        ['Certificate', '/studio/?starter=certificate', 'Participation, appreciation or award'],
+        ['Quick guide', '/studio/?starter=guide-sample', 'Multi-page vector PDF document'],
+      ]],
+      ['Or', [
+        ['Try a sample panel', '/studio/?starter=panel-sample', 'Four speakers, ready to change'],
+        ['Open the studio', '/studio/', 'Paste a brief or start blank'],
+      ]],
+    ],
+  },
+  '/guides/': {
+    lead: 'Short steps for every job',
+    groups: [
+      ['Make a piece', [
+        ['Flyer', '/guides/flyer/', 'Posts and stories'],
+        ['A4 poster', '/guides/poster/', 'Print-ready PDF'],
+        ['Certificate', '/guides/certificate/', 'A4 landscape PDF'],
+        ['LinkedIn card', '/guides/linkedin-card/', '1200 x 627 PNG'],
+        ['Slide cover', '/guides/slide-cover/', '16:9 title slide'],
+        ['Document', '/guides/document/', 'Multi-page A4 and A5 PDFs'],
+      ]],
+      ['Get your images right', [
+        ['Cut-out photo', '/guides/cut-out-photo/', 'A see-through PNG of a person'],
+        ['Logos for dark grounds', '/guides/logos-for-dark-grounds/', 'Which file goes where'],
+      ]],
+      ['Use it with your AI assistant', [
+        ['Claude.ai', '/guides/claude-ai/', 'Add the skill, ask in your words'],
+        ['ChatGPT', '/guides/chatgpt/', 'Add the file to a project'],
+        ['Claude Code', '/guides/claude-code/', 'Render on your own computer'],
+      ]],
+    ],
+    all: ['All guides', '/guides/'],
+  },
+  '/gallery/': {
+    lead: 'Every approved look, ready to open',
+    groups: [
+      ['Pieces', [
+        ['Flyers', '/gallery/#flyer', '4:5 posts and 9:16 stories'],
+        ['A4 posters', '/gallery/#poster', 'To print and pin up'],
+        ['Certificates', '/gallery/#certificate', 'Participation to award'],
+        ['LinkedIn cards', '/gallery/#linkedin', 'Feed cards that read at half size'],
+        ['Slide covers', '/gallery/#slide', 'The front of a deck'],
+        ['Documents', '/gallery/#document', 'Letters, guides, reports, programmes and proposals'],
+      ]],
+    ],
+    all: ['The whole gallery', '/gallery/'],
+  },
+  '/brand/': {
+    lead: 'Two brands, every rule on show',
+    groups: [
+      ['Brand rules', [
+        ['IEEE master brand', '/brand/ieee-master/', 'For any IEEE unit, with its own logo'],
+        ['IEEE Sri Lanka Section', '/brand/ieee-sri-lanka-section/', 'The Section and its own projects'],
+      ]],
+      ['The official sources', [
+        ['Section brand guidelines', 'https://www.ieee.lk/brand-guidelines', 'On ieee.lk'],
+        ['IEEE Brand Experience', 'https://brand-experience.ieee.org/', 'IEEE marks and rules'],
+      ]],
+    ],
+  },
+  '/get-the-kit/': {
+    lead: 'Let your AI assistant write the brief',
+    groups: [
+      ['Set it up', [
+        ['Claude.ai', '/guides/claude-ai/', 'The skill ZIP'],
+        ['ChatGPT', '/guides/chatgpt/', 'The Markdown file'],
+        ['Claude Code', '/guides/claude-code/', 'The skill and local renderer'],
+      ]],
+      ['Download', [
+        ['Graphics skill ZIP', '/kit/ieee-graphics.zip', 'Flyers, posters, certificates and cards'],
+        ['Documents skill ZIP', '/kit/ieee-documents.zip', 'Letters, guides, reports, programmes and proposals'],
+        ['Graphics Markdown', '/kit/ieee-graphics.md', 'For any assistant'],
+        ['Documents Markdown', '/kit/ieee-documents.md', 'For any assistant'],
+      ]],
+    ],
+    all: ['Get the kit', '/get-the-kit/'],
+  },
+};
+
+const CHEVRON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7,10l5,5l5,-5"/></svg>';
+const external = (href) => /^https?:/.test(href);
+const linkAttrs = (href) => (external(href) ? ' target="_blank" rel="noopener noreferrer"' : '');
+const idOf = (section) => section.replace(/\//g, '') || 'home';
+
+/** One section's panel: its groups as columns, each page with its one line. */
+function menuPanel(section, label) {
+  const m = SITE_MENU[section];
+  if (!m) return '';
+  const cols = m.groups.map(([title, links]) => `<div class="mega-col"><p class="mega-title">${title}</p><ul>${links.map(([text, href, line]) => `<li><a href="${href}"${linkAttrs(href)}><span class="mega-link">${text}${external(href) ? EXT_ICON : ''}</span><span class="mega-line">${line}</span></a></li>`).join('')}</ul></div>`).join('');
+  const all = m.all ? `<a class="mega-all" href="${m.all[1]}">${m.all[0]}<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5,12h14M13,6l6,6l-6,6"/></svg></a>` : '';
+  return `<div class="mega-panel" id="menu-${idOf(section)}" data-for="${section}" role="group" aria-label="${label}" hidden><div class="mega-head"><p class="mega-lead">${m.lead}</p>${all}</div><div class="mega-cols">${cols}</div></div>`;
+}
+
+/**
+ * The site menu for a page at `route`. Wide screens: the five sections as quiet links, the
+ * current one on an IEEE Blue pill, a lens gliding under the pointer, and under each section a
+ * glass panel of its pages (opened by a short hover, by its chevron button, or from the keyboard;
+ * wireMegaMenu below). Narrow screens: a <details> that drops a sheet with the five sections,
+ * then every page grouped by section, then the studio and ieee.lk.
  * @param {string} route
  * @param {{omit?: string[]}} [opts] sections (by path prefix) to leave out
  */
 export function siteNav(route, { omit = [] } = {}) {
   const items = SITE_NAV.filter(([, , section]) => !omit.includes(section));
   const current = (section) => route.startsWith(section);
-  const inline = items.map(([text, href, section]) => (current(section)
-    ? `<a href="${href}" aria-current="page"><span class="nav-active" aria-hidden="true"></span><span class="nav-text">${text}</span></a>`
-    : `<a href="${href}"><span class="nav-text">${text}</span></a>`)).join('');
+  const inline = items.map(([text, href, section]) => {
+    const link = current(section)
+      ? `<a href="${href}" data-section="${section}" aria-current="page"><span class="nav-active" aria-hidden="true"></span><span class="nav-text">${text}</span></a>`
+      : `<a href="${href}" data-section="${section}"><span class="nav-text">${text}</span></a>`;
+    const button = SITE_MENU[section] ? `<button type="button" class="nav-disclose" aria-expanded="false" aria-controls="menu-${idOf(section)}"><span class="nav-sr">${text} pages</span>${CHEVRON}</button>` : '';
+    return `<li class="nav-item" data-menu="${section}">${link}${button}</li>`;
+  }).join('');
+  const panels = items.map(([text, , section]) => menuPanel(section, `${text} pages`)).join('');
   const sheet = items.map(([text, href, section], i) => `<a href="${href}" style="--i: ${i}"${current(section) ? ' aria-current="page"' : ''}>${text}</a>`).join('');
-  return `<nav class="site-nav" aria-label="Site"><span class="nav-lens" aria-hidden="true"></span>${inline}</nav>
-      <details class="site-menu"><summary>${MENU_ICON}<span class="menu-label">Menu</span></summary><div class="menu-sheet"><nav aria-label="Site">${sheet}</nav><div class="menu-extras" style="--i: ${items.length}"><a class="btn btn-primary" href="/studio/">Launch Studio</a><a class="menu-ext" href="https://www.ieee.lk" target="_blank" rel="noopener noreferrer">ieee.lk${EXT_ICON}</a></div></div></details>`;
+  const pages = items.filter(([, , section]) => SITE_MENU[section]).map(([text, , section]) => `<section class="sheet-group${current(section) ? ' is-current' : ''}"><p class="sheet-title">${text}</p><ul>${SITE_MENU[section].groups.flatMap(([, links]) => links).map(([label, href]) => `<li><a href="${href}"${linkAttrs(href)}>${label}</a></li>`).join('')}</ul></section>`).join('');
+  return `<nav class="site-nav" aria-label="Site"><ul class="nav-list"><li class="nav-lens" aria-hidden="true"></li>${inline}</ul><div class="mega" data-mega>${panels}</div></nav>
+      <details class="site-menu"><summary>${MENU_ICON}<span class="menu-label">Menu</span></summary><div class="menu-sheet"><nav aria-label="Site">${sheet}</nav><nav class="sheet-pages" aria-label="All pages" style="--i: ${items.length}">${pages}</nav><div class="menu-extras" style="--i: ${items.length + 1}"><a class="btn btn-primary" href="/studio/">Launch Studio</a><a class="menu-ext" href="https://www.ieee.lk" target="_blank" rel="noopener noreferrer">ieee.lk${EXT_ICON}</a></div></div></details>`;
 }
 
 /**
@@ -145,6 +257,7 @@ export function wireHeader(doc = document) {
   }
 
   wireNavLens(doc);
+  wireMegaMenu(doc);
   wireMenu(doc);
 
   const bar = doc.querySelector('.scroll-progress');
@@ -164,39 +277,147 @@ export function wireHeader(doc = document) {
 }
 
 /**
- * The lens in the inline menu: a soft pill that glides under the pointer from link to link
- * (and under the keyboard focus), and fades back out when the pointer leaves the track. Its
- * place is written as custom properties; chrome.css moves it on a spring curve.
+ * The lens in the inline menu: a soft pill under the section the pointer or keyboard is on. From
+ * rest it appears in place (data-lens-snap turns off its glide for one frame), then glides from
+ * section to section, and fades where it is when the pointer leaves.
  * @param {Document} doc
  */
 function wireNavLens(doc) {
   for (const nav of doc.querySelectorAll('.site-nav')) {
-    const lens = nav.querySelector('.nav-lens');
-    if (!lens) continue;
+    const list = nav.querySelector('.nav-list');
+    if (!list || !list.querySelector('.nav-lens')) continue;
     const to = (link) => {
-      const n = nav.getBoundingClientRect();
+      const n = list.getBoundingClientRect();
       const r = link.getBoundingClientRect();
-      // From rest the lens appears in place (it only fades and grows), then glides between links.
       if (!nav.hasAttribute('data-lens')) {
-        lens.style.transitionProperty = 'opacity, scale';
-        requestAnimationFrame(() => requestAnimationFrame(() => lens.style.removeProperty('transition-property')));
+        nav.setAttribute('data-lens-snap', '');
+        requestAnimationFrame(() => requestAnimationFrame(() => nav.removeAttribute('data-lens-snap')));
       }
-      nav.style.setProperty('--lens-x', `${r.left - n.left}px`);
-      nav.style.setProperty('--lens-w', `${r.width}px`);
+      list.style.setProperty('--lens-x', `${r.left - n.left}px`);
+      list.style.setProperty('--lens-w', `${r.width}px`);
       nav.setAttribute('data-lens', '');
     };
     const rest = () => nav.removeAttribute('data-lens');
-    nav.addEventListener('pointerover', (e) => {
-      const link = e.target.closest?.('a');
-      if (link && nav.contains(link) && e.pointerType !== 'touch') to(link);
+    list.addEventListener('pointerover', (e) => {
+      const link = e.target.closest?.('.nav-item > a');
+      if (link && e.pointerType !== 'touch') to(link);
     });
-    nav.addEventListener('pointerleave', rest);
-    nav.addEventListener('focusin', (e) => {
-      if (e.target.matches?.(':focus-visible')) to(e.target);
+    list.addEventListener('pointerleave', rest);
+    list.addEventListener('focusin', (e) => {
+      const link = e.target.closest?.('.nav-item > a');
+      if (link && link.matches(':focus-visible')) to(link);
     });
+    list.addEventListener('focusout', (e) => {
+      if (!list.contains(e.relatedTarget)) rest();
+    });
+  }
+}
+
+/**
+ * The section panels (an Apple-style menu): a short hover on a section opens its panel, and
+ * moving to another section swaps the panel in place while the glass resizes to fit; leaving
+ * both closes it after a grace period, so a diagonal move to the panel never loses it. The
+ * chevron beside each section opens it from the keyboard or a tap; ArrowDown opens it and goes
+ * to its first page, the arrow keys move through the pages, Escape closes and returns focus.
+ * @param {Document} doc
+ */
+function wireMegaMenu(doc) {
+  const view = doc.defaultView;
+  for (const nav of doc.querySelectorAll('.site-nav')) {
+    const mega = nav.querySelector('[data-mega]');
+    if (!mega) continue;
+    const items = [...nav.querySelectorAll('.nav-item[data-menu]')];
+    const panelOf = (section) => mega.querySelector(`.mega-panel[data-for="${section}"]`);
+    const buttonOf = (section) => nav.querySelector(`.nav-item[data-menu="${section}"] .nav-disclose`);
+    let open = null;
+    let openTimer = 0;
+    let closeTimer = 0;
+    let hideTimer = 0;
+    const fine = view.matchMedia('(hover: hover) and (pointer: fine)');
+
+    const show = (section) => {
+      const panel = panelOf(section);
+      if (!panel) return;
+      view.clearTimeout(hideTimer);
+      for (const p of mega.querySelectorAll('.mega-panel')) p.hidden = p !== panel;
+      for (const item of items) buttonOf(item.dataset.menu)?.setAttribute('aria-expanded', String(item.dataset.menu === section));
+      mega.style.setProperty('--mega-h', `${panel.offsetHeight}px`);
+      mega.setAttribute('data-open', section);
+      open = section;
+    };
+    const hide = () => {
+      if (!open) return;
+      const was = panelOf(open);
+      for (const item of items) buttonOf(item.dataset.menu)?.setAttribute('aria-expanded', 'false');
+      mega.removeAttribute('data-open');
+      open = null;
+      // The panel fades with the glass, then leaves the page (and the tab order).
+      hideTimer = view.setTimeout(() => { if (!open && was) was.hidden = true; }, 220);
+    };
+    const cancel = () => {
+      view.clearTimeout(openTimer);
+      view.clearTimeout(closeTimer);
+    };
+    const later = () => {
+      cancel();
+      closeTimer = view.setTimeout(hide, 240);
+    };
+
+    for (const item of items) {
+      const section = item.dataset.menu;
+      item.addEventListener('pointerenter', (e) => {
+        if (e.pointerType === 'touch' || !fine.matches || !panelOf(section)) return;
+        cancel();
+        // Already open: swap at once. Closed: a short hover, so passing over the menu opens nothing.
+        if (open) show(section);
+        else openTimer = view.setTimeout(() => show(section), 120);
+      });
+      item.addEventListener('pointerleave', later);
+      buttonOf(section)?.addEventListener('click', () => {
+        cancel();
+        if (open === section) hide();
+        else show(section);
+      });
+    }
+    mega.addEventListener('pointerenter', cancel);
+    mega.addEventListener('pointerleave', later);
+
+    const pagesOf = (section) => [...(panelOf(section)?.querySelectorAll('a') ?? [])];
+    nav.addEventListener('keydown', (e) => {
+      const item = e.target.closest?.('.nav-item');
+      const inPanel = e.target.closest?.('.mega-panel');
+      if (e.key === 'Escape' && open) {
+        const section = open;
+        hide();
+        (buttonOf(section) ?? nav.querySelector(`.nav-item[data-menu="${section}"] > a`))?.focus();
+        e.preventDefault();
+        return;
+      }
+      if (item && e.key === 'ArrowDown' && panelOf(item.dataset.menu)) {
+        e.preventDefault();
+        show(item.dataset.menu);
+        pagesOf(item.dataset.menu)[0]?.focus();
+        return;
+      }
+      if (inPanel && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End')) {
+        e.preventDefault();
+        const links = pagesOf(inPanel.dataset.for);
+        const at = links.indexOf(doc.activeElement);
+        const next = e.key === 'Home' ? 0 : e.key === 'End' ? links.length - 1 : at + (e.key === 'ArrowDown' ? 1 : -1);
+        if (next < 0) buttonOf(inPanel.dataset.for)?.focus();
+        else links[Math.min(next, links.length - 1)]?.focus();
+      }
+    });
+    // Focus leaving the whole menu closes it; a press anywhere else does too.
     nav.addEventListener('focusout', (e) => {
-      if (!nav.contains(e.relatedTarget)) rest();
+      if (open && !nav.contains(e.relatedTarget)) hide();
     });
+    doc.addEventListener('pointerdown', (e) => {
+      if (open && !nav.contains(e.target)) hide();
+    });
+    // Following a link closes the panel, and a page restored from the history has none open.
+    mega.addEventListener('click', (e) => { if (e.target.closest('a')) hide(); });
+    view.addEventListener('pageshow', () => { cancel(); hide(); });
   }
 }
 

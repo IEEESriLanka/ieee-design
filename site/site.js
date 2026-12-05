@@ -8,10 +8,13 @@
 
 import { wireTheme } from '../studio/ui/header.js';
 import { wireFooter } from '../studio/ui/footer.js';
+import { wirePageMotion } from './page-motion.js';
 import './site.css';
 // After site.css, so the home page's own rules win where they meet the shared ones.
 import './hero.css';
 import './glass-folder.css';
+// The subpages' look (page heads, bento guides, guide rail, gallery tabs, spotlight).
+import './pages.css';
 
 const hasBrief = location.hash.replace(/^#/, '').split('&').some((p) => p.startsWith('brief='));
 if ((location.pathname === '/' || location.pathname === '/index.html') && hasBrief) {
@@ -21,6 +24,7 @@ if ((location.pathname === '/' || location.pathname === '/index.html') && hasBri
   wireFooter();
   wireCopyButtons();
   revealOnScroll();
+  wirePageMotion();
   const warp = document.querySelector('[data-warp]');
   if (warp) import('./warp-carousel.js').then(({ mountWarpCarousel }) => mountWarpCarousel(warp)).catch(() => {});
   if (document.querySelector('[data-glass-folder]')) import('./glass-folder.js').then(({ mountGlassFolders }) => mountGlassFolders()).catch(() => {});
