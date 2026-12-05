@@ -30,6 +30,10 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser:quick -- --project=chromium
       - run: npm run test:render
+      - name: LibreOffice PPTX smoke render
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-impress fonts-crosextra-carlito
+          node scripts/pptx-smoke.mjs --strict
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

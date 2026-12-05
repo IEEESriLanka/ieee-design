@@ -17,11 +17,11 @@ partners:
 qr: ../assets/sample-qr.png
 images:
   summit:
-    src: ../assets/scene-3.png
+    src: ../assets/photo-2.png
     alt: Annual Congress plenary hall
     caption: Plenary forum at Trace Expert City, Colombo
   showcase:
-    src: ../assets/scene-4.png
+    src: ../assets/photo-3.png
     alt: Section technical symposium
 ---
 

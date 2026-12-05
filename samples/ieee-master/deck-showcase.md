@@ -22,11 +22,11 @@ partners:
 qr: ../assets/sample-qr.png
 images:
   lab:
-    src: ../assets/scene-1.png
+    src: ../assets/photo-1.png
     alt: Robotics prototyping laboratory
     caption: Hardware test bench and autonomous rover arena
   hero:
-    src: ../assets/scene-2.png
+    src: ../assets/sample-scene.png
     alt: Evening keynote hall
 ---
 

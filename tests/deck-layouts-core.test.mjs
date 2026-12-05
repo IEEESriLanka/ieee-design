@@ -19,7 +19,7 @@ email: info@example.org
 web: www.example.org
 images:
   campus:
-    src: ../assets/scene-1.png
+    src: ../assets/photo-1.png
     alt: Engineering auditorium
 ---
 
