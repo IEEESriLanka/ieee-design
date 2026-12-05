@@ -62,6 +62,7 @@ export const SITE_MENU = {
         ['Event flyer', '/studio/?starter=flyer', 'A workshop, webinar or meetup'],
         ['Panel flyer', '/studio/?starter=panel', 'Up to six speakers'],
         ['Certificate', '/studio/?starter=certificate', 'Participation, appreciation or award'],
+        ['Quick guide', '/studio/?starter=guide-sample', 'Multi-page vector PDF document'],
       ]],
       ['Or', [
         ['Try a sample panel', '/studio/?starter=panel-sample', 'Four speakers, ready to change'],
@@ -78,6 +79,7 @@ export const SITE_MENU = {
         ['Certificate', '/guides/certificate/', 'A4 landscape PDF'],
         ['LinkedIn card', '/guides/linkedin-card/', '1200 x 627 PNG'],
         ['Slide cover', '/guides/slide-cover/', '16:9 title slide'],
+        ['Document', '/guides/document/', 'Multi-page A4 and A5 PDFs'],
       ]],
       ['Get your images right', [
         ['Cut-out photo', '/guides/cut-out-photo/', 'A see-through PNG of a person'],
@@ -100,6 +102,7 @@ export const SITE_MENU = {
         ['Certificates', '/gallery/#certificate', 'Participation to award'],
         ['LinkedIn cards', '/gallery/#linkedin', 'Feed cards that read at half size'],
         ['Slide covers', '/gallery/#slide', 'The front of a deck'],
+        ['Documents', '/gallery/#document', 'Letters, guides, reports, programmes and proposals'],
       ]],
     ],
     all: ['The whole gallery', '/gallery/'],
@@ -126,8 +129,10 @@ export const SITE_MENU = {
         ['Claude Code', '/guides/claude-code/', 'The skill and local renderer'],
       ]],
       ['Download', [
-        ['Skill ZIP', '/kit/ieee-graphics.zip', 'For Claude.ai and Claude Code'],
-        ['Skill Markdown', '/kit/ieee-graphics.md', 'For any assistant'],
+        ['Graphics skill ZIP', '/kit/ieee-graphics.zip', 'Flyers, posters, certificates and cards'],
+        ['Documents skill ZIP', '/kit/ieee-documents.zip', 'Letters, guides, reports, programmes and proposals'],
+        ['Graphics Markdown', '/kit/ieee-graphics.md', 'For any assistant'],
+        ['Documents Markdown', '/kit/ieee-documents.md', 'For any assistant'],
       ]],
     ],
     all: ['Get the kit', '/get-the-kit/'],
