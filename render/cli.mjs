@@ -1,21 +1,20 @@
-// npm run render -- <brief.json | document.md> [--treatment <id>] [--story | --both] [--paper a4|a5] [--vector-pdf] [--build]
+// npm run render -- <brief.json> [--treatment <id>] [--story | --both] [--vector-pdf] [--build]
 // Parses the arguments and prints the paths; the work is in render.mjs.
 import { renderBrief } from './render.mjs';
 
-const USAGE = `Usage: npm run render -- <brief.json | document.md> [options]
+const USAGE = `Usage: npm run render -- <brief.json> [options]
 
-Renders a graphic brief (.json) or multi-page document (.md) with the built studio into
-output/<date>-<name>/:
-  - Graphic briefs: one PNG per treatment (plus 300 dpi PDF for posters/certificates) and options.png.
-  - Documents (.md): one selectable-text vector PDF per treatment and options.png.
-Image paths resolve relative to the brief or document file.
+Renders the brief with the built studio into output/<date>-<name>/: one PNG per treatment
+(and, for an A4 poster or a certificate, the studio's 300 dpi PDF) and options.png, a sheet
+of all of them.
+Image paths in the brief resolve relative to it.
 
 Options:
   --treatment <id>  render one treatment only
   --story           flyer: story size (1080 x 1920) instead of post (1080 x 1350)
   --both            flyer: post and story
-  --paper <a4|a5>   document: paper size (a5 is supported for programme)
-  --vector-pdf      graphic print pieces: also write a vector PDF (<name>-vector.pdf)
+  --vector-pdf      also write a vector PDF with selectable text, <name>-vector.pdf (print
+                    pieces only; ignored for flyers, LinkedIn cards and slide covers)
   --build           rebuild the studio first (otherwise only when dist/ is missing or stale)`;
 
 function parse(argv) {
@@ -26,9 +25,6 @@ function parse(argv) {
     if (a === '--treatment') {
       opts.treatment = argv[++i];
       if (!opts.treatment || opts.treatment.startsWith('--')) throw new Error('--treatment needs a treatment id');
-    } else if (a === '--paper') {
-      opts.paper = argv[++i];
-      if (!opts.paper || opts.paper.startsWith('--')) throw new Error('--paper needs a paper size (a4 or a5)');
     } else if (a === '--story') opts.story = true;
     else if (a === '--both') opts.both = true;
     else if (a === '--vector-pdf') opts.vectorPdf = true;

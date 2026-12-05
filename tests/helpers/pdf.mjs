@@ -147,7 +147,7 @@ function textOf(objs, content, resources, depth = 0) {
 
 /**
  * @param {Buffer} buf
- * @returns {{pages: {mediaBox: number[], text: string}[], images: {width: number, height: number}[], fonts: number, text: string}}
+ * @returns {{pages: {mediaBox: number[]}[], images: {width: number, height: number}[], text: string}}
  */
 export function readPdf(buf) {
   const objs = objects(buf);
@@ -155,17 +155,14 @@ export function readPdf(buf) {
   let text = '';
   for (const { dict } of objs.values()) {
     if (!/\/Type\s*\/Page\b(?!s)/.test(dict)) continue;
+    pages.push({ mediaBox: dict.match(/\/MediaBox\s*\[([^\]]+)\]/)[1].trim().split(/\s+/).map(Number) });
     const contents = entry(dict, 'Contents');
     const list = typeof contents === 'number' ? [contents] : [...String(contents ?? '').matchAll(/(\d+) 0 R/g)].map((m) => Number(m[1]));
     const resources = entry(dict, 'Resources');
-    let pageText = '';
-    for (const n of list) pageText += textOf(objs, objs.get(n)?.stream?.toString('latin1') ?? '', resources);
-    pages.push({ mediaBox: dict.match(/\/MediaBox\s*\[([^\]]+)\]/)[1].trim().split(/\s+/).map(Number), text: pageText });
-    text += pageText;
+    for (const n of list) text += textOf(objs, objs.get(n)?.stream?.toString('latin1') ?? '', resources);
   }
   const images = [...objs.values()]
     .filter((o) => /\/Subtype\s*\/Image/.test(o.dict))
     .map((o) => ({ width: Number(o.dict.match(/\/Width (\d+)/)[1]), height: Number(o.dict.match(/\/Height (\d+)/)[1]) }));
-  const fonts = [...objs.values()].filter((o) => /\/Type\s*\/Font\b/.test(o.dict)).length;
-  return { pages, images, fonts, text };
+  return { pages, images, text };
 }

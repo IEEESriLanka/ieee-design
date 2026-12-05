@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { buildSite } from '../site/build.mjs';
 import { assetProblems } from '../site/asset-manifest.mjs';
 import { readApprovals } from '../scripts/approvals.mjs';
-import { loadCatalog, loadDocumentCatalog } from '../scripts/catalog.mjs';
+import { loadCatalog } from '../scripts/catalog.mjs';
 
 /** A dist/ as Vite leaves it, as far as the site build reads it. */
 function fakeDist() {
@@ -29,7 +29,7 @@ test('a hero treatment pulled for re-approval: the non-strict build leaves it ou
   try {
     const logs = [];
     const routes = buildSite({ outDir: dir, strict: false, log: (m) => logs.push(m), approvals: withoutHero() });
-    assert.equal(routes.length, 19);
+    assert.equal(routes.length, 18);
     const home = readFileSync(join(dir, 'index.html'), 'utf8');
     const block = (start) => home.slice(home.indexOf(start), home.indexOf('</section>', home.indexOf(start)));
     const hero = block('<section class="hero"');
@@ -61,7 +61,7 @@ test('a share card treatment with no golden: the non-strict build leaves the sha
   try {
     const logs = [];
     const routes = buildSite({ outDir: dir, strict: false, log: (m) => logs.push(m), shareGoldenOf: () => join(dir, 'no-such-golden.png') });
-    assert.equal(routes.length, 19);
+    assert.equal(routes.length, 18);
     const home = readFileSync(join(dir, 'index.html'), 'utf8');
     assert.ok(!home.includes('og:image'), 'no share image tag points at a card that cannot be made');
     assert.match(home, /<meta name="twitter:card" content="summary">/);
@@ -88,11 +88,5 @@ test('an approved treatment with no golden is reported, not silently left out of
   missing[i] = { ...catalog[i], golden: join(tmpdir(), 'no-such-golden.png') };
   const problems = assetProblems({ catalog: missing });
   assert.ok(problems.some((p) => p.includes('slide ieee-master talk glow is approved but has no golden')), problems.join('\n'));
-  const docCatalog = loadDocumentCatalog();
-  const di = docCatalog.findIndex((e) => e.document === 'letter' && e.profile === 'ieee-master' && e.treatment === 'clean');
-  const missingDoc = [...docCatalog];
-  missingDoc[di] = { ...docCatalog[di], golden: join(tmpdir(), 'no-such-doc-golden.png') };
-  const docProblems = assetProblems({ docCatalog: missingDoc });
-  assert.ok(docProblems.some((p) => p.includes('document ieee-master letter clean a4 is approved but has no golden')), docProblems.join('\n'));
   assert.deepEqual(assetProblems(), []);
 });

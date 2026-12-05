@@ -1,14 +1,12 @@
 // Renders catalog entries through the local renderer (render/render.mjs, the single export
 // path), one renderBrief call per sample brief, all against one preview of the built studio.
-import { chromium } from '@playwright/test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { renderBrief, renderDocument } from '../render/render.mjs';
+import { renderBrief } from '../render/render.mjs';
 import { ensureBuilt, startPreview } from '../render/server.mjs';
 import { fileName } from '../studio/ui/downloads.js';
 import { aPiece, sizeIds } from '../engine/pieces/registry.js';
-import { createPdfRenderer } from './pdf-to-png.mjs';
 
 /**
  * @param {import('./catalog.mjs').Entry[]} entries
@@ -46,59 +44,6 @@ export async function renderEntries(entries, { log = () => {} } = {}) {
     }
   } finally {
     await preview.close();
-  }
-  return out;
-}
-
-/**
- * Renders document catalog entries through the built studio (vector PDF via Playwright page.pdf)
- * and rasterizes every page of each PDF at 150 dpi via pdfjs-dist.
- * @param {ReturnType<import('./catalog.mjs').loadDocumentCatalog>} entries
- * @param {{log?: (message: string) => void, dpi?: number}} [opts]
- * @returns {Promise<Map<string, {pdf: Buffer, pages: Buffer[]}>>}
- */
-export async function renderDocumentEntries(entries, { log = () => {}, dpi = 150 } = {}) {
-  const bySample = new Map();
-  for (const e of entries) bySample.set(e.docFile, [...(bySample.get(e.docFile) ?? []), e]);
-
-  await ensureBuilt({ log });
-  const preview = await startPreview();
-  const browser = await chromium.launch();
-  const pdfRenderer = await createPdfRenderer(browser);
-  const out = new Map();
-  try {
-    for (const [docFile, group] of bySample) {
-      const papers = [...new Set(group.map((e) => e.paper))];
-      const dir = mkdtempSync(join(tmpdir(), 'ieee-doc-catalog-'));
-      try {
-        const files = await renderDocument(docFile, {
-          origin: preview.origin,
-          browser,
-          outDir: dir,
-          log,
-          papers,
-          skipContactSheet: true,
-        });
-        const byName = new Map(files.map((f) => [basename(f), f]));
-        for (const e of group) {
-          const expected = `${e.profile}-${e.document}-${e.treatment}-${e.paper}.pdf`;
-          const pdfPath = byName.get(expected);
-          if (!pdfPath) {
-            log(`Not written by the studio: ${e.key}`);
-            continue;
-          }
-          const pdf = readFileSync(pdfPath);
-          const pages = await pdfRenderer.render(pdf, { dpi });
-          out.set(e.key, { pdf, pages });
-        }
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
-    }
-  } finally {
-    await pdfRenderer.close();
-    await browser.close().catch(() => {});
-    await preview.close().catch(() => {});
   }
   return out;
 }

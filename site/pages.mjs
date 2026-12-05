@@ -93,13 +93,9 @@ export const partial = (name) => readFileSync(join(CONTENT, `${name}.md`), 'utf8
 
 /** The guides, in their groups and order, for the guides page and each guide's side panel. */
 export function guides(pages = loadPages()) {
-  const groupRank = (g) => {
-    const i = GUIDE_GROUPS.findIndex(([id]) => id === g);
-    return i >= 0 ? i : GUIDE_GROUPS.length;
-  };
   return pages
     .filter((p) => p.id.startsWith('guides/') && p.id !== 'guides/index')
-    .sort((a, b) => (groupRank(a.meta.group) - groupRank(b.meta.group)) || (Number(a.meta.order) - Number(b.meta.order)));
+    .sort((a, b) => Number(a.meta.order) - Number(b.meta.order));
 }
 
 /** The profiles as the site names them (a profile's own name for master is just "IEEE"). */

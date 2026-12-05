@@ -22,7 +22,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { briefToFragment } from '../../../engine/brief.js';
-import { documentToFragment } from '../../../engine/document.js';
 import { PIECES } from '../../../engine/pieces/registry.js';
 import { parseHeaders } from '../../../scripts/assets-server.mjs';
 import { loadPages } from '../../../site/pages.mjs';
@@ -51,12 +50,6 @@ export const PIECE_BRIEFS = [
 
 /** A known-good brief link from the samples, as a chatbot writes it: the home page, #brief=. */
 export const SAMPLE_LINK = `/${briefToFragment(PIECE_BRIEFS[0].brief)}`;
-
-/** A known-good Section letter link from the home page, #doc=, to verify redirect + Documents CSP. */
-export const SAMPLE_DOC_LINK = `/${documentToFragment(
-  readFileSync(new URL('samples/ieee-sri-lanka-section/document-letter.md', ROOT), 'utf8')
-    .replace(/^\s*image:.*$/gm, ''),
-)}`;
 
 const SITE_ROUTES = loadPages().filter((p) => p.indexed && p.id !== 'studio').map((p) => p.route);
 const NOT_FOUND_HEADING = 'This page is not here';
@@ -151,25 +144,6 @@ export function deploymentTests(origin) {
     expect(await page.evaluate(() => window.__studio.brief().title)).toBe(PIECE_BRIEFS[0].brief.title);
     const state = await page.evaluate(() => window.__studio.state());
     for (const t of state.treatments) expect([t.id, t.downloadable]).toEqual([t.id, true]);
-    expect(problems).toEqual([]);
-  });
-
-  test('a #doc= document link on the home page opens Studio Documents mode and draws under CSP with no violation', async ({ page }) => {
-    const problems = await watchCsp(page);
-    await page.goto(`${origin()}${SAMPLE_DOC_LINK}`);
-    await page.waitForURL(/\/studio\/#docz?=/);
-    await page.waitForFunction(() => window.__studio && window.__studio.mode() === 'document');
-    await page.evaluate(() => window.__studio.ready());
-    expect(problems).toEqual([]);
-    const state = await page.evaluate(() => window.__studio.state());
-    expect(state.refusals).toEqual([]);
-    expect(state.treatments.length).toBe(2);
-    for (const t of state.treatments) {
-      expect([t.id, t.problems, t.downloadable]).toEqual([t.id, [], true]);
-    }
-    const printable = await page.evaluate(() => window.__studio.printDocument('classic'));
-    expect(printable.pageCount).toBeGreaterThanOrEqual(1);
-    expect(printable.html).toContain('paginateDocument');
     expect(problems).toEqual([]);
   });
 

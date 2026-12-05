@@ -90,7 +90,7 @@ export default defineConfig({
   // optimizer never discovers one mid-run and reloads the pages already open.
   optimizeDeps: {
     entries: DEV_PAGES,
-    include: ['modern-screenshot', 'jspdf', 'fflate', 'marked'],
+    include: ['modern-screenshot', 'jspdf'],
   },
   build: {
     outDir: 'dist',

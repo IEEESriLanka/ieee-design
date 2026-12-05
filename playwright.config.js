@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = Number(process.env.PLAYWRIGHT_PORT) || 5179;
+const PORT = 5179;
 const ORIGIN = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
