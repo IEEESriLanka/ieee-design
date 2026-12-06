@@ -36,6 +36,24 @@ export function writeSlidesKit(outDir) {
   }));
 }
 
+export function writeWebKit(outDir) {
+  const skill = read('../skills/ieee-web.md');
+  const native = stripFrontMatterToNative(skill);
+  const folder = join(outDir, 'kit');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'ieee-web.md'), skill);
+  writeFileSync(join(folder, 'ieee-web.zip'), zipSync({
+    'ieee-web/SKILL.md': native,
+    'ieee-web/references/tokens.css': read('../web/tokens.css'),
+    'ieee-web/references/ieee-chrome.css': read('../web/components/ieee-chrome.css'),
+    'ieee-web/references/ieee-chrome.js': read('../web/components/ieee-chrome.js'),
+    'ieee-web/references/ieee-meta-nav.html': read('../web/components/ieee-meta-nav.html'),
+    'ieee-web/references/ieee-footer.html': read('../web/components/ieee-footer.html'),
+    'ieee-web/references/ieee-seo-head.html': read('../web/components/ieee-seo-head.html'),
+    'ieee-web/LICENSE': read('../LICENSE'),
+  }));
+}
+
 export function writeGraphicsKit(outDir) {
   const skill = read('../skills/ieee-graphics.md');
   const native = stripFrontMatterToNative(skill);
@@ -49,4 +67,5 @@ export function writeGraphicsKit(outDir) {
   }));
   writeDocumentsKit(outDir);
   writeSlidesKit(outDir);
+  writeWebKit(outDir);
 }
