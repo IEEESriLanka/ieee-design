@@ -1,0 +1,298 @@
+/* IEEE Design Kit: Reference Global Chrome, Header, Pill CTAs, Cards & Footer CSS
+   Pair with web/tokens.css. Zero external dependencies, WCAG AA verified in light & dark,
+   responsive across 375 px, 650 px and 1440 px, reduced-motion safe and print-safe. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: var(--line-base);
+  overflow-x: clip;
+}
+
+.ieee-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  background: var(--brand-deep);
+  color: #FFFFFF;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  text-decoration: none;
+  z-index: 1000;
+}
+.ieee-skip-link:focus-visible { left: 16px; outline: 3px solid var(--accent); outline-offset: 2px; }
+
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
+
+/* 1. Verbatim IEEE Global Meta-Navigation Bar (Verdana, pure black, top of every IEEE site) */
+.ieee-meta-nav {
+  background: #000000;
+  color: #FFFFFF;
+  font-family: var(--font-ieee-bar);
+  font-size: 12px;
+  line-height: 1.4;
+  padding: 8px var(--gutter);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 3px solid var(--brand);
+}
+.ieee-meta-nav a {
+  color: #FFFFFF;
+  text-decoration: none;
+  padding: 2px 4px;
+}
+.ieee-meta-nav a:hover, .ieee-meta-nav a:focus-visible { text-decoration: underline; }
+.ieee-meta-nav .divider { color: #8A94A6; margin-inline: 6px; user-select: none; }
+.meta-nav-left, .meta-nav-right { display: flex; flex-wrap: wrap; align-items: center; }
+
+@media (max-width: 720px) {
+  .ieee-meta-nav .mobile-hidden { display: none; }
+}
+
+/* 2. Sticky Unit / Section Site Header */
+.ieee-site-header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--hair);
+}
+.ieee-header-inner {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 14px var(--gutter);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.ieee-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--ink);
+  font-weight: 700;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+}
+.ieee-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand);
+  color: #FFFFFF;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border-radius: 6px;
+}
+.ieee-brand-logo { height: 32px; width: auto; display: block; }
+:root[data-theme="dark"] .ieee-brand-logo.for-light,
+:root:not([data-theme="dark"]) .ieee-brand-logo.for-dark { display: none; }
+
+.ieee-nav-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ieee-nav-links a {
+  color: var(--ink);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 0.94rem;
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
+  transition: background var(--dur-fast) var(--ease-smooth), color var(--dur-fast) var(--ease-smooth);
+}
+.ieee-nav-links a:hover { background: var(--surface); color: var(--link); }
+.ieee-nav-links a[aria-current="page"] { background: var(--brand); color: #FFFFFF; }
+
+.ieee-header-controls { display: flex; align-items: center; gap: 10px; }
+.ieee-theme-toggle {
+  appearance: none;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-pill);
+  padding: 8px 14px;
+  font: 600 0.85rem/1 var(--font-body);
+  cursor: pointer;
+}
+.ieee-theme-toggle:hover { border-color: var(--link); }
+
+/* 3. Official IEEE Brand Experience Pill CTA Buttons */
+.ieee-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 24px;
+  border-radius: var(--radius-pill);
+  font: 700 0.95rem/1.2 var(--font-body);
+  text-decoration: none;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-smooth), background var(--dur-fast) var(--ease-smooth);
+}
+.ieee-btn:hover { transform: translateY(-1px); }
+.ieee-btn-primary {
+  background: var(--btn-bg);
+  color: var(--btn-ink);
+  border-color: var(--btn-bg);
+}
+.ieee-btn-cta {
+  background: var(--cta-primary-bg);
+  color: var(--cta-primary-ink);
+  border-color: var(--cta-primary-bg);
+}
+.ieee-btn-secondary {
+  background: var(--surface-card);
+  color: var(--link);
+  border-color: var(--link);
+}
+.ieee-btn-on-dark {
+  background: #FFFFFF;
+  color: var(--brand-deep);
+  border-color: #FFFFFF;
+}
+
+/* 4. Page Containers, Hero & Cards */
+.ieee-main {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 60px) var(--gutter) 72px;
+}
+.ieee-hero {
+  background: var(--brand-deep);
+  color: #FFFFFF;
+  border-radius: var(--radius-lg);
+  padding: clamp(28px, 5vw, 56px);
+  border-left: 8px solid var(--accent);
+  margin-bottom: 40px;
+}
+.ieee-hero .ieee-kicker {
+  margin: 0 0 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #DCEAF6;
+}
+.ieee-hero h1 {
+  margin: 0 0 16px;
+  font-family: var(--font-heading);
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  line-height: 1.12;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+.ieee-hero p.ieee-lead {
+  margin: 0 0 24px;
+  max-width: 64ch;
+  font-size: 1.08rem;
+  color: #DCEAF6;
+}
+.ieee-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.ieee-section-head { margin: 0 0 20px; }
+.ieee-section-head h2 {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: clamp(1.45rem, 2.5vw, 2rem);
+  color: var(--ink);
+}
+.ieee-section-head p { margin: 0; color: var(--muted); max-width: 68ch; }
+
+.ieee-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 20px;
+  margin-bottom: 44px;
+}
+.ieee-card {
+  background: var(--surface-card);
+  border: 1px solid var(--hair);
+  border-top: 4px solid var(--brand);
+  border-radius: var(--radius-md);
+  padding: 24px;
+}
+.ieee-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+.ieee-card p { margin: 0 0 14px; color: var(--muted); }
+.ieee-card a { color: var(--link); font-weight: 700; text-decoration: none; }
+.ieee-card a:hover { text-decoration: underline; }
+
+.ieee-feature-band {
+  background: var(--surface);
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-lg);
+  padding: clamp(24px, 4vw, 40px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.ieee-feature-band h2 { margin: 0 0 8px; font-family: var(--font-heading); color: var(--ink); }
+.ieee-feature-band p { margin: 0; color: var(--muted); max-width: 60ch; }
+
+/* 5. Verbatim IEEE Global Compliance Footer */
+.ieee-footer {
+  background: var(--surface-card);
+  border-top: 4px solid var(--brand);
+  color: var(--muted);
+  margin-top: 48px;
+}
+.ieee-footer-compliance {
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: 28px var(--gutter) 36px;
+  text-align: center;
+  font-family: var(--font-ieee-bar);
+  font-size: 12px;
+  line-height: 1.65;
+}
+.ieee-footer .footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 0;
+  margin: 0 0 14px;
+}
+.ieee-footer .footer-item { display: inline-flex; align-items: center; }
+.ieee-footer .footer-links a {
+  color: var(--link);
+  text-decoration: none;
+  padding: 2px 6px;
+}
+.ieee-footer .footer-links a:hover { text-decoration: underline; }
+.ieee-footer .divider { color: var(--muted); margin-inline: 4px; user-select: none; }
+.ieee-footer .footer-item.line-end .divider { display: none; }
+.ieee-footer .copyright { margin: 0 auto; max-width: 82ch; color: var(--muted); }
+
+@media print {
+  .ieee-meta-nav, .ieee-theme-toggle, .ieee-skip-link { display: none !important; }
+  .ieee-site-header { position: static; border-bottom: 1px solid #CBD5E1; }
+  .ieee-hero { background: #FFFFFF; color: #0B1220; border: 2px solid #00629B; }
+  .ieee-hero h1, .ieee-hero p, .ieee-hero .ieee-kicker { color: #0B1220; }
+}

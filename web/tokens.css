@@ -1,0 +1,188 @@
+/* IEEE Design Kit: Web Design Tokens (Spec 7.7)
+   Supports:
+   - Default IEEE Master Brand (blue) + 6 official IEEE Expanded Palette Chapter/AG families
+     via data-palette="blue | teal | purple | green | orange | red"
+   - Official IEEE Sri Lanka Section craft via data-profile="ieee-sri-lanka-section"
+   - Light (default) and dark mode via data-theme="dark"
+   - Accessible focus rings, official IEEE Brand Experience pill buttons, reduced-motion,
+     and 100% opaque @media print safety. */
+
+:root {
+  color-scheme: light;
+  --ieee-blue: #00629B;
+  --ieee-navy: #002855;
+  --ieee-cyan: #00B5E2;
+  --ieee-magenta: #981D97;
+  --ieee-slate: #475569;
+
+  /* Default IEEE Master Brand (Blue: Student Branches, ComSoc, YP, general units) */
+  --ground: #FFFFFF;
+  --surface: #E6EFF5;
+  --surface-card: #FFFFFF;
+  --surface-alt: #CCE0EB;
+  --ink: #0F172A;
+  --muted: #475569;
+  --brand: #00629B;
+  --brand-deep: #002855;
+  --accent: #00B5E2;
+  --link: #00629B;
+  --btn-bg: #00629B;
+  --btn-ink: #FFFFFF;
+  --cta-primary-bg: #981D97;
+  --cta-primary-ink: #FFFFFF;
+  --hair: #D5DEE7;
+  --focus-ring: #00629B;
+
+  /* Typography (brand-experience.ieee.org Digital Style Guide: >= 15px body, 1.5 line-height) */
+  --font-body: "Open Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-heading: "Lora", Georgia, "Times New Roman", serif;
+  --font-ieee-bar: Verdana, Geneva, sans-serif;
+  --text-base: 1rem;
+  --line-base: 1.55;
+
+  /* Radii & rhythm */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --container-max: 1200px;
+  --gutter: clamp(16px, 3vw, 32px);
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 180ms;
+  --dur-mid: 280ms;
+}
+
+/* Chapter & Affinity Group Expanded Palettes (IEEE Master Brand only) */
+:root[data-palette="teal"] {
+  --surface: #E6F5F6;
+  --surface-alt: #C4E7E9;
+  --brand: #009CA6;
+  --brand-deep: #007377;
+  --accent: #78BE20;
+  --link: #007377;
+  --btn-bg: #007377;
+  --focus-ring: #007377;
+}
+
+:root[data-palette="purple"] {
+  --surface: #F5EBF6;
+  --surface-alt: #E5CBE7;
+  --brand: #981D97;
+  --brand-deep: #772583;
+  --accent: #00B5E2;
+  --link: #772583;
+  --btn-bg: #981D97;
+  --focus-ring: #772583;
+}
+
+:root[data-palette="green"] {
+  --surface: #E6F3EC;
+  --surface-alt: #C3E3D1;
+  --brand: #00843D;
+  --brand-deep: #006341;
+  --accent: #78BE20;
+  --link: #006341;
+  --btn-bg: #00843D;
+  --focus-ring: #006341;
+}
+
+:root[data-palette="orange"] {
+  --surface: #FDF1E6;
+  --surface-alt: #F8D8B8;
+  --brand: #00629B;
+  --brand-deep: #002855;
+  --accent: #FFA300;
+  --link: #00629B;
+  --btn-bg: #00629B;
+  --focus-ring: #00629B;
+}
+
+:root[data-palette="red"] {
+  --surface: #F8E9ED;
+  --surface-alt: #EDC8D2;
+  --brand: #BA0C2F;
+  --brand-deep: #861F41;
+  --accent: #FFA300;
+  --link: #861F41;
+  --btn-bg: #BA0C2F;
+  --focus-ring: #861F41;
+}
+
+/* IEEE Sri Lanka Section web craft (Section sites only) */
+:root[data-profile="ieee-sri-lanka-section"] {
+  --ground: #F2F5F9;
+  --surface: #FFFFFF;
+  --surface-card: #FFFFFF;
+  --surface-alt: #E6EFF5;
+  --ink: #0B1220;
+  --muted: #46566B;
+  --brand: #00629B;
+  --brand-deep: #000A27;
+  --accent: #D4A84B;
+  --link: #00629B;
+  --btn-bg: #00629B;
+  --cta-primary-bg: #00629B;
+  --hair: #D3DEEA;
+  --focus-ring: #00629B;
+  --font-body: "Outfit", "Open Sans", system-ui, sans-serif;
+  --font-heading: "Outfit", "Open Sans", system-ui, sans-serif;
+}
+
+/* Dark theme (Master Brand + all 6 Chapter/AG palettes) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ground: #07111F;
+  --surface: #0D1C31;
+  --surface-card: #0D1C31;
+  --surface-alt: #132844;
+  --ink: #F1F5F9;
+  --muted: #B6C6D8;
+  --link: #6EC8F5;
+  --hair: #203754;
+  --focus-ring: #6EC8F5;
+}
+
+:root[data-theme="dark"][data-palette="teal"] { --link: #5CE1E6; --focus-ring: #5CE1E6; }
+:root[data-theme="dark"][data-palette="purple"] { --link: #E59CE8; --focus-ring: #E59CE8; }
+:root[data-theme="dark"][data-palette="green"] { --link: #6EE2A0; --focus-ring: #6EE2A0; }
+:root[data-theme="dark"][data-palette="orange"] { --link: #FFB84D; --focus-ring: #FFB84D; }
+:root[data-theme="dark"][data-palette="red"] { --link: #FF94A8; --focus-ring: #FF94A8; }
+
+/* Dark theme (IEEE Sri Lanka Section) */
+:root[data-theme="dark"][data-profile="ieee-sri-lanka-section"] {
+  --ground: #000A27;
+  --surface: #071B36;
+  --surface-card: #071B36;
+  --surface-alt: #0B2447;
+  --ink: #FFFFFF;
+  --muted: #C9D8E8;
+  --link: #6EC8F5;
+  --hair: #1C3F66;
+  --focus-ring: #D4A84B;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  :root {
+    --ground: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-card: #FFFFFF;
+    --ink: #0B1220;
+    --muted: #46566B;
+    --hair: #CBD5E1;
+  }
+  *, *::before, *::after {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
