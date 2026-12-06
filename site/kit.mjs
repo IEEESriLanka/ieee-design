@@ -23,6 +23,19 @@ export function writeDocumentsKit(outDir) {
   }));
 }
 
+export function writeSlidesKit(outDir) {
+  const skill = read('../skills/ieee-slides.md');
+  const native = stripFrontMatterToNative(skill);
+  const folder = join(outDir, 'kit');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'ieee-slides.md'), skill);
+  writeFileSync(join(folder, 'ieee-slides.zip'), zipSync({
+    'ieee-slides/SKILL.md': native,
+    'ieee-slides/references/deck.schema.json': read('../engine/deck.schema.json'),
+    'ieee-slides/LICENSE': read('../LICENSE'),
+  }));
+}
+
 export function writeGraphicsKit(outDir) {
   const skill = read('../skills/ieee-graphics.md');
   const native = stripFrontMatterToNative(skill);
@@ -35,4 +48,5 @@ export function writeGraphicsKit(outDir) {
     'ieee-graphics/LICENSE': read('../LICENSE'),
   }));
   writeDocumentsKit(outDir);
+  writeSlidesKit(outDir);
 }
