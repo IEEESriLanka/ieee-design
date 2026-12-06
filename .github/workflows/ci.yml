@@ -12,6 +12,7 @@ jobs:
           node-version: 22
       - run: npm ci
       - run: npm run check
+      - run: npm run check:adapters
       - run: npm test
   # The browser invariants: the studio and site specs, the CSP under real headers and the
   # local renderer, in Chromium. Everything tagged @goldens is left out (npm run

@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://design.ieee.lk/engine/document.schema.json",
+  "title": "IEEE Design Kit document",
+  "description": "Front matter and Markdown body schema for multi-page IEEE vector PDF documents. Brand rules (dashes, award instruments, logo grounds, signer limits, cut-out portraits) are checked in engine/documents/rules.js. x-documents lists each document type's required fields, optional fields, allowed paper sizes, and image slots.",
+  "type": "object",
+  "required": ["v", "profile", "document", "title"],
+  "additionalProperties": true,
+  "properties": {
+    "v": { "const": 1 },
+    "profile": { "enum": ["ieee-master", "ieee-sri-lanka-section"] },
+    "document": { "enum": ["letter", "guide", "report", "programme", "proposal"] },
+    "title": { "type": "string", "description": "Document title shown on the cover, running header or metadata title." },
+    "treatment": { "type": "string", "description": "Optional preferred treatment id." },
+    "palette": {
+      "enum": ["blue", "teal", "purple", "green", "orange", "red"],
+      "description": "IEEE Master Brand chapter or affinity group colour family (blue default, teal RAS/SPS, purple WIE, green PES/SIGHT, orange Computer Society, red IAS/MTT-S)."
+    },
+    "paper": { "enum": ["a4", "a5"], "description": "Paper size: a4 for all documents; a5 allowed only for programme." },
+    "font": { "type": "string", "description": "Optional font id (open-sans default; outfit and poppins allowed only in ieee-sri-lanka-section)." },
+    "body": { "type": "string", "description": "Markdown body after the YAML front matter." },
+    "award": { "type": "boolean", "description": "Set true when the document is an award announcement or recognition document subject to the award prize rule." },
+    "kicker": { "type": "string", "description": "Small uppercase eyebrow above the cover title." },
+    "subtitle": { "type": "string", "description": "Supporting line below the cover title." },
+    "date": { "type": "string", "description": "Issue date or event date." },
+    "ref": { "type": "string", "description": "Letter reference number, such as IEEE-SL/2027/EC-014." },
+    "recipient": { "type": "string", "description": "Letter addressee block (multiline or comma-separated lines)." },
+    "salutation": { "type": "string", "description": "Letter opening greeting, such as Dear Sir/Madam,." },
+    "subject": { "type": "string", "description": "Letter subject line." },
+    "valediction": { "type": "string", "description": "Letter closing phrase, such as Yours sincerely,." },
+    "senderUnit": { "type": "string", "description": "Issuing committee or unit label in the letterhead." },
+    "senderAddress": { "type": "string", "description": "Postal address in the letterhead." },
+    "senderContact": { "type": "string", "description": "Email and web address line in the letterhead." },
+    "footerAddress": { "type": "string", "description": "Unit postal address in the letter footer." },
+    "footerWeb": { "type": "string", "description": "Unit web or email line in the letter footer." },
+    "unit": { "type": "string", "description": "Issuing IEEE unit or committee name." },
+    "audience": { "type": "string", "description": "Quick guide intended reader label." },
+    "version": { "type": "string", "description": "Quick guide version or edition stamp." },
+    "edition": { "type": "string", "description": "Report edition or year label." },
+    "authors": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Report authors or editorial committee credits."
+    },
+    "summary": { "type": "string", "description": "Cover or executive summary paragraph." },
+    "facts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "value"],
+        "properties": { "label": { "type": "string" }, "value": { "type": "string" } }
+      },
+      "description": "Quick guide key-value quick facts shown on the cover feature card."
+    },
+    "colophon": { "type": "string", "description": "Report back-cover colophon or publication note." },
+    "contact": { "type": "string", "description": "Report back-cover contact text." },
+    "venue": { "type": "string", "description": "Event venue for programme or proposal." },
+    "eventTitle": { "type": "string", "description": "Proposal event or initiative title." },
+    "preparedFor": { "type": "string", "description": "Optional organisation name the proposal is prepared for." },
+    "signatures": {
+      "type": "array",
+      "maxItems": 3,
+      "description": "Up to three letter signers, each with name, role, optional unit and optional scanned signature image.",
+      "items": {
+        "type": "object",
+        "required": ["name", "role"],
+        "properties": {
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "unit": { "type": "string" },
+          "image": { "$ref": "#/$defs/imageSlot" }
+        }
+      }
+    },
+    "sessions": {
+      "type": "array",
+      "description": "Programme timetable rows.",
+      "items": {
+        "type": "object",
+        "required": ["time", "title"],
+        "properties": {
+          "day": { "type": "string" },
+          "time": { "type": "string" },
+          "title": { "type": "string" },
+          "speaker": { "type": "string" },
+          "hall": { "type": "string" },
+          "track": { "type": "string" }
+        }
+      }
+    },
+    "speakers": {
+      "type": "array",
+      "description": "Programme speaker directory entries with optional portraits.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "affiliation": { "type": "string" },
+          "topic": { "type": "string" },
+          "bio": { "type": "string" },
+          "photo": { "$ref": "#/$defs/imageSlot" },
+          "photoOnGradient": { "type": "boolean" }
+        }
+      }
+    },
+    "metrics": {
+      "type": "array",
+      "description": "Proposal highlight metrics strip.",
+      "items": {
+        "type": "object",
+        "required": ["value", "label"],
+        "properties": { "value": { "type": "string" }, "label": { "type": "string" } }
+      }
+    },
+    "tiers": {
+      "type": "array",
+      "description": "Proposal sponsorship or partnership packages.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "amount": { "type": "string" },
+          "slots": { "type": "string" },
+          "featured": { "type": "boolean" },
+          "benefits": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "contacts": {
+      "type": "array",
+      "description": "Programme or proposal contact directory entries.",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "role": { "type": "string" },
+          "email": { "type": "string" },
+          "web": { "type": "string" }
+        }
+      }
+    },
+    "logo": { "$ref": "#/$defs/imageSlot" },
+    "logos": { "type": "array", "items": { "$ref": "#/$defs/imageSlot" } },
+    "coverImage": { "$ref": "#/$defs/imageSlot", "description": "Optional cover artwork or venue photograph." },
+    "images": {
+      "type": "object",
+      "description": "Named figure image slots referenced from Markdown via ![alt](slot:key).",
+      "additionalProperties": { "$ref": "#/$defs/figureSlot" }
+    },
+    "partners": { "type": "array", "maxItems": 6, "items": { "$ref": "#/$defs/imageSlot" } },
+    "partnersLabel": { "type": "string", "description": "Label shown over or beside the white partner band." }
+  },
+  "x-documents": {
+    "letter": {
+      "required": ["title", "date", "recipient", "subject"],
+      "optional": ["ref", "salutation", "valediction", "senderUnit", "senderAddress", "senderContact", "footerAddress", "footerWeb", "signatures", "logo", "logos", "award"],
+      "papers": ["a4"],
+      "slots": ["logo", "logos", "signatures"]
+    },
+    "guide": {
+      "required": ["title"],
+      "optional": ["kicker", "subtitle", "audience", "version", "date", "unit", "summary", "facts", "coverImage", "images", "logo", "logos", "partners", "partnersLabel", "award"],
+      "papers": ["a4"],
+      "slots": ["logo", "logos", "coverImage", "images", "figures", "partners"]
+    },
+    "report": {
+      "required": ["title"],
+      "optional": ["kicker", "subtitle", "edition", "date", "unit", "authors", "summary", "colophon", "contact", "coverImage", "images", "logo", "logos", "partners", "partnersLabel", "award"],
+      "papers": ["a4"],
+      "slots": ["logo", "logos", "coverImage", "images", "figures", "partners"]
+    },
+    "programme": {
+      "required": ["title", "date", "venue"],
+      "optional": ["kicker", "subtitle", "unit", "coverImage", "sessions", "speakers", "contacts", "images", "logo", "logos", "partners", "partnersLabel", "award"],
+      "papers": ["a4", "a5"],
+      "slots": ["logo", "logos", "coverImage", "speakers", "images", "figures", "partners"]
+    },
+    "proposal": {
+      "required": ["title"],
+      "optional": ["kicker", "subtitle", "eventTitle", "date", "venue", "preparedFor", "unit", "metrics", "tiers", "contacts", "coverImage", "images", "logo", "logos", "partners", "partnersLabel", "award"],
+      "papers": ["a4"],
+      "slots": ["logo", "logos", "coverImage", "images", "figures", "partners"]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "document": { "enum": ["letter", "guide", "report", "proposal"] } }, "required": ["document"] },
+      "then": { "properties": { "paper": { "enum": ["a4"] } } }
+    },
+    {
+      "if": { "properties": { "document": { "const": "programme" } }, "required": ["document"] },
+      "then": { "properties": { "paper": { "enum": ["a4", "a5"] } } }
+    }
+  ],
+  "$defs": {
+    "imageSlot": {
+      "description": "A path, an \"upload: label\" placeholder, or an object with src, optional focal point and ground.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["src"],
+          "properties": {
+            "src": { "type": "string" },
+            "focal": {
+              "type": "object",
+              "required": ["x", "y"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            },
+            "ground": { "enum": ["light", "dark"] }
+          }
+        }
+      ]
+    },
+    "figureSlot": {
+      "description": "A path, an \"upload: label\" placeholder, or a figure object with src and optional caption, alt, frame, width or focal point.",
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "required": ["src"],
+          "properties": {
+            "src": { "type": "string" },
+            "caption": { "type": "string" },
+            "alt": { "type": "string" },
+            "frame": { "enum": ["none", "card", "laptop", "phone"] },
+            "width": { "enum": ["full", "wide", "half"] },
+            "focal": {
+              "type": "object",
+              "required": ["x", "y"],
+              "properties": {
+                "x": { "type": "number", "minimum": 0, "maximum": 1 },
+                "y": { "type": "number", "minimum": 0, "maximum": 1 }
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

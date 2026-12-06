@@ -16,7 +16,7 @@ share-cta: Get the kit
 
 ## Skills in the IEEE Design Kit
 
-All four skills in the IEEE Design Kit are **live today**: **`ieee-graphics`**, **`ieee-documents`**, **`ieee-slides`** and **`ieee-web`**. Packaging and v1.0.0 release follow in Plan 5.
+All four skills in the IEEE Design Kit are **live in v1.0.0**: **`ieee-graphics`**, **`ieee-documents`**, **`ieee-slides`** and **`ieee-web`**. Install all four at once in Claude Code with `/plugin marketplace add IEEESriLanka/ieee-design` then `/plugin install ieee-design`, upload the ZIPs to Claude.ai, use the ChatGPT Custom GPT pack in `adapters/gpt/`, or clone the repository for `AGENTS.md`.
 
 <div class="skill-roadmap">
   <article class="skill-card skill-live">

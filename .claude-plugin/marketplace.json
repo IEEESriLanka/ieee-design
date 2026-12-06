@@ -1,0 +1,19 @@
+{
+  "name": "ieee-design",
+  "owner": {
+    "name": "IEEE Sri Lanka Section",
+    "url": "https://design.ieee.lk"
+  },
+  "metadata": {
+    "description": "IEEE Design Kit: official AI skills for IEEE graphics, vector PDF documents, 16:9 editable PowerPoint slide decks and compliant IEEE websites.",
+    "version": "1.0.0"
+  },
+  "plugins": [
+    {
+      "name": "ieee-design",
+      "source": "./adapters/claude-code",
+      "description": "All four IEEE Design Kit skills (ieee-graphics, ieee-documents, ieee-slides, ieee-web) with schemas and WCAG AA web reference components.",
+      "version": "1.0.0"
+    }
+  ]
+}

@@ -1,131 +1,128 @@
 # IEEE Design Kit
 
-A browser design studio plus AI skills that help IEEE volunteers make on-brand graphics. A volunteer (or a chatbot following `skills/ieee-graphics.md`) writes a short brief; the studio draws every approved treatment of the piece in the browser, checks it against the brand rules, and downloads a PNG or PDF. Plan 1 covers five graphic pieces (flyer, A4 poster, certificate, LinkedIn card, slide cover) for two profiles: `ieee-master` (any IEEE unit) and `ieee-sri-lanka-section` (the Section's own work only). Uploaded images never leave the browser, and the brief travels in the URL fragment (`#brief=`). The website at https://design.ieee.lk is built from this repository.
+**v1.0.0** · Hosted studio and guides: **https://design.ieee.lk**
 
-The design is in `docs/design.md`, the decisions and their reasons in `docs/decisions.md`, and the plans in `docs/plans/`.
+A browser-based design studio plus four AI skills that help IEEE volunteers produce finished, on-brand **graphics**, **multi-page vector PDF documents**, **16:9 editable PowerPoint slide decks** and **compliant IEEE websites** without needing a designer.
 
-## Layout
+Every design runs deterministic layout, brand-rule and text-fit checks in the browser. Uploaded logos and photos never leave the user's device, and shareable briefs travel solely in the URL fragment (`#brief=`, `#doc=`, `#deck=`), which browsers never send to a server.
+
+The architecture is in `docs/design.md`, recorded design decisions in `docs/decisions.md`, pinned brand sources in `docs/sources.md`, and plan handovers in `docs/plans/`.
+
+## What v1.0.0 delivers
+
+| Area | What it makes | Brand profiles & palettes |
+|---|---|---|
+| **Graphics (`ieee-graphics`)** | Event flyers (including up to 6-speaker panels and scene backgrounds), person spotlights, award announcements, photo recaps (4:5 post & 9:16 story PNG), A4 posters (PNG + PDF), A4 certificates (PNG + PDF), LinkedIn cards (1200 x 627 PNG) and 16:9 slide covers (PNG). | `ieee-master` (default, with 6 official IEEE Expanded Palette Chapter/AG colours: `blue`, `teal`, `purple`, `green`, `orange`, `red`) and `ieee-sri-lanka-section` (Section work only). |
+| **Documents (`ieee-documents`)** | Official letters on letterhead, quick guides, multi-page reports, A4/A5 event programmes and partnership proposals exported as selectable-text vector PDFs. | Both profiles + 6 Chapter/AG palettes in `ieee-master`. |
+| **Slide decks (`ieee-slides`)** | Full 16:9 presentation decks across 13 layouts modeled on official IEEE Corporate PowerPoint templates, exported directly in the browser as editable `.pptx` (Calibri + speaker notes + named layouts) and 16:9 vector PDF (Open Sans). | Both profiles + 6 Chapter/AG palettes written into both PDF and `.pptx` theme XML. |
+| **Websites (`ieee-web`)** | Verbatim IEEE global meta-navigation bar (7 links) and compliance footer (9 links + live copyright year), 6 WCAG AA Chapter/AG web palettes, modern Section-inspired reference components (`web/components/`), SEO/OG tags, single-CSP headers, reduced motion, opaque print styles and the automated Playwright compliance checker (`npm run check:web`). | Both profiles + 6 WCAG AA Chapter/AG web palettes in light and dark modes. |
+
+## Use the kit with your AI assistant
+
+All four tool packages are generated from the single source of truth in `skills/*.md`, `engine/*.schema.json` and `web/` by `npm run build:adapters`:
+
+- **Claude Code (plugin marketplace):**
+  ```
+  /plugin marketplace add IEEESriLanka/ieee-design
+  /plugin install ieee-design
+  ```
+  Installs all four skills (`ieee-graphics`, `ieee-documents`, `ieee-slides`, `ieee-web`) from `.claude-plugin/marketplace.json` and `adapters/claude-code/`.
+- **Claude.ai (skill ZIPs or Projects):**
+  Download the four skill ZIPs from the [GitHub v1.0.0 release](https://github.com/IEEESriLanka/ieee-design/releases) or directly from [design.ieee.lk/get-the-kit/](https://design.ieee.lk/get-the-kit/) (`adapters/claude-ai/*.zip`) and upload them to a Claude.ai Project.
+- **ChatGPT (Custom GPT "IEEE Design" or Projects):**
+  The public **"IEEE Design"** Custom GPT is currently published from **Sachintha Wickramasinghe's** ChatGPT account (Section Editor 2026, IEEE Sri Lanka Section). Because a Custom GPT is tied to the publisher's account, everything required to update or republish it at handover (`instructions.md`, 9 `knowledge/` files, `conversation-starters.json` and step-by-step `REPUBLISH.md`) is generated into `adapters/gpt/`. You can also add the Markdown files from `/kit/` to a ChatGPT Project.
+- **Cursor, GitHub Copilot, Codex, Gemini CLI and other agents:**
+  Clone the repository; root `AGENTS.md` routes requests to all four skills and documents every local command and standing rule.
+
+## Repository layout
 
 | Path | What it holds |
 |---|---|
-| `engine/` | The brief format and schema (`brief.js`, `brief.schema.json`), the brand rules (`rules.js`), the checks, fonts, the profiles (tokens, treatments, identifiers) and the piece templates (`pieces/<piece>/`, listed in `pieces/registry.js`). |
-| `studio/` | The studio page: brief form, uploads, previews, problems, and the one export path (`export.js`). |
-| `site/` | The website: Markdown pages, the build (`build.mjs`), the gallery, derived images in `site/assets/`. |
-| `render/` | The local renderer: opens the built studio and calls the studio's own export. |
-| `samples/` | Sample briefs per profile and the sample images. |
-| `skills/` | The AI skill (`ieee-graphics.md`). |
-| `scripts/` | Guards, the catalog, review sheets, goldens update, `check:build`. |
-| `tests/` | Node unit tests (`tests/*.test.mjs`), browser specs (`tests/browser/`), the renderer test (`tests/render/`), the approved goldens (`tests/goldens/`). |
-| `public/` | Files copied as they are into the site: `_headers` (the CSP) and `robots.txt`. |
-| `wrangler.json` | The Cloudflare Worker config for the deployed site. |
+| `engine/` | Pure ES modules (browser + Node): brief/document/deck schemas and parsers, brand rules, fit and pagination checks, OFL fonts, both brand profiles (`ieee-master` + 6 Chapter/AG palettes, `ieee-sri-lanka-section` + official SVG identifiers), 5 graphic pieces, 5 paged-media document builders and 13 slide deck layouts + browser `.pptx` writer. |
+| `studio/` | The interactive browser studio at `design.ieee.lk/studio/`: Graphics, Documents and Slide Decks modes, direct canvas editing, live fit checks, PNG/PDF/PPTX export (`export.js`). |
+| `web/` | IEEE web standards (`standards.js`), WCAG AA 6-palette tokens (`tokens.css`), copy-pasteable reference components (`components/`), and the automated Playwright compliance checker (`checker/`). |
+| `site/` | Static pre-rendered `design.ieee.lk` website: home, 13 guides, gallery (106 approved treatments), brand rule pages, Get the kit, downloadable `/kit/*.{zip,md}`, `404.html` and `sitemap.xml`. |
+| `render/` | Local Playwright renderer (`npm run render`) driving the built studio so local outputs match browser exports identically. |
+| `skills/` | Single-source, tool-neutral Markdown skills: `ieee-graphics.md`, `ieee-documents.md`, `ieee-slides.md`, `ieee-web.md`. |
+| `.claude-plugin/` & `adapters/` | Generated packages for Claude Code, Claude.ai (`adapters/claude-ai/*.zip`), ChatGPT Custom GPT (`adapters/gpt/`) and root `AGENTS.md`. |
+| `samples/` | Sample briefs, documents, decks and the six-piece launch guide flyer series (`samples/launch-series/`). |
+| `scripts/` | Guards (`dash-guard`, `secret-guard`), `build-adapters`, catalog, review sheets, golden updaters, `pptx-smoke`, `check:build`. |
+| `tests/` | Unit tests (`tests/*.test.mjs`), Playwright browser specs (`tests/browser/`), renderer tests, and 230 approved golden images (`tests/goldens/`). |
+| `public/` | Static headers (`_headers` carrying the single strict CSP), `robots.txt` and `speculation-rules.json`. |
 
 ## Setup
 
-```
+```bash
 git config core.hooksPath .githooks
 npm ci
 npx playwright install
 ```
 
-Use Node 22 or newer (what CI and Cloudflare run): `npm test` passes a quoted glob that older Node does not expand. `npx playwright install` downloads Chromium, Firefox and WebKit, which the browser suites need. The pre-push hook runs `npm run check`.
+Requires **Node.js 22 or newer**. The pre-push hook runs `npm run check`.
 
-## The studio editor
+## Local commands
 
-The studio shows the chosen look large, as a canvas. Click any part of it to select it; double-click or press Enter to type over it in place. The inspector beside it offers what that part allows: a size step for a headline, an approved accent colour, replacing or positioning an image, moving a speaker. Undo and redo (Ctrl+Z, Ctrl+Shift+Z) and the download sit in the dock under the canvas. The layout stays the engine's, so every download is still on brand. How it is built: `docs/site-look.md`.
+### Validate a brief and print a Studio link
 
-## Develop
-
+```bash
+npm run --silent brief -- path/to/brief.json
+npm run --silent brief -- path/to/document.md
+npm run --silent brief -- path/to/deck.md
 ```
-npm run dev
+
+### Render locally (graphics, vector PDF documents, slide decks)
+
+```bash
+npm run render -- path/to/brief.json [--treatment <id>] [--story | --both] [--vector-pdf]
+npm run render -- path/to/document.md [--treatment <id>]
+npm run render -- path/to/deck.md [--treatment <id>]
 ```
 
-Starts Vite at the repository root (http://localhost:5173). The studio is at `/studio/`; a brief link is `/studio/#brief=<base64url JSON>`. `npm run preview` serves the built `dist/`. The website pages (home, guides, gallery, brand rules) exist only after `npm run build`, so under `npm run dev` a link from the studio to a guide shows a 404; use `npm run build` then `npm run preview` to see the whole site.
+Outputs land in `output/<date>-<name>/`: PNGs + 300 dpi/vector PDFs for graphics, selectable-text vector PDFs for documents, and editable `.pptx` + 16:9 vector PDFs for slide decks, plus an `options.png` contact sheet.
 
-## The gates
+### Audit an IEEE website
 
-Run these before a change is called done. The guards scan every git-tracked file and every untracked file that is not ignored.
+```bash
+npm run check:web -- --dist dist --profile ieee-sri-lanka-section
+npm run check:web -- --url https://example.ieee.lk --profile ieee-master
+```
+
+### Rebuild AI-tool packages
+
+```bash
+npm run build:adapters
+npm run check:adapters
+```
+
+## Verification gates
 
 | Command | What it covers | Needs a browser |
 |---|---|---|
-| `npm run check` | The dash guard (no em or en dash in any tracked or untracked, not ignored file) and the secret guard. | No |
-| `npm test` | Node unit tests: brief, rules, profiles, every piece's templates, skills, site build, deploy config (including the CSP hashes). | No |
-| `npm run test:browser:quick` | Every Playwright spec not tagged `@goldens`, in Chromium, Firefox and WebKit: studio behaviour, the site, the CSP under real headers. Add `-- --project=chromium` for one engine. | Yes |
-| `npx playwright test goldens --project=chromium` | Everything tagged `@goldens`: every catalog entry exported through the studio and compared with its approved PNG, and the export check that every entry's PNG breaks its lines where Chrome does. Chromium only. | Yes |
-| `npm run test:render` | The local renderer end to end against the built studio. | Yes |
-| `npm run build` | The site build (see below). Fails when a derived image is stale. | No |
-| `npm run check:build` | Builds, serves `dist/` and drives the built studio and every site page in Chromium: no failed request, no page error, derived images current. | Yes |
+| `npm run check` | Dash guard (zero em or en dashes across tracked/untracked files) and secret guard. | No |
+| `npm run check:adapters` | Verifies `.claude-plugin/`, `adapters/` and `AGENTS.md` match `skills/*.md` with zero drift. | No |
+| `npm test` | All Node unit tests (engine, rules, documents, slides, PPTX reader, web standards, adapters, site build, CSP hashes). | No |
+| `npm run build` | Builds Vite bundles and pre-renders all 21 pages, gallery, kit bundles and `sitemap.xml` into `dist/`. | No |
+| `npm run check:build` | Drives the built studio and every built page in Chromium with zero errors. | Yes |
+| `npm run check:web -- --dist dist --profile ieee-sri-lanka-section` | Runs the IEEE web compliance checker against `design.ieee.lk` across 375, 650 and 1440 px in light and dark themes. | Yes |
+| `npm run test:browser:quick` | All Playwright specs except `@goldens` across Chromium, Firefox and WebKit. | Yes |
+| `npx playwright test goldens document-goldens deck-goldens --project=chromium` | Compares all 230 approved goldens (92 graphic + 86 document + 52 slide) against fresh renders. | Yes |
+| `npm run test:render` | End-to-end local renderer test against the built studio. | Yes |
 
-CI (`.github/workflows/ci.yml`) runs `check` and `test`, and a browser job that runs `npm run test:browser:quick -- --project=chromium` and `npm run test:render` in Chromium on Linux. Everything tagged `@goldens` is left out of CI: the goldens were made with Windows Chromium, so they run locally only, and the per-entry export check shares their spec and tag, so it is local too (run the goldens command before a change to the export or a template). Firefox and WebKit run locally too. `npm run check:build` is also local.
+## Deploy (`design.ieee.lk`)
 
-`npm run test:browser` runs everything, goldens included. Until every catalog entry is approved the goldens spec fails by design, naming each entry "not yet approved".
-
-## Create with an AI assistant
-
-The site builds a downloadable Markdown skill and a native skill ZIP at
-/kit/ieee-graphics.md and /kit/ieee-graphics.zip. The ZIP contains SKILL.md and the brief schema.
-The [Get the Kit guide](https://design.ieee.lk/get-the-kit/) explains the setup.
-
-Event flyers can take up to six speakers. Their names, roles and affiliations travel in the
-brief. Speaker portraits are optional and stay in the Studio until export.
-
-Validate a link-safe brief and print its Studio URL:
-
-```
-npm run --silent brief -- <brief.json>
-```
-
-Use upload: placeholders in a shared brief. Use real paths only in the separate local render brief.
-
-## Render locally
-
-```
-npm run render -- <brief.json> [--treatment <id>] [--story | --both] [--vector-pdf] [--build]
-```
-
-Renders the brief with the built studio into `output/<date>-<name>/`: one PNG per treatment, the studio's 300 dpi PDF for an A4 poster or certificate, and `options.png`, a sheet of all of them. Image paths in the brief resolve relative to the brief file.
-
-- `--treatment <id>`: one treatment only.
-- `--story`: flyer in story size (1080 x 1920) instead of post (1080 x 1350); `--both` makes both.
-- `--vector-pdf`: also writes `<name>-vector.pdf` with selectable text (print pieces only: poster and certificate; ignored for the others). The renderer prints the studio's own page and refuses to write it if the print page's zoom or fitted sizes differ from the studio's.
-- `--build`: rebuild the studio first (otherwise only when `dist/` is missing or stale).
-
-`npm run render -- --help` prints the same usage.
-
-## Approvals and goldens
-
-Every template and treatment is approved by Sachintha (the Section Editor) at full resolution before its golden is committed.
-
-1. `npm run sheet -- <piece> [--profile <id>]` writes review sheets to `output/review/`: every treatment of every template at native pixels, each tile also alone so it opens at 100 percent.
-2. After the approval, add a row to `docs/approvals.md` by hand, exactly as it was given (`piece | profile | template | treatment | approved on | by`). A row approves one treatment at both of its sizes.
-3. `npm run goldens:update -- <piece>` renders the piece's entries and writes a golden only for an entry with an approval row, and lists the rest as skipped. It never writes an unapproved golden.
-4. `npx playwright test goldens --project=chromium` must pass.
-5. `npm run site:assets` remakes the site's derived images (gallery thumbnails from the approved goldens, the share images, favicon PNGs) and records them in `site/assets/manifest.json`; only what is missing or stale is remade, `-- --all` remakes everything. Commit the result. `npm run build` refuses stale derived images.
-
-## The website
-
-`npm run build` is `node site/build.mjs`: the Vite build of the studio and of the one site script, then the pre-render of every page in `site/` into `dist/` (home, guides, brand pages, gallery with 66 treatments, studio, `404.html`, `sitemap.xml`). It needs no browser. No `sitemap.xml` is committed; the build writes it. Page copy is Markdown with front matter in `site/` (`site/guides/` for guides).
-
-## Deploy
-
-The site is a Cloudflare Worker named `ieee-design` that serves `dist/` as static assets (`wrangler.json`), at the custom domain `design.ieee.lk`. `public/_headers` carries the Content-Security-Policy and the other headers for every path.
-
-Workers Builds (Cloudflare dashboard, the Worker's Build settings) runs:
+`design.ieee.lk` is deployed on Cloudflare Workers Static Assets (`wrangler.json`, worker `ieee-design`, account `ieeeslwebmaster`, zone `ieee.lk`).
 
 - Build command: `npm run build`
 - Deploy command: `npx wrangler deploy`
+- Production branch: `main` (switch from temporary `plan-1` once all v1.0.0 PRs are merged; see `docs/release-v1.0.0.md`).
 
-The production branch is temporarily `plan-1`. Once the Plan 1 pull request is merged, switch it to `main` in the Worker's Build settings.
+Verify a live deployment under its real CSP headers:
 
-Check a live deployment with the same specs that check `dist/` locally:
-
-```
+```bash
 DEPLOY_URL=https://design.ieee.lk npx playwright test deployed
 ```
 
-Skipped when `DEPLOY_URL` is not set. It checks that every response, the 404 page included, carries the CSP of `public/_headers` exactly, and that the studio, every piece's download and every site page load with no policy violation.
+## Licence and trademarks
 
-**After any change to a piece's fit script** (the inline script in `engine/pieces/index.js`, or anything it imports that changes the script's text), the CSP hashes in `public/_headers` change. `npm test` fails in `tests/deploy.test.mjs` and prints the exact `script-src` line; paste it into `public/_headers`.
-
-## Licence
-
-MIT for code and guidance; see `LICENSE` and `NOTICE` (the Section's identifier files and IEEE marks are excluded).
+- **Code and written guidance:** MIT licence (`LICENSE`).
+- **IEEE marks and Sri Lanka Section identifiers:** Excluded from the MIT licence (`NOTICE`). Everything under `engine/profiles/*/identifiers/` and any IEEE trademarks remain the property of IEEE and may be used only as IEEE's brand rules allow. No master IEEE logo files are bundled in this repository.
