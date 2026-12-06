@@ -5,6 +5,7 @@
 
 import { deflateSync, inflateSync } from 'fflate';
 import { PROFILES } from './brief.js';
+import { ACCENT_IDS } from './profiles/ieee-master/accents.js';
 import { parseDocument, serializeDocument, stripCodeFences } from './document.js';
 
 export const SLIDE_LAYOUTS = [
@@ -350,6 +351,9 @@ export function validateDeckShape(deck) {
   if (typeof d.title !== 'string') errors.push('title is required and must be text');
   if (d.body !== undefined && typeof d.body !== 'string') errors.push('body must be text');
   if (d.award !== undefined && typeof d.award !== 'boolean') errors.push('award must be true or false');
+  if (d.palette !== undefined && !ACCENT_IDS.includes(d.palette)) {
+    errors.push(`palette must be one of ${ACCENT_IDS.join(', ')}`);
+  }
 
   for (const key of ['subtitle', 'event', 'date', 'venue', 'unit', 'treatment', 'kicker', 'partnersLabel', 'contact', 'email', 'web', 'titleNotes']) {
     if (d[key] !== undefined && typeof d[key] !== 'string') errors.push(`${key} must be text`);

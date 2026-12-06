@@ -7,7 +7,7 @@ import { MAX_PARTNERS, MAX_SIGNATURES } from '../../engine/rules.js';
 import { DOCUMENT_FIELDS, DOCUMENT_PAPERS } from '../document-facts.js';
 import { usable as ok } from '../slots-model.js';
 import { esc, capitalise } from './html.js';
-import { SECTION } from './brief-form.js';
+import { SECTION, paletteSelectHtml } from './brief-form.js';
 
 const PROFILE_OPTIONS = [
   ['ieee-master', 'IEEE master (any unit)'],
@@ -76,10 +76,12 @@ export function renderDocumentToolbar(root, doc, profile, hooks) {
       </div>`
     : '';
 
+  const paletteField = paletteSelectHtml(profile.id, doc.palette, 'tb-doc-palette');
   root.innerHTML = `<div class="tb-field">
       <label class="field-label" for="tb-profile">Profile</label>
       <select id="tb-profile" class="input">${PROFILE_OPTIONS.map(([id, short]) => `<option value="${id}"${id === profile.id ? ' selected' : ''}>${esc(short)}</option>`).join('')}</select>
     </div>
+    ${paletteField}
     ${paperField}
     ${fontField}
     <div class="tb-actions">
@@ -92,6 +94,7 @@ export function renderDocumentToolbar(root, doc, profile, hooks) {
     <p id="brief-share-status" class="field-hint" role="status"></p>`;
 
   root.querySelector('#tb-profile').addEventListener('change', (e) => hooks.onProfile(e.target.value));
+  root.querySelector('#tb-doc-palette')?.addEventListener('change', (e) => hooks.onPalette?.(e.target.value === 'blue' ? null : e.target.value));
   root.querySelectorAll('input[name="tb-paper"]').forEach((r) => r.addEventListener('change', (e) => hooks.onPaper(e.target.value)));
   root.querySelector('#tb-font')?.addEventListener('change', (e) => hooks.onFont(e.target.value === profile.fonts.heading ? null : e.target.value));
   root.querySelector('[data-share-doc]').addEventListener('click', hooks.onShare);

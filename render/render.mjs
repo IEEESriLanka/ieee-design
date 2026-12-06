@@ -13,6 +13,7 @@ import { ROOT, ensureBuilt, startPreview } from './server.mjs';
 import { fileName } from '../studio/ui/downloads.js';
 import { PIECES, pieceSize, pieceSpec, sizeIds } from '../engine/pieces/registry.js';
 import { parseDocument, markdownImageRefs } from '../engine/document.js';
+import { isDeckMarkdown, parseDeck } from '../engine/deck.js';
 import { documentPaper } from '../engine/documents/registry.js';
 import { createPdfRenderer } from '../scripts/pdf-to-png.mjs';
 
@@ -218,7 +219,8 @@ function sizesFor(piece, opts) {
  */
 export async function renderBrief(briefPath, opts = {}) {
   if (extname(briefPath).toLowerCase() === '.md') {
-    return renderDocument(briefPath, opts);
+    const raw = readFileSync(resolve(briefPath), 'utf8');
+    return isDeckMarkdown(raw) ? renderDeck(briefPath, opts) : renderDocument(briefPath, opts);
   }
   const log = opts.log ?? (() => {});
   const path = resolve(briefPath);
@@ -508,6 +510,216 @@ export async function renderDocument(docPath, opts = {}) {
       } finally {
         await page.close();
       }
+    }
+  } finally {
+    await pdfRenderer?.close();
+    if (ownsBrowser) await browser?.close().catch(() => {});
+    await preview?.close().catch(() => {});
+  }
+
+  if (!written.length) {
+    throw new Error(`nothing could be written for ${path}:\n  ${skipped.join('\n  ')}`);
+  }
+  if (!opts.skipContactSheet && sheetRows.length) {
+    const options = join(dir, 'options.png');
+    writeFileSync(options, contactSheet(sheetRows));
+    log(`Wrote ${options}`);
+    return [...written, options];
+  }
+  return written;
+}
+
+// ------------------------------------------------------------------ slide decks (PPTX + 16:9 vector PDF)
+
+function readMarkdownDeck(deckPath) {
+  let text;
+  try {
+    text = readFileSync(deckPath, 'utf8');
+  } catch (e) {
+    throw new Error(`cannot read the slide deck ${deckPath}: ${e.code === 'ENOENT' ? 'no such file' : e.message}`);
+  }
+  const parsed = parseDeck(text);
+  if (!parsed.ok) {
+    throw new Error(`the slide deck ${deckPath} has invalid front matter: ${parsed.errors.join('; ')}`);
+  }
+  return parsed.deck;
+}
+
+/** Collects every file-based image referenced by a Markdown slide deck. */
+export function loadDeckImages(deck, deckPath, log = () => {}) {
+  const jobs = [];
+  const add = (slot, field, ref) => {
+    if (ref !== undefined && ref !== null) jobs.push({ slot, field, ref });
+  };
+  add('logo', 'logo', deck.logo);
+  if (Array.isArray(deck.logos)) deck.logos.forEach((l, i) => add(`logos[${i}]`, `logos[${i}]`, l));
+  add('qr', 'qr', deck.qr);
+  if (deck.images && typeof deck.images === 'object') {
+    for (const [k, v] of Object.entries(deck.images)) add(`images.${k}`, `images.${k}`, v);
+  }
+  if (Array.isArray(deck.speakers)) {
+    deck.speakers.forEach((s, i) => add(`speakers[${i}]`, `speakers[${i}].photo`, s?.photo));
+  }
+  if (Array.isArray(deck.partners)) {
+    deck.partners.forEach((p, i) => add(`partners[${i}]`, `partners[${i}]`, p));
+  }
+  (deck.slides ?? []).forEach((s, si) => {
+    const imgSrc = srcOf(s?.image);
+    if (typeof imgSrc === 'string' && imgSrc && !imgSrc.startsWith('slot:')) {
+      add(`slides[${si}].image`, `slides[${si}].image`, s.image);
+    }
+    if (Array.isArray(s?.people)) {
+      s.people.forEach((p, pi) => {
+        if (p?.photo) add(`slides[${si}].people[${pi}]`, `slides[${si}].people[${pi}].photo`, p.photo);
+      });
+    }
+  });
+
+  const files = [];
+  for (const { slot, field, ref } of jobs) {
+    const src = srcOf(ref);
+    if (typeof src !== 'string' || !src) continue;
+    if (src.startsWith('upload:')) {
+      log(`Left as a placeholder: ${field} (${src.slice(7).trim() || 'no label'}); a theme that needs it cannot be written.`);
+      continue;
+    }
+    const filePath = resolve(dirname(deckPath), src);
+    let bytes;
+    try {
+      bytes = readFileSync(filePath);
+    } catch (e) {
+      throw new Error(`image file not found for deck field "${field}": ${filePath}${e.code === 'ENOENT' ? '' : ` (${e.message})`}`);
+    }
+    files.push({ slot, field, name: basename(filePath), type: MIME[extname(filePath).toLowerCase()] ?? '', base64: bytes.toString('base64') });
+  }
+  return files;
+}
+
+/** Opens the built studio in Decks mode, loads front matter + slides + images. */
+async function openDeckStudio(browser, origin, deck, images, log) {
+  const page = await browser.newPage();
+  await page.goto(`${origin}/studio/`);
+  await page.waitForFunction(() => Boolean(window.__studio), null, { timeout: STUDIO_TIMEOUT_MS });
+  await page.evaluate((dk) => window.__studio.loadDeck(dk), deck);
+  for (const img of images) {
+    await page.evaluate(async ({ slot, name, type, base64 }) => {
+      const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+      await window.__studio.setImage(slot, new File([bytes], name, { type }));
+    }, img);
+    if (!img.slot.startsWith('logo')) continue;
+    const confirmed = await page.evaluate(async (s) => {
+      const button = document.querySelector(`button[data-confirm-logo="${CSS.escape(s)}"]`);
+      if (!button) return false;
+      button.click();
+      await window.__studio.ready();
+      return true;
+    }, img.slot);
+    if (confirmed) {
+      log(`Logo ${img.name} (${img.field}): confirmed guessed ground. To choose, set ground: light or dark in front matter.`);
+    }
+  }
+  await page.evaluate(() => window.__studio.ready());
+  return page;
+}
+
+async function downloadPptxBytes(page, id) {
+  const base64 = await page.evaluate(async (t) => {
+    const blob = await window.__studio.downloadPptx(t);
+    const url = await new Promise((done, fail) => {
+      const r = new FileReader();
+      r.onload = () => done(r.result);
+      r.onerror = () => fail(r.error);
+      r.readAsDataURL(blob);
+    });
+    return url.slice(url.indexOf(',') + 1);
+  }, id);
+  return Buffer.from(base64, 'base64');
+}
+
+async function vectorDeckPdf({ page, id, path }) {
+  const printed = await page.evaluate((t) => window.__studio.printDocument(t), id);
+  const url = `${new URL(page.url()).origin}/__print/deck-${encodeURIComponent(id)}.html`;
+  const print = await page.context().browser().newPage();
+  try {
+    await print.route(url, (r) => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: printed.html }));
+    await print.goto(url);
+    await print.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.all(Array.from(document.images).map((img) => (img.decode ? img.decode().catch(() => {}) : Promise.resolve())));
+    });
+    await print.pdf({ path, preferCSSPageSize: true, margin: { top: 0, right: 0, bottom: 0, left: 0 }, printBackground: true });
+    return { slideCount: printed.slideCount };
+  } finally {
+    await print.close();
+  }
+}
+
+/**
+ * Renders a Markdown slide deck (.md with deck: true) into editable .pptx and 16:9 vector .pdf
+ * files through the built studio.
+ */
+export async function renderDeck(deckPath, opts = {}) {
+  const log = opts.log ?? (() => {});
+  const path = resolve(deckPath);
+  const deck = readMarkdownDeck(path);
+  const images = loadDeckImages(deck, path, log);
+
+  const deckSlug = slug(deck.title || basename(path, '.md')) || 'deck';
+  const dir = join(resolve(opts.outDir ?? join(ROOT, 'output')), `${opts.date ?? today()}-${deckSlug}`);
+  const written = [];
+  const sheetRows = [];
+  const skipped = [];
+
+  let preview = null;
+  let browser = opts.browser ?? null;
+  const ownsBrowser = !browser;
+  let pdfRenderer = null;
+
+  try {
+    if (!opts.origin) {
+      await ensureBuilt({ force: Boolean(opts.build), log });
+      preview = await startPreview();
+    }
+    const origin = opts.origin ?? preview.origin;
+    if (!browser) browser = await chromium.launch();
+    if (!opts.skipContactSheet) pdfRenderer = await createPdfRenderer(browser);
+
+    const page = await openDeckStudio(browser, origin, deck, images, log);
+    try {
+      const ids = await page.evaluate(() => window.__studio.treatments());
+      if (opts.treatment && !ids.includes(opts.treatment)) {
+        throw new Error(`no theme "${opts.treatment}" for this slide deck; use one of: ${ids.join(', ')}`);
+      }
+      const { refusals, warnings, treatments } = await page.evaluate(() => window.__studio.state());
+      for (const w of warnings) log(`Worth a look: ${w}`);
+      const row = [];
+      for (const t of treatments.filter((x) => !opts.treatment || x.id === opts.treatment)) {
+        if (!t.downloadable) {
+          const why = [...refusals, ...t.reasons, ...t.problems].join('; ');
+          skipped.push(`${t.id}: ${why}`);
+          log(`Skipped ${t.id}: ${why}`);
+          continue;
+        }
+        mkdirSync(dir, { recursive: true });
+        const stem = `${deck.profile}-${deckSlug}-${t.id}`;
+        const pptxFile = join(dir, `${stem}.pptx`);
+        writeFileSync(pptxFile, await downloadPptxBytes(page, t.id));
+        written.push(pptxFile);
+        log(`Wrote ${pptxFile}`);
+
+        const pdfFile = join(dir, `${stem}.pdf`);
+        await vectorDeckPdf({ page, id: t.id, path: pdfFile });
+        written.push(pdfFile);
+        log(`Wrote ${pdfFile}`);
+
+        if (pdfRenderer) {
+          const slidePngs = await pdfRenderer.render(readFileSync(pdfFile), { dpi: 96 });
+          if (slidePngs[0]) row.push({ png: slidePngs[0], title: t.title, id: t.id });
+        }
+      }
+      if (row.length) sheetRows.push(row);
+    } finally {
+      await page.close();
     }
   } finally {
     await pdfRenderer?.close();

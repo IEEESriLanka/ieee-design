@@ -7,14 +7,14 @@ export const slides = [
     id: 'editorial',
     title: 'Section editorial',
     ground: 'light',
-    coverGround: 'dark',
-    note: 'Deep Section Navy cover and dividers with gold rule over pale Section wash content slides and white hairline cards.',
+    coverGround: 'light',
+    note: 'Pale Section wash cover anchored by a deep Section Navy band, crisp editorial content slides, Section Navy dividers with gold rules and arched ExCom portrait frames.',
   },
   {
     id: 'navy',
     title: 'Section navy',
     ground: 'dark',
     coverGround: 'dark',
-    note: 'Full-deck Section Navy theme for auditoriums, with opaque blue blooms, gold accent rules and ExCom-gradient speaker cards.',
+    note: 'Full-deck deep Section Navy theme lit by opaque blue blooms, gold accent rules and arched ExCom-gradient speaker portraits.',
   },
 ];

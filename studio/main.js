@@ -512,10 +512,17 @@ function refreshChrome() {
         d.profile = id;
         const next = getProfile(id);
         if (d.font !== undefined && !next.fonts.allowed.includes(d.font)) delete d.font;
+        if (id !== 'ieee-master') delete d.palette;
         if (d.treatment !== undefined && !next.documents?.[d.document]?.some((t) => t.id === d.treatment)) delete d.treatment;
         docSlots.setDoc(d, next);
         docUploads.render();
         refreshChrome();
+        writeLink();
+        schedule(0);
+      },
+      onPalette: (palette) => {
+        if (palette) d.palette = palette;
+        else delete d.palette;
         writeLink();
         schedule(0);
       },
@@ -561,9 +568,16 @@ function refreshChrome() {
         dk.profile = id;
         const next = getProfile(id);
         if (dk.treatment !== undefined && !next.slides?.some((t) => t.id === dk.treatment)) delete dk.treatment;
+        if (id !== 'ieee-master') delete dk.palette;
         deckSlots.setDeck(dk, next);
         deckUploads.render();
         refreshChrome();
+        writeLink();
+        schedule(0);
+      },
+      onPalette: (palette) => {
+        if (palette) dk.palette = palette;
+        else delete dk.palette;
         writeLink();
         schedule(0);
       },
@@ -606,10 +620,17 @@ function refreshChrome() {
       b.profile = id;
       const next = getProfile(id);
       if (b.font !== undefined && !next.fonts.allowed.includes(b.font)) delete b.font;
+      if (id !== 'ieee-master') delete b.palette;
       if (b.treatment !== undefined && !next.treatments[b.piece]?.[b.template]?.some((t) => t.id === b.treatment)) delete b.treatment;
       slots.setBrief(b, next);
       uploads.render();
       refreshChrome();
+      writeLink();
+      schedule(0);
+    },
+    onPalette: (palette) => {
+      if (palette) b.palette = palette;
+      else delete b.palette;
       writeLink();
       schedule(0);
     },
@@ -976,6 +997,7 @@ async function downloadPptx(id) {
   const media = await resolveDeckMediaForPptx(scenes);
   const bytes = buildPptx(scenes, {
     profile: profile(),
+    palette: state.deck.palette,
     title: state.deck.title || 'IEEE Presentation',
     author: state.deck.unit || profile().name,
     media,

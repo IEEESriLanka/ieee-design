@@ -5,6 +5,7 @@
 
 import { deflateSync, inflateSync } from 'fflate';
 import { PROFILES } from './brief.js';
+import { ACCENT_IDS } from './profiles/ieee-master/accents.js';
 
 export const DOCUMENT_TYPES = ['letter', 'guide', 'report', 'programme', 'proposal'];
 export const PAPER_SIZES = ['a4', 'a5'];
@@ -358,6 +359,9 @@ export function validateDocumentShape(doc) {
   if (d.treatment !== undefined && typeof d.treatment !== 'string') errors.push('treatment must be text');
   if (d.font !== undefined && typeof d.font !== 'string') errors.push('font must be text');
   if (d.award !== undefined && typeof d.award !== 'boolean') errors.push('award must be true or false');
+  if (d.palette !== undefined && !ACCENT_IDS.includes(d.palette)) {
+    errors.push(`palette must be one of ${ACCENT_IDS.join(', ')}`);
+  }
 
   if (d.paper !== undefined) {
     if (!PAPER_SIZES.includes(d.paper)) errors.push(`paper must be one of ${PAPER_SIZES.join(', ')}`);

@@ -11,7 +11,9 @@ import { fileURLToPath } from 'node:url';
 import { availableTreatments } from '../engine/pieces/index.js';
 import { PIECE_IDS, sizeIds } from '../engine/pieces/registry.js';
 import { parseDocument } from '../engine/document.js';
+import { parseDeck } from '../engine/deck.js';
 import { availableDocumentTreatments, hasDocumentBuilder } from '../engine/documents/index.js';
+import { availableDeckTreatments } from '../engine/slides/index.js';
 import { DOCUMENTS, paperIds } from '../engine/documents/registry.js';
 import { treatmentTitle } from '../studio/ui/previews.js';
 
@@ -164,6 +166,64 @@ export function documentGoldens(entry) {
   const prefix = `${entry.goldenStem}-p`;
   return readdirSync(entry.goldenDir)
     .filter((n) => n.startsWith(prefix) && /^p\d{2}\.png$/.test(n.slice(entry.goldenStem.length + 1)))
+    .sort()
+    .map((n) => join(entry.goldenDir, n));
+}
+
+/**
+ * Slide deck catalog: every deck-*.md sample across profiles and available deck themes.
+ * Entry key: deck/<profile>/<sample>-<treatment>
+ * Slide goldens: tests/goldens/deck/<profile>/<sample>-<treatment>-sNN.png
+ * @param {{profile?: string}} [filter]
+ */
+export function loadDeckCatalog({ profile } = {}) {
+  const entries = [];
+  for (const prof of sampleProfiles().filter((x) => !profile || x === profile)) {
+    const dir = join(SAMPLES, prof);
+    const files = readdirSync(dir)
+      .filter((n) => n.startsWith('deck-') && n.endsWith('.md'))
+      .sort();
+    for (const file of files) {
+      const deckFile = join(dir, file);
+      const parsed = parseDeck(readFileSync(deckFile, 'utf8'));
+      if (!parsed.ok) throw new Error(`catalog: invalid deck sample ${deckFile}: ${parsed.errors.join('; ')}`);
+      const deck = parsed.deck;
+      const sample = file.slice('deck-'.length, -'.md'.length);
+      const logos = (Array.isArray(deck.logos) ? deck.logos : deck.logo ? [deck.logo] : [])
+        .map((l) => ({ src: l?.src ?? l, ground: l?.ground, confirmed: true }));
+      const treatments = availableDeckTreatments(deck, prof, logos).filter((t) => t.ok);
+      for (const t of treatments) {
+        const stem = `${sample}-${t.id}`;
+        const goldenDir = join(GOLDENS, 'deck', prof);
+        entries.push({
+          key: `deck/${prof}/${stem}`,
+          piece: 'deck',
+          profile: prof,
+          template: sample,
+          treatment: t.id,
+          title: t.title || treatmentTitle(t.id),
+          note: t.note,
+          size: '16x9',
+          sample,
+          deckFile,
+          slideCount: deck.slides.length,
+          goldenDir,
+          goldenStem: stem,
+          golden: join(goldenDir, `${stem}-s01.png`),
+          goldenForSlide: (slideNumber) => join(goldenDir, `${stem}-s${String(slideNumber).padStart(2, '0')}.png`),
+        });
+      }
+    }
+  }
+  return entries;
+}
+
+/** Sorted existing slide golden files for a deck catalog entry. */
+export function deckGoldens(entry) {
+  if (!existsSync(entry.goldenDir)) return [];
+  const prefix = `${entry.goldenStem}-s`;
+  return readdirSync(entry.goldenDir)
+    .filter((n) => n.startsWith(prefix) && /^s\d{2}\.png$/.test(n.slice(entry.goldenStem.length + 1)))
     .sort()
     .map((n) => join(entry.goldenDir, n));
 }

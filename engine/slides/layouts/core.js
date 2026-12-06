@@ -1,303 +1,307 @@
-// Core 7 slide layouts (Spec 7.9):
+// Core 7 presentation slide layouts modeled directly on the official IEEE Corporate
+// Presentation Templates (brand-experience.ieee.org/templates/ieee-powerpoint-templates/):
 // title, agenda, section, bullets, two-column, image-text, closing.
-// Plain ES module, pure SlideScene box-model output, no Node APIs.
+// Adapts automatically to any IEEE Chapter or Affinity Group colour palette (blue, teal,
+// purple, green, orange, red) in ieee-master, and official Section Navy/Gold in Section.
+// Plain ES module, 100% opaque colours, zero rgba/opacity/blur/shadow, no Node APIs.
 
-import { CONTENT_WIDTH, SAFE_MARGIN, SLIDE_HEIGHT, SLIDE_WIDTH } from '../registry.js';
-import { innerChrome, resolveImageSlot, resolveLogoBox, slideTheme } from './shared.js';
+import {
+  CONTENT_WIDTH,
+  FOOTER_HEIGHT,
+  SAFE_MARGIN,
+  SLIDE_HEIGHT,
+  SLIDE_WIDTH,
+} from '../registry.js';
+import {
+  innerChrome,
+  masterDarkRings,
+  resolveCoverMosaicImages,
+  resolveImageSlot,
+  resolveLogoBox,
+  slideTheme,
+} from './shared.js';
 
-/** 1. Title slide (full identifier top-left, big display title, event/date/venue metadata). */
-export function buildTitleSlide(slide, ctx) {
-  const th = slideTheme(ctx.profile, ctx.treatment, { forceDark: true });
+/** Renders the right-hand asymmetric 3/4-tile rounded bento mosaic from official slide1.png. */
+function buildCoverMosaic(ctx, th) {
+  const photos = resolveCoverMosaicImages(ctx);
   const boxes = [];
+  const tiles = [
+    { x: 1068, y: 56, w: 796, h: 432 }, // Top wide landscape hero
+    { x: 1068, y: 512, w: 386, h: 446 }, // Bottom-left tall portrait tile
+    { x: 1478, y: 512, w: 386, h: 211 }, // Bottom-right upper landscape tile
+    { x: 1478, y: 747, w: 386, h: 211 }, // Bottom-right lower landscape tile
+  ];
 
-  // Top accent bar + left vertical architectural stripe
-  boxes.push({ kind: 'rect', x: 0, y: 0, w: SLIDE_WIDTH, h: 8, fill: th.accent });
-  boxes.push({ kind: 'rect', x: 0, y: 8, w: 14, h: SLIDE_HEIGHT - 8, fill: th.isSection ? '#00629B' : '#00B5E2' });
+  tiles.forEach((t, idx) => {
+    const p = photos[idx];
+    if (p?.src) {
+      boxes.push({
+        kind: 'image',
+        role: `cover-mosaic-${idx + 1}`,
+        x: t.x,
+        y: t.y,
+        w: t.w,
+        h: t.h,
+        src: p.src,
+        alt: p.alt || '',
+        fit: 'cover',
+        radius: 20,
+      });
+    } else {
+      // Clean geometric IEEE architectural tiles when fewer than 4 cover photos are provided
+      const fill = idx === 0
+        ? th.deepPanel
+        : idx === 1
+          ? (th.isSection ? '#05223E' : th.surfaceDark ?? th.deepPanel)
+          : idx === 2
+            ? th.hairline
+            : (th.isSection ? '#0B4F8A' : th.deepPanel);
+      boxes.push({ kind: 'rect', x: t.x, y: t.y, w: t.w, h: t.h, fill, radius: 20 });
+      if (idx === 0) {
+        boxes.push({ kind: 'rect', shape: 'circle', x: t.x + 480, y: t.y - 60, w: 380, h: 380, fill: 'none', stroke: th.hairline, strokeWidth: 4 });
+        boxes.push({ kind: 'rect', shape: 'circle', x: t.x + 540, y: t.y, w: 260, h: 260, fill: 'none', stroke: th.onDark, strokeWidth: 3 });
+      } else if (idx === 1) {
+        boxes.push({ kind: 'rect', x: t.x + 36, y: t.y + 36, w: 72, h: 6, fill: th.hairline, radius: 3 });
+        boxes.push({
+          kind: 'text',
+          role: 'mosaic-badge',
+          x: t.x + 36,
+          y: t.y + t.h - 116,
+          w: t.w - 72,
+          h: 80,
+          text: ctx.deck?.date || ctx.deck?.unit || 'IEEE',
+          fontSize: 24,
+          fontWeight: 600,
+          color: '#FFFFFF',
+          lineHeight: 1.25,
+          checkFit: false,
+        });
+      }
+    }
+  });
+  return boxes;
+}
 
-  // Full identifier lockup top-left (Spec 7.9: identifier on the title slide)
-  boxes.push(resolveLogoBox(ctx, 'dark', { x: SAFE_MARGIN, y: 68, w: 420, h: 66 }));
-
-  // Event / unit badge top-right
-  const topRight = ctx.deck?.event || ctx.deck?.unit || '';
-  if (topRight) {
-    boxes.push({
+/** Shared official IEEE Corporate bottom footer inside the outer brand mat (used by title, section, closing). */
+function matFooter(ctx, th, hairX, label) {
+  const isCover = ctx.index === 0;
+  const pageText = isCover
+    ? '01'
+    : `${String(ctx.index + 1).padStart(2, '0')} / ${String(ctx.total).padStart(2, '0')}`;
+  const boxes = [
+    {
       kind: 'text',
-      role: 'event',
-      x: 920,
-      y: 78,
-      w: SLIDE_WIDTH - SAFE_MARGIN - 920,
-      h: 46,
-      text: topRight,
-      fontSize: 24,
-      fontWeight: 600,
-      color: th.muted,
-      align: 'right',
+      role: 'slide-number',
+      x: 56,
+      y: 1004,
+      w: 140,
+      h: 36,
+      text: pageText,
+      fontSize: 22,
+      fontWeight: 700,
+      color: '#FFFFFF',
       valign: 'middle',
-      maxLines: 2,
-    });
+      checkFit: false,
+    },
+    {
+      kind: 'text',
+      role: isCover ? 'cover-footer' : 'footer-title',
+      x: hairX + 28,
+      y: 1004,
+      w: isCover ? SLIDE_WIDTH - hairX - 84 : SLIDE_WIDTH - hairX - 340,
+      h: 36,
+      text: label,
+      fontSize: 20,
+      fontWeight: 400,
+      color: '#FFFFFF',
+      valign: 'middle',
+      checkFit: false,
+    },
+  ];
+  if (!isCover) {
+    const isCleanMaster = !th.isSection && !th.dark;
+    boxes.push(...resolveLogoBox(ctx, 'dark', {
+      x: SLIDE_WIDTH - 56 - 230,
+      y: 1004,
+      w: 230,
+      h: 34,
+      small: true,
+      allowLightBadge: isCleanMaster,
+    }));
   }
+  return boxes;
+}
 
-  // Accent bar above title
-  boxes.push({ kind: 'rect', x: SAFE_MARGIN, y: 266, w: 120, h: 6, fill: th.accent, radius: 3 });
+/** 1. Cover / title slide: official IEEE Corporate frame-in-frame design (slide1.png / slide1teal.png)
+ *  with outer brand mat, rounded deep left content card, piercing vertical hairline rule,
+ *  asymmetric rounded photo mosaic on right, and official bottom footer strip. */
+export function buildTitleSlide(slide, ctx) {
+  const th = slideTheme(ctx.profile, ctx.treatment, { palette: ctx.deck?.palette });
+  const boxes = [];
+  const matBg = th.dark ? th.deepPanel : th.matBg;
+  const cardBg = th.dark ? th.surface : th.deepPanel;
+  const isCleanMaster = !th.isSection && !th.dark;
 
-  if (slide.kicker || ctx.deck?.kicker) {
+  // Left rounded deep architectural panel (exact slide1.png proportions: 54% width)
+  boxes.push({
+    kind: 'rect',
+    x: 56,
+    y: 56,
+    w: 984,
+    h: 902,
+    fill: cardBg,
+    radius: 22,
+  });
+
+  // Signature piercing vertical hairline rule (top edge into card + bottom of card through footer)
+  const hairX = 516;
+  boxes.push({ kind: 'rect', x: hairX, y: 0, w: 3, h: 152, fill: th.hairline });
+  boxes.push({ kind: 'rect', x: hairX, y: 890, w: 3, h: 190, fill: th.hairline });
+
+  // Unit logo / Section identifier top-left inside the deep panel
+  boxes.push(...resolveLogoBox(ctx, 'dark', {
+    x: 114,
+    y: 112,
+    w: 356,
+    h: 68,
+    allowLightBadge: isCleanMaster,
+  }));
+
+  // Kicker / unit tag above title if provided
+  const kicker = slide.kicker || (!th.isSection ? ctx.deck?.unit : '') || '';
+  if (kicker) {
     boxes.push({
       kind: 'text',
       role: 'kicker',
-      x: SAFE_MARGIN,
-      y: 292,
-      w: 1560,
+      x: 114,
+      y: 252,
+      w: 868,
       h: 36,
-      text: slide.kicker || ctx.deck.kicker,
-      fontSize: 22,
+      text: kicker,
+      fontSize: 21,
       fontWeight: 700,
-      color: th.accent,
+      color: th.onDark,
       letterSpacing: 2.2,
       uppercase: true,
       maxLines: 1,
     });
   }
 
-  const titleTop = (slide.kicker || ctx.deck?.kicker) ? 344 : 298;
+  // Official IEEE Corporate airy Light/Regular display title (exact slide1.png typographic contrast!)
   boxes.push({
     kind: 'text',
     role: 'title',
-    x: SAFE_MARGIN,
-    y: titleTop,
-    w: 1620,
-    h: 276,
-    text: slide.title || ctx.deck?.title || '',
-    fontSize: 74,
-    fontWeight: 700,
+    x: 114,
+    y: kicker ? 302 : 276,
+    w: 868,
+    h: 280,
+    text: slide.title || ctx.deck?.title || 'Presentation Title',
+    fontSize: 72,
+    fontWeight: 300,
     fontFamily: 'heading',
-    color: th.ink,
+    color: '#FFFFFF',
     lineHeight: 1.12,
     maxLines: 3,
   });
 
-  const subtitle = slide.subtitle || ctx.deck?.subtitle || '';
+  const subtitle = slide.subtitle || ctx.deck?.subtitle || (slide.paragraphs ?? []).join(' ');
   if (subtitle) {
     boxes.push({
       kind: 'text',
       role: 'subtitle',
-      x: SAFE_MARGIN,
-      y: titleTop + 286,
-      w: 1460,
-      h: 110,
+      x: 114,
+      y: 604,
+      w: 868,
+      h: 112,
       text: subtitle,
-      fontSize: 32,
+      fontSize: 30,
       fontWeight: 400,
-      color: th.muted,
-      lineHeight: 1.35,
-      maxLines: 2,
+      color: th.onDark,
+      lineHeight: 1.34,
+      maxLines: 3,
     });
   }
 
-  // Footer metadata card (date, venue, unit/speaker)
-  const metaParts = [ctx.deck?.date, ctx.deck?.venue, ctx.deck?.unit].filter(Boolean);
-  const footY = 890;
-  boxes.push({ kind: 'line', x: SAFE_MARGIN, y: footY, w: CONTENT_WIDTH, h: 2, stroke: th.hair });
+  // Bold compact third-line metadata (Date · Venue)
+  const metaParts = [ctx.deck?.date, ctx.deck?.venue].filter(Boolean);
   if (metaParts.length) {
     boxes.push({
       kind: 'text',
-      role: 'metadata',
-      x: SAFE_MARGIN,
-      y: footY + 26,
-      w: 1440,
-      h: 64,
-      text: metaParts.join('   ·   '),
+      role: 'cover-meta',
+      x: 114,
+      y: 744,
+      w: 868,
+      h: 88,
+      text: metaParts.join('  ·  '),
       fontSize: 24,
-      fontWeight: 600,
-      color: th.muted,
-      valign: 'middle',
+      fontWeight: 700,
+      color: '#FFFFFF',
+      lineHeight: 1.35,
       maxLines: 2,
+      checkFit: false,
     });
   }
-  boxes.push({
-    kind: 'text',
-    role: 'slide-count',
-    x: SLIDE_WIDTH - SAFE_MARGIN - 200,
-    y: footY + 26,
-    w: 200,
-    h: 64,
-    text: `${ctx.total} ${ctx.total === 1 ? 'slide' : 'slides'}`,
-    fontSize: 22,
-    fontWeight: 700,
-    color: th.accent,
-    align: 'right',
-    valign: 'middle',
-    checkFit: false,
-  });
+
+  // Right asymmetric 3/4-tile rounded bento mosaic (exact slide1.png layout)
+  boxes.push(...buildCoverMosaic(ctx, th));
+
+  // Bottom footer bar inside the mat (slide number left | piercing hairline | event/IEEE statement right)
+  const bottomLine = [
+    ctx.deck?.event || ctx.deck?.unit || ctx.profile.name,
+    `${ctx.total} ${ctx.total === 1 ? 'slide' : 'slides'}`,
+  ].filter(Boolean).join('  ·  ');
+  boxes.push(...matFooter(ctx, th, hairX, bottomLine));
 
   return {
-    ground: 'dark',
-    backgroundColor: th.ground,
-    backgroundCss: th.groundCss,
+    ground: isCleanMaster ? 'light' : 'dark',
+    backgroundColor: matBg,
+    backgroundCss: th.dark ? th.groundCss : matBg,
     boxes,
   };
 }
 
-/** 2. Agenda slide (up to 6 numbered cards in 1 or 2 columns). */
+/** 2. Agenda slide: official IEEE Corporate asymmetric split panel + clean open numbered right list. */
 export function buildAgendaSlide(slide, ctx) {
-  const th = slideTheme(ctx.profile, ctx.treatment);
-  const boxes = [...innerChrome(slide, ctx, th)];
-  const items = (slide.items?.length ? slide.items : (slide.bullets ?? []).map((t) => ({ label: '', text: t, detail: '' }))).slice(0, 6);
+  const th = slideTheme(ctx.profile, ctx.treatment, { palette: ctx.deck?.palette });
+  const splitW = 636;
+  const contentH = SLIDE_HEIGHT - FOOTER_HEIGHT;
+  const boxes = [];
 
-  const twoCols = items.length > 4;
-  const cols = twoCols ? 2 : 1;
-  const rows = Math.ceil(items.length / cols) || 1;
-  const gapX = 36;
-  const gapY = 24;
-  const topY = 216;
-  const availH = 768;
-  const cardW = twoCols ? Math.floor((CONTENT_WIDTH - gapX) / 2) : CONTENT_WIDTH;
-  const cardH = Math.min(168, Math.floor((availH - gapY * (rows - 1)) / rows));
-
-  items.forEach((item, idx) => {
-    const col = twoCols ? Math.floor(idx / rows) : 0;
-    const row = twoCols ? idx % rows : idx;
-    const cx = SAFE_MARGIN + col * (cardW + gapX);
-    const cy = topY + row * (cardH + gapY);
-
-    boxes.push({ kind: 'rect', x: cx, y: cy, w: cardW, h: cardH, fill: th.card, stroke: th.cardBorder, strokeWidth: 2, radius: 14 });
-    boxes.push({ kind: 'rect', x: cx, y: cy, w: 10, h: cardH, fill: th.accent, radius: 4 });
-
-    // Number badge
-    const badgeSize = 60;
-    const badgeY = cy + Math.round((cardH - badgeSize) / 2);
-    boxes.push({ kind: 'rect', x: cx + 28, y: badgeY, w: badgeSize, h: badgeSize, fill: th.pillBg, radius: 12 });
-    boxes.push({
-      kind: 'text',
-      role: `agenda-num-${idx + 1}`,
-      x: cx + 28,
-      y: badgeY,
-      w: badgeSize,
-      h: badgeSize,
-      text: String(idx + 1).padStart(2, '0'),
-      fontSize: 24,
-      fontWeight: 700,
-      color: th.pillInk,
-      align: 'center',
-      valign: 'middle',
-      checkFit: false,
-    });
-
-    const textX = cx + 112;
-    const textW = cardW - 144;
-    if (item.label) {
-      boxes.push({
-        kind: 'text',
-        role: `agenda-label-${idx + 1}`,
-        x: textX,
-        y: cy + 20,
-        w: textW,
-        h: 30,
-        text: item.label,
-        fontSize: 20,
-        fontWeight: 700,
-        color: th.accent,
-        maxLines: 1,
-      });
-      boxes.push({
-        kind: 'text',
-        role: `agenda-text-${idx + 1}`,
-        x: textX,
-        y: cy + 54,
-        w: textW,
-        h: cardH - 68,
-        text: item.detail ? `${item.text} - ${item.detail}` : item.text,
-        fontSize: twoCols ? 25 : 28,
-        fontWeight: 600,
-        color: th.ink,
-        lineHeight: 1.25,
-        maxLines: 2,
-      });
-    } else {
-      boxes.push({
-        kind: 'text',
-        role: `agenda-text-${idx + 1}`,
-        x: textX,
-        y: cy + 16,
-        w: textW,
-        h: cardH - 32,
-        text: item.text,
-        fontSize: twoCols ? 26 : 30,
-        fontWeight: 600,
-        color: th.ink,
-        valign: 'middle',
-        lineHeight: 1.25,
-        maxLines: 2,
-      });
-    }
-  });
-
-  return {
-    ground: th.dark ? 'dark' : 'light',
-    backgroundColor: th.ground,
-    backgroundCss: th.groundCss,
-    boxes,
-  };
-}
-
-/** 3. Section divider slide (always dramatic dark ground, big chapter numeral, accent bar). */
-export function buildSectionSlide(slide, ctx) {
-  const th = slideTheme(ctx.profile, ctx.treatment, { forceDark: true });
-  const boxes = [...innerChrome(slide, ctx, th, { hideHeader: true })];
-
-  // Giant chapter numeral
-  if (slide.number) {
-    boxes.push({
-      kind: 'text',
-      role: 'section-number',
-      x: SAFE_MARGIN,
-      y: 180,
-      w: 420,
-      h: 150,
-      text: String(slide.number),
-      fontSize: 124,
-      fontWeight: 700,
-      fontFamily: 'heading',
-      color: th.accent,
-      lineHeight: 1.0,
-      checkFit: false,
-    });
-  }
-
-  const ruleY = slide.number ? 356 : 310;
-  boxes.push({ kind: 'rect', x: SAFE_MARGIN, y: ruleY, w: 128, h: 6, fill: th.accent, radius: 3 });
+  // Left architectural panel in the unit's deep brand colour + piercing vertical hairline
+  boxes.push({ kind: 'rect', x: 0, y: 0, w: splitW, h: contentH, fill: th.deepPanel });
+  boxes.push({ kind: 'rect', x: splitW - 6, y: 0, w: 6, h: contentH, fill: th.hairline });
+  boxes.push({ kind: 'rect', x: 460, y: 0, w: 3, h: 140, fill: th.hairline });
 
   if (slide.kicker) {
     boxes.push({
       kind: 'text',
       role: 'kicker',
       x: SAFE_MARGIN,
-      y: ruleY + 28,
-      w: 1560,
-      h: 36,
+      y: 252,
+      w: splitW - SAFE_MARGIN * 1.6,
+      h: 34,
       text: slide.kicker,
-      fontSize: 22,
+      fontSize: 21,
       fontWeight: 700,
-      color: th.accentAlt,
-      letterSpacing: 2,
+      color: th.onDark,
+      letterSpacing: 2.6,
       uppercase: true,
       maxLines: 1,
     });
   }
-
-  const titleY = slide.kicker ? ruleY + 76 : ruleY + 34;
   boxes.push({
     kind: 'text',
     role: 'title',
     x: SAFE_MARGIN,
-    y: titleY,
-    w: 1620,
-    h: 220,
-    text: slide.title ?? '',
-    fontSize: 68,
-    fontWeight: 700,
+    y: 306,
+    w: splitW - SAFE_MARGIN * 1.6,
+    h: 224,
+    text: slide.title || 'Agenda',
+    fontSize: 64,
+    fontWeight: 300,
     fontFamily: 'heading',
-    color: th.ink,
-    lineHeight: 1.14,
+    color: '#FFFFFF',
+    lineHeight: 1.1,
     maxLines: 3,
   });
 
@@ -307,88 +311,296 @@ export function buildSectionSlide(slide, ctx) {
       kind: 'text',
       role: 'subtitle',
       x: SAFE_MARGIN,
-      y: titleY + 230,
-      w: 1420,
+      y: 564,
+      w: splitW - SAFE_MARGIN * 1.6,
+      h: 160,
+      text: sub,
+      fontSize: 25,
+      fontWeight: 400,
+      color: th.onDark,
+      lineHeight: 1.42,
+      maxLines: 4,
+    });
+  }
+
+  // Right side: open, breathing numbered rows separated by crisp hairlines
+  const items = (slide.bullets?.length ? slide.bullets : slide.paragraphs ?? []).slice(0, 7);
+  const count = Math.max(1, items.length);
+  const listX = splitW + 88;
+  const listW = SLIDE_WIDTH - listX - SAFE_MARGIN;
+  const availH = contentH - 200;
+  const rowH = Math.min(180, Math.floor(availH / count));
+  const totalH = rowH * count;
+  const startY = Math.round((contentH - totalH) / 2);
+
+  items.forEach((raw, idx) => {
+    const parts = raw.split('|').map((s) => s.trim()).filter(Boolean);
+    const hasMeta = parts.length >= 2;
+    const meta = hasMeta ? parts[0] : '';
+    const title = hasMeta ? parts.slice(1).join(' | ') : raw;
+    const y = startY + idx * rowH;
+
+    if (idx > 0) {
+      boxes.push({ kind: 'line', x: listX, y, w: listW, h: 1, stroke: th.hair });
+    }
+
+    boxes.push({
+      kind: 'text',
+      role: `agenda-num-${idx + 1}`,
+      x: listX,
+      y: y + Math.round((rowH - 64) / 2),
+      w: 112,
+      h: 64,
+      text: String(idx + 1).padStart(2, '0'),
+      fontSize: 44,
+      fontWeight: 700,
+      fontFamily: 'heading',
+      color: th.accent,
+      valign: 'middle',
+      checkFit: false,
+    });
+
+    if (meta) {
+      boxes.push({
+        kind: 'text',
+        role: `agenda-meta-${idx + 1}`,
+        x: listX + 128,
+        y: y + Math.round(rowH * 0.2),
+        w: listW - 128,
+        h: 32,
+        text: meta,
+        fontSize: 21,
+        fontWeight: 700,
+        color: th.dark ? th.accentAlt : th.accent,
+        letterSpacing: 1.2,
+        uppercase: true,
+        maxLines: 1,
+      });
+      boxes.push({
+        kind: 'text',
+        role: `agenda-item-${idx + 1}`,
+        x: listX + 128,
+        y: y + Math.round(rowH * 0.2) + 34,
+        w: listW - 128,
+        h: Math.max(52, rowH - Math.round(rowH * 0.2) - 42),
+        text: title,
+        fontSize: count >= 6 ? 26 : 31,
+        fontWeight: 600,
+        color: th.ink,
+        lineHeight: 1.25,
+        maxLines: 2,
+      });
+    } else {
+      boxes.push({
+        kind: 'text',
+        role: `agenda-item-${idx + 1}`,
+        x: listX + 128,
+        y: y + 16,
+        w: listW - 128,
+        h: rowH - 32,
+        text: title,
+        fontSize: count >= 6 ? 28 : 33,
+        fontWeight: 600,
+        color: th.ink,
+        valign: 'middle',
+        lineHeight: 1.25,
+        maxLines: 2,
+      });
+    }
+  });
+
+  boxes.push(...innerChrome(slide, ctx, th, { hideHeader: true }));
+
+  return {
+    ground: th.dark ? 'dark' : 'light',
+    backgroundColor: th.ground,
+    backgroundCss: th.groundCss,
+    boxes,
+  };
+}
+
+/** 3. Section divider slide: cohesive frame-in-frame design matching the official IEEE Corporate cover! */
+export function buildSectionSlide(slide, ctx) {
+  const th = slideTheme(ctx.profile, ctx.treatment, { palette: ctx.deck?.palette });
+  const isCleanMaster = !th.isSection && !th.dark;
+  const matBg = th.dark ? th.deepPanel : th.matBg;
+  const cardBg = th.dark ? th.surface : th.deepPanel;
+  const hairX = 516;
+  const boxes = [];
+
+  // Rounded deep architectural card inside the brand mat frame (same 902px frame as cover)
+  boxes.push({
+    kind: 'rect',
+    x: 56,
+    y: 56,
+    w: SLIDE_WIDTH - 112,
+    h: 902,
+    fill: cardBg,
+    radius: 22,
+  });
+
+  // Piercing vertical hairline rule top and bottom through the mat + subtle decorative rings on right
+  boxes.push({ kind: 'rect', x: hairX, y: 0, w: 3, h: 152, fill: th.hairline });
+  boxes.push({ kind: 'rect', x: hairX, y: 890, w: 3, h: 190, fill: th.hairline });
+  if (!th.isSection) boxes.push(...masterDarkRings(th));
+
+  const num = slide.number || String(ctx.index + 1).padStart(2, '0');
+  boxes.push({
+    kind: 'text',
+    role: 'section-number',
+    x: 120,
+    y: 316,
+    w: 360,
+    h: 220,
+    text: num,
+    fontSize: 172,
+    fontWeight: 300,
+    fontFamily: 'heading',
+    color: th.hairline,
+    lineHeight: 1.0,
+    maxLines: 1,
+  });
+
+  const rightX = 564;
+  const rightW = SLIDE_WIDTH - rightX - 180;
+  if (slide.kicker) {
+    boxes.push({
+      kind: 'text',
+      role: 'kicker',
+      x: rightX,
+      y: 312,
+      w: rightW,
+      h: 36,
+      text: slide.kicker,
+      fontSize: 22,
+      fontWeight: 700,
+      color: th.onDark,
+      letterSpacing: 3.0,
+      uppercase: true,
+      maxLines: 1,
+    });
+  }
+
+  boxes.push({
+    kind: 'text',
+    role: 'title',
+    x: rightX,
+    y: slide.kicker ? 366 : 332,
+    w: rightW,
+    h: 230,
+    text: slide.title ?? '',
+    fontSize: 78,
+    fontWeight: 300,
+    fontFamily: 'heading',
+    color: '#FFFFFF',
+    lineHeight: 1.08,
+    maxLines: 3,
+  });
+
+  const sub = slide.subtitle || (slide.paragraphs ?? []).join(' ');
+  if (sub) {
+    boxes.push({
+      kind: 'text',
+      role: 'subtitle',
+      x: rightX,
+      y: 620,
+      w: rightW,
       h: 120,
       text: sub,
-      fontSize: 30,
+      fontSize: 31,
       fontWeight: 400,
-      color: th.muted,
+      color: th.onDark,
       lineHeight: 1.38,
       maxLines: 3,
     });
   }
 
+  boxes.push(...matFooter(ctx, th, hairX, ctx.deck?.event || ctx.deck?.title || ctx.profile.name));
+
   return {
-    ground: 'dark',
-    backgroundColor: th.ground,
-    backgroundCss: th.groundCss,
+    ground: isCleanMaster ? 'light' : 'dark',
+    backgroundColor: matBg,
+    backgroundCss: th.dark ? th.groundCss : matBg,
     boxes,
   };
 }
 
-/** 4. Title and bullets slide (clean hairline container card with concise bullets). */
+/** 4. Bullets / talking points slide: open editorial canvas with vertical accent bars and crisp hairlines. */
 export function buildBulletsSlide(slide, ctx) {
-  const th = slideTheme(ctx.profile, ctx.treatment);
+  const th = slideTheme(ctx.profile, ctx.treatment, { palette: ctx.deck?.palette });
   const boxes = [...innerChrome(slide, ctx, th)];
 
-  boxes.push({
-    kind: 'rect',
-    x: SAFE_MARGIN,
-    y: 210,
-    w: CONTENT_WIDTH,
-    h: 774,
-    fill: th.card,
-    stroke: th.cardBorder,
-    strokeWidth: 2,
-    radius: 18,
-  });
-  boxes.push({
-    kind: 'rect',
-    x: SAFE_MARGIN,
-    y: 210,
-    w: CONTENT_WIDTH,
-    h: 8,
-    fill: th.accent,
-    radius: 4,
-  });
-
-  let bodyTop = 264;
+  let topY = 228;
   const lead = slide.subtitle || (slide.paragraphs ?? [])[0] || '';
   if (lead) {
     boxes.push({
       kind: 'text',
       role: 'lead',
-      x: SAFE_MARGIN + 52,
-      y: bodyTop,
-      w: CONTENT_WIDTH - 104,
-      h: 92,
+      x: SAFE_MARGIN,
+      y: topY,
+      w: CONTENT_WIDTH,
+      h: 80,
       text: lead,
-      fontSize: 28,
+      fontSize: 29,
       fontWeight: 600,
       color: th.muted,
       lineHeight: 1.35,
       maxLines: 2,
     });
-    bodyTop += 108;
+    topY += 96;
   }
 
-  const items = slide.bullets?.length ? slide.bullets : (slide.paragraphs ?? []).slice(lead ? 1 : 0);
+  const items = (slide.bullets?.length ? slide.bullets : slide.paragraphs?.slice(lead ? 1 : 0) ?? []).slice(0, 6);
   if (items.length) {
-    boxes.push({
-      kind: 'bullets',
-      role: 'bullets',
-      x: SAFE_MARGIN + 52,
-      y: bodyTop,
-      w: CONTENT_WIDTH - 104,
-      h: 950 - bodyTop,
-      items,
-      fontSize: items.length > 5 ? 27 : 31,
-      fontWeight: 400,
-      color: th.ink,
-      bulletColor: th.accent,
-      lineHeight: 1.36,
-      itemGap: items.length > 5 ? 18 : 26,
+    const availH = SLIDE_HEIGHT - FOOTER_HEIGHT - topY - 48;
+    const rowH = Math.min(168, Math.floor(availH / items.length));
+    const blockH = rowH * items.length;
+    const startY = topY + Math.round((availH - blockH) / 2);
+
+    items.forEach((item, idx) => {
+      const y = startY + idx * rowH;
+      if (idx > 0) {
+        boxes.push({ kind: 'line', x: SAFE_MARGIN, y, w: CONTENT_WIDTH, h: 1, stroke: th.hair });
+      }
+      boxes.push({
+        kind: 'rect',
+        x: SAFE_MARGIN,
+        y: y + Math.round((rowH - 44) / 2),
+        w: 6,
+        h: 44,
+        fill: th.dark ? th.hairline : th.matBg,
+        radius: 3,
+      });
+      boxes.push({
+        kind: 'text',
+        role: `bullet-idx-${idx + 1}`,
+        x: SAFE_MARGIN + 26,
+        y: y + Math.round((rowH - 48) / 2),
+        w: 72,
+        h: 48,
+        text: String(idx + 1).padStart(2, '0'),
+        fontSize: 28,
+        fontWeight: 700,
+        fontFamily: 'heading',
+        color: th.accent,
+        valign: 'middle',
+        checkFit: false,
+      });
+      boxes.push({
+        kind: 'text',
+        role: `bullet-${idx + 1}`,
+        x: SAFE_MARGIN + 112,
+        y: y + 14,
+        w: CONTENT_WIDTH - 112,
+        h: rowH - 28,
+        text: item,
+        fontSize: items.length >= 5 ? 29 : 32,
+        fontWeight: 400,
+        color: th.ink,
+        valign: 'middle',
+        lineHeight: 1.32,
+        maxLines: 3,
+      });
     });
   }
 
@@ -400,79 +612,76 @@ export function buildBulletsSlide(slide, ctx) {
   };
 }
 
-/** 5. Two-column slide (two balanced hairline cards with column headings and points). */
+/** 5. Two-column comparison slide: open editorial left column + subtle brand-tinted right column. */
 export function buildTwoColumnSlide(slide, ctx) {
-  const th = slideTheme(ctx.profile, ctx.treatment);
+  const th = slideTheme(ctx.profile, ctx.treatment, { palette: ctx.deck?.palette });
   const boxes = [...innerChrome(slide, ctx, th)];
-  const cols = (slide.columns?.length ? slide.columns : [
-    { heading: 'Column 1', bullets: slide.bullets?.slice(0, Math.ceil((slide.bullets?.length ?? 0) / 2)) ?? [], paragraphs: [] },
-    { heading: 'Column 2', bullets: slide.bullets?.slice(Math.ceil((slide.bullets?.length ?? 0) / 2)) ?? [], paragraphs: [] },
-  ]).slice(0, 2);
 
-  const gap = 44;
+  const cols = slide.columns?.length ? slide.columns.slice(0, 2) : [{ heading: 'Overview', bullets: slide.bullets ?? [] }];
+  const gap = 72;
   const colW = Math.floor((CONTENT_WIDTH - gap) / 2);
-  const cardY = 212;
-  const cardH = 770;
+  const topY = 240;
+  const colH = SLIDE_HEIGHT - FOOTER_HEIGHT - topY - 56;
 
-  cols.forEach((col, i) => {
-    const cx = SAFE_MARGIN + i * (colW + gap);
-    boxes.push({ kind: 'rect', x: cx, y: cardY, w: colW, h: cardH, fill: th.card, stroke: th.cardBorder, strokeWidth: 2, radius: 18 });
-    boxes.push({ kind: 'rect', x: cx, y: cardY, w: colW, h: 8, fill: i === 0 ? th.accent : th.accentAlt, radius: 4 });
+  cols.forEach((col, idx) => {
+    const cx = SAFE_MARGIN + idx * (colW + gap);
+    const isRight = idx === 1;
+    const ruleColor = isRight ? th.bandAccent : (th.dark ? th.hairline : th.matBg);
 
-    let yCursor = cardY + 38;
+    if (isRight) {
+      boxes.push({ kind: 'rect', x: cx - 32, y: topY - 12, w: colW + 48, h: colH + 24, fill: th.surface, radius: 14 });
+    }
+    boxes.push({ kind: 'rect', x: cx, y: topY, w: 120, h: 6, fill: ruleColor, radius: 3 });
+
+    let yCursor = topY + 28;
     if (col.heading) {
       boxes.push({
         kind: 'text',
-        role: `column-${i + 1}-heading`,
-        x: cx + 40,
+        role: `col-heading-${idx + 1}`,
+        x: cx,
         y: yCursor,
-        w: colW - 80,
+        w: colW - 16,
         h: 58,
         text: col.heading,
-        fontSize: 34,
+        fontSize: 35,
         fontWeight: 700,
         fontFamily: 'heading',
-        color: th.ink,
-        lineHeight: 1.2,
+        color: th.titleInk,
+        lineHeight: 1.18,
         maxLines: 2,
       });
       yCursor += 74;
-      boxes.push({ kind: 'line', x: cx + 40, y: yCursor, w: colW - 80, h: 2, stroke: th.hair });
-      yCursor += 26;
-    }
-
-    if (col.paragraphs?.length) {
-      boxes.push({
-        kind: 'text',
-        role: `column-${i + 1}-text`,
-        x: cx + 40,
-        y: yCursor,
-        w: colW - 80,
-        h: col.bullets?.length ? 120 : cardY + cardH - yCursor - 32,
-        text: col.paragraphs.join('\n\n'),
-        fontSize: 26,
-        fontWeight: 400,
-        color: th.muted,
-        lineHeight: 1.38,
-      });
-      yCursor += 132;
     }
 
     if (col.bullets?.length) {
       boxes.push({
         kind: 'bullets',
-        role: `column-${i + 1}-bullets`,
-        x: cx + 40,
+        role: `col-bullets-${idx + 1}`,
+        x: cx,
         y: yCursor,
-        w: colW - 80,
-        h: cardY + cardH - yCursor - 32,
-        items: col.bullets,
-        fontSize: 26,
+        w: colW - 16,
+        h: topY + colH - yCursor,
+        items: col.bullets.slice(0, 6),
+        fontSize: 28,
         fontWeight: 400,
         color: th.ink,
-        bulletColor: i === 0 ? th.accent : th.accentAlt,
-        lineHeight: 1.38,
-        itemGap: 20,
+        bulletColor: ruleColor,
+        lineHeight: 1.42,
+        itemGap: 26,
+      });
+    } else if (col.paragraphs?.length) {
+      boxes.push({
+        kind: 'text',
+        role: `col-body-${idx + 1}`,
+        x: cx,
+        y: yCursor,
+        w: colW - 16,
+        h: topY + colH - yCursor,
+        text: col.paragraphs.join('\n\n'),
+        fontSize: 28,
+        fontWeight: 400,
+        color: th.ink,
+        lineHeight: 1.45,
       });
     }
   });
@@ -485,44 +694,51 @@ export function buildTwoColumnSlide(slide, ctx) {
   };
 }
 
-/** 6. Image and text slide (52/48 split with framed image card + bullets/copy). */
+/** 6. Image + text split slide: framed rounded-corner photography (matching slide1.png) paired with open editorial copy. */
 export function buildImageTextSlide(slide, ctx) {
-  const th = slideTheme(ctx.profile, ctx.treatment);
-  const boxes = [...innerChrome(slide, ctx, th)];
+  const th = slideTheme(ctx.profile, ctx.treatment, { palette: ctx.deck?.palette });
+  const contentH = SLIDE_HEIGHT - FOOTER_HEIGHT;
   const imgLeft = slide.imagePosition === 'left';
+  const imgW = 860;
+  const imgX = imgLeft ? 56 : SLIDE_WIDTH - imgW - 56;
+  const txtX = imgLeft ? imgX + imgW + 76 : SAFE_MARGIN;
+  const txtW = SLIDE_WIDTH - imgW - 56 - 76 - SAFE_MARGIN;
+  const boxes = [];
 
-  const gap = 48;
-  const imgW = 840;
-  const txtW = CONTENT_WIDTH - imgW - gap; // 872
-  const topY = 212;
-  const boxH = 770;
+  const imgKey = slide.image?.src?.startsWith('slot:') ? slide.image.src.slice(5).trim() : null;
+  const deckDef = imgKey ? ctx.deck?.images?.[imgKey] : null;
+  const imgCaption = slide.image?.caption || (typeof deckDef === 'object' ? deckDef?.caption : '') || '';
 
-  const imgX = imgLeft ? SAFE_MARGIN : SAFE_MARGIN + txtW + gap;
-  const txtX = imgLeft ? SAFE_MARGIN + imgW + gap : SAFE_MARGIN;
-
-  // Image frame card
-  boxes.push({ kind: 'rect', x: imgX, y: topY, w: imgW, h: boxH, fill: th.card, stroke: th.cardBorder, strokeWidth: 2, radius: 18 });
-  const imgCaption = (typeof slide.image === 'object' ? slide.image?.caption : '') || '';
-  const innerImgH = imgCaption ? boxH - 80 : boxH - 28;
+  // Sleek brand mat strip behind the rounded photo frame
   boxes.push(resolveImageSlot(slide.image, ctx, {
-    x: imgX + 14,
-    y: topY + 14,
-    w: imgW - 28,
-    h: innerImgH,
+    x: imgX,
+    y: 64,
+    w: imgW,
+    h: contentH - (imgCaption ? 176 : 120),
     fit: 'cover',
-    radius: 12,
-    fallbackLabel: 'Upload slide image',
+    radius: 20,
+    fallbackLabel: 'Upload slide visual',
   }));
+
   if (imgCaption) {
+    boxes.push({
+      kind: 'rect',
+      x: imgX,
+      y: contentH - 96,
+      w: imgW,
+      h: 52,
+      fill: th.surface,
+      radius: 10,
+    });
     boxes.push({
       kind: 'text',
       role: 'caption',
-      x: imgX + 24,
-      y: topY + boxH - 54,
-      w: imgW - 48,
+      x: imgX + 20,
+      y: contentH - 90,
+      w: imgW - 40,
       h: 40,
       text: imgCaption,
-      fontSize: 19,
+      fontSize: 20,
       fontWeight: 600,
       color: th.muted,
       valign: 'middle',
@@ -530,45 +746,94 @@ export function buildImageTextSlide(slide, ctx) {
     });
   }
 
-  // Copy card
-  boxes.push({ kind: 'rect', x: txtX, y: topY, w: txtW, h: boxH, fill: th.card, stroke: th.cardBorder, strokeWidth: 2, radius: 18 });
-  boxes.push({ kind: 'rect', x: txtX, y: topY, w: txtW, h: 8, fill: th.accent, radius: 4 });
+  let yCursor = 96;
+  const hasKicker = Boolean(slide.kicker);
+  const titleText = slide.title ?? '';
+  const twoLineTitle = titleText.length > 26;
 
-  let yCursor = topY + 42;
+  // Vertical brand accent rail beside kicker + title
+  boxes.push({
+    kind: 'rect',
+    x: txtX,
+    y: yCursor,
+    w: 7,
+    h: (hasKicker ? 44 : 0) + (twoLineTitle ? 132 : 70),
+    fill: th.dark ? th.hairline : th.matBg,
+    radius: 3,
+  });
+
+  if (hasKicker) {
+    boxes.push({
+      kind: 'text',
+      role: 'kicker',
+      x: txtX + 26,
+      y: yCursor,
+      w: txtW - 26,
+      h: 32,
+      text: slide.kicker,
+      fontSize: 20,
+      fontWeight: 700,
+      color: th.dark ? th.accentAlt : th.accent,
+      letterSpacing: 2.2,
+      uppercase: true,
+      maxLines: 1,
+    });
+    yCursor += 42;
+  }
+
+  boxes.push({
+    kind: 'text',
+    role: 'title',
+    x: txtX + 26,
+    y: yCursor,
+    w: txtW - 26,
+    h: twoLineTitle ? 136 : 74,
+    text: titleText,
+    fontSize: 50,
+    fontWeight: 600,
+    fontFamily: 'heading',
+    color: th.titleInk,
+    lineHeight: 1.12,
+    maxLines: 2,
+  });
+  yCursor += (twoLineTitle ? 164 : 104);
+
   const lead = slide.subtitle || (slide.paragraphs ?? [])[0] || '';
   if (lead) {
     boxes.push({
       kind: 'text',
       role: 'lead',
-      x: txtX + 40,
+      x: txtX,
       y: yCursor,
-      w: txtW - 80,
-      h: slide.bullets?.length ? 140 : boxH - 84,
+      w: txtW,
+      h: slide.bullets?.length ? 128 : contentH - yCursor - 64,
       text: lead,
       fontSize: 28,
       fontWeight: 600,
-      color: th.ink,
+      color: th.muted,
       lineHeight: 1.38,
     });
-    yCursor += 156;
+    yCursor += 144;
   }
   if (slide.bullets?.length) {
     boxes.push({
       kind: 'bullets',
       role: 'bullets',
-      x: txtX + 40,
+      x: txtX,
       y: yCursor,
-      w: txtW - 80,
-      h: topY + boxH - yCursor - 36,
-      items: slide.bullets,
+      w: txtW,
+      h: contentH - yCursor - 56,
+      items: slide.bullets.slice(0, 5),
       fontSize: 27,
       fontWeight: 400,
       color: th.ink,
-      bulletColor: th.accent,
-      lineHeight: 1.36,
-      itemGap: 20,
+      bulletColor: th.dark ? th.hairline : th.matBg,
+      lineHeight: 1.4,
+      itemGap: 24,
     });
   }
+
+  boxes.push(...innerChrome(slide, ctx, th, { hideHeader: true }));
 
   return {
     ground: th.dark ? 'dark' : 'light',
@@ -578,52 +843,20 @@ export function buildImageTextSlide(slide, ctx) {
   };
 }
 
-/** 7. Closing / Thank you and contact slide (dark ground, contact card, optional QR code). */
+/** 7. Closing / Thank you slide: official IEEE Corporate frame-in-frame bookend matching slide1.png! */
 export function buildClosingSlide(slide, ctx) {
-  const th = slideTheme(ctx.profile, ctx.treatment, { forceDark: true });
-  const boxes = [...innerChrome(slide, ctx, th, { hideHeader: true })];
+  const th = slideTheme(ctx.profile, ctx.treatment, { palette: ctx.deck?.palette });
+  const isCleanMaster = !th.isSection && !th.dark;
+  const matBg = th.dark ? th.deepPanel : th.matBg;
+  const cardBg = th.dark ? th.surface : th.deepPanel;
+  const hairX = 516;
+  const cardH = 902;
 
-  // Identifier top-left
-  boxes.push(resolveLogoBox(ctx, 'dark', { x: SAFE_MARGIN, y: 68, w: 380, h: 60 }));
-  boxes.push({ kind: 'rect', x: SAFE_MARGIN, y: 244, w: 120, h: 6, fill: th.accent, radius: 3 });
-
-  const qrSlot = slide.qr ?? ctx.deck?.qr;
+  const qrSlot = ctx.assets?.qr?.src
+    ? { src: ctx.assets.qr.src, alt: 'QR code' }
+    : (slide.qr ?? ctx.deck?.qr);
   const hasQr = qrSlot !== undefined;
-  const leftW = hasQr ? 1240 : 1620;
 
-  boxes.push({
-    kind: 'text',
-    role: 'title',
-    x: SAFE_MARGIN,
-    y: 278,
-    w: leftW,
-    h: 190,
-    text: slide.title || 'Thank you',
-    fontSize: 78,
-    fontWeight: 700,
-    fontFamily: 'heading',
-    color: th.ink,
-    lineHeight: 1.1,
-    maxLines: 2,
-  });
-
-  const sub = slide.subtitle || (slide.paragraphs ?? []).join(' ') || 'Questions and discussion';
-  boxes.push({
-    kind: 'text',
-    role: 'subtitle',
-    x: SAFE_MARGIN,
-    y: 484,
-    w: leftW,
-    h: 100,
-    text: sub,
-    fontSize: 32,
-    fontWeight: 400,
-    color: th.muted,
-    lineHeight: 1.35,
-    maxLines: 2,
-  });
-
-  // Contact details card
   const contactLines = [
     slide.contact || ctx.deck?.contact,
     slide.email || ctx.deck?.email,
@@ -631,44 +864,105 @@ export function buildClosingSlide(slide, ctx) {
     ...(slide.bullets ?? []),
   ].filter(Boolean);
 
+  const boxes = [];
+  const leftCardW = hasQr ? 1236 : SLIDE_WIDTH - 112;
+
+  // Left rounded deep architectural panel inside the mat (exact 902px frame matching cover)
+  boxes.push({
+    kind: 'rect',
+    x: 56,
+    y: 56,
+    w: leftCardW,
+    h: cardH,
+    fill: cardBg,
+    radius: 22,
+  });
+
+  // Signature piercing vertical hairline rule through top and bottom mat
+  boxes.push({ kind: 'rect', x: hairX, y: 0, w: 3, h: 152, fill: th.hairline });
+  boxes.push({ kind: 'rect', x: hairX, y: 890, w: 3, h: 190, fill: th.hairline });
+
+  // Logo top-left
+  boxes.push(...resolveLogoBox(ctx, 'dark', {
+    x: 114,
+    y: 112,
+    w: 356,
+    h: 68,
+    allowLightBadge: isCleanMaster,
+  }));
+
+  boxes.push({
+    kind: 'text',
+    role: 'title',
+    x: 114,
+    y: 256,
+    w: leftCardW - 120,
+    h: 164,
+    text: slide.title || 'Thank you',
+    fontSize: 84,
+    fontWeight: 300,
+    fontFamily: 'heading',
+    color: '#FFFFFF',
+    lineHeight: 1.08,
+    maxLines: 2,
+  });
+
+  const sub = slide.subtitle || (slide.paragraphs ?? []).join(' ') || 'Questions and discussion';
+  boxes.push({
+    kind: 'text',
+    role: 'subtitle',
+    x: 114,
+    y: 432,
+    w: leftCardW - 120,
+    h: 100,
+    text: sub,
+    fontSize: 32,
+    fontWeight: 400,
+    color: th.onDark,
+    lineHeight: 1.35,
+    maxLines: 2,
+  });
+
   if (contactLines.length) {
-    boxes.push({
-      kind: 'rect',
-      x: SAFE_MARGIN,
-      y: 636,
-      w: leftW,
-      h: 280,
-      fill: th.card,
-      stroke: th.cardBorder,
-      strokeWidth: 2,
-      radius: 18,
-    });
+    boxes.push({ kind: 'line', x: 114, y: 576, w: leftCardW - 120, h: 1, stroke: th.hair });
     boxes.push({
       kind: 'bullets',
       role: 'contacts',
-      x: SAFE_MARGIN + 40,
-      y: 672,
-      w: leftW - 80,
-      h: 210,
+      x: 114,
+      y: 614,
+      w: leftCardW - 120,
+      h: 250,
       items: contactLines.slice(0, 4),
-      fontSize: 28,
+      fontSize: 27,
       fontWeight: 600,
-      color: th.ink,
-      bulletColor: th.accent,
-      lineHeight: 1.35,
+      color: '#FFFFFF',
+      bulletColor: th.hairline,
+      lineHeight: 1.4,
       itemGap: 18,
     });
   }
 
+  // Right rounded white QR showcase card inside the mat
   if (hasQr) {
-    const qx = SLIDE_WIDTH - SAFE_MARGIN - 340;
-    const qy = 560;
-    boxes.push({ kind: 'rect', x: qx, y: qy, w: 340, h: 356, fill: '#FFFFFF', stroke: th.accent, strokeWidth: 3, radius: 18 });
+    const rx = 56 + leftCardW + 28;
+    const rw = SLIDE_WIDTH - rx - 56;
+    boxes.push({
+      kind: 'rect',
+      x: rx,
+      y: 56,
+      w: rw,
+      h: cardH,
+      fill: '#FFFFFF',
+      radius: 22,
+    });
+    const qrSize = Math.min(rw - 96, 320);
+    const qx = rx + Math.round((rw - qrSize) / 2);
+    const qy = 56 + Math.round((cardH - qrSize - 80) / 2);
     boxes.push(resolveImageSlot(qrSlot, ctx, {
-      x: qx + 30,
-      y: qy + 24,
-      w: 280,
-      h: 280,
+      x: qx,
+      y: qy,
+      w: qrSize,
+      h: qrSize,
       fit: 'contain',
       radius: 8,
       fallbackLabel: 'Upload QR code',
@@ -676,24 +970,26 @@ export function buildClosingSlide(slide, ctx) {
     boxes.push({
       kind: 'text',
       role: 'qr-label',
-      x: qx + 16,
-      y: qy + 312,
-      w: 308,
-      h: 32,
+      x: rx + 24,
+      y: qy + qrSize + 28,
+      w: rw - 48,
+      h: 44,
       text: 'Scan to connect',
-      fontSize: 18,
+      fontSize: 23,
       fontWeight: 700,
-      color: '#002855',
+      color: th.deepPanel,
       align: 'center',
       valign: 'middle',
       checkFit: false,
     });
   }
 
+  boxes.push(...matFooter(ctx, th, hairX, ctx.deck?.event || ctx.deck?.title || ctx.profile.name));
+
   return {
-    ground: 'dark',
-    backgroundColor: th.ground,
-    backgroundCss: th.groundCss,
+    ground: isCleanMaster ? 'light' : 'dark',
+    backgroundColor: matBg,
+    backgroundCss: th.dark ? th.groundCss : matBg,
     boxes,
   };
 }

@@ -4,7 +4,7 @@
 import { parseDeck, serializeDeck } from '../../engine/deck.js';
 import { MAX_SLIDE_PARTNERS } from '../../engine/slides/registry.js';
 import { esc } from './html.js';
-import { SECTION } from './brief-form.js';
+import { SECTION, paletteSelectHtml } from './brief-form.js';
 
 const PROFILE_OPTIONS = [
   ['ieee-master', 'IEEE master (any unit)'],
@@ -13,11 +13,13 @@ const PROFILE_OPTIONS = [
 
 export function renderDeckToolbar(root, deck, profile, hooks) {
   const slideCount = deck.slides?.length ?? 1;
+  const paletteField = paletteSelectHtml(deck.profile, deck.palette, 'tb-deck-palette');
   root.innerHTML = `<div class="tb-row">
     <div class="tb-field">
       <label class="field-label" for="tb-deck-profile">Brand profile</label>
       <select id="tb-deck-profile" class="input">${PROFILE_OPTIONS.map(([id, name]) => `<option value="${id}"${id === deck.profile ? ' selected' : ''}>${esc(name)}</option>`).join('')}</select>
     </div>
+    ${paletteField}
     <div class="tb-field seg">
       <span class="field-label">Deck format</span>
       <p class="tb-size-one">16:9 Widescreen <small>1920 x 1080 · ${slideCount} ${slideCount === 1 ? 'slide' : 'slides'} · PPTX + PDF</small></p>
@@ -33,6 +35,7 @@ export function renderDeckToolbar(root, deck, profile, hooks) {
   <p id="deck-share-status" class="field-hint" role="status"></p>`;
 
   root.querySelector('#tb-deck-profile').addEventListener('change', (e) => hooks.onProfile(e.target.value));
+  root.querySelector('#tb-deck-palette')?.addEventListener('change', (e) => hooks.onPalette?.(e.target.value === 'blue' ? null : e.target.value));
   root.querySelector('[data-share-deck]').addEventListener('click', () => hooks.onShare());
   root.querySelector('[data-copy-deck-md]').addEventListener('click', () => hooks.onCopyMarkdown());
   root.querySelector('[data-new-deck]').addEventListener('click', () => hooks.onNew());
@@ -197,6 +200,7 @@ export function createDeckUploads(root, slots, { onChange, track }) {
     async setImage(slot, file) {
       const r = await slots.setImage(slot, file);
       render();
+      onChange();
       return r.entry;
     },
   };

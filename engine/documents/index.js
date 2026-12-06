@@ -3,6 +3,7 @@
 // browser print-to-PDF, or Playwright page.pdf(). Plain ES module, no Node APIs.
 
 import { getProfile } from '../profiles/index.js';
+import { applyMasterPaletteCss } from '../profiles/ieee-master/accents.js';
 import { FALLBACK_FONTS, fontsCss, fontStack } from '../fonts.js';
 import { treatmentAvailable } from '../slots.js';
 import { esc } from '../parts.js';
@@ -98,12 +99,15 @@ export function buildDocument({ doc, treatment, paper, profile: profileOrId, ass
   const [wMm, hMm] = paperSpec.mm;
   const bodyFace = doc.font && profile.fonts.allowed.includes(doc.font) ? doc.font : profile.fonts.body;
   const headingFace = doc.font && profile.fonts.allowed.includes(doc.font) ? doc.font : profile.fonts.heading;
+  const profileCss = profile.id === 'ieee-master'
+    ? applyMasterPaletteCss(STYLES[profile.id] ?? '', doc.palette)
+    : (STYLES[profile.id] ?? '');
   const css = [
     fontsCss(`${root}engine/fonts/`, [...profile.fonts.allowed, ...FALLBACK_FONTS]),
     `@page { size: ${wMm}mm ${hMm}mm; margin: 0; }`,
     `:root { --paper-w: ${wMm}mm; --paper-h: ${hMm}mm; --doc-font: ${fontStack(bodyFace)}; --doc-display: ${fontStack(headingFace)}; }`,
     STYLES.shared,
-    STYLES[profile.id] ?? '',
+    profileCss,
   ].join('\n');
 
   const html = `<!doctype html>

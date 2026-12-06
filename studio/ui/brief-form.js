@@ -9,6 +9,7 @@ import { documentFromFragment, parseDocument } from '../../engine/document.js';
 import { DOCUMENTS } from '../../engine/documents/registry.js';
 import { hasDocumentBuilder } from '../../engine/documents/index.js';
 import { FONTS } from '../../engine/fonts.js';
+import { ACCENT_IDS, MASTER_ACCENTS } from '../../engine/profiles/ieee-master/accents.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
 import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, isSpeakerFlyer, speakerLimit, speakerOrderRank, speakersOutOfProtocol } from '../../engine/rules.js';
 import { esc } from './html.js';
@@ -258,6 +259,19 @@ function sizeField(brief) {
     </div>`;
 }
 
+export function paletteSelectHtml(profileId, activePalette, id = 'tb-palette') {
+  if (profileId !== 'ieee-master') return '';
+  const current = ACCENT_IDS.includes(activePalette) ? activePalette : 'blue';
+  const options = ACCENT_IDS.map((key) => {
+    const a = MASTER_ACCENTS[key];
+    return `<option value="${key}"${key === current ? ' selected' : ''}>${esc(a.name)} (${esc(a.units)})</option>`;
+  }).join('');
+  return `<div class="tb-field">
+      <label class="field-label" for="${id}">Chapter / AG colour</label>
+      <select id="${id}" class="input">${options}</select>
+    </div>`;
+}
+
 export function renderToolbar(root, brief, profile, hooks) {
   const font = profile.fonts.allowed.includes(brief.font) ? brief.font : profile.fonts.heading;
   const fontHint = 'Open Sans by default. Outfit or Poppins only to match an earlier piece in that face.';
@@ -268,10 +282,12 @@ export function renderToolbar(root, brief, profile, hooks) {
       <select id="tb-font" class="input" aria-describedby="tb-font-hint">${faces.map((id) => `<option value="${id}"${id === font ? ' selected' : ''}>${esc(FONTS[id].family)}</option>`).join('')}</select>
       <p class="field-hint" id="tb-font-hint">${esc(fontHint)}</p>
     </div>` : '';
+  const paletteField = paletteSelectHtml(profile.id, brief.palette, 'tb-palette');
   root.innerHTML = `<div class="tb-field">
       <label class="field-label" for="tb-profile">Profile</label>
       <select id="tb-profile" class="input">${PROFILE_OPTIONS.map(([id, , short]) => `<option value="${id}"${id === profile.id ? ' selected' : ''}>${esc(short)}</option>`).join('')}</select>
     </div>
+    ${paletteField}
     ${sizeField(brief)}
     ${fontField}
     <div class="tb-actions">
@@ -283,6 +299,7 @@ export function renderToolbar(root, brief, profile, hooks) {
     <input id="brief-share" class="input" readonly hidden aria-label="Brief link">
     <p id="brief-share-status" class="field-hint" role="status"></p>`;
   root.querySelector('#tb-profile').addEventListener('change', (e) => hooks.onProfile(e.target.value));
+  root.querySelector('#tb-palette')?.addEventListener('change', (e) => hooks.onPalette?.(e.target.value === 'blue' ? null : e.target.value));
   root.querySelectorAll('input[name="tb-size"]').forEach((r) => r.addEventListener('change', (e) => hooks.onSize(e.target.value)));
   root.querySelector('#tb-font')?.addEventListener('change', (e) => hooks.onFont(e.target.value === profile.fonts.heading ? null : e.target.value));
   root.querySelector('[data-new-brief]').addEventListener('click', hooks.onNew);

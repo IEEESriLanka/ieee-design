@@ -65,7 +65,7 @@ test('renderDeckHtml emits strict opaque 16:9 print CSS with zero inline scripts
     ],
   }], { profile: getProfile('ieee-sri-lanka-section'), title: 'Test Deck' });
 
-  assert.match(html, /@page\s*\{\s*size:\s*338\.67mm 190\.5mm;\s*margin:\s*0;\s*\}/);
+  assert.match(html, /@page\s*\{\s*size:\s*13\.3333in 7\.5in;\s*margin:\s*0;\s*\}/);
   assert.doesNotMatch(html, /<script\b/i, 'deck HTML needs zero inline scripts');
   const styles = [...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
   assert.doesNotMatch(styles, FORBIDDEN_CSS);

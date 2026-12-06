@@ -23,6 +23,12 @@ images:
   showcase:
     src: ../assets/photo-3.png
     alt: Section technical symposium
+  branch:
+    src: ../assets/photo-5.png
+    alt: Student branch exhibition
+  outreach:
+    src: ../assets/photo-6.png
+    alt: Community engineering outreach
 ---
 
 ## Congress agenda

@@ -6,6 +6,7 @@
 // opaque vector shapes/gradients, and real PowerPoint speaker notes (notesSlideN.xml).
 
 import { strToU8, zipSync } from 'fflate';
+import { resolveMasterAccent } from '../profiles/ieee-master/accents.js';
 import {
   EMU_PER_UNIT,
   LAYOUT_IDS,
@@ -34,15 +35,16 @@ const escXml = (s) => String(s ?? '')
 const alignAttr = (a) => (a === 'center' ? 'ctr' : a === 'right' ? 'r' : 'l');
 const anchorAttr = (v) => (v === 'middle' ? 'ctr' : v === 'bottom' ? 'b' : 't');
 
-/** Builds ppt/theme/theme1.xml using the profile's IEEE colour scheme and Calibri typeface. */
-function buildThemeXml(profile) {
+/** Builds ppt/theme/theme1.xml using the profile's (and Chapter/AG palette's) IEEE colour scheme and Calibri typeface. */
+function buildThemeXml(profile, palette) {
   const isSection = profile?.id === 'ieee-sri-lanka-section';
-  const dk1 = isSection ? '0B1220' : '002855';
+  const a = isSection ? null : resolveMasterAccent(palette);
+  const dk1 = isSection ? '0B1220' : hex6(a.deep);
   const lt1 = 'FFFFFF';
-  const dk2 = isSection ? '000A27' : '002855';
-  const lt2 = isSection ? 'F2F5F9' : 'F1F2F2';
-  const acc1 = '00629B';
-  const acc2 = isSection ? 'D4A84B' : '00B5E2';
+  const dk2 = isSection ? '000A27' : hex6(a.deep);
+  const lt2 = isSection ? 'F2F5F9' : hex6(a.tint10);
+  const acc1 = isSection ? '00629B' : hex6(a.primary);
+  const acc2 = isSection ? 'D4A84B' : hex6(a.hairline);
   const acc3 = isSection ? '0B4F8A' : '009CA6';
   const acc4 = isSection ? '58B0EC' : 'FFC72C';
   const acc5 = isSection ? '0F6092' : '00843D';
@@ -239,11 +241,17 @@ function buildShapeXml(box, shapeId, mediaRef) {
   const name = escXml(box.role || `${box.kind}-${shapeId}`);
 
   if (box.kind === 'rect' || box.kind === 'line') {
-    const isRound = box.radius && box.radius > 0 && box.w > 0 && box.h > 0;
+    const isCircle = box.shape === 'circle';
+    const isArch = Boolean(box.radii);
+    const isRound = !isCircle && !isArch && box.radius && box.radius > 0 && box.w > 0 && box.h > 0;
     const adj = isRound ? Math.min(50000, Math.round((box.radius / Math.min(box.w, box.h)) * 100000)) : 0;
-    const geom = isRound
-      ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${adj}"/></a:avLst></a:prstGeom>`
-      : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
+    const geom = isCircle
+      ? '<a:prstGeom prst="ellipse"><a:avLst/></a:prstGeom>'
+      : isArch
+        ? '<a:prstGeom prst="round2SameRect"><a:avLst><a:gd name="adj1" fmla="val 50000"/><a:gd name="adj2" fmla="val 0"/></a:avLst></a:prstGeom>'
+        : isRound
+          ? `<a:prstGeom prst="roundRect"><a:avLst><a:gd name="adj" fmla="val ${adj}"/></a:avLst></a:prstGeom>`
+          : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>';
     const fill = box.kind === 'line'
       ? `<a:solidFill><a:srgbClr val="${hex6(box.stroke)}"/></a:solidFill>`
       : rectFillXml(box);
@@ -375,7 +383,7 @@ function buildShapeXml(box, shapeId, mediaRef) {
  * @param {{profile?: object, title?: string, author?: string, media?: Map<string, {bytes: Uint8Array, ext: 'png'|'jpeg', width?: number, height?: number}>}} [opts]
  * @returns {Uint8Array}
  */
-export function buildPptx(scenes, { profile, title = 'IEEE Presentation', author = 'IEEE Design Kit', media = new Map() } = {}) {
+export function buildPptx(scenes, { profile, palette, title = 'IEEE Presentation', author = 'IEEE Design Kit', media = new Map() } = {}) {
   const files = {};
   const addText = (path, text) => { files[path] = strToU8(text); };
 
@@ -397,7 +405,7 @@ export function buildPptx(scenes, { profile, title = 'IEEE Presentation', author
   };
 
   // Theme, slideMaster, 13 named slideLayouts, notesMaster
-  addText('ppt/theme/theme1.xml', buildThemeXml(profile));
+  addText('ppt/theme/theme1.xml', buildThemeXml(profile, palette));
   addText('ppt/slideMasters/slideMaster1.xml', buildSlideMasterXml());
   addText('ppt/slideMasters/_rels/slideMaster1.xml.rels', buildSlideMasterRels());
   LAYOUT_IDS.forEach((id, idx) => {

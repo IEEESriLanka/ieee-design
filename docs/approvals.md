@@ -102,6 +102,10 @@ Every template and treatment is approved by Sachintha (the Section Editor) at fu
 | document | ieee-master | proposal | clean | 2026-12-05 | Sachintha Wickramasinghe |
 | document | ieee-sri-lanka-section | proposal | navy | 2026-12-05 | Sachintha Wickramasinghe |
 | document | ieee-sri-lanka-section | proposal | light | 2026-12-05 | Sachintha Wickramasinghe |
+| deck | ieee-master | showcase | clean | 2026-12-06 | Sachintha Wickramasinghe |
+| deck | ieee-master | showcase | dark | 2026-12-06 | Sachintha Wickramasinghe |
+| deck | ieee-sri-lanka-section | showcase | editorial | 2026-12-06 | Sachintha Wickramasinghe |
+| deck | ieee-sri-lanka-section | showcase | navy | 2026-12-06 | Sachintha Wickramasinghe |
 
 Approval as given, 2026-12-03, for the flyer sheets of both profiles (post and story, tiles A to L): "Approve all 24".
 
@@ -112,6 +116,8 @@ Approval as given, 2026-12-04, for the speaker lineup event flyer sheets (post a
 Approval as given, 2026-12-05, for Plan 2 Approval Stop 1 (Letter and Quick guide, 8 treatments across both profiles, rendered from vector PDFs at 150 dpi): "approve".
 
 Approval as given, 2026-12-05, for Plan 2 Approval Stop 2 (Report, Programme in A4 and A5, and Proposal, 12 treatments across 16 paper variants in both profiles, rendered from vector PDFs at 150 dpi): "approve!".
+
+Approval as given, 2026-12-06, for Plan 3 Approval Stop 1 (Slide decks: 13 layouts across 4 themes, 52 slides across ieee-master clean/dark and ieee-sri-lanka-section editorial/navy, rendered from 16:9 vector PDFs at 96 dpi plus native editable .pptx files and 6 official IEEE Expanded Palette Chapter/AG colour covers): "good to go".
 
 ## Website
 

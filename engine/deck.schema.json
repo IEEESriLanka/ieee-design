@@ -19,6 +19,11 @@
     "venue": { "type": "string" },
     "unit": { "type": "string" },
     "treatment": { "type": "string" },
+    "palette": {
+      "type": "string",
+      "enum": ["blue", "teal", "purple", "green", "orange", "red"],
+      "description": "IEEE Master Brand chapter/AG colour family (blue default, teal Corporate Alt/RAS/SPS, purple WIE/Photonics, green PES/SIGHT, orange Computer Society, red IAS/MTT-S). Ignored in ieee-sri-lanka-section."
+    },
     "award": { "type": "boolean" },
     "partnersLabel": { "type": "string" },
     "contact": { "type": "string" },

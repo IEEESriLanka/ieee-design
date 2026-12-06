@@ -21,13 +21,19 @@ partners:
   - ../assets/partner-c.png
 qr: ../assets/sample-qr.png
 images:
+  hero:
+    src: ../assets/sample-scene.png
+    alt: Evening keynote hall
   lab:
     src: ../assets/photo-1.png
     alt: Robotics prototyping laboratory
     caption: Hardware test bench and autonomous rover arena
-  hero:
-    src: ../assets/sample-scene.png
-    alt: Evening keynote hall
+  workshop:
+    src: ../assets/photo-4.png
+    alt: Embedded systems workshop bench
+  panel:
+    src: ../assets/photo-5.png
+    alt: Engineering panel collaboration
 ---
 
 ## Programme overview

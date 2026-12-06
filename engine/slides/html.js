@@ -8,7 +8,7 @@ import { esc } from '../../studio/ui/html.js';
 import { SLIDE_HEIGHT, SLIDE_HEIGHT_MM, SLIDE_WIDTH, SLIDE_WIDTH_MM } from './registry.js';
 
 const CSS_BASE = `
-@page { size: ${SLIDE_WIDTH_MM}mm ${SLIDE_HEIGHT_MM}mm; margin: 0; }
+@page { size: 13.3333in 7.5in; margin: 0; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html, body {
   background: #E2E8F0;
@@ -35,6 +35,12 @@ html, body {
 .slide-sheet:last-child {
   page-break-after: auto;
   break-after: auto;
+}
+.slide-inner {
+  position: relative;
+  width: ${SLIDE_WIDTH}px;
+  height: ${SLIDE_HEIGHT}px;
+  overflow: hidden;
 }
 .s-box {
   position: absolute;
@@ -76,11 +82,21 @@ html, body {
   font-size: 20px;
 }
 @media print {
-  html, body { background: #FFFFFF; }
+  html, body { background: #FFFFFF; margin: 0; padding: 0; }
   .deck-stage { display: block; padding: 0; gap: 0; }
   .slide-sheet {
-    width: ${SLIDE_WIDTH_MM}mm;
-    height: ${SLIDE_HEIGHT_MM}mm;
+    width: 1280px;
+    height: 719.9px;
+    overflow: hidden;
+    page-break-after: always;
+    break-after: page;
+  }
+  .slide-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .slide-inner {
+    transform: scale(0.6666667);
     transform-origin: top left;
   }
 }
@@ -98,9 +114,17 @@ function renderBox(box, bodyFont, headingFont) {
   if (box.kind === 'rect') {
     const bg = box.gradient
       ? `background:${box.gradient};`
-      : `background:${box.fill ?? 'none'};`;
+      : box.fill && box.fill !== 'none'
+        ? `background:${box.fill};`
+        : 'background:transparent;';
     const border = box.stroke ? `border:${box.strokeWidth ?? 1}px solid ${box.stroke};` : '';
-    const radius = box.radius ? `border-radius:${box.radius}px;` : '';
+    const radius = box.shape === 'circle'
+      ? 'border-radius:50%;'
+      : box.radii
+        ? `border-radius:${box.radii};`
+        : box.radius
+          ? `border-radius:${box.radius}px;`
+          : '';
     return `<div class="s-box s-rect" style="${pos}${bg}${border}${radius}"></div>`;
   }
 
@@ -111,9 +135,12 @@ function renderBox(box, bodyFont, headingFont) {
   }
 
   if (box.kind === 'text') {
-    const family = box.fontFamily === 'heading' ? headingFont : bodyFont;
+    const family = box.fontFamily === 'heading' ? 'var(--slide-heading)' : 'var(--slide-body)';
     const style = [
-      pos,
+      `left:${box.x}px`,
+      `top:${box.y}px`,
+      `width:${box.w}px`,
+      `height:${box.h}px`,
       `font-family:${family}`,
       `font-size:${box.fontSize ?? 28}px`,
       `font-weight:${box.fontWeight ?? 400}`,
@@ -127,7 +154,7 @@ function renderBox(box, bodyFont, headingFont) {
       box.padY ? `padding-top:${box.padY}px;padding-bottom:${box.padY}px` : '',
     ].filter(Boolean).join(';');
     const roleAttr = box.role ? ` data-role="${esc(box.role)}"` : '';
-    return `<div class="s-box s-text"${roleAttr} style="${style};"><span>${esc(box.text ?? '')}</span></div>`;
+    return `<div class="s-box s-text"${roleAttr} style="${esc(style)};"><span>${esc(box.text ?? '')}</span></div>`;
   }
 
   if (box.kind === 'bullets') {
@@ -136,8 +163,11 @@ function renderBox(box, bodyFont, headingFont) {
     const dotSize = Math.max(10, Math.round(fs * 0.32));
     const dotTop = Math.round(fs * 0.48);
     const style = [
-      pos,
-      `font-family:${bodyFont}`,
+      `left:${box.x}px`,
+      `top:${box.y}px`,
+      `width:${box.w}px`,
+      `height:${box.h}px`,
+      'font-family:var(--slide-body)',
       `font-size:${fs}px`,
       `font-weight:${box.fontWeight ?? 400}`,
       `line-height:${box.lineHeight ?? 1.35}`,
@@ -150,11 +180,17 @@ function renderBox(box, bodyFont, headingFont) {
       `<li><span class="s-bullet-dot" style="width:${dotSize}px;height:${dotSize}px;margin-top:${dotTop}px;background:${box.bulletColor ?? '#00629B'};"></span><span>${esc(item)}</span></li>`
     )).join('');
     const roleAttr = box.role ? ` data-role="${esc(box.role)}"` : '';
-    return `<ul class="s-box s-bullets"${roleAttr} style="${style};">${items}</ul>`;
+    return `<ul class="s-box s-bullets"${roleAttr} style="${esc(style)};">${items}</ul>`;
   }
 
   if (box.kind === 'image') {
-    const radius = box.shape === 'circle' ? 'border-radius:50%;' : box.radius ? `border-radius:${box.radius}px;` : '';
+    const radius = box.shape === 'circle'
+      ? 'border-radius:50%;'
+      : box.radii
+        ? `border-radius:${box.radii};`
+        : box.radius
+          ? `border-radius:${box.radius}px;`
+          : '';
     const bg = box.backdrop ? `background:${box.backdrop};` : '';
     const border = box.stroke ? `border:${box.strokeWidth ?? 1}px solid ${box.stroke};` : '';
     if (box.isPlaceholder || !box.src) {
@@ -172,9 +208,12 @@ function renderBox(box, bodyFont, headingFont) {
 
 function renderSlideSheet(scene, bodyFont, headingFont) {
   const bg = scene.backgroundCss ?? scene.backgroundColor ?? '#FFFFFF';
+  const baseBg = scene.backgroundColor ?? '#FFFFFF';
   const boxes = (scene.boxes ?? []).map((b) => renderBox(b, bodyFont, headingFont)).join('\n');
-  return `<section class="slide-sheet" data-slide="${scene.index + 1}" data-layout="${esc(scene.layout)}" style="background:${bg};">
+  return `<section class="slide-sheet" data-slide="${scene.index + 1}" data-layout="${esc(scene.layout)}" style="background:${baseBg};">
+<div class="slide-inner" style="background:${bg};">
 ${boxes}
+</div>
 </section>`;
 }
 

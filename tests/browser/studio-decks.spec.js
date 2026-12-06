@@ -99,9 +99,10 @@ test('Master deck requires a confirmed unit logo before download unlocks', async
   await page.locator('#deck-uploads [data-confirm-logo="logo"]').click();
   await page.evaluate(() => window.__studio.ready());
 
-  // Clean still requires a reversed logo for its dark cover slide.
+  // Light-ground logo unlocks IEEE Master (clean), while Dark auditorium still needs a reversed logo.
   const mid = await page.evaluate(() => window.__studio.state());
-  expect(mid.treatments.find((t) => t.id === 'clean').downloadable).toBe(false);
+  expect(mid.treatments.find((t) => t.id === 'clean').downloadable).toBe(true);
+  expect(mid.treatments.find((t) => t.id === 'dark').downloadable).toBe(false);
 
   // Add the reversed logo and confirm its dark ground.
   await page.locator('#deck-uploads [data-add-logo]').click();
