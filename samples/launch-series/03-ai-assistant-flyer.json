@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "event",
+  "treatment": "navy",
+  "size": "post",
+  "kicker": "IEEE DESIGN KIT · 03 OF 06",
+  "title": "Ask your AI assistant",
+  "accent": "It writes the brief",
+  "description": "Add the kit's four skills to Claude.ai, ChatGPT or Claude Code. Describe your event in plain words and open the Studio link it hands back.",
+  "highlights": [
+    "Claude.ai skill ZIPs & Projects",
+    "ChatGPT Custom GPT & Projects",
+    "Claude Code marketplace plugin"
+  ],
+  "date": "4 ready-to-install skills",
+  "time": "Graphics, docs, slides & web",
+  "venue": "Claude, ChatGPT & Cursor",
+  "cta": "Get the AI skills",
+  "link": "design.ieee.lk/get-the-kit/",
+  "qr": "./qr/qr-03-assistant.png"
+}

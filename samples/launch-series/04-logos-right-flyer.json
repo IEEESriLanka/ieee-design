@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "event",
+  "treatment": "light",
+  "size": "post",
+  "kicker": "IEEE DESIGN KIT · 04 OF 06",
+  "title": "Get your logos right",
+  "accent": "Light & dark grounds",
+  "description": "The studio never stretches or recolours an IEEE mark. Upload your light and reversed white files once, and partner logos stay smaller on a clean white band.",
+  "highlights": [
+    "Full colour on light",
+    "White on dark",
+    "Partners smaller"
+  ],
+  "date": "Automatic clear-space checks",
+  "time": "Up to 6 partner logos supported",
+  "venue": "Never stretched or recoloured",
+  "cta": "Read the logo guide",
+  "link": "design.ieee.lk/guides/logos-for-dark-grounds/",
+  "qr": "./qr/qr-04-logos.png"
+}

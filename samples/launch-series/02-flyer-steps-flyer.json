@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "event",
+  "treatment": "light",
+  "size": "post",
+  "kicker": "IEEE DESIGN KIT · 02 OF 06",
+  "title": "Make a flyer in three steps",
+  "accent": "Brief. Upload. Pick.",
+  "description": "Start from a blank template or an AI brief, drop in your logos and speaker portraits, compare looks side by side and download.",
+  "highlights": [
+    "1. Write brief",
+    "2. Add photos",
+    "3. Pick & save"
+  ],
+  "date": "Post (4:5) & Story (9:16)",
+  "time": "Up to 6 speakers + scene visuals",
+  "venue": "In your browser · No install",
+  "cta": "Read the flyer guide",
+  "link": "design.ieee.lk/guides/flyer/",
+  "qr": "./qr/qr-02-flyer.png"
+}

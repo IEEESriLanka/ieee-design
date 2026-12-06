@@ -5,11 +5,14 @@
 // 4. Universal root AGENTS.md
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { unzipSync } from 'fflate';
 import { checkAdapters, ROOT } from '../scripts/build-adapters.mjs';
 import { findDashes } from '../scripts/dash-guard.mjs';
+import { validateBriefShape } from '../engine/brief.js';
+import { checkBrief } from '../engine/rules.js';
+import { getProfile } from '../engine/profiles/index.js';
 
 const readText = (rel) => readFileSync(join(ROOT, rel), 'utf8');
 const SKILL_IDS = ['ieee-graphics', 'ieee-documents', 'ieee-slides', 'ieee-web'];
@@ -97,4 +100,23 @@ test('root AGENTS.md lists all four skills, local commands and standing rules wi
   assert.match(agents, /npm run check:web/);
   assert.match(agents, /npm run build:adapters/);
   assert.deepEqual(findDashes(agents), []);
+});
+
+test('all 12 launch-series briefs (6 flyers + 6 LinkedIn cards) validate cleanly with QR files and zero dashes', () => {
+  const dir = join(ROOT, 'samples', 'launch-series');
+  const files = readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+  assert.equal(files.length, 12);
+  const profile = getProfile('ieee-sri-lanka-section');
+  for (const file of files) {
+    const raw = readFileSync(join(dir, file), 'utf8');
+    assert.deepEqual(findDashes(raw), [], `${file} has zero dashes`);
+    const brief = JSON.parse(raw);
+    assert.equal(brief.profile, 'ieee-sri-lanka-section', file);
+    assert.deepEqual(validateBriefShape(brief), { ok: true, errors: [] }, file);
+    const checked = checkBrief(brief, profile);
+    assert.deepEqual(checked.refusals, [], `${file} refusals`);
+    if (brief.piece === 'flyer') {
+      assert.ok(brief.qr && existsSync(join(dir, brief.qr)), `${file} QR image exists`);
+    }
+  }
 });
