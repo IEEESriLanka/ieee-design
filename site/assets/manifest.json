@@ -779,11 +779,11 @@
       "bytes": 66332
     },
     "share/get-the-kit.jpg": {
-      "source": "9368fa3b8c45f216c4730fe8ca6f8a2cb67a27009bc0dc4f4f37443c86b91241",
-      "sha256": "de132369741ae81bb7883033b900acff240dbaaa1c1a28b2664a73c8a77f14f4",
+      "source": "d2deba2515e58d232137472500b4b305fe4cd4839ea25567248be8488f702b43",
+      "sha256": "2e7129ceed7a2eef7b43be515583ba7caacdb19f73d616d96c11d823ce344293",
       "width": 1200,
       "height": 630,
-      "bytes": 70713
+      "bytes": 72263
     },
     "share/guides-certificate.jpg": {
       "source": "a5ec14c7ab5116122ea29824a4b18a2c2abca7ba9b72c7fa35e7bdddb64c2e23",
@@ -869,12 +869,19 @@
       "height": 630,
       "bytes": 62026
     },
-    "share/guides.jpg": {
-      "source": "15c71371449744f1f6075bf88f223e4e8219eea111165858bd1a5e48de02f18a",
-      "sha256": "598e4d2f8ebeabed0dfe139d40f67a3876e5342fb01bd729abc009232a3f09eb",
+    "share/guides-website.jpg": {
+      "source": "efa49930c21f3994fdfd002008769ff97f35a75fbcbe6c5ea349843a3be703ac",
+      "sha256": "8ab5dfd983b93b33ab5f9e019880dbfc30c922726a712d8f163ab7a50a66276e",
       "width": 1200,
       "height": 630,
-      "bytes": 65417
+      "bytes": 66468
+    },
+    "share/guides.jpg": {
+      "source": "6e3330cc382c9351b52b2102a783a4744e0bf71ece271fbedb274be8d42707bd",
+      "sha256": "051f860f445bde22fec332d9d352d96052119971fa02e776a11118b11ca896e9",
+      "width": 1200,
+      "height": 630,
+      "bytes": 67106
     },
     "share/home.jpg": {
       "source": "efc88f8fe05845db72d3178f7b7d4aada9dea706d859911c22f610a77578f8e5",

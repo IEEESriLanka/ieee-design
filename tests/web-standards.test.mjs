@@ -75,7 +75,7 @@ test('web/tokens.css defines all 6 Chapter/AG palettes, Section profile, dark mo
   assert.ok(TOKENS_CSS.includes('[data-profile="ieee-sri-lanka-section"]'));
   assert.ok(TOKENS_CSS.includes('[data-theme="dark"]'));
   assert.ok(TOKENS_CSS.includes('prefers-reduced-motion: reduce'));
-  const printBlock = TOKENS_CSS.slice(TOKENS_CSS.indexOf('@media print'));
+  const printBlock = TOKENS_CSS.slice(TOKENS_CSS.indexOf('@media print {'));
   assert.ok(printBlock.length > 20, 'tokens.css has @media print block');
   for (const { name, re } of PRINT_FORBIDDEN_PATTERNS) {
     assert.equal(re.test(printBlock), false, `@media print must not contain ${name}`);

@@ -116,7 +116,9 @@ async function evaluateContrast(page) {
       for (let n = el; n; n = n.parentElement) {
         const cs = getComputedStyle(n);
         if (cs.backgroundImage.includes('gradient')) {
-          const stops = [...cs.backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map((m) => parse(m[0])).filter(Boolean);
+          const stops = [...cs.backgroundImage.matchAll(/rgba?\([^)]+\)/g)].map((m) => parse(m[0])).filter((c) => c && c.a > 0);
+          const bg = parse(cs.backgroundColor);
+          if (bg && bg.a > 0) stops.push(bg);
           if (stops.length) return stops;
         }
         const bg = parse(cs.backgroundColor);

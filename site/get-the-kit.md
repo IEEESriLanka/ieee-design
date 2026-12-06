@@ -1,22 +1,22 @@
 ---
 title: Get the kit
-description: Add ieee-graphics, ieee-documents and ieee-slides to Claude.ai, ChatGPT or Claude Code, so your AI assistant drafts briefs, Markdown documents and slide decks with a studio link.
+description: Add ieee-graphics, ieee-documents, ieee-slides and ieee-web to Claude.ai, ChatGPT or Claude Code, so your AI assistant builds on-brand IEEE graphics, PDFs, slide decks and websites.
 heading: Get the kit
 kicker: Get the kit
-lead: The studio works on its own. Add the kit's skills to your AI assistant as well, and it writes the copy, brief, document or slide deck for you, then hands you a link that opens in the studio.
+lead: The studio works on its own. Add the kit's four skills to your AI assistant as well, and it drafts on-brand graphics, documents, slide decks and compliant IEEE web pages for you.
 action: Download graphics skill ZIP
 action-href: /kit/ieee-graphics.zip
-action2: Download slides skill ZIP
-action2-href: /kit/ieee-slides.zip
+action2: Download web skill ZIP
+action2-href: /kit/ieee-web.zip
 share-kicker: Get the kit
 share-title: Bring the kit to your assistant
-share-description: Add ieee-graphics, ieee-documents and ieee-slides to Claude.ai, ChatGPT or Claude Code.
+share-description: Add ieee-graphics, ieee-documents, ieee-slides and ieee-web to Claude.ai, ChatGPT or Claude Code.
 share-cta: Get the kit
 ---
 
 ## Skills in the IEEE Design Kit
 
-The kit is built in five plans so every subsystem ships tested and approved. **`ieee-graphics`**, **`ieee-documents`** and **`ieee-slides`** are live today; `ieee-web` follows next in Plan 4.
+All four skills in the IEEE Design Kit are **live today**: **`ieee-graphics`**, **`ieee-documents`**, **`ieee-slides`** and **`ieee-web`**. Packaging and v1.0.0 release follow in Plan 5.
 
 <div class="skill-roadmap">
   <article class="skill-card skill-live">
@@ -52,12 +52,16 @@ The kit is built in five plans so every subsystem ships tested and approved. **`
       <a href="/kit/ieee-slides.md">Download Markdown</a>
     </div>
   </article>
-  <article class="skill-card">
+  <article class="skill-card skill-live">
     <div class="skill-card-head">
       <strong>ieee-web</strong>
-      <span class="skill-badge skill-badge-next">Next: Plan 4</span>
+      <span class="skill-badge skill-badge-live">Live now</span>
     </div>
-    <p>IEEE web design standards, reference components and an automated checker for brand compliance, accessibility, SEO and motion.</p>
+    <p>IEEE web design standards, six WCAG AA Chapter/AG web palettes, copy-paste global header and compliance footer components, SEO, single-CSP security and the automated web compliance checker.</p>
+    <div class="skill-card-actions">
+      <a href="/kit/ieee-web.zip">Download ZIP</a>
+      <a href="/kit/ieee-web.md">Download Markdown</a>
+    </div>
   </article>
 </div>
 
@@ -79,6 +83,12 @@ The kit is built in five plans so every subsystem ships tested and approved. **`
 - **Codex and Claude Code:** [Download the IEEE Slides skill ZIP](/kit/ieee-slides.zip). Extract the `ieee-slides` folder into `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. The folder includes `SKILL.md` and `references/deck.schema.json`.
 - **Claude.ai Projects:** [Download the Markdown file](/kit/ieee-slides.md) and add it to the project knowledge. Read the [slide deck guide](/guides/slide-deck/) for all 13 layouts and `.pptx` export tips.
 
+## Download ieee-web
+
+- **ChatGPT Projects and assistant knowledge:** [Download the IEEE Web Markdown file](/kit/ieee-web.md). Add it to your project or assistant when building or reviewing an IEEE unit or Section website.
+- **Codex and Claude Code:** [Download the IEEE Web skill ZIP](/kit/ieee-web.zip). Extract the `ieee-web` folder into `.agents/skills/` for Codex or `.claude/skills/` for Claude Code. The folder includes `SKILL.md`, `references/tokens.css`, `references/ieee-chrome.css`, `references/ieee-chrome.js`, and HTML snippets.
+- **Claude.ai Projects:** [Download the Markdown file](/kit/ieee-web.md) and add it to the project knowledge. Read the [website guide](/guides/website/) for global bars, palettes and running `npm run check:web`.
+
 ## Try your first prompt
 
 ### For a flyer or graphic
@@ -93,6 +103,10 @@ The kit is built in five plans so every subsystem ships tested and approved. **`
 
 > Build an 8-slide IEEE WIE Affinity Group leadership summit deck using the purple WIE palette. Include a cover slide, agenda, key outcomes, four reach stats, three keynote speakers, a timeline and a thank-you slide with QR code and speaker notes. Hand me a Studio link.
 
-Your assistant asks for missing facts and gives you a Studio link (`#brief=`, `#doc=` or `#deck=`), JSON or Markdown you can paste in the Studio. Check the copy, dates, names and numbers, add your logos and images, and choose a treatment to save.
+### For an IEEE website
 
-[Try a four-speaker flyer](/studio/?starter=panel-sample) · [Try a quick guide document](/studio/?starter=guide-sample) · [Try a sample slide deck](/studio/?starter=deck-sample) · [Open the Studio](/studio/) · [View source on GitHub](https://github.com/IEEESriLanka/ieee-design)
+> Build a compliant landing page for our IEEE PES Student Branch Chapter using the green PES palette from web/tokens.css, the verbatim IEEE global meta-navigation bar and compliance footer, dark mode toggle, SEO metadata and print-safe CSS.
+
+Your assistant asks for missing facts and gives you a Studio link (`#brief=`, `#doc=` or `#deck=`), JSON, Markdown or compliant web code. Check the copy, dates, names and numbers, add your logos and images, and verify your website with `npm run check:web`.
+
+[Try a four-speaker flyer](/studio/?starter=panel-sample) · [Try a quick guide document](/studio/?starter=guide-sample) · [Try a sample slide deck](/studio/?starter=deck-sample) · [Read the website guide](/guides/website/) · [Open the Studio](/studio/) · [View source on GitHub](https://github.com/IEEESriLanka/ieee-design)

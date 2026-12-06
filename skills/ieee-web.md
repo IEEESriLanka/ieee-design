@@ -87,19 +87,33 @@ Every IEEE website in either profile MUST include these global elements verbatim
      `localStorage`). Both light and dark themes must pass **WCAG AA** (`>= 4.5:1` normal text,
      `>= 3:1` large text) across `375 px`, `650 px` and `1440 px` with zero horizontal scroll.
 
-## 3. IEEE Sri Lanka Section Craft (Section sites only)
+## 3. Modern IEEE Web Craft (learned from ieee.lk, aid.ieee.lk, ieeeday.ieee.lk & triplehelix.ieee.lk)
 
-Distilled from `www.ieee.lk`, `ieeeday.ieee.lk`, `triplehelix.ieee.lk`, `aid.ieee.lk` and
-`design.ieee.lk`:
+Never ship a flat generic template. Build every IEEE unit or Section site using the proven
+visual architecture of `www.ieee.lk`, `aid.ieee.lk`, `ieeeday.ieee.lk`, `triplehelix.ieee.lk`
+and `design.ieee.lk`:
 
-- **Typography:** Self-hosted **Outfit** (weights 400 to 700, bundled WOFF2, never a third-party
-  font CDN) for headings, body and controls; **Verdana** kept on the IEEE global bars.
-- **Surfaces & depth:** Pale Section wash `#F2F5F9` ground with crisp white `#FFFFFF` cards and
-  `#D3DEEA` hairline borders in light mode; deep Section Navy `#000A27` ground with `#071B36`
-  cards and `#1C3F66` hairlines in dark mode; Gold `#D4A84B` reserved for precision rules and
-  accents.
-- **Hero craft:** Show what the site actually builds or serves (live preview, real artefacts or
-  programme highlight) rather than stock generic banners.
+- **Floating glass capsule header:** Sticky rounded frosted pill bar (`backdrop-filter: blur(14px)`)
+  over the hero with active pill navigation, unit/Section lockup, and clean light/dark toggle.
+- **Dual-tone display hero + bespoke visual artifact:** Tight-tracked bold `<h1>` (`-0.03em`,
+  `clamp(2.4rem, 5.2vw, 4.15rem)`) where the closing phrase pops in the brand accent colour
+  (`Engineering the Future of Sri Lanka`, `Rebuilding with Integrity`, `IEEE Day 2027`,
+  `One table.`), led by a live status pill eyebrow (`● LIVE TRANSPARENCY REPORT`), ambient
+  corner radial glows, track pills, and a purposeful right-hand visual artifact (stacked
+  floating event card as on `ieeeday.ieee.lk`, luminous geometric SVG diagram as on
+  `triplehelix.ieee.lk`, or real live product preview as on `design.ieee.lk`).
+- **Alternating light editorial & deep midnight bands:** Pair airy pale grounds (`#F8FAFC` /
+  `#F5F7FA`) and crisp white hairline cards with numbered section indices (`01`, `02`, `03`),
+  tabular KPI strips (`4,200+`, `24`, `180`, `14`), and dramatic full-bleed midnight showcase
+  bands (`#000A27` in Section, deep chapter night in Master) holding numbered horizontal track
+  or schedule rows (`triplehelix.ieee.lk`) or structured action panels (`aid.ieee.lk`).
+- **3-column brand footer + verbatim compliance bar:** Unit/Section lockup + mission tagline
+  left, Explore links centre, Contact + Back-to-top button right, above the verbatim IEEE
+  global compliance bar.
+- **Typography:** Self-hosted **Outfit** on `ieee-sri-lanka-section` sites (bundled WOFF2,
+  never a third-party font CDN); crisp **Open Sans** (`>= 15 px`, `1.5` line-height) on
+  `ieee-master` sites (optional Lora only for long-form editorial prose); **Verdana** kept on
+  the IEEE global bars.
 - **Copy rules:** Zero em dashes or en dashes anywhere in visible copy; award pages never name
   cash, prizes, plaques, trophies or fee waivers.
 

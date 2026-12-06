@@ -15,7 +15,7 @@ test('IEEE web compliance checker passes on design.ieee.lk (dist/)', async ({ br
   try {
     const report = await checkSite({
       baseUrl: server.origin,
-      routes: ['/', '/guides/slide-deck/', '/gallery/', '/get-the-kit/', '/brand/ieee-master/'],
+      routes: ['/', '/guides/slide-deck/', '/guides/website/', '/gallery/', '/get-the-kit/', '/brand/ieee-master/'],
       profile: 'ieee-sri-lanka-section',
       requireCspHeader: true,
       checkSiteFiles: true,

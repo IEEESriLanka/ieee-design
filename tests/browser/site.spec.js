@@ -16,7 +16,7 @@ import { contrastFailures } from './helpers/contrast.js';
 // full set; the home page's #brief= forward also runs in Firefox and WebKit.
 
 const SITE = 'https://design.ieee.lk';
-const GUIDES = ['flyer', 'poster', 'certificate', 'linkedin-card', 'slide-cover', 'document', 'slide-deck', 'cut-out-photo', 'logos-for-dark-grounds', 'claude-ai', 'chatgpt', 'claude-code'];
+const GUIDES = ['flyer', 'poster', 'certificate', 'linkedin-card', 'slide-cover', 'document', 'slide-deck', 'website', 'cut-out-photo', 'logos-for-dark-grounds', 'claude-ai', 'chatgpt', 'claude-code'];
 const ROUTES = [
   '/',
   '/studio/',
@@ -370,15 +370,21 @@ layout: closing
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('get-the-kit offers ieee-graphics, ieee-documents and ieee-slides ZIP and Markdown downloads', async ({ page, request, browserName }) => {
+test('get-the-kit offers all four skills (graphics, documents, slides, web) ZIP and Markdown downloads', async ({ page, request, browserName }) => {
   chromiumOnly(browserName);
   await page.goto(`${origin}/get-the-kit/`);
   const liveCards = page.locator('.skill-card.skill-live');
-  await expect(liveCards).toHaveCount(3);
+  await expect(liveCards).toHaveCount(4);
   await expect(liveCards.nth(0)).toContainText('ieee-graphics');
   await expect(liveCards.nth(1)).toContainText('ieee-documents');
   await expect(liveCards.nth(2)).toContainText('ieee-slides');
-  for (const href of ['/kit/ieee-graphics.zip', '/kit/ieee-graphics.md', '/kit/ieee-documents.zip', '/kit/ieee-documents.md', '/kit/ieee-slides.zip', '/kit/ieee-slides.md']) {
+  await expect(liveCards.nth(3)).toContainText('ieee-web');
+  for (const href of [
+    '/kit/ieee-graphics.zip', '/kit/ieee-graphics.md',
+    '/kit/ieee-documents.zip', '/kit/ieee-documents.md',
+    '/kit/ieee-slides.zip', '/kit/ieee-slides.md',
+    '/kit/ieee-web.zip', '/kit/ieee-web.md',
+  ]) {
     await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
     const res = await request.get(`${origin}${href}`);
     expect(res.status(), href).toBe(200);

@@ -1,7 +1,7 @@
 // IEEE Design Kit: Reference Global Chrome Behavior (vanilla ES module, zero dependencies)
 // - Keeps the IEEE compliance footer copyright year current
 // - Hides dangling "|" dividers when footer links wrap on narrow viewports
-// - Wires optional [data-theme-toggle] and [data-palette-select] controls
+// - Wires [data-theme-toggle], [data-palette-select] and [data-scroll-top] controls
 
 const THEME_KEY = 'ieee-web-theme';
 
@@ -58,7 +58,7 @@ export function wireIeeeChrome(doc = document) {
   }
   syncButtons();
 
-  // 4. Optional Chapter/AG palette switcher (for starter preview / demos)
+  // 4. Optional Chapter/AG palette switcher
   for (const sel of doc.querySelectorAll('[data-palette-select]')) {
     sel.addEventListener('change', () => {
       const val = sel.value;
@@ -69,6 +69,14 @@ export function wireIeeeChrome(doc = document) {
         delete root.dataset.profile;
         root.dataset.palette = val;
       }
+    });
+  }
+
+  // 5. Reduced-motion safe Back to top button
+  for (const btn of doc.querySelectorAll('[data-scroll-top]')) {
+    btn.addEventListener('click', () => {
+      const reduced = view.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      view.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     });
   }
 }

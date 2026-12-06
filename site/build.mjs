@@ -246,6 +246,9 @@ function bentoArt(g, ctx) {
     return `<div class="bento-art bento-thumb" aria-hidden="true"><img src="/gallery/img/${thumb}" alt="" width="${s.width}" height="${s.height}" loading="lazy" decoding="async"></div>`;
   }
   const id = (file) => `/engine/profiles/ieee-sri-lanka-section/identifiers/${encodeURIComponent(file)}`;
+  if (g.id === 'guides/website') {
+    return '<div class="bento-art bento-web" aria-hidden="true"><div class="bw-meta"><span>IEEE.org</span><span>More Sites</span></div><div class="bw-hero"><b></b><i></i></div><div class="bw-cards"><span></span><span></span><span></span></div></div>';
+  }
   if (g.id === 'guides/logos-for-dark-grounds') {
     return `<div class="bento-art bento-grounds" aria-hidden="true"><span class="g-light"><img src="${id('IEEE SL Logo - Horizontal - Original.svg')}" alt=""></span><span class="g-navy"><img src="${id('IEEE SL Logo - Horizontal - White.svg')}" alt=""></span></div>`;
   }

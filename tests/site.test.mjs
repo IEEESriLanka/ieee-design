@@ -29,7 +29,7 @@ test('a hero treatment pulled for re-approval: the non-strict build leaves it ou
   try {
     const logs = [];
     const routes = buildSite({ outDir: dir, strict: false, log: (m) => logs.push(m), approvals: withoutHero() });
-    assert.equal(routes.length, 20);
+    assert.equal(routes.length, 21);
     const home = readFileSync(join(dir, 'index.html'), 'utf8');
     const block = (start) => home.slice(home.indexOf(start), home.indexOf('</section>', home.indexOf(start)));
     const hero = block('<section class="hero"');
@@ -61,7 +61,7 @@ test('a share card treatment with no golden: the non-strict build leaves the sha
   try {
     const logs = [];
     const routes = buildSite({ outDir: dir, strict: false, log: (m) => logs.push(m), shareGoldenOf: () => join(dir, 'no-such-golden.png') });
-    assert.equal(routes.length, 20);
+    assert.equal(routes.length, 21);
     const home = readFileSync(join(dir, 'index.html'), 'utf8');
     assert.ok(!home.includes('og:image'), 'no share image tag points at a card that cannot be made');
     assert.match(home, /<meta name="twitter:card" content="summary">/);
