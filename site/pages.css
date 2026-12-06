@@ -35,9 +35,10 @@ body:not(.page-home) .section-head h2,
    the first guide of the five spans two columns on a wide screen. */
 .bento { gap: clamp(14px, 1.8vw, 20px); }
 @media (min-width: 900px) {
-  .bento-6, .bento-5, .bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .bento-5 > :first-child { grid-column: span 2; }
-  .bento-5 > :first-child .bento-thumb img { width: min(30%, 210px); }
+  .bento-7, .bento-6, .bento-5, .bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bento-7 > :first-child, .bento-7 > :last-child, .bento-5 > :first-child { grid-column: span 2; }
+  .bento-7 > :first-child .bento-thumb img, .bento-5 > :first-child .bento-thumb img { width: min(30%, 210px); }
+  .bento-7 > :last-child .bento-thumb img { width: min(56%, 360px); bottom: -20%; }
   .bento-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .bento-card { border-radius: 22px; padding: clamp(14px, 1.6vw, 18px) clamp(14px, 1.6vw, 18px) clamp(18px, 2vw, 24px); gap: 8px; }

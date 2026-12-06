@@ -85,6 +85,34 @@
       "height": 792,
       "bytes": 33528
     },
+    "gallery/deck/ieee-master/showcase-clean.webp": {
+      "source": "577f4063eb0e5fb3f5f8a5e8d3b6a2d6d6d2f26859852080e368293e36b4dd20",
+      "sha256": "111a74ce5a4c099df4a47616fac13ea33a16d6e1ac93be3d2e878a0d24ad2763",
+      "width": 1120,
+      "height": 630,
+      "bytes": 34956
+    },
+    "gallery/deck/ieee-master/showcase-dark.webp": {
+      "source": "85b0e46009a78e762faabceffdac8cd8cdb224f21063126a0e0348708849b1e6",
+      "sha256": "2b4f5304ec5635587d87eac18daf356eb54c62673d09402ed522273e7e3a1bff",
+      "width": 1120,
+      "height": 630,
+      "bytes": 35048
+    },
+    "gallery/deck/ieee-sri-lanka-section/showcase-editorial.webp": {
+      "source": "ebf474d5ef5beaf34b1d996f529a4541d1172a84c9488005ad53582af7d22867",
+      "sha256": "75d146e66b17fe748f285dfa2ddfc10af1e202208b3864145402c14af6d62fe2",
+      "width": 1120,
+      "height": 630,
+      "bytes": 36136
+    },
+    "gallery/deck/ieee-sri-lanka-section/showcase-navy.webp": {
+      "source": "0bf8cfe5911f4cba0fb6aa36447c5672ca3c3835e93e21ee9195db624ad8f0aa",
+      "sha256": "8b1746e20d5bc6f2388627050296f3086e7c66509e59325fdc375d4a34a08daa",
+      "width": 1120,
+      "height": 630,
+      "bytes": 36344
+    },
     "gallery/document/ieee-master/guide-blue-a4.webp": {
       "source": "b5b1369e8a5aa664a8a7a818f6a683f00f3eedaaf9c74c1bcfd3ff24c306bc04",
       "sha256": "a639bd548cddb1fd04a8b04870fd75ac7628960dfd67fd53cc1f9cd7eea923fc",
@@ -744,18 +772,18 @@
       "bytes": 63236
     },
     "share/gallery.jpg": {
-      "source": "cc012732b85096857f5af9dcf32078ad727e31efa8ef1ae18e46ba0ff87f1a21",
-      "sha256": "43f1c2c99adbe4c2e096d3c6f5eb3f230c24e1aca6d321ef6319e958b47330a4",
+      "source": "9fd599425ec3683d5f8f9167a96a2452bc65a23c03a6bff8ab78b96250db3c54",
+      "sha256": "a3bbc20c1bf5017ebe116b323c57a12cb150c464bdfe32fa9e34664adf4d7413",
       "width": 1200,
       "height": 630,
-      "bytes": 64478
+      "bytes": 66332
     },
     "share/get-the-kit.jpg": {
-      "source": "80b95f1e314e3a5dbc6f76b6f5e68878e1e7a3bf99e86761a2a2cb0ba673727b",
-      "sha256": "2098f8420c9da7bff43d0bdcbeeb82bf03b62c884809d37236db400f85d0362b",
+      "source": "9368fa3b8c45f216c4730fe8ca6f8a2cb67a27009bc0dc4f4f37443c86b91241",
+      "sha256": "de132369741ae81bb7883033b900acff240dbaaa1c1a28b2664a73c8a77f14f4",
       "width": 1200,
       "height": 630,
-      "bytes": 68953
+      "bytes": 70713
     },
     "share/guides-certificate.jpg": {
       "source": "a5ec14c7ab5116122ea29824a4b18a2c2abca7ba9b72c7fa35e7bdddb64c2e23",
@@ -834,12 +862,19 @@
       "height": 630,
       "bytes": 56064
     },
-    "share/guides.jpg": {
-      "source": "84ef12a47b48060af7658c5451359e6f4d4d87b55eb91a5b5d2db21d2bc0fb00",
-      "sha256": "a7638c9bfbc6946259a431a4d429b883fbf1649b63146377b6ff30981acc6f9a",
+    "share/guides-slide-deck.jpg": {
+      "source": "f0f3d8a3674c6435663ceee468b5c8596dc4b053ef64f3eccea89366e1640e9b",
+      "sha256": "ebfacdeb47599c20d8043f1b53d75880e10c166e27caca95e901952d5d95777d",
       "width": 1200,
       "height": 630,
-      "bytes": 63638
+      "bytes": 62026
+    },
+    "share/guides.jpg": {
+      "source": "15c71371449744f1f6075bf88f223e4e8219eea111165858bd1a5e48de02f18a",
+      "sha256": "598e4d2f8ebeabed0dfe139d40f67a3876e5342fb01bd729abc009232a3f09eb",
+      "width": 1200,
+      "height": 630,
+      "bytes": 65417
     },
     "share/home.jpg": {
       "source": "efc88f8fe05845db72d3178f7b7d4aada9dea706d859911c22f610a77578f8e5",

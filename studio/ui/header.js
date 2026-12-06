@@ -63,6 +63,7 @@ export const SITE_MENU = {
         ['Panel flyer', '/studio/?starter=panel', 'Up to six speakers'],
         ['Certificate', '/studio/?starter=certificate', 'Participation, appreciation or award'],
         ['Quick guide', '/studio/?starter=guide-sample', 'Multi-page vector PDF document'],
+        ['Slide deck', '/studio/?starter=deck-sample', '16:9 editable PPTX and vector PDF'],
       ]],
       ['Or', [
         ['Try a sample panel', '/studio/?starter=panel-sample', 'Four speakers, ready to change'],
@@ -80,6 +81,7 @@ export const SITE_MENU = {
         ['LinkedIn card', '/guides/linkedin-card/', '1200 x 627 PNG'],
         ['Slide cover', '/guides/slide-cover/', '16:9 title slide'],
         ['Document', '/guides/document/', 'Multi-page A4 and A5 PDFs'],
+        ['Slide deck', '/guides/slide-deck/', '16:9 PPTX and vector PDF decks'],
       ]],
       ['Get your images right', [
         ['Cut-out photo', '/guides/cut-out-photo/', 'A see-through PNG of a person'],
@@ -103,6 +105,7 @@ export const SITE_MENU = {
         ['LinkedIn cards', '/gallery/#linkedin', 'Feed cards that read at half size'],
         ['Slide covers', '/gallery/#slide', 'The front of a deck'],
         ['Documents', '/gallery/#document', 'Letters, guides, reports, programmes and proposals'],
+        ['Slide decks', '/gallery/#deck', '13 layouts, editable PPTX and 16:9 PDF'],
       ]],
     ],
     all: ['The whole gallery', '/gallery/'],
@@ -131,8 +134,10 @@ export const SITE_MENU = {
       ['Download', [
         ['Graphics skill ZIP', '/kit/ieee-graphics.zip', 'Flyers, posters, certificates and cards'],
         ['Documents skill ZIP', '/kit/ieee-documents.zip', 'Letters, guides, reports, programmes and proposals'],
+        ['Slides skill ZIP', '/kit/ieee-slides.zip', '16:9 editable PowerPoint and vector PDF decks'],
         ['Graphics Markdown', '/kit/ieee-graphics.md', 'For any assistant'],
         ['Documents Markdown', '/kit/ieee-documents.md', 'For any assistant'],
+        ['Slides Markdown', '/kit/ieee-slides.md', 'For any assistant'],
       ]],
     ],
     all: ['Get the kit', '/get-the-kit/'],
