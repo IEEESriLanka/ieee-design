@@ -128,3 +128,7 @@ Approval as given, 2026-12-05, by Sachintha Wickramasinghe, for Plan 2 Approval 
 Approval as given, 2026-12-06, by Sachintha Wickramasinghe, for Plan 3 Approval Stop 2 (design.ieee.lk website updates: `/guides/slide-deck/`, `/guides/` 7-card bento grid, `/gallery/#deck` with all 4 approved 16:9 slide deck cover thumbnails, the 7th home glass folder, updated mega-menu, `/get-the-kit/` promoting `ieee-slides` to Live now, and the updated 20 link preview share cards at 1440 and 375 px in the light and dark themes): "approve and push updates and start on next one".
 
 Approval as given, 2026-12-07, by Sachintha Wickramasinghe, for Plan 4 Approval Stop 1 (upgraded IEEE web tokens and reference components inspired by ieee.lk, aid.ieee.lk, ieeeday.ieee.lk and triplehelix.ieee.lk across Section light/dark and all 6 Chapter/AG palettes, `ieee-web` skill, automated `npm run check:web` checker, and design.ieee.lk updates for `/guides/website/`, `/guides/` 8-card bento grid, `/get-the-kit/` with all four skills live, updated mega-menu and share cards at 1440 and 375 px in light and dark themes): "good to go".
+
+## Launch Guide Flyer Series (Spec 7.5b)
+
+Approval as given, 2026-12-07, by Sachintha Wickramasinghe, for Plan 5 Approval Stop 1 (six-piece launch guide flyer series in `samples/launch-series/`, `ieee-sri-lanka-section` profile, 4:5 flyers at 1080 x 1350 with scannable QR codes plus 1200 x 627 LinkedIn announcement cards for all six concepts, rendered through the studio export): "okayy".

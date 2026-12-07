@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "event",
+  "treatment": "navy",
+  "size": "post",
+  "kicker": "IEEE DESIGN KIT · 05 OF 06",
+  "title": "Beyond flyers",
+  "accent": "Posters, docs & decks",
+  "description": "One kit covers print-ready A4 posters and certificates, multi-page vector PDF letters, reports and proposals, plus 16:9 editable PowerPoint decks.",
+  "highlights": [
+    "A4 posters & print certificates",
+    "Selectable-text vector PDFs",
+    "Editable .pptx decks + 6 AG colours"
+  ],
+  "date": "7 complete design formats",
+  "time": "Plus IEEE web standards",
+  "venue": "PNG, vector PDF & .pptx",
+  "cta": "Browse all guides",
+  "link": "design.ieee.lk/guides/",
+  "qr": "./qr/qr-05-beyond.png"
+}

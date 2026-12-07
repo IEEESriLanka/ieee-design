@@ -1,6 +1,6 @@
 {
   "name": "ieee-design",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "IEEE Design Kit: a browser design studio plus AI skills for IEEE volunteers.",
@@ -24,7 +24,9 @@
     "goldens:update": "node scripts/goldens-update.mjs",
     "site:assets": "node site/assets.mjs",
     "brief": "node scripts/brief.mjs",
-    "check:web": "node web/checker/cli.mjs"
+    "check:web": "node web/checker/cli.mjs",
+    "build:adapters": "node scripts/build-adapters.mjs",
+    "check:adapters": "node scripts/build-adapters.mjs --check"
   },
   "devDependencies": {
     "@fontsource/lora": "^5.3.0",

@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "event",
+  "treatment": "navy",
+  "size": "post",
+  "kicker": "IEEE DESIGN KIT · 01 OF 06",
+  "title": "Meet design.ieee.lk",
+  "accent": "On brand, without a designer",
+  "description": "One browser studio for IEEE Sri Lanka Section and every IEEE unit. Exact spacing, real brand rules and instant downloads.",
+  "highlights": [
+    "Zero design software needed",
+    "Both IEEE brand profiles built in",
+    "Free for every IEEE volunteer"
+  ],
+  "date": "Live now · v1.0.0",
+  "time": "Works in any modern browser",
+  "venue": "For every IEEE unit worldwide",
+  "cta": "Explore the studio",
+  "link": "design.ieee.lk",
+  "qr": "./qr/qr-01-meet.png"
+}

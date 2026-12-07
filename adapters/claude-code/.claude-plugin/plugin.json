@@ -1,0 +1,13 @@
+{
+  "name": "ieee-design",
+  "description": "IEEE Design Kit: AI skills for IEEE flyers, posters, certificates, LinkedIn cards, slide covers, multi-page vector PDF documents, 16:9 editable PowerPoint decks and compliant IEEE websites.",
+  "version": "1.0.0",
+  "author": {
+    "name": "IEEE Sri Lanka Section",
+    "url": "https://design.ieee.lk"
+  },
+  "homepage": "https://design.ieee.lk",
+  "repository": "https://github.com/IEEESriLanka/ieee-design",
+  "license": "MIT",
+  "skills": "./skills"
+}

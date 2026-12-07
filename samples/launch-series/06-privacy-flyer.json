@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "profile": "ieee-sri-lanka-section",
+  "piece": "flyer",
+  "template": "event",
+  "treatment": "light",
+  "size": "post",
+  "kicker": "IEEE DESIGN KIT · 06 OF 06",
+  "title": "Your photos stay on your device",
+  "accent": "Nothing is uploaded",
+  "description": "Every render happens inside your own browser. Uploaded speaker portraits, unit logos and brief details never touch a server and require no account.",
+  "highlights": [
+    "In-browser render",
+    "Zero accounts",
+    "URL-only briefs"
+  ],
+  "date": "Private by architecture",
+  "time": "Open source · MIT licence",
+  "venue": "Zero server uploads",
+  "cta": "Start designing now",
+  "link": "design.ieee.lk/studio/",
+  "qr": "./qr/qr-06-privacy.png"
+}
