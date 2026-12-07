@@ -12,6 +12,10 @@
     "document": { "enum": ["letter", "guide", "report", "programme", "proposal"] },
     "title": { "type": "string", "description": "Document title shown on the cover, running header or metadata title." },
     "treatment": { "type": "string", "description": "Optional preferred treatment id." },
+    "palette": {
+      "enum": ["blue", "teal", "purple", "green", "orange", "red"],
+      "description": "IEEE Master Brand chapter or affinity group colour family (blue default, teal RAS/SPS, purple WIE, green PES/SIGHT, orange Computer Society, red IAS/MTT-S)."
+    },
     "paper": { "enum": ["a4", "a5"], "description": "Paper size: a4 for all documents; a5 allowed only for programme." },
     "font": { "type": "string", "description": "Optional font id (open-sans default; outfit and poppins allowed only in ieee-sri-lanka-section)." },
     "body": { "type": "string", "description": "Markdown body after the YAML front matter." },

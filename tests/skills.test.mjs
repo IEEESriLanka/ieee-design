@@ -7,8 +7,12 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { briefFromFragment, validateBriefShape, TEMPLATES } from '../engine/brief.js';
 import { documentFromFragment, parseDocument, validateDocumentShape } from '../engine/document.js';
+import { deckFromFragment, parseDeck, validateDeckShape } from '../engine/deck.js';
 import { checkDocument } from '../engine/documents/rules.js';
+import { checkDeck } from '../engine/slides/rules.js';
 import { DOCUMENTS, paperIds } from '../engine/documents/registry.js';
+import { LAYOUT_IDS, MAX_SLIDE_PARTNERS, MAX_SLIDE_PEOPLE } from '../engine/slides/registry.js';
+import { ACCENT_IDS } from '../engine/profiles/ieee-master/accents.js';
 import { PIECES } from '../engine/pieces/registry.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
@@ -16,9 +20,11 @@ import { FONTS } from '../engine/fonts.js';
 import { MAX_AGENDA, MAX_AWARDS, MAX_FLYER_SPEAKERS, MAX_PARTNERS, MAX_SIGNATURES, MAX_SPEAKERS } from '../engine/rules.js';
 import schema from '../engine/brief.schema.json' with { type: 'json' };
 import docSchema from '../engine/document.schema.json' with { type: 'json' };
+import deckSchema from '../engine/deck.schema.json' with { type: 'json' };
 
 const SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-graphics.md', import.meta.url)), 'utf8');
 const DOC_SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-documents.md', import.meta.url)), 'utf8');
+const SLIDES_SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-slides.md', import.meta.url)), 'utf8');
 
 /** Front matter between the first two --- lines, as key: value text. */
 function frontMatter(text) {
@@ -231,4 +237,62 @@ test('ieee-documents holds no em or en dash and states its hard rules', () => {
   assert.match(DOC_SKILL, /ieee-sri-lanka-section/);
   assert.match(DOC_SKILL, /ieee-master/);
   assert.match(DOC_SKILL, /npm run render/);
+});
+
+// ------------------------------------------------------------------ ieee-slides skill
+
+test('ieee-slides front matter has the handbook skill keys', () => {
+  const fm = frontMatter(SLIDES_SKILL);
+  for (const key of ['name', 'description', 'whenToUse', 'tools', 'requiresCredentials', 'writeGate', 'audience']) {
+    assert.ok(fm[key] !== undefined && fm[key] !== '', `front matter has ${key}`);
+  }
+  assert.equal(fm.name, 'ieee-slides');
+  assert.equal(fm.requiresCredentials, '[]');
+  assert.equal(fm.writeGate, 'none');
+  assert.equal(fm.audience, 'public');
+});
+
+test('ieee-slides layouts, palettes, treatments and limits match the engine', () => {
+  const layoutRows = tableRows(SLIDES_SKILL, 'Layout');
+  const namedLayouts = layoutRows.map(([cell]) => codes(cell)[0]);
+  assert.deepEqual(namedLayouts, LAYOUT_IDS, 'all 13 layouts match LAYOUT_IDS');
+  assert.deepEqual(namedLayouts, deckSchema.properties.slides.items.properties.layout.enum, 'all 13 layouts match deck.schema.json');
+
+  const paletteRows = tableRows(SLIDES_SKILL, 'Palette');
+  const namedPalettes = paletteRows.map(([cell]) => codes(cell)[0]);
+  assert.deepEqual(namedPalettes, ACCENT_IDS, 'all 6 Chapter/AG palettes match ACCENT_IDS');
+
+  for (const line of block(SLIDES_SKILL, 'treatments').split(/\r?\n/)) {
+    const [profile, rest] = line.split(':');
+    const named = codes(rest);
+    const real = (getProfile(profile.trim()).slides ?? []).map((t) => t.id);
+    assert.deepEqual([...named].sort(), [...real].sort(), `${profile} slide treatments`);
+  }
+
+  const stated = Object.fromEntries(block(SLIDES_SKILL, 'limits').split(/\r?\n/).map((l) => l.split(' ')).map(([k, n]) => [k, Number(n)]));
+  assert.deepEqual(stated, { people: MAX_SLIDE_PEOPLE, partners: MAX_SLIDE_PARTNERS });
+});
+
+test('ieee-slides example link decodes to valid Markdown matching the example block and passes checkDeck', () => {
+  const link = block(SLIDES_SKILL, 'link');
+  assert.match(link, /^https:\/\/design\.ieee\.lk\/studio\/#deckz?=[A-Za-z0-9_-]+$/);
+  const decoded = deckFromFragment(link.slice(link.indexOf('#')));
+  assert.equal(decoded.error, null);
+  const exampleMd = block(SLIDES_SKILL, 'markdown');
+  assert.equal(decoded.markdown.trim(), exampleMd.trim(), 'the link encodes the Markdown shown');
+  const parsed = parseDeck(exampleMd);
+  assert.equal(parsed.ok, true);
+  assert.deepEqual(validateDeckShape(parsed.deck), { ok: true, errors: [] });
+  const checked = checkDeck(parsed.deck, getProfile(parsed.deck.profile));
+  assert.deepEqual(checked.refusals, []);
+});
+
+test('ieee-slides holds no em or en dash and states its hard rules', () => {
+  assert.deepEqual(findDashes(SLIDES_SKILL), []);
+  assert.match(SLIDES_SKILL, /never (?:posts|post)/i);
+  assert.match(SLIDES_SKILL, /\bchairs?\b[\s\S]*\bProfessors\b[\s\S]*\bDoctors\b/);
+  assert.match(SLIDES_SKILL, /ieee-sri-lanka-section/);
+  assert.match(SLIDES_SKILL, /ieee-master/);
+  assert.match(SLIDES_SKILL, /Calibri/);
+  assert.match(SLIDES_SKILL, /npm run render/);
 });

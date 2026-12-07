@@ -4,10 +4,12 @@
 
 import schema from '../../engine/brief.schema.json' with { type: 'json' };
 import { briefFromFragment, TEMPLATES, PIECES as BRIEF_PIECES } from '../../engine/brief.js';
+import { deckFromFragment, isDeckMarkdown, parseDeck } from '../../engine/deck.js';
 import { documentFromFragment, parseDocument } from '../../engine/document.js';
 import { DOCUMENTS } from '../../engine/documents/registry.js';
 import { hasDocumentBuilder } from '../../engine/documents/index.js';
 import { FONTS } from '../../engine/fonts.js';
+import { ACCENT_IDS, MASTER_ACCENTS } from '../../engine/profiles/ieee-master/accents.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
 import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, isSpeakerFlyer, speakerLimit, speakerOrderRank, speakersOutOfProtocol } from '../../engine/rules.js';
 import { esc } from './html.js';
@@ -103,27 +105,36 @@ export const pieceTitle = (brief) => `${titleCase(brief.template)} ${PIECES[brie
  */
 export function readPasted(text) {
   const t = String(text ?? '').trim();
-  if (!t) return { brief: null, doc: null, error: 'Paste the brief or Markdown document your AI assistant gave you, or its design.ieee.lk link.' };
+  if (!t) return { brief: null, doc: null, deck: null, error: 'Paste the brief, Markdown document or slide deck your AI assistant gave you, or its design.ieee.lk link.' };
+  const deckAt = t.search(/#deckz?=/);
+  if (deckAt >= 0) {
+    const r = deckFromFragment(t.slice(deckAt));
+    return r.deck ? { brief: null, doc: null, deck: r.deck, markdown: r.markdown, error: null } : { brief: null, doc: null, deck: null, error: r.error };
+  }
   const docAt = t.search(/#docz?=/);
   if (docAt >= 0) {
     const r = documentFromFragment(t.slice(docAt));
-    return r.doc ? { brief: null, doc: r.doc, markdown: r.markdown, error: null } : { brief: null, doc: null, error: r.error };
+    return r.doc ? { brief: null, doc: r.doc, deck: null, markdown: r.markdown, error: null } : { brief: null, doc: null, deck: null, error: r.error };
   }
   if (t.startsWith('---')) {
+    if (isDeckMarkdown(t)) {
+      const r = parseDeck(t);
+      return r.ok ? { brief: null, doc: null, deck: r.deck, markdown: t, error: null } : { brief: null, doc: null, deck: null, error: r.errors.join('; ') };
+    }
     const r = parseDocument(t);
-    return r.ok ? { brief: null, doc: r.doc, markdown: t, error: null } : { brief: null, doc: null, error: r.errors.join('; ') };
+    return r.ok ? { brief: null, doc: r.doc, deck: null, markdown: t, error: null } : { brief: null, doc: null, deck: null, error: r.errors.join('; ') };
   }
   const at = t.indexOf('#brief=');
-  if (at >= 0) return { ...briefFromFragment(t.slice(at)), doc: null };
+  if (at >= 0) return { ...briefFromFragment(t.slice(at)), doc: null, deck: null };
   if (t.startsWith('{')) {
     try {
-      return { brief: JSON.parse(t), doc: null, error: null };
+      return { brief: JSON.parse(t), doc: null, deck: null, error: null };
     } catch {
-      return { brief: null, doc: null, error: 'That is not a complete brief. Copy all of it, from the first { to the last }, and paste it again.' };
+      return { brief: null, doc: null, deck: null, error: 'That is not a complete brief. Copy all of it, from the first { to the last }, and paste it again.' };
     }
   }
   const r = briefFromFragment(`#brief=${t}`);
-  return r.brief ? { ...r, doc: null } : { brief: null, doc: null, error: 'That does not look like a brief or Markdown document. Paste the JSON, the Markdown with --- front matter, or the whole link.' };
+  return r.brief ? { ...r, doc: null, deck: null } : { brief: null, doc: null, deck: null, error: 'That does not look like a brief, document or slide deck. Paste the JSON, the Markdown with --- front matter, or the whole link.' };
 }
 
 /**
@@ -131,7 +142,7 @@ export function readPasted(text) {
  * @param {{error?: string|null, details?: string[], canCancel?: boolean}} state
  * @param {{onOpen: (brief: object) => void, onOpenDocument?: (doc: object) => void, onBlank: (brief: object) => void, onBlankDocument?: (doc: object) => void, onCancel: () => void}} hooks
  */
-export function renderOpener(root, { error = null, details = [], canCancel = false }, { onOpen, onOpenDocument, onBlank, onBlankDocument, onCancel }) {
+export function renderOpener(root, { error = null, details = [], canCancel = false }, { onOpen, onOpenDocument, onOpenDeck, onBlank, onBlankDocument, onBlankDeck, onCancel }) {
   const pieceOptions = Object.entries(PIECE_NAMES)
     .map(([id, name]) => `<option value="${id}"${isReady(id) ? '' : ' disabled'}>${esc(name)}${isReady(id) ? '' : ' (coming later)'}</option>`).join('');
   const docOptions = Object.values(DOCUMENTS)
@@ -168,15 +179,19 @@ export function renderOpener(root, { error = null, details = [], canCancel = fal
           <p class="field-hint" id="blank-profile-hint">Student branches, chapters and affinity groups use the IEEE master profile with their own logo.</p></div>
         <div class="row-actions"><button type="button" class="btn btn-secondary" data-start-blank>Start a blank brief</button></div>
         <div class="opener-doc-starter">
-          <h3 class="slot-title">Or start a multi-page PDF document</h3>
+          <h3 class="slot-title">Or start a multi-page PDF document or 16:9 slide deck</h3>
           <div class="field"><label class="field-label" for="blank-doc-type">Document type</label><select id="blank-doc-type" class="input">${docOptions}</select></div>
-          <div class="row-actions"><button type="button" class="btn btn-secondary" data-start-blank-doc>Start a blank document</button></div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-secondary" data-start-blank-doc>Start a blank document</button>
+            <button type="button" class="btn btn-secondary" data-start-blank-deck>Start a blank slide deck</button>
+          </div>
         </div>
       </section>
     </div>`;
   root.querySelector('[data-open-pasted]').addEventListener('click', () => {
     const r = readPasted(root.querySelector('#paste').value);
-    if (r.doc && onOpenDocument) onOpenDocument(r.doc);
+    if (r.deck && onOpenDeck) onOpenDeck(r.deck);
+    else if (r.doc && onOpenDocument) onOpenDocument(r.doc);
     else if (r.brief) onOpen(r.brief);
     else root.querySelector('#paste-error').textContent = r.error;
   });
@@ -206,6 +221,10 @@ export function renderOpener(root, { error = null, details = [], canCancel = fal
       ...(documentType === 'letter' ? { date: '', recipient: '', subject: '', salutation: 'Dear Sir/Madam,', valediction: 'Yours sincerely,' } : {}),
       body: '',
     });
+  });
+  root.querySelector('[data-start-blank-deck]')?.addEventListener('click', () => {
+    const profile = root.querySelector('#blank-profile').value;
+    onBlankDeck?.(`---\nv: 1\ndeck: true\nprofile: ${profile}\ntitle: Presentation Title\nsubtitle: Event or talk subtitle\n---\n\n## Agenda\nlayout: agenda\n\n- 01 | Introduction\n- 02 | Technical topic\n- 03 | Next steps\n\n## Key points\nlayout: bullets\n\n- First clear point.\n- Second clear point.\n\n## Thank you\nlayout: closing\nsubtitle: Questions and discussion.\n`);
   });
   root.querySelector('[data-cancel]')?.addEventListener('click', onCancel);
 }
@@ -240,6 +259,19 @@ function sizeField(brief) {
     </div>`;
 }
 
+export function paletteSelectHtml(profileId, activePalette, id = 'tb-palette') {
+  if (profileId !== 'ieee-master') return '';
+  const current = ACCENT_IDS.includes(activePalette) ? activePalette : 'blue';
+  const options = ACCENT_IDS.map((key) => {
+    const a = MASTER_ACCENTS[key];
+    return `<option value="${key}"${key === current ? ' selected' : ''}>${esc(a.name)} (${esc(a.units)})</option>`;
+  }).join('');
+  return `<div class="tb-field">
+      <label class="field-label" for="${id}">Chapter / AG colour</label>
+      <select id="${id}" class="input">${options}</select>
+    </div>`;
+}
+
 export function renderToolbar(root, brief, profile, hooks) {
   const font = profile.fonts.allowed.includes(brief.font) ? brief.font : profile.fonts.heading;
   const fontHint = 'Open Sans by default. Outfit or Poppins only to match an earlier piece in that face.';
@@ -250,10 +282,12 @@ export function renderToolbar(root, brief, profile, hooks) {
       <select id="tb-font" class="input" aria-describedby="tb-font-hint">${faces.map((id) => `<option value="${id}"${id === font ? ' selected' : ''}>${esc(FONTS[id].family)}</option>`).join('')}</select>
       <p class="field-hint" id="tb-font-hint">${esc(fontHint)}</p>
     </div>` : '';
+  const paletteField = paletteSelectHtml(profile.id, brief.palette, 'tb-palette');
   root.innerHTML = `<div class="tb-field">
       <label class="field-label" for="tb-profile">Profile</label>
       <select id="tb-profile" class="input">${PROFILE_OPTIONS.map(([id, , short]) => `<option value="${id}"${id === profile.id ? ' selected' : ''}>${esc(short)}</option>`).join('')}</select>
     </div>
+    ${paletteField}
     ${sizeField(brief)}
     ${fontField}
     <div class="tb-actions">
@@ -265,6 +299,7 @@ export function renderToolbar(root, brief, profile, hooks) {
     <input id="brief-share" class="input" readonly hidden aria-label="Brief link">
     <p id="brief-share-status" class="field-hint" role="status"></p>`;
   root.querySelector('#tb-profile').addEventListener('change', (e) => hooks.onProfile(e.target.value));
+  root.querySelector('#tb-palette')?.addEventListener('change', (e) => hooks.onPalette?.(e.target.value === 'blue' ? null : e.target.value));
   root.querySelectorAll('input[name="tb-size"]').forEach((r) => r.addEventListener('change', (e) => hooks.onSize(e.target.value)));
   root.querySelector('#tb-font')?.addEventListener('change', (e) => hooks.onFont(e.target.value === profile.fonts.heading ? null : e.target.value));
   root.querySelector('[data-new-brief]').addEventListener('click', hooks.onNew);

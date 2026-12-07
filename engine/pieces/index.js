@@ -3,6 +3,7 @@
 // tests and in the browser alike.
 
 import { getProfile } from '../profiles/index.js';
+import { applyMasterPaletteCss } from '../profiles/ieee-master/accents.js';
 import { fontsCss, fontStack, FALLBACK_FONTS } from '../fonts.js';
 import { treatmentAvailable } from '../slots.js';
 import { pieceSpec, pieceSize, sizeIds, nudgeSpec } from './registry.js';
@@ -231,6 +232,10 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
   const sizeSteps = Object.fromEntries(Object.entries(brief.nudges?.size ?? {}).filter(([p, v]) => allowed.size.includes(p) && (v === 1 || v === -1)));
   const accent = allowed.accent && brief.nudges?.accent ? accentChoices(profile, meta.ground, meta.id).find((a) => a.id === brief.nudges.accent && !a.default) : null;
 
+  const profileCss = profile.id === 'ieee-master'
+    ? applyMasterPaletteCss(STYLES[piece][profile.id], brief.palette)
+    : STYLES[piece][profile.id];
+
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <title>${esc(`${piece} ${brief.template} ${meta.id}`)}</title>
@@ -238,7 +243,7 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
 ${fontsCss(`${root}engine/fonts/`, [...profile.fonts.allowed, ...FALLBACK_FONTS])}
 :root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)};${accent ? ` --accent-ink: ${accent.color};` : ''} }
 ${STYLES[piece].shared}
-${STYLES[piece][profile.id]}
+${profileCss}
 </style></head>
 <body data-ready="0" class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}"${Object.keys(sizeSteps).length ? ` data-nudge-size="${esc(JSON.stringify(sizeSteps))}"` : ''}>
 ${body}

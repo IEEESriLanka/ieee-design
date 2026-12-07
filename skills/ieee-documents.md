@@ -52,7 +52,9 @@ and is supported only for `programme` (set `paper: a5` in front matter when the 
 compact handout booklet). Every document outputs selectable-text vector PDF only, never a raster PDF.
 
 Fields you may also set on any document: `treatment` (only when the user asked for a look;
-otherwise leave it out so the studio shows both treatments) and `font`. The default body face
+otherwise leave it out so the studio shows both treatments), `palette` (`ieee-master` only:
+`blue` default, `teal` for RAS/EMBS/SPS, `purple` for WIE/Photonics, `green` for PES/SIGHT,
+`orange` for Computer Society, `red` for IAS/MTT-S), and `font`. The default body face
 is Open Sans (and Section display headings use Outfit automatically). Lora is for web pages
 only and warns in print documents.
 
@@ -198,7 +200,7 @@ intact logos. Fix any rule violation in the Markdown file, never in the template
 
 - **Single-frame social graphics, posters, certificates, LinkedIn cards or slide covers:** use
   `ieee-graphics`.
-- **Full presentation decks:** wait for the Slides skill in a later version of the kit.
+- **Full presentation decks:** use `ieee-slides`.
 - **Projects with their own brand:** they keep their own look. Say so.
 - **Logos:** never recolour, stretch, crop or redraw a logo, and never set "IEEE" in type in
   place of a logo.

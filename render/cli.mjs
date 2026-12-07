@@ -1,14 +1,15 @@
-// npm run render -- <brief.json | document.md> [--treatment <id>] [--story | --both] [--paper a4|a5] [--vector-pdf] [--build]
+// npm run render -- <brief.json | document.md | deck.md> [--treatment <id>] [--story | --both] [--paper a4|a5] [--vector-pdf] [--build]
 // Parses the arguments and prints the paths; the work is in render.mjs.
 import { renderBrief } from './render.mjs';
 
-const USAGE = `Usage: npm run render -- <brief.json | document.md> [options]
+const USAGE = `Usage: npm run render -- <brief.json | document.md | deck.md> [options]
 
-Renders a graphic brief (.json) or multi-page document (.md) with the built studio into
-output/<date>-<name>/:
+Renders a graphic brief (.json), multi-page document (.md) or slide deck (.md with deck: true)
+with the built studio into output/<date>-<name>/:
   - Graphic briefs: one PNG per treatment (plus 300 dpi PDF for posters/certificates) and options.png.
   - Documents (.md): one selectable-text vector PDF per treatment and options.png.
-Image paths resolve relative to the brief or document file.
+  - Slide decks (.md with deck: true): editable .pptx + 16:9 vector .pdf per theme and options.png.
+Image paths resolve relative to the brief, document or deck file.
 
 Options:
   --treatment <id>  render one treatment only

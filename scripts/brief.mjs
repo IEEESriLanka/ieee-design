@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { briefToFragment, validateBriefShape } from '../engine/brief.js';
+import { deckToFragment, isDeckMarkdown, parseDeck, validateDeckShape } from '../engine/deck.js';
 import { documentToFragment, markdownImageRefs, parseDocument, validateDocumentShape } from '../engine/document.js';
 import { checkDocument } from '../engine/documents/rules.js';
 import { getProfile } from '../engine/profiles/index.js';
@@ -20,7 +21,28 @@ const isPlaceholder = (slot) => {
 
 try {
   const raw = readFileSync(file, 'utf8');
-  if (file.toLowerCase().endsWith('.md') || raw.startsWith('---')) {
+  if (isDeckMarkdown(raw)) {
+    const parsed = parseDeck(raw);
+    if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
+    const shape = validateDeckShape(parsed.deck);
+    if (!shape.ok) throw new Error(shape.errors.join('\n'));
+    const deck = parsed.deck;
+    const images = [
+      deck.logo, deck.qr, ...deck.logos ?? [], ...deck.partners ?? [],
+      ...(deck.speakers ?? []).map((s) => s.photo),
+      ...Object.values(deck.images ?? {}),
+      ...(deck.slides ?? []).flatMap((s) => [s.image, s.qr, ...(s.people ?? []).map((p) => p.photo)]),
+    ];
+    const nonPlaceholder = (slot) => {
+      if (slot === undefined) return false;
+      const s = slotSrc(slot);
+      return !(typeof s === 'string' && (s.startsWith('upload:') || s.startsWith('slot:')));
+    };
+    if (images.some(nonPlaceholder)) {
+      throw new Error('Replace every image path with an upload: or slot: placeholder before making a shareable link.');
+    }
+    console.log('https://design.ieee.lk/studio/' + deckToFragment(raw));
+  } else if (file.toLowerCase().endsWith('.md') || raw.startsWith('---')) {
     const parsed = parseDocument(raw);
     if (!parsed.ok) throw new Error(parsed.errors.join('\n'));
     const shape = validateDocumentShape(parsed.doc);

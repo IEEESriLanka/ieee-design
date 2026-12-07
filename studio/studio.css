@@ -387,3 +387,34 @@ legend { padding: 0; }
   .starter-tile { grid-template-columns: auto 1fr; align-items: center; min-height: 68px; gap: 2px 14px; padding: 16px 18px; }
   .starter-symbol { grid-row: span 2; margin: 0; }
 }
+
+/* Decks mode speaker notes drawer and controls */
+.deck-notes {
+  margin: 8px 0 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--hair);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  font-size: 0.85rem;
+}
+.deck-notes summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+}
+.deck-notes ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+}
+.deck-notes li strong {
+  color: var(--ink);
+}
+.deck-stage-box {
+  background: var(--surface-2);
+}
+#deck-form, #deck-uploads {
+  scroll-margin-top: 110px;
+}

@@ -7,9 +7,10 @@
 import { readFileSync } from 'node:fs';
 import { briefToFragment, TEMPLATES } from '../engine/brief.js';
 import { documentToFragment, parseDocument, serializeDocument, DOCUMENT_TYPES } from '../engine/document.js';
+import { deckToFragment, parseDeck, serializeDeck } from '../engine/deck.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { PIECE_IDS, PIECES, sizeIds } from '../engine/pieces/registry.js';
-import { loadCatalog, loadDocumentCatalog, documentGoldens, hasGolden } from '../scripts/catalog.mjs';
+import { loadCatalog, loadDocumentCatalog, loadDeckCatalog, documentGoldens, deckGoldens, hasGolden } from '../scripts/catalog.mjs';
 import { isApproved, readApprovals } from '../scripts/approvals.mjs';
 import { esc } from '../studio/ui/html.js';
 import { PROFILE_NAMES } from './pages.mjs';
@@ -23,6 +24,7 @@ export const THUMB_WIDTHS = { portrait: 800, landscape: 1120 };
 /** Whether the piece is wider than it is tall, at its first size. */
 export const isLandscape = (piece) => {
   if (piece === 'document') return false;
+  if (piece === 'deck') return true;
   const s = PIECES[piece].sizes[sizeIds(piece)[0]];
   return s.width > s.height;
 };
@@ -85,6 +87,39 @@ export function linkDocument(sampleDoc, treatment, paper) {
   return serializeDocument(d);
 }
 
+/**
+ * The sample slide deck as a gallery link carries it: the treatment named, and every image
+ * field turned into an upload placeholder so no sample file path leaks into a link.
+ * @param {Record<string, any>} sampleDeck
+ * @param {string} treatment
+ */
+export function linkDeck(sampleDeck, treatment) {
+  const d = structuredClone(sampleDeck);
+  d.treatment = treatment;
+  for (const key of ['logo', 'qr']) if (d[key] !== undefined) d[key] = placeholder(d[key]);
+  for (const key of ['logos', 'partners']) if (Array.isArray(d[key])) d[key] = d[key].map(placeholder);
+  if (d.images && typeof d.images === 'object') {
+    const next = {};
+    for (const [k, v] of Object.entries(d.images)) next[k] = placeholder(v);
+    d.images = next;
+  }
+  if (Array.isArray(d.speakers)) {
+    d.speakers = d.speakers.map((s) => (s && typeof s === 'object' && s.photo !== undefined ? { ...s, photo: placeholder(s.photo) } : s));
+  }
+  if (typeof d.body === 'string') {
+    d.body = d.body
+      .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, target) => (
+        target.startsWith('slot:') || target.startsWith('upload:') ? m : `![${alt}](${PLACEHOLDER})`
+      ))
+      .replace(/^((?:image|qr)\s*:\s*)(.+)$/gm, (m, pre, val) => {
+        const trimmed = val.trim();
+        return trimmed.startsWith('slot:') || trimmed.startsWith('upload:') ? m : `${pre}${PLACEHOLDER}`;
+      })
+      .replace(/(\|\s*)(\.\.?\/[^\s|]+|[^\s|]+\.(?:png|jpe?g|svg|webp))/gi, `$1${PLACEHOLDER}`);
+  }
+  return serializeDeck(d);
+}
+
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const SAMPLE_LABELS = { panel: 'Speaker lineup', scene: 'Event + scene' };
 const DOC_LABELS = { letter: 'Official letter', guide: 'Quick guide', report: 'Report', programme: 'Programme', proposal: 'Proposal' };
@@ -103,9 +138,18 @@ const templateLabel = (e) => {
     const base = docBaseLabel(e);
     return e.pages ? `${base} · ${e.pages} ${e.pages === 1 ? 'page' : 'pages'}` : base;
   }
+  if (e.piece === 'deck') {
+    return e.slides ? `Slide deck · ${e.slides} ${e.slides === 1 ? 'slide' : 'slides'}` : 'Slide deck';
+  }
   return e.sample && e.sample !== e.template ? (SAMPLE_LABELS[e.sample] ?? `${cap(e.template)} (${e.sample})`) : cap(e.template);
 };
-const pieceNoun = (e) => (e.piece === 'document' ? `${docBaseLabel(e).toLowerCase()} document` : `${templateLabel(e).toLowerCase()} ${PIECES[e.piece].noun}`);
+const pieceNoun = (e) => (
+  e.piece === 'document'
+    ? `${docBaseLabel(e).toLowerCase()} document`
+    : e.piece === 'deck'
+      ? 'slide deck'
+      : `${templateLabel(e).toLowerCase()} ${PIECES[e.piece].noun}`
+);
 
 /**
  * @typedef {object} GalleryEntry
@@ -122,7 +166,7 @@ const pieceNoun = (e) => (e.piece === 'document' ? `${docBaseLabel(e).toLowerCas
  */
 
 /** @returns {GalleryEntry[]} in gallery order: piece, profile (master first), template, treatment */
-export function galleryEntries({ approvals = readApprovals(), catalog = loadCatalog(), docCatalog = loadDocumentCatalog() } = {}) {
+export function galleryEntries({ approvals = readApprovals(), catalog = loadCatalog(), docCatalog = loadDocumentCatalog(), deckCatalog = loadDeckCatalog() } = {}) {
   const profiles = ['ieee-master', 'ieee-sri-lanka-section'];
   const out = catalog
     .filter((e) => e.size === sizeIds(e.piece)[0] && isApproved(approvals, e) && hasGolden(e))
@@ -184,6 +228,35 @@ export function galleryEntries({ approvals = readApprovals(), catalog = loadCata
       ],
     });
   }
+  for (const e of deckCatalog.filter((x) => isApproved(approvals, x) && hasGolden(x))) {
+    const parsed = parseDeck(readFileSync(e.deckFile, 'utf8'));
+    if (!parsed.ok) continue;
+    const profile = getProfile(e.profile);
+    const profileName = PROFILE_NAMES[e.profile];
+    const slides = deckGoldens(e).length;
+    out.push({
+      piece: 'deck',
+      profile: e.profile,
+      template: e.sample,
+      sample: e.sample,
+      slides,
+      treatment: e.treatment,
+      title: e.title,
+      note: e.note,
+      golden: e.golden,
+      thumbWidth: thumbWidth('deck'),
+      thumb: `deck/${e.profile}/${e.sample}-${e.treatment}.webp`,
+      href: `/studio/${deckToFragment(linkDeck(parsed.deck, e.treatment))}`,
+      alt: `${e.title} slide deck theme, ${profileName}, slide 1 of ${slides} shown with sample copy`,
+      order: [
+        PIECE_IDS.length + 1,
+        profiles.indexOf(e.profile),
+        0,
+        0,
+        (profile.slides ?? []).findIndex((t) => t.id === e.treatment),
+      ],
+    });
+  }
   out.sort((a, b) => a.order.reduce((d, v, i) => d || v - b.order[i], 0));
   return out.map(({ order, ...rest }) => rest);
 }
@@ -195,12 +268,13 @@ const PIECE_LEADS = {
   linkedin: 'Feed cards at 1200 x 627 that still read at half size in a LinkedIn feed.',
   slide: 'The title slide of a 16:9 deck at 1920 x 1080, for a talk or a session.',
   document: 'Multi-page letters, quick guides, reports, A4 and A5 programmes and partnership proposals, exported as selectable-text vector PDFs.',
+  deck: 'Full 16:9 presentation decks with 13 IEEE Corporate layouts, Chapter/AG palettes, speaker notes, editable PowerPoint (.pptx) and vector PDF export.',
 };
 const PROFILE_LEADS = {
   'ieee-master': 'For any IEEE unit, with its own logo',
   'ieee-sri-lanka-section': 'For the Section itself and its own projects',
 };
-const PIECE_PLURAL = { flyer: 'Flyers', poster: 'A4 posters', certificate: 'Certificates', linkedin: 'LinkedIn cards', slide: 'Slide covers', document: 'Documents' };
+const PIECE_PLURAL = { flyer: 'Flyers', poster: 'A4 posters', certificate: 'Certificates', linkedin: 'LinkedIn cards', slide: 'Slide covers', document: 'Documents', deck: 'Slide decks' };
 
 /**
  * How many tiles a profile's grid shows across on a wide screen: four or three for a portrait

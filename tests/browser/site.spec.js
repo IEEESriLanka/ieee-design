@@ -3,8 +3,9 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { briefFromFragment, briefToFragment, validateBriefShape } from '../../engine/brief.js';
 import { documentFromFragment, documentToFragment, validateDocumentShape } from '../../engine/document.js';
+import { deckFromFragment, deckToFragment, validateDeckShape } from '../../engine/deck.js';
 import { getProfile } from '../../engine/profiles/index.js';
-import { loadCatalog, loadDocumentCatalog, hasGolden, ROOT } from '../../scripts/catalog.mjs';
+import { loadCatalog, loadDocumentCatalog, loadDeckCatalog, hasGolden, ROOT } from '../../scripts/catalog.mjs';
 import { isApproved, readApprovals } from '../../scripts/approvals.mjs';
 import { startPreview } from '../../render/server.mjs';
 import { assetProblems } from '../../site/asset-manifest.mjs';
@@ -15,7 +16,7 @@ import { contrastFailures } from './helpers/contrast.js';
 // full set; the home page's #brief= forward also runs in Firefox and WebKit.
 
 const SITE = 'https://design.ieee.lk';
-const GUIDES = ['flyer', 'poster', 'certificate', 'linkedin-card', 'slide-cover', 'document', 'cut-out-photo', 'logos-for-dark-grounds', 'claude-ai', 'chatgpt', 'claude-code'];
+const GUIDES = ['flyer', 'poster', 'certificate', 'linkedin-card', 'slide-cover', 'document', 'slide-deck', 'cut-out-photo', 'logos-for-dark-grounds', 'claude-ai', 'chatgpt', 'claude-code'];
 const ROUTES = [
   '/',
   '/studio/',
@@ -221,6 +222,9 @@ test('the gallery shows every approved treatment, and each link opens the studio
     ...loadDocumentCatalog()
       .filter((e) => isApproved(approvals, e) && hasGolden(e))
       .map((e) => `document/${e.profile}/${e.document}-${e.paper}/${e.treatment}`),
+    ...loadDeckCatalog()
+      .filter((e) => isApproved(approvals, e) && hasGolden(e))
+      .map((e) => `deck/${e.profile}/${e.sample}/${e.treatment}`),
   ]);
   await page.goto(`${origin}/gallery/`);
   const tiles = await page.locator('.gallery-tile').evaluateAll((els) => els.map((el) => ({
@@ -234,6 +238,7 @@ test('the gallery shows every approved treatment, and each link opens the studio
   const seen = new Set();
   let firstGraphic = null;
   let firstDocument = null;
+  let firstDeck = null;
   for (const t of tiles) {
     expect(t.link).toBe('Open in the studio');
     expect(t.title).toBeTruthy();
@@ -249,6 +254,16 @@ test('the gallery shows every approved treatment, and each link opens the studio
       expect(markdown).not.toMatch(/assets\/|\.png|\.svg|\.jpe?g/i);
       seen.add(`document/${doc.profile}/${doc.document}-${doc.paper ?? 'a4'}/${doc.treatment}`);
       if (!firstDocument) firstDocument = { href: t.href, doc };
+    } else if (t.section === 'deck') {
+      expect(/^\/studio\/#deckz?=/.test(t.href), t.href).toBe(true);
+      const { deck, markdown, error } = deckFromFragment(t.href.slice(t.href.indexOf('#')));
+      expect(error, t.title).toBeNull();
+      expect(validateDeckShape(deck), t.title).toEqual({ ok: true, errors: [] });
+      const treatments = getProfile(deck.profile).slides ?? [];
+      expect(treatments.some((x) => x.id === deck.treatment), `deck ${deck.treatment}`).toBe(true);
+      expect(markdown).not.toMatch(/assets\/|\.png|\.svg|\.jpe?g/i);
+      seen.add(`deck/${deck.profile}/showcase/${deck.treatment}`);
+      if (!firstDeck) firstDeck = { href: t.href, deck };
     } else {
       expect(t.href.startsWith('/studio/#brief='), t.href).toBe(true);
       const { brief, error } = briefFromFragment(t.href.slice(t.href.indexOf('#')));
@@ -293,6 +308,13 @@ test('the gallery shows every approved treatment, and each link opens the studio
   const openedDoc = await page.evaluate(() => window.__studio.document());
   expect(openedDoc.document).toBe(firstDocument.doc.document);
   expect(openedDoc.profile).toBe(firstDocument.doc.profile);
+  expect(firstDeck).toBeTruthy();
+  await page.goto(`${origin}${firstDeck.href}`);
+  await page.waitForFunction(() => Boolean(window.__studio));
+  await page.evaluate(() => window.__studio.ready());
+  const openedDeck = await page.evaluate(() => window.__studio.deck());
+  expect(openedDeck.deck).toBe(true);
+  expect(openedDeck.profile).toBe(firstDeck.deck.profile);
 });
 
 test('the home page forwards a #brief= or #doc= link to the studio with it loaded', async ({ page }) => {
@@ -319,6 +341,26 @@ test('the home page forwards a #brief= or #doc= link to the studio with it loade
   await page.waitForFunction(() => Boolean(window.__studio));
   await page.evaluate(() => window.__studio.ready());
   expect(await page.evaluate(() => window.__studio.document())).toMatchObject({ document: 'letter', title: 'Forwarded Letter' });
+  const deckFrag = deckToFragment(`---
+v: 1
+deck: true
+profile: ieee-sri-lanka-section
+title: Forwarded Deck
+---
+
+## Forwarded Deck
+layout: title
+
+---
+
+## Thank you
+layout: closing
+`);
+  await page.goto(`${origin}/${deckFrag}`);
+  await page.waitForURL(`${origin}/studio/${deckFrag}`);
+  await page.waitForFunction(() => Boolean(window.__studio));
+  await page.evaluate(() => window.__studio.ready());
+  expect(await page.evaluate(() => window.__studio.deck())).toMatchObject({ deck: true, title: 'Forwarded Deck' });
   // /index.html is the home page too.
   await page.goto(`${origin}/index.html${briefToFragment(brief)}`);
   await page.waitForURL(`${origin}/studio/${briefToFragment(brief)}`);
@@ -328,14 +370,15 @@ test('the home page forwards a #brief= or #doc= link to the studio with it loade
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
-test('get-the-kit offers both ieee-graphics and ieee-documents ZIP and Markdown downloads', async ({ page, request, browserName }) => {
+test('get-the-kit offers ieee-graphics, ieee-documents and ieee-slides ZIP and Markdown downloads', async ({ page, request, browserName }) => {
   chromiumOnly(browserName);
   await page.goto(`${origin}/get-the-kit/`);
   const liveCards = page.locator('.skill-card.skill-live');
-  await expect(liveCards).toHaveCount(2);
+  await expect(liveCards).toHaveCount(3);
   await expect(liveCards.nth(0)).toContainText('ieee-graphics');
   await expect(liveCards.nth(1)).toContainText('ieee-documents');
-  for (const href of ['/kit/ieee-graphics.zip', '/kit/ieee-graphics.md', '/kit/ieee-documents.zip', '/kit/ieee-documents.md']) {
+  await expect(liveCards.nth(2)).toContainText('ieee-slides');
+  for (const href of ['/kit/ieee-graphics.zip', '/kit/ieee-graphics.md', '/kit/ieee-documents.zip', '/kit/ieee-documents.md', '/kit/ieee-slides.zip', '/kit/ieee-slides.md']) {
     await expect(page.locator(`main a[href="${href}"]`).first()).toBeVisible();
     const res = await request.get(`${origin}${href}`);
     expect(res.status(), href).toBe(200);

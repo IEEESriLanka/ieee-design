@@ -2,6 +2,8 @@
 // Plain ES module, no Node APIs, so it runs unchanged in the browser and Node 20+.
 // engine/brief.schema.json documents the same shape; tests keep the two in step.
 
+import { ACCENT_IDS } from './profiles/ieee-master/accents.js';
+
 /** @typedef {string | {src: string, focal?: {x: number, y: number}, ground?: 'light'|'dark'}} ImageSlot */
 /**
  * Content fields are open: later tasks add template fields, so unknown keys pass.
@@ -135,6 +137,9 @@ export function validateBriefShape(brief) {
       }
       if (accent !== undefined && typeof accent !== 'string') errors.push('nudges.accent must be the id of an approved accent');
     }
+  }
+  if (b.palette !== undefined && !ACCENT_IDS.includes(b.palette)) {
+    errors.push(`palette must be one of ${ACCENT_IDS.join(', ')}`);
   }
   return { ok: errors.length === 0, errors };
 }

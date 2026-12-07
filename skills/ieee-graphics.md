@@ -66,7 +66,9 @@ them themselves.
 Only the flyer takes a `size` in the brief. Any other piece must leave `size` out.
 
 Fields you may also set on any brief: `treatment` (one id from the table, only when the user
-asked for a look; otherwise leave it out and let the studio show them all) and `font`. The
+asked for a look; otherwise leave it out and let the studio show them all), `palette`
+(`ieee-master` only: `blue` default, `teal` for RAS/EMBS/SPS, `purple` for WIE/Photonics,
+`green` for PES/SIGHT, `orange` for Computer Society, `red` for IAS/MTT-S), and `font`. The
 default face is Open Sans, and a master brief leaves `font` out (Lora is for web pages, not
 graphics). A Section brief may set another face only to match an earlier piece set in it:
 

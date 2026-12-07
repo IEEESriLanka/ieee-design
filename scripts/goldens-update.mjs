@@ -5,11 +5,11 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ROOT, documentGoldens, loadCatalog, loadDocumentCatalog, pieces } from './catalog.mjs';
+import { ROOT, deckGoldens, documentGoldens, loadCatalog, loadDeckCatalog, loadDocumentCatalog, pieces } from './catalog.mjs';
 import { isApproved, readApprovals } from './approvals.mjs';
-import { renderEntries, renderDocumentEntries } from './render-entries.mjs';
+import { renderDeckEntries, renderDocumentEntries, renderEntries } from './render-entries.mjs';
 
-const USAGE = 'Usage: npm run goldens:update -- <piece | document>';
+const USAGE = 'Usage: npm run goldens:update -- <piece | document | deck>';
 const rel = (p) => relative(ROOT, p).split('\\').join('/');
 
 /**
@@ -72,17 +72,48 @@ export async function updateDocumentGoldens(log = () => {}, { approvals = readAp
   return { written, skipped, failed };
 }
 
+export async function updateDeckGoldens(log = () => {}, { approvals = readApprovals(), render = renderDeckEntries } = {}) {
+  const entries = loadDeckCatalog();
+  if (!entries.length) throw new Error('no deck catalog entries');
+  const approved = entries.filter((e) => isApproved(approvals, e));
+  const skipped = entries.filter((e) => !isApproved(approvals, e)).map((e) => e.key);
+  const written = [];
+  const failed = [];
+  if (approved.length) {
+    const rendered = await render(approved, { log });
+    for (const e of approved) {
+      const data = rendered.get(e.key);
+      if (!data || !data.slides?.length) {
+        log(`Approved but the studio would not write it: ${e.key}`);
+        failed.push(e.key);
+        continue;
+      }
+      mkdirSync(e.goldenDir, { recursive: true });
+      for (const stale of deckGoldens(e)) rmSync(stale, { force: true });
+      data.slides.forEach((buf, idx) => {
+        const target = e.goldenForSlide(idx + 1);
+        writeFileSync(target, buf);
+        log(`Wrote ${rel(target)}`);
+      });
+      written.push(e.key);
+    }
+  }
+  return { written, skipped, failed };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const args = process.argv.slice(2);
-    if (args.length !== 1 || args[0].startsWith('--')) throw new Error('give exactly one piece (or "document")');
+    if (args.length !== 1 || args[0].startsWith('--')) throw new Error('give exactly one piece (or "document" or "deck")');
     const target = args[0];
-    if (target !== 'document' && !pieces().includes(target)) {
-      throw new Error(`unknown piece "${target}"; pieces: ${pieces().join(', ')}, document`);
+    if (target !== 'document' && target !== 'deck' && !pieces().includes(target)) {
+      throw new Error(`unknown piece "${target}"; pieces: ${pieces().join(', ')}, document, deck`);
     }
     const { written, skipped, failed } = target === 'document'
       ? await updateDocumentGoldens((m) => console.log(m))
-      : await updateGoldens(target, (m) => console.log(m));
+      : target === 'deck'
+        ? await updateDeckGoldens((m) => console.log(m))
+        : await updateGoldens(target, (m) => console.log(m));
     console.log(`\n${written.length} goldens written.`);
     console.log(`${skipped.length} entries skipped, not approved in docs/approvals.md:`);
     for (const k of skipped) console.log(`  ${k}`);

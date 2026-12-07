@@ -12,6 +12,10 @@
     "piece": { "enum": ["flyer", "poster", "certificate", "linkedin", "slide"] },
     "template": { "type": "string" },
     "treatment": { "type": "string" },
+    "palette": {
+      "enum": ["blue", "teal", "purple", "green", "orange", "red"],
+      "description": "IEEE Master Brand chapter or affinity group colour family (blue default, teal RAS/SPS, purple WIE, green PES/SIGHT, orange Computer Society, red IAS/MTT-S)."
+    },
     "size": { "enum": ["post", "story"], "description": "Flyer only." },
     "font": { "type": "string" },
     "title": { "type": "string", "description": "The title of the piece. LinkedIn announcement: the short headline, such as Nominations are open. Slide cover: the talk's title, the hero of the slide." },

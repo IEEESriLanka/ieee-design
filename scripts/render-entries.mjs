@@ -4,7 +4,7 @@ import { chromium } from '@playwright/test';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { renderBrief, renderDocument } from '../render/render.mjs';
+import { renderBrief, renderDeck, renderDocument } from '../render/render.mjs';
 import { ensureBuilt, startPreview } from '../render/server.mjs';
 import { fileName } from '../studio/ui/downloads.js';
 import { aPiece, sizeIds } from '../engine/pieces/registry.js';
@@ -90,6 +90,59 @@ export async function renderDocumentEntries(entries, { log = () => {}, dpi = 150
           const pdf = readFileSync(pdfPath);
           const pages = await pdfRenderer.render(pdf, { dpi });
           out.set(e.key, { pdf, pages });
+        }
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  } finally {
+    await pdfRenderer.close();
+    await browser.close().catch(() => {});
+    await preview.close().catch(() => {});
+  }
+  return out;
+}
+
+/**
+ * Renders slide deck catalog entries through the built studio (.pptx + 16:9 vector .pdf)
+ * and rasterizes every slide of each PDF at 96 dpi (1280 x 720 px) via pdfjs-dist.
+ * @param {ReturnType<import('./catalog.mjs').loadDeckCatalog>} entries
+ * @param {{log?: (message: string) => void, dpi?: number}} [opts]
+ * @returns {Promise<Map<string, {pptx: Buffer, pdf: Buffer, slides: Buffer[]}>>}
+ */
+export async function renderDeckEntries(entries, { log = () => {}, dpi = 96 } = {}) {
+  const bySample = new Map();
+  for (const e of entries) bySample.set(e.deckFile, [...(bySample.get(e.deckFile) ?? []), e]);
+
+  await ensureBuilt({ log });
+  const preview = await startPreview();
+  const browser = await chromium.launch();
+  const pdfRenderer = await createPdfRenderer(browser);
+  const out = new Map();
+  try {
+    for (const [deckFile, group] of bySample) {
+      const dir = mkdtempSync(join(tmpdir(), 'ieee-deck-catalog-'));
+      try {
+        const files = await renderDeck(deckFile, {
+          origin: preview.origin,
+          browser,
+          outDir: dir,
+          log,
+          skipContactSheet: true,
+        });
+        for (const e of group) {
+          const suffixPdf = `-${e.treatment}.pdf`;
+          const suffixPptx = `-${e.treatment}.pptx`;
+          const pdfPath = files.find((f) => basename(f).startsWith(`${e.profile}-`) && basename(f).endsWith(suffixPdf));
+          const pptxPath = files.find((f) => basename(f).startsWith(`${e.profile}-`) && basename(f).endsWith(suffixPptx));
+          if (!pdfPath || !pptxPath) {
+            log(`Not written by the studio: ${e.key}`);
+            continue;
+          }
+          const pdf = readFileSync(pdfPath);
+          const pptx = readFileSync(pptxPath);
+          const slides = await pdfRenderer.render(pdf, { dpi });
+          out.set(e.key, { pptx, pdf, slides });
         }
       } finally {
         rmSync(dir, { recursive: true, force: true });

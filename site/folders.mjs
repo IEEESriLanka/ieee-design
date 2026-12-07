@@ -39,6 +39,10 @@ export const FOLDERS = [
     piece: 'document', label: 'Documents', meta: 'Multi-page A4 & A5 PDFs', guide: '/guides/document/', guideName: 'document', art: 'poster', seed: 13,
     picks: ['document/ieee-master/letter-clean-a4.webp', 'document/ieee-sri-lanka-section/guide-editorial-a4.webp', 'document/ieee-sri-lanka-section/report-navy-a4.webp', 'document/ieee-sri-lanka-section/proposal-navy-a4.webp'],
   },
+  {
+    piece: 'deck', label: 'Slide decks', meta: '16:9 PPTX & vector PDF', guide: '/guides/slide-deck/', guideName: 'slide deck', art: 'slide', seed: 17,
+    picks: ['deck/ieee-master/showcase-clean.webp', 'deck/ieee-master/showcase-dark.webp', 'deck/ieee-sri-lanka-section/showcase-editorial.webp', 'deck/ieee-sri-lanka-section/showcase-navy.webp'],
+  },
 ];
 
 const PROFILE_SHORT = { 'ieee-master': 'IEEE', 'ieee-sri-lanka-section': 'Section' };

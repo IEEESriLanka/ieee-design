@@ -1,6 +1,6 @@
 ---
 title: IEEE Design Kit | On-brand designs for IEEE volunteers
-description: Make on-brand IEEE flyers, posters, certificates, LinkedIn cards and slide covers in your browser, with or without an AI assistant. Free, private and no designer needed.
+description: Make on-brand IEEE flyers, posters, certificates, LinkedIn cards, PDF documents and editable PowerPoint slide decks in your browser, with or without an AI assistant. Free, private and no designer needed.
 heading: Make it unmistakably IEEE.
 kicker: IEEE Design Studio
 lead: Create flyers, speaker panels and event graphics that look like your IEEE unit. Start in the browser or let your AI assistant draft the brief.
@@ -93,7 +93,7 @@ share-cta: Open the studio
 </section>
 
 <section class="formats-strip" aria-labelledby="pieces-title">
-  <div class="section-head"><h2 id="pieces-title">Five formats, one brand.</h2><p>Open a folder to see what is inside. Every design opens in the studio, ready for your own copy, logos and photos, and the arrow takes you to its guide.</p></div>
+  <div class="section-head"><h2 id="pieces-title">Seven formats, one brand.</h2><p>Open a folder to see what is inside. Every design opens in the studio, ready for your own copy, logos and photos, and the arrow takes you to its guide.</p></div>
   <!-- folders -->
 </section>
 

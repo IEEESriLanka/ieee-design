@@ -102,6 +102,10 @@ Every template and treatment is approved by Sachintha (the Section Editor) at fu
 | document | ieee-master | proposal | clean | 2026-12-05 | Sachintha Wickramasinghe |
 | document | ieee-sri-lanka-section | proposal | navy | 2026-12-05 | Sachintha Wickramasinghe |
 | document | ieee-sri-lanka-section | proposal | light | 2026-12-05 | Sachintha Wickramasinghe |
+| deck | ieee-master | showcase | clean | 2026-12-06 | Sachintha Wickramasinghe |
+| deck | ieee-master | showcase | dark | 2026-12-06 | Sachintha Wickramasinghe |
+| deck | ieee-sri-lanka-section | showcase | editorial | 2026-12-06 | Sachintha Wickramasinghe |
+| deck | ieee-sri-lanka-section | showcase | navy | 2026-12-06 | Sachintha Wickramasinghe |
 
 Approval as given, 2026-12-03, for the flyer sheets of both profiles (post and story, tiles A to L): "Approve all 24".
 
@@ -113,8 +117,12 @@ Approval as given, 2026-12-05, for Plan 2 Approval Stop 1 (Letter and Quick guid
 
 Approval as given, 2026-12-05, for Plan 2 Approval Stop 2 (Report, Programme in A4 and A5, and Proposal, 12 treatments across 16 paper variants in both profiles, rendered from vector PDFs at 150 dpi): "approve!".
 
+Approval as given, 2026-12-06, for Plan 3 Approval Stop 1 (Slide decks: 13 layouts across 4 themes, 52 slides across ieee-master clean/dark and ieee-sri-lanka-section editorial/navy, rendered from 16:9 vector PDFs at 96 dpi plus native editable .pptx files and 6 official IEEE Expanded Palette Chapter/AG colour covers): "good to go".
+
 ## Website
 
 Approval as given, 2026-12-04, by Sachintha Wickramasinghe, for the design.ieee.lk website at commit d910e09: the home page, the flyer guide, the gallery and the IEEE Sri Lanka Section brand rules page at 1440 and 375 px in the light and dark themes, the 17 link preview cards and the site icon: "Approve all".
 
 Approval as given, 2026-12-05, by Sachintha Wickramasinghe, for Plan 2 Approval Stop 3 (design.ieee.lk website updates: `/guides/document/`, `/gallery/#document` with all 24 approved document cover thumbnails, `/get-the-kit/` with both `ieee-graphics` and `ieee-documents` live downloads, and the updated link preview share cards at 1440 and 375 px in the light and dark themes): "approve".
+
+Approval as given, 2026-12-06, by Sachintha Wickramasinghe, for Plan 3 Approval Stop 2 (design.ieee.lk website updates: `/guides/slide-deck/`, `/guides/` 7-card bento grid, `/gallery/#deck` with all 4 approved 16:9 slide deck cover thumbnails, the 7th home glass folder, updated mega-menu, `/get-the-kit/` promoting `ieee-slides` to Live now, and the updated 20 link preview share cards at 1440 and 375 px in the light and dark themes): "approve and push updates and start on next one".

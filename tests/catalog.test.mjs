@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { relative } from 'node:path';
-import { loadCatalog, loadDocumentCatalog, documentGoldens, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
+import { loadCatalog, loadDocumentCatalog, loadDeckCatalog, documentGoldens, deckGoldens, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
 import { APPROVALS_HEADER, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
-import { updateGoldens, updateDocumentGoldens } from '../scripts/goldens-update.mjs';
+import { updateGoldens, updateDocumentGoldens, updateDeckGoldens } from '../scripts/goldens-update.mjs';
 import { renderEntries } from '../scripts/render-entries.mjs';
 
 test('the catalog lists every flyer treatment of every sample at both sizes', () => {
@@ -175,5 +175,17 @@ test('loadDocumentCatalog lists all five built document types across both profil
     assert.ok(documentGoldens(e).length >= 1, `${e.key} is approved and must have page goldens`);
   }
   const none = await updateDocumentGoldens(() => {}, { approvals: parseApprovals(TABLE()), render: noRender });
+  assert.deepEqual({ written: none.written.length, skipped: none.skipped.length, failed: none.failed.length }, { written: 0, skipped: entries.length, failed: 0 });
+});
+
+test('loadDeckCatalog lists all showcase slide decks across both profiles and updateDeckGoldens skips unapproved entries', async () => {
+  const entries = loadDeckCatalog();
+  assert.equal(entries.length, 4, `expected 4 deck entries (2 profiles x 2 treatments), got ${entries.length}`);
+  assert.equal(new Set(entries.map((e) => e.key)).size, entries.length, 'deck catalog keys are unique');
+  const approvals = readApprovals();
+  for (const e of entries.filter((x) => isApproved(approvals, x))) {
+    assert.equal(deckGoldens(e).length, 13, `${e.key} is approved and must have 13 slide goldens`);
+  }
+  const none = await updateDeckGoldens(() => {}, { approvals: parseApprovals(TABLE()), render: noRender });
   assert.deepEqual({ written: none.written.length, skipped: none.skipped.length, failed: none.failed.length }, { written: 0, skipped: entries.length, failed: 0 });
 });
