@@ -17,10 +17,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { zipSync } from 'fflate';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const FIXED_MTIME = new Date('2026-12-07T00:00:00.000Z');
+// Local-time Date constructor ensures fflate's local-time DOS timestamp fields
+// (getFullYear/getMonth/getDate/getHours/getMinutes/getSeconds) are identical in every timezone.
+const FIXED_MTIME = new Date(2026, 11, 7, 0, 0, 0);
 
-const readBuf = (rel) => readFileSync(join(ROOT, rel));
-const readUtf8 = (rel) => readFileSync(join(ROOT, rel), 'utf8');
+const readUtf8 = (rel) => readFileSync(join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
+const readTextBuf = (rel) => Buffer.from(readUtf8(rel), 'utf8');
 
 function stripFrontMatterToNative(skillText) {
   const m = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(skillText);
@@ -276,7 +278,7 @@ ${rows}
 export function computeAdapterOutputs() {
   const pkg = JSON.parse(readUtf8('package.json'));
   const version = pkg.version === '0.0.0' ? '1.0.0' : pkg.version;
-  const licenseBuf = readBuf('LICENSE');
+  const licenseBuf = readTextBuf('LICENSE');
   const outputs = new Map();
   const skillMeta = [];
 
@@ -338,7 +340,7 @@ export function computeAdapterOutputs() {
     };
 
     for (const ref of skill.refs) {
-      const refBuf = readBuf(ref.source);
+      const refBuf = readTextBuf(ref.source);
       setBuf(`${ccBase}/${ref.target}`, refBuf);
       zipEntries[`${skill.id}/${ref.target}`] = refBuf;
     }
@@ -356,10 +358,10 @@ export function computeAdapterOutputs() {
   setText('adapters/gpt/instructions.md', buildGptInstructions(version));
   setText('adapters/gpt/conversation-starters.json', buildGptConversationStarters());
   setText('adapters/gpt/REPUBLISH.md', buildGptRepublishGuide(version));
-  setBuf('adapters/gpt/knowledge/brief.schema.json', readBuf('engine/brief.schema.json'));
-  setBuf('adapters/gpt/knowledge/document.schema.json', readBuf('engine/document.schema.json'));
-  setBuf('adapters/gpt/knowledge/deck.schema.json', readBuf('engine/deck.schema.json'));
-  setBuf('adapters/gpt/knowledge/web-tokens.css', readBuf('web/tokens.css'));
+  setBuf('adapters/gpt/knowledge/brief.schema.json', readTextBuf('engine/brief.schema.json'));
+  setBuf('adapters/gpt/knowledge/document.schema.json', readTextBuf('engine/document.schema.json'));
+  setBuf('adapters/gpt/knowledge/deck.schema.json', readTextBuf('engine/deck.schema.json'));
+  setBuf('adapters/gpt/knowledge/web-tokens.css', readTextBuf('web/tokens.css'));
   setText('adapters/gpt/knowledge/web-reference-components.md', buildGptWebReferenceBundle());
 
   // 4. Universal AGENTS.md at repo root
@@ -390,7 +392,10 @@ export function checkAdapters() {
       continue;
     }
     const actual = readFileSync(abs);
-    if (!actual.equals(expected)) {
+    const same = rel.endsWith('.zip')
+      ? actual.equals(expected)
+      : actual.toString('utf8').replace(/\r\n/g, '\n') === expected.toString('utf8');
+    if (!same) {
       diffs.push(`Stale generated adapter file: ${rel}`);
     }
   }
