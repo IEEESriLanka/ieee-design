@@ -13,6 +13,7 @@ import { checkDeck } from '../engine/slides/rules.js';
 import { DOCUMENTS, paperIds } from '../engine/documents/registry.js';
 import { LAYOUT_IDS, MAX_SLIDE_PARTNERS, MAX_SLIDE_PEOPLE } from '../engine/slides/registry.js';
 import { ACCENT_IDS } from '../engine/profiles/ieee-master/accents.js';
+import { FOOTER_LINKS, META_NAV_LINKS } from '../web/standards.js';
 import { PIECES } from '../engine/pieces/registry.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
@@ -25,6 +26,7 @@ import deckSchema from '../engine/deck.schema.json' with { type: 'json' };
 const SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-graphics.md', import.meta.url)), 'utf8');
 const DOC_SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-documents.md', import.meta.url)), 'utf8');
 const SLIDES_SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-slides.md', import.meta.url)), 'utf8');
+const WEB_SKILL = readFileSync(fileURLToPath(new URL('../skills/ieee-web.md', import.meta.url)), 'utf8');
 
 /** Front matter between the first two --- lines, as key: value text. */
 function frontMatter(text) {
@@ -295,4 +297,35 @@ test('ieee-slides holds no em or en dash and states its hard rules', () => {
   assert.match(SLIDES_SKILL, /ieee-master/);
   assert.match(SLIDES_SKILL, /Calibri/);
   assert.match(SLIDES_SKILL, /npm run render/);
+});
+
+// ------------------------------------------------------------------ ieee-web skill
+
+test('ieee-web front matter has the handbook skill keys', () => {
+  const fm = frontMatter(WEB_SKILL);
+  for (const key of ['name', 'description', 'whenToUse', 'tools', 'requiresCredentials', 'writeGate', 'audience']) {
+    assert.ok(fm[key] !== undefined && fm[key] !== '', `front matter has ${key}`);
+  }
+  assert.equal(fm.name, 'ieee-web');
+  assert.equal(fm.requiresCredentials, '[]');
+  assert.equal(fm.writeGate, 'none');
+  assert.equal(fm.audience, 'public');
+});
+
+test('ieee-web carries all 6 palettes, all verbatim global nav and footer URLs and hard rules', () => {
+  const paletteRows = tableRows(WEB_SKILL, 'Palette');
+  assert.deepEqual(paletteRows.map(([cell]) => codes(cell)[0]), ACCENT_IDS);
+  for (const [, href] of META_NAV_LINKS) {
+    assert.ok(WEB_SKILL.includes(href), `ieee-web includes meta-nav link ${href}`);
+  }
+  for (const [, href] of FOOTER_LINKS) {
+    assert.ok(WEB_SKILL.includes(href), `ieee-web includes compliance footer link ${href}`);
+  }
+  assert.deepEqual(findDashes(WEB_SKILL), []);
+  assert.match(WEB_SKILL, /never deploys or posts/i);
+  assert.match(WEB_SKILL, /ieee-sri-lanka-section/);
+  assert.match(WEB_SKILL, /ieee-master/);
+  assert.match(WEB_SKILL, /npm run check:web/);
+  assert.match(WEB_SKILL, /prefers-reduced-motion/);
+  assert.match(WEB_SKILL, /Content-Security-Policy/);
 });

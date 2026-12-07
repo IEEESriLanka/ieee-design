@@ -23,7 +23,8 @@
     "sheet": "node scripts/review-sheet.mjs",
     "goldens:update": "node scripts/goldens-update.mjs",
     "site:assets": "node site/assets.mjs",
-    "brief": "node scripts/brief.mjs"
+    "brief": "node scripts/brief.mjs",
+    "check:web": "node web/checker/cli.mjs"
   },
   "devDependencies": {
     "@fontsource/lora": "^5.3.0",

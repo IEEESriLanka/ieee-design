@@ -35,9 +35,9 @@ body:not(.page-home) .section-head h2,
    the first guide of the five spans two columns on a wide screen. */
 .bento { gap: clamp(14px, 1.8vw, 20px); }
 @media (min-width: 900px) {
-  .bento-7, .bento-6, .bento-5, .bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .bento-7 > :first-child, .bento-7 > :last-child, .bento-5 > :first-child { grid-column: span 2; }
-  .bento-7 > :first-child .bento-thumb img, .bento-5 > :first-child .bento-thumb img { width: min(30%, 210px); }
+  .bento-8, .bento-7, .bento-6, .bento-5, .bento-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .bento-8 > :first-child, .bento-7 > :first-child, .bento-7 > :last-child, .bento-5 > :first-child { grid-column: span 2; }
+  .bento-8 > :first-child .bento-thumb img, .bento-7 > :first-child .bento-thumb img, .bento-5 > :first-child .bento-thumb img { width: min(30%, 210px); }
   .bento-7 > :last-child .bento-thumb img { width: min(56%, 360px); bottom: -20%; }
   .bento-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
@@ -63,6 +63,15 @@ body:not(.page-home) .section-head h2,
 .bento-term .t-dot { width: 10px; height: 10px; border-radius: 50%; background: #2B3A50; }
 .bento-term code { grid-column: 1 / -1; margin-top: 18px; color: #CFE6F7; font-size: 0.86rem; line-height: 1.6; white-space: normal; }
 .bento-term code b { color: #00B5E2; }
+.bento-web { background: var(--surface); display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 0 0 12px; }
+.bento-web .bw-meta { background: #000000; color: #FFFFFF; border-bottom: 3px solid #00629B; padding: 6px 12px; font-size: 9px; font-family: Verdana, sans-serif; display: flex; justify-content: space-between; letter-spacing: 0.02em; }
+.bento-web .bw-hero { margin: 4px 12px 0; background: #002855; border-left: 4px solid #00B5E2; border-radius: 8px; padding: 12px; display: grid; gap: 6px; align-content: center; }
+.bento-web .bw-hero b { display: block; height: 9px; width: 64%; background: #FFFFFF; border-radius: 4px; }
+.bento-web .bw-hero i { display: block; height: 6px; width: 42%; background: #8DC8E8; border-radius: 3px; }
+.bento-web .bw-cards { margin: 0 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.bento-web .bw-cards span { height: 24px; border-radius: 5px; background: var(--ground); border: 1px solid var(--hair); border-top: 3px solid #00629B; }
+.bento-web .bw-cards span:nth-child(2) { border-top-color: #009CA6; }
+.bento-web .bw-cards span:nth-child(3) { border-top-color: #981D97; }
 .bento-chat { display: grid; align-content: center; gap: 8px; padding: 16px 18px; }
 .bento-chat .bubble {
   justify-self: start; max-width: 88%; padding: 9px 13px; border-radius: 16px 16px 16px 4px;
