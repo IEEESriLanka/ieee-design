@@ -361,12 +361,81 @@ end and get their own plans after their gates.
 - [ ] **Step 8: Commit** with the message `test(themes): approved goldens for the four unit themes`.
   Push, and confirm that CI `check` and `browser` are green. Do not merge.
 
+**Revision, 2026-12-08, after Gate 1 feedback.** Sachintha's verdict on the sheet: the
+existing layouts are not enough, the themes need all their official colours (YP orange as
+well as green), and the designs and alignments must reach the bar of the hand-made pieces.
+So Steps 6 to 8 wait. PR 1 stays open, and its theme goldens are approved only after the
+concepts (Tasks 6 to 9) set the new bar. Task 5b adds the third colour.
+
+### Task 5b: A third official colour per theme
+
+**Files:** `engine/profiles/ieee-master/accents.js`, `engine/pieces/flyer/flyer.css` (the
+`@profile ieee-master` part only) and its regenerated `styles.js`, `docs/sources.md`,
+`tests/master-accents.test.mjs`, `tests/theme-sources.test.mjs` and `tests/unit-themes.test.mjs`.
+
+**Interfaces:**
+- Produces: every family has `third`. `themeCssVars` writes `--t-third`, and for unit themes
+  also writes `--t-mark2: <third>;`.
+
+- [ ] **Step 1: Write the failing tests.**
+  - The `third` values are: yp `#E87722` (YP Orange, PMS 158); sight `#BA0C2F` (Red, from the
+    HT guide's SIGHT page); wie `#00629B` (IEEE Blue, WIE guide page 10); lm `#E87722`. LM has
+    only two official colours, so its third repeats its second.
+  - The six existing families have `third` equal to `second`.
+  - `themeCssVars('yp')` includes `--t-third: #E87722;` and `--t-mark2: #E87722;`.
+    `themeCssVars('blue')` includes no `--t-mark2`.
+  - Add a `docs/sources.md` row for yp `third`, sight `third` and wie `third`, each with its
+    page. `theme-sources` requires a `third` row for yp, sight and wie.
+  - In the built yp flyer, the ticks rule reads `var(--t-mark2`.
+- [ ] **Step 2: Run the tests.** Expected: FAIL.
+- [ ] **Step 3: Implement.**
+  - Add `third` to every family.
+  - `themeCssVars` appends `--t-third` after `--t-second`, and appends `--t-mark2` after
+    `--t-mark` for unit themes only.
+  - In the master flyer CSS, `.ticks li::before` becomes
+    `var(--t-mark2, var(--t-mark, #00629B))`.
+  - Regenerate `styles.js`.
+  - The FROZEN test still holds: strip `third` like `second`.
+- [ ] **Step 4: Run the checks.** Run `npm test` and `npm run check`, then
+  `npx playwright test tests/browser/goldens.spec.js --grep flyer`. Expected: every existing
+  golden passes. The new theme entries fail only as not yet approved.
+- [ ] **Step 5: Commit** with the message `feat(themes): a third official colour per unit theme`.
+
 ---
 
 ## Part 2, first step: the concept comp sheet (branch `flyer-concept-comps`, from `ou-themes-flyer-concepts`)
 
 The comps are design exploration, not engine code. The harness is shaped like an engine builder,
 so the kept concepts port directly in Part 2's own plan.
+
+**The quality bar (revision after Gate 1).** Every comp must stand next to these hand-made
+pieces and not look basic. Each comp's implementer opens them at full resolution before
+starting. They are in `Downloads/IEEE/2026/IEEE-Web/ieee.lk---revamp/output/`:
+- `r10-leadership-2027/final/exports/01-heshan-mallawaarachchi-rsr-2027-1080x1350.png`
+- `ypsl-hall-of-fame-2026/final/exports/ypsl-hall-of-fame-2026-1080x1350.png`
+- `cqm-workshop-2026/exports/cqm-workshop-2026-1080x1350.png`
+- `r10-recognition-2026/final/exports/`
+
+What makes them work:
+- **One composed scene.** Each is a scene with depth: a giant background numeral, a framed
+  object, a halo, a full-bleed band. It is never a stack of boxes.
+- **Layered depth.** Opaque glows, fine rings, sparkles and confetti sit behind a crisp
+  foreground.
+- **A strict centre or edge axis.** Every element sits on it. There is no stray alignment,
+  and no big empty area without a purpose.
+- **A big type contrast.** A huge title against small, letter-spaced labels. A two-tone
+  title is allowed: one line in the deep colour, the next in the primary.
+- **The theme's colours together.** YP confetti is green, orange and blue together.
+
+Comps may use `second` and `third` (via `--t-second`, `--t-third`) for accents and motifs.
+The anti-goal still holds: one strong idea per comp.
+
+- **Themes:** the default comp themes are `yp,wie,sight,lm`, plus `teal` when it is asked for.
+- **Placeholders:** the comps use sample cut-outs and photos from `samples/assets`. The
+  `person-cutout.png` placeholder is a grey silhouette, so judge the composition, not the
+  person.
+- **Model:** the concept tasks are design work, so their implementers run on the most
+  capable model.
 
 ### Task 6: Comp harness
 
@@ -385,7 +454,7 @@ so the kept concepts port directly in Part 2's own plan.
     `ctx = { template, copy, theme /* a MASTER_ACCENTS family */, variant /* 0..variants-1 */, ground, logo /* URL */ }`.
   - `comps/flyer-concepts/index.js` exports `CONCEPTS` (an array of `concept`), in the
     spec's order.
-  - `scripts/comp-sheet.mjs` takes `--themes yp,wie,teal` (the default), `--concept <id>` and
+  - `scripts/comp-sheet.mjs` takes `--themes yp,wie,sight,lm` (the default), `--concept <id>` and
     `--variant <n>`. It writes `output/comp-sheet/<concept>-<theme>[-v<n>].png` and
     `output/comp-sheet/index.html`.
   - `wrapComp(concept, ctx) => string`, exported from `scripts/comp-sheet.mjs`, returns a full
@@ -398,7 +467,7 @@ so the kept concepts port directly in Part 2's own plan.
   and run on every concept added later.
   - Every concept has every field. `templates` is a subset of
     `['event','person','award','recap']` and `variants` is at least 2.
-  - For every concept, each of its templates, each of `yp`, `wie` and `teal`, and every variant,
+  - For every concept, each of its templates, each of `yp`, `wie`, `sight` and `lm`, and every variant,
     the result of `wrapComp` has:
     - no `PRINT_FORBIDDEN_PATTERNS` match (`web/standards.js`), checked over the whole
       document, not only `@media print`;
@@ -417,7 +486,7 @@ so the kept concepts port directly in Part 2's own plan.
     `.flyer` box at `var(--w)` x `var(--h)`, 72 px side margins, and a 56 px bottom safe area.
     The logo slot is `.logo` at a 96 px height, with `width: auto`, and its clear space is
     half its height.
-  - `copy.json` holds `yp`, `wie` and `teal`, each with `event`, `person`, `award` and
+  - `copy.json` holds `yp`, `wie`, `sight`, `lm` and `teal`, each with `event`, `person`, `award` and
     `recap`, following the sample brief fields. Write realistic copy: a YP career clinic, a
     WIE leadership talk and a RAS build night. The award names are the hero, with no prizes.
     Use only `samples/assets` images.
