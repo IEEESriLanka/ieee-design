@@ -69,3 +69,18 @@ Open Sans in use. A failing comp is still shown, with a red label, and the scrip
 1. **Spotlight** (`spotlight.js`): light beams from above onto the title or the speaker. Dark
    ground; event and person. Variants: the main beam from the left or the right, and one beam
    or two.
+2. **Event pass** (`event-pass.js`): the flyer is a ticket; the perforated stub carries the
+   date and the QR. Light ground; event. Variants: the stub on the bottom or the right, and
+   round or square notches.
+3. **Big date** (`big-date.js`): giant date numerals, read from the copy's date, are the
+   hero; the month and the title stand in the space at their foot. Dark and light grounds;
+   event. Variants: the numerals centred or on the left edge, and the month stacked under
+   them or inline beside them.
+4. **Cover story** (`cover-story.js`): a magazine cover, with the unit's name as the
+   masthead, the event photo (`photo` in the event copy) as the cover and the event as the
+   cover lines; the date is the burst sticker. Light ground; event. Variants: the masthead
+   across the top or up the left edge, and the photo full bleed or framed.
+5. **Blueprint** (`blueprint.js`): a drawing sheet with a drafting grid, a construction
+   drawing and a dimension line that measures the title; the facts sit in the title block.
+   Dark ground; event. Variants: a 40 or 60 px grid, and the dimension line horizontal or
+   vertical.

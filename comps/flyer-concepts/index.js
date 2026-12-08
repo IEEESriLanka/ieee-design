@@ -6,9 +6,13 @@
 //   { id, name, idea, templates, ground, needs, variants, css, render(ctx) }
 // where ctx is { template, copy, theme, variant, ground, logo } (see README.md).
 import { concept as spotlight } from './spotlight.js';
+import { concept as eventPass } from './event-pass.js';
+import { concept as bigDate } from './big-date.js';
+import { concept as coverStory } from './cover-story.js';
+import { concept as blueprint } from './blueprint.js';
 
 /** Every concept comp, in the spec's order. */
-export const CONCEPTS = [spotlight];
+export const CONCEPTS = [spotlight, eventPass, bigDate, coverStory, blueprint];
 
 /**
  * FNV-1a, 32-bit, over the UTF-8 bytes of `text`.

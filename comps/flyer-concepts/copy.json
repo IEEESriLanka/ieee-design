@@ -12,7 +12,8 @@
       "venue": "Sample Hall, Example University",
       "cta": "Register by 6 March",
       "link": "example.org/career-clinic",
-      "qr": "samples/assets/sample-qr.png"
+      "qr": "samples/assets/sample-qr.png",
+      "photo": "samples/assets/photo-5.png"
     },
     "person": {
       "kicker": "Panel speaker",
@@ -62,7 +63,8 @@
       "venue": "Auditorium, Example University",
       "cta": "Register by 3 March",
       "link": "example.org/wie-leadership",
-      "qr": "samples/assets/sample-qr.png"
+      "qr": "samples/assets/sample-qr.png",
+      "photo": "samples/assets/photo-1.png"
     },
     "person": {
       "kicker": "Keynote speaker",
@@ -112,7 +114,8 @@
       "venue": "Sample Village School",
       "cta": "Volunteer by 14 March",
       "link": "example.org/water-build",
-      "qr": "samples/assets/sample-qr.png"
+      "qr": "samples/assets/sample-qr.png",
+      "photo": "samples/assets/photo-4.png"
     },
     "person": {
       "kicker": "Guest speaker",
@@ -162,7 +165,8 @@
       "venue": "Sample Hall, Example Institute",
       "cta": "Reserve a seat by 19 March",
       "link": "example.org/heritage",
-      "qr": "samples/assets/sample-qr.png"
+      "qr": "samples/assets/sample-qr.png",
+      "photo": "samples/assets/photo-3.png"
     },
     "person": {
       "kicker": "Heritage lecture",
@@ -212,7 +216,8 @@
       "venue": "Sample Lab, Example University",
       "cta": "Register by 12 February",
       "link": "example.org/build-night",
-      "qr": "samples/assets/sample-qr.png"
+      "qr": "samples/assets/sample-qr.png",
+      "photo": "samples/assets/photo-6.png"
     },
     "person": {
       "kicker": "Guest mentor",
