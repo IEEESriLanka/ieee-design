@@ -69,7 +69,7 @@ Section flyer templates set. `unicode-range` values are copied from each package
 ## Unit themes (`ieee-master` palettes)
 
 The `yp`, `wie`, `sight` and `lm` palettes in `engine/profiles/ieee-master/accents.js`. Every
-`primary` and `second` hex, and the `deep` hex for `yp` and `sight`, is an official colour
+`primary`, `second` and `third` hex, and the `deep` hex for `yp` and `sight`, is an official colour
 published by the unit's own brand guide. `tests/theme-sources.test.mjs` checks each row below
 against the code. Page numbers are PDF page numbers, which match the printed number on each
 page.
@@ -78,11 +78,14 @@ page.
 |---|---|---|---|---|---|
 | yp | primary | #00629B | IEEE Blue, PMS 3015 C | YP guide | 6 (Color Specifications) |
 | yp | second | #00843D | IEEE Green, PMS 348 C | YP guide | 6 (Color Specifications) |
+| yp | third | #E87722 | YP Orange, PMS 158 C | YP guide | 6 (Color Specifications) |
 | yp | deep | #002855 | IEEE Dark Blue, PMS 295 C | HT guide | 7 (IEEE SIGHT colour page) |
 | wie | primary | #772583 | WIE Purple, PMS 2612 C | WIE guide | 10 |
 | wie | second | #78BE20 | WIE Green, PMS 368 C | WIE guide | 10 |
+| wie | third | #00629B | IEEE Blue, PMS 3015 C | WIE guide | 10 |
 | sight | primary | #00629B | IEEE Blue, PMS 3015 C | HT guide | 7 (IEEE SIGHT colour page) |
 | sight | second | #E87722 | IEEE Orange, PMS 158 C | HT guide | 7 (IEEE SIGHT colour page) |
+| sight | third | #BA0C2F | Red, SIGHT page of the HT guide | HT guide | 7 (IEEE SIGHT colour page) |
 | sight | deep | #002855 | IEEE Dark Blue, PMS 295 C | HT guide | 7 (IEEE SIGHT colour page) |
 | lm | primary | #007377 | Life Members teal, PMS 322 | LM wordmark pack | wordmark files (PMS 322, 1585) |
 | lm | second | #E87722 | Life Members orange, PMS 1585 | LM wordmark pack | wordmark files (PMS 322, 1585) |

@@ -57,7 +57,7 @@ test('applyMasterPaletteCss leaves default blue byte-identical and remaps WIE pu
   assert.ok(pes.includes('#006341') && pes.includes('#00843D') && pes.includes('#E6F3EC'));
 });
 
-// Today's six families, as they shipped before unit themes. Only `second` and `logoPage` may
+// Today's six families, as they shipped before unit themes. Only `second`, `third` and `logoPage` may
 // be added; the two `units` strings are the only text edits.
 const FROZEN = {
   blue: {
@@ -104,7 +104,7 @@ test('the six existing families are unchanged', () => {
   assert.deepEqual(UNIT_THEME_IDS, ['yp', 'wie', 'sight', 'lm']);
   for (const id of Object.keys(FROZEN)) {
     // eslint-disable-next-line no-unused-vars
-    const { second, logoPage, ...rest } = MASTER_ACCENTS[id];
+    const { second, third, logoPage, ...rest } = MASTER_ACCENTS[id];
     assert.deepEqual(rest, FROZEN[id], `${id} changed`);
   }
 });
@@ -164,6 +164,22 @@ test('themeCssVars writes --t-mark for the unit themes only', () => {
   assert.ok(themeCssVars('yp').includes('--t-mark: #00843D;'));
   assert.ok(themeCssVars('lm').includes('--t-mark: #E87722;'));
   for (const id of ['blue', 'teal', undefined]) assert.ok(!themeCssVars(id).includes('--t-mark'), String(id));
+});
+
+test('every family has a third colour; the six old ones repeat their second', () => {
+  for (const id of ACCENT_IDS) assert.match(MASTER_ACCENTS[id].third, /^#[0-9A-F]{6}$/, id);
+  for (const id of ['blue', 'teal', 'purple', 'green', 'orange', 'red']) {
+    assert.equal(MASTER_ACCENTS[id].third, MASTER_ACCENTS[id].second, id);
+  }
+  const want = { yp: '#E87722', wie: '#00629B', sight: '#BA0C2F', lm: '#E87722' };
+  for (const [id, third] of Object.entries(want)) assert.equal(MASTER_ACCENTS[id].third, third, id);
+});
+
+test('themeCssVars writes --t-third for all and --t-mark2 for the unit themes only', () => {
+  assert.ok(themeCssVars('yp').includes('--t-third: #E87722;'));
+  assert.ok(themeCssVars('yp').includes('--t-mark2: #E87722;'));
+  assert.ok(themeCssVars('blue').includes('--t-third: #00B5E2;'));
+  assert.ok(!themeCssVars('blue').includes('--t-mark2'));
 });
 
 test('unit themes name an official logo page', () => {

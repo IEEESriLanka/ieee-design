@@ -598,7 +598,7 @@ html, body { background: #F1F2F2; }
 .qr img { width: 188px; height: 188px; image-rendering: pixelated; }
 .ticks { list-style: none; display: flex; flex-wrap: wrap; gap: 14px; }
 .ticks li { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; background: #FFFFFF; color: #002855; border: 2px solid #D6D7D7; border-radius: 999px; padding: 12px 26px 12px 20px; }
-.ticks li::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 3px; background: var(--t-mark, #00629B); flex: none; }
+.ticks li::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 3px; background: var(--t-mark2, var(--t-mark, #00629B)); flex: none; }
 
 /* ---------- grounds */
 .m-light { background: #F1F2F2; }

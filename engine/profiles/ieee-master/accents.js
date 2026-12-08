@@ -15,6 +15,7 @@ export const UNIT_THEME_IDS = ['yp', 'wie', 'sight', 'lm'];
  * - `deep`: dark architectural panel / dark headline / dark auditorium ground (white text >= 5.5:1 AA)
  * - `hairline`: bright piercing vertical accent line and bar on dark grounds (decorative)
  * - `second`: the unit's second brand colour, equal to `hairline`; the palette swap writes it where Master CSS uses IEEE Cyan
+ * - `third`: the unit's third official colour (unit themes), else equal to `second`; written as `--t-third`
  * - `logoPage`: (unit themes only) the official page where the unit's logo files are published
  * - `onLight`: accessible accent colour for text/headings/labels on white & pale grounds (>= 4.5:1 AA)
  * - `onDark`: accessible light tint for secondary text on `deep` ground (>= 4.5:1 AA)
@@ -33,6 +34,7 @@ export const MASTER_ACCENTS = {
     deep: '#002855',
     hairline: '#00B5E2',
     second: '#00B5E2',
+    third: '#00B5E2',
     onLight: '#00629B',
     onDark: '#CCE0EB',
     tint10: '#E6EFF5',
@@ -51,6 +53,7 @@ export const MASTER_ACCENTS = {
     deep: '#007377',
     hairline: '#78BE20',
     second: '#78BE20',
+    third: '#78BE20',
     onLight: '#007377',
     onDark: '#D1EEF0',
     tint10: '#E6F5F6',
@@ -69,6 +72,7 @@ export const MASTER_ACCENTS = {
     deep: '#772583',
     hairline: '#00B5E2',
     second: '#00B5E2',
+    third: '#00B5E2',
     onLight: '#772583',
     onDark: '#EDD7EF',
     tint10: '#F5EBF6',
@@ -87,6 +91,7 @@ export const MASTER_ACCENTS = {
     deep: '#006341',
     hairline: '#78BE20',
     second: '#78BE20',
+    third: '#78BE20',
     onLight: '#006341',
     onDark: '#D2ECDD',
     tint10: '#E6F3EC',
@@ -105,6 +110,7 @@ export const MASTER_ACCENTS = {
     deep: '#002855',
     hairline: '#FFA300',
     second: '#FFA300',
+    third: '#FFA300',
     highlight: '#E87722',
     onLight: '#00629B',
     onDark: '#FFE1B3',
@@ -124,6 +130,7 @@ export const MASTER_ACCENTS = {
     deep: '#861F41',
     hairline: '#FFA300',
     second: '#FFA300',
+    third: '#FFA300',
     onLight: '#861F41',
     onDark: '#F5D3DC',
     tint10: '#F8E9ED',
@@ -142,6 +149,7 @@ export const MASTER_ACCENTS = {
     deep: '#002855',
     hairline: '#00843D',
     second: '#00843D',
+    third: '#E87722',
     onLight: '#00629B',
     onDark: '#CCE0EB',
     tint10: '#E6EFF5',
@@ -161,6 +169,7 @@ export const MASTER_ACCENTS = {
     deep: '#4B1454',
     hairline: '#78BE20',
     second: '#78BE20',
+    third: '#00629B',
     onLight: '#772583',
     onDark: '#E4D3E6',
     tint10: '#F1E9F3',
@@ -180,6 +189,7 @@ export const MASTER_ACCENTS = {
     deep: '#002855',
     hairline: '#E87722',
     second: '#E87722',
+    third: '#BA0C2F',
     onLight: '#00629B',
     onDark: '#CCE0EB',
     tint10: '#E6EFF5',
@@ -199,6 +209,7 @@ export const MASTER_ACCENTS = {
     deep: '#00484B',
     hairline: '#E87722',
     second: '#E87722',
+    third: '#E87722',
     onLight: '#007377',
     onDark: '#D9EAEB',
     tint10: '#E6F1F1',
@@ -257,6 +268,7 @@ export function themeCssVars(paletteId) {
     ['primary', a.primary],
     ['deep', a.deep],
     ['second', a.second],
+    ['third', a.third],
     ['on-light', a.onLight],
     ['on-dark', a.onDark],
     ['tint10', a.tint10],
@@ -268,6 +280,9 @@ export function themeCssVars(paletteId) {
     ...a.glowLight.map((hex, i) => [`glow-light-${i}`, hex]),
   ];
   // The decorative marks read --t-mark; only the unit themes write it, so the six palettes keep today's colours.
-  if (UNIT_THEME_IDS.includes(a.id)) vars.push(['mark', a.second]);
+  if (UNIT_THEME_IDS.includes(a.id)) {
+    vars.push(['mark', a.second]);
+    vars.push(['mark2', a.third]);
+  }
   return vars.map(([name, hex]) => `--t-${name}: ${hex};`).join(' ');
 }

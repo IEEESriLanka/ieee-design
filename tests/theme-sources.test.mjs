@@ -36,3 +36,8 @@ test('every unit theme has a sourced primary and second', () => {
     }
   }
 });
+
+test('yp, sight and wie have a sourced third colour', () => {
+  const pairs = new Set(unitThemeRows().map((r) => `${r.theme}|${r.role}`));
+  for (const id of ['yp', 'sight', 'wie']) assert.ok(pairs.has(`${id}|third`), `${id} third has no source row`);
+});

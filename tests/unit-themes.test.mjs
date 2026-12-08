@@ -134,6 +134,8 @@ test('the master flyer reads --t-mark for a unit theme and never declares it for
   assert.ok(yp.includes('--t-mark: #00843D;'));
   assert.ok(yp.split('var(--t-mark').length - 1 >= 5, 'the master flyer CSS reads var(--t-mark at least 5 times');
   const { palette, ...rest } = brief;
+  assert.ok(yp.includes('--t-mark2: #E87722;'));
+  assert.match(yp, /\.ticks li::before[^}]*var\(--t-mark2/);
   assert.ok(!build(rest).includes('--t-mark:'));
   assert.ok(!build({ ...brief, palette: 'blue' }).includes('--t-mark:'));
 });
