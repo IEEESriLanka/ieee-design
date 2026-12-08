@@ -1,0 +1,28 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "flyer",
+  "template": "person",
+  "size": "post",
+  "kicker": "Keynote speaker",
+  "name": "Jordan Sample",
+  "role": "Principal Engineer, Example Systems",
+  "affiliation": "Member, IEEE Sample WIE Affinity Group",
+  "topic": "Leading technical teams with confidence",
+  "eventTitle": "Sample Women in Engineering Evening",
+  "date": "Wednesday, 10 March 2027",
+  "time": "6.00 pm",
+  "venue": "Auditorium, Example University",
+  "photo": "../assets/person-cutout.png",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ],
+  "palette": "wie"
+}

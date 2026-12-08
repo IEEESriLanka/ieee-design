@@ -41,7 +41,13 @@ const label = (b) => `${b.name} ${b.treatment.id} ${b.size}`;
 
 test('there is a sample brief per profile and flyer template, plus approved event variants', () => {
   const found = loadSamples().map((s) => `${s.profile}/${s.sample}`);
-  assert.deepEqual(found, [MASTER, SECTION].flatMap((p) => ['award', 'event', 'panel', 'person', 'recap', 'scene'].map((t) => `${p}/${t}`)));
+  const unitThemes = ['lm', 'sight', 'wie', 'yp'];
+  const expected = [
+    ...['award', 'event', 'lm', 'panel', 'person', 'recap', 'scene', 'sight', 'wie', 'yp'].map((t) => `${MASTER}/${t}`),
+    ...['award', 'event', 'panel', 'person', 'recap', 'scene'].map((t) => `${SECTION}/${t}`),
+  ];
+  assert.ok(unitThemes.every((t) => found.includes(`${MASTER}/${t}`)));
+  assert.deepEqual(found, expected);
 });
 
 test('every sample brief passes the schema and the brand rules', () => {

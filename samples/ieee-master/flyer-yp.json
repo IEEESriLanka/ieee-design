@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "flyer",
+  "template": "event",
+  "size": "post",
+  "kicker": "Career session",
+  "title": "YP Career Clinic 2027",
+  "description": "Meet engineers from industry for one-to-one CV reviews and a short panel on the first five years of a career.",
+  "highlights": [
+    "CV reviews with mentors",
+    "Panel and open questions",
+    "Open to students and graduates"
+  ],
+  "date": "Saturday, 13 March 2027",
+  "time": "2.00 pm to 5.00 pm",
+  "venue": "Sample Hall, Example University",
+  "cta": "Register by 6 March",
+  "link": "example.org/career-clinic",
+  "qr": "../assets/sample-qr.png",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ],
+  "partners": [
+    "../assets/partner-a.png",
+    "../assets/partner-b.png"
+  ],
+  "palette": "yp"
+}
