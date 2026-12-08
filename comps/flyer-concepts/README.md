@@ -84,3 +84,26 @@ Open Sans in use. A failing comp is still shown, with a red label, and the scrip
    drawing and a dimension line that measures the title; the facts sit in the title block.
    Dark ground; event. Variants: a 40 or 60 px grid, and the dimension line horizontal or
    vertical.
+6. **Route** (`route.js`): a trail map; a dashed route on a light road runs from a start dot
+   through numbered stops (the highlights, padded with the venue and the time) and ends in a
+   ring in the second colour that holds the date. Contour lines rise behind the title. Light
+   ground; event. Variants: the route across the middle or down the left side, and 3 or 4
+   stops.
+7. **Floating cards** (`floating-cards.js`): the Finance Portal look; a tinted ground with a
+   corner glow, and a cluster of floating cards: a tall deep feature card with the date,
+   crowned by a bar in the second colour, over a white card of what to expect and one with the
+   QR. Each card floats on a solid block in the light tint, never a shadow. Light ground;
+   event. Variants: the feature card on the right or the left, and the glow at the top left or
+   the top right.
+8. **Photo cover** (`photo-cover.js`): the event photo full bleed with an opaque deep title
+   band, edged by a thick rule in the second colour; no text ever sits on the photo. Dark
+   ground; event. Variants: the band at the foot (the logo hangs on a deep tab) or the top,
+   and the photo cropped wide or close on its focus point (`photoFocus`, optional).
+9. **Split** (`split.js`): one diagonal band in the second colour splits the primary (title)
+   from the deep (date and facts); halftone dots in the deep grow towards the edge. Dark
+   ground; event. Variants: the edge rising or falling, and the split at 40 or 55 per cent.
+
+`parts.js` also holds `inkOn` (the first ink that holds AA on every given ground),
+`darkGlow` (the brightest glow shade that keeps white type at AA) and `leadTone` (the first
+tone of a two-tone title on light), which the concepts above use to pick type colours by
+computed contrast in every theme.

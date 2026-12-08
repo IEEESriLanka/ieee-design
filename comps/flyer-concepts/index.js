@@ -10,9 +10,13 @@ import { concept as eventPass } from './event-pass.js';
 import { concept as bigDate } from './big-date.js';
 import { concept as coverStory } from './cover-story.js';
 import { concept as blueprint } from './blueprint.js';
+import { concept as route } from './route.js';
+import { concept as floatingCards } from './floating-cards.js';
+import { concept as photoCover } from './photo-cover.js';
+import { concept as split } from './split.js';
 
 /** Every concept comp, in the spec's order. */
-export const CONCEPTS = [spotlight, eventPass, bigDate, coverStory, blueprint];
+export const CONCEPTS = [spotlight, eventPass, bigDate, coverStory, blueprint, route, floatingCards, photoCover, split];
 
 /**
  * FNV-1a, 32-bit, over the UTF-8 bytes of `text`.

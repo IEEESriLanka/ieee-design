@@ -115,3 +115,39 @@ export function contrast(a, b) {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
 }
+
+/**
+ * Type on a theme ground: the first of `inks` that holds `min` contrast (WCAG) on every one
+ * of `grounds`, else the ink whose worst case is best. Grounds and inks are 6 digit hexes.
+ * @param {string[]} grounds
+ * @param {string[]} inks
+ * @param {number} [min]
+ * @returns {string}
+ */
+export function inkOn(grounds, inks, min = 4.5) {
+  const worst = (ink) => Math.min(...grounds.map((g) => contrast(g, ink)));
+  return inks.find((ink) => worst(ink) >= min) ?? [...inks].sort((a, b) => worst(b) - worst(a))[0];
+}
+
+/**
+ * A glow for white type on a dark theme ground: the brightest glow shade on which white
+ * still holds AA (`core`), the next one down (`mid`), as custom property names without the
+ * `--t-` prefix, and the core's hex. Teal's brightest shade cannot hold white, so its glow
+ * starts one step darker; with none that holds, the glow is the deep itself.
+ * @param {{deep: string, glowDark: string[]}} theme
+ * @returns {{core: string, mid: string, hex: string}}
+ */
+export function darkGlow(theme) {
+  const ok = [0, 3, 1, 4, 2].filter((i) => contrast(theme.glowDark[i], '#FFFFFF') >= 4.5);
+  const name = (i) => (i === undefined ? 'deep' : `glow-dark-${i}`);
+  return { core: name(ok[0]), mid: name(ok[1]), hex: ok.length ? theme.glowDark[ok[0]] : theme.deep };
+}
+
+/**
+ * The first tone of a two-tone title on a light ground, as a custom property name: the
+ * deep, unless the second tone already is the deep (teal, whose on-light colour is its
+ * deep), when the first line steps down to the dark footer colour so the two still differ.
+ * @param {{deep: string}} theme
+ * @param {string} tone the second tone's hex
+ */
+export const leadTone = (theme, tone) => (tone.toUpperCase() === theme.deep.toUpperCase() ? 'footer-dark' : 'deep');

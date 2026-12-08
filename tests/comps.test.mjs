@@ -8,7 +8,11 @@ import { join } from 'node:path';
 import { CONCEPTS, seedVariant, fnv1a32 } from '../comps/flyer-concepts/index.js';
 import { compCtx, loadCopy, wrapComp } from '../scripts/comp-sheet.mjs';
 import { stubSpec } from '../comps/flyer-concepts/event-pass.js';
-import { contrast } from '../comps/flyer-concepts/parts.js';
+import { contrast, darkGlow, inkOn, leadTone } from '../comps/flyer-concepts/parts.js';
+import { routeStops, routeInk } from '../comps/flyer-concepts/route.js';
+import { cardInks } from '../comps/flyer-concepts/floating-cards.js';
+import { bandInks } from '../comps/flyer-concepts/photo-cover.js';
+import { splitSpec } from '../comps/flyer-concepts/split.js';
 import { MASTER_ACCENTS } from '../engine/profiles/ieee-master/accents.js';
 import { PRINT_FORBIDDEN_PATTERNS } from '../web/standards.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
@@ -282,4 +286,88 @@ test('big date renders with no date and with an odd date, without a gap or a str
       }
     }
   }
+});
+
+const ALL_THEMES = ['yp', 'wie', 'sight', 'lm', 'teal'];
+const aa = (a, b, where) => assert.ok(contrast(a, b) >= 4.5, `${where}: ${b} on ${a} is ${contrast(a, b).toFixed(2)}`);
+
+test('inkOn picks the first ink that holds on every ground, else the best one', () => {
+  assert.equal(inkOn(['#FFFFFF'], ['#D6D7D7', '#000000']), '#000000');
+  assert.equal(inkOn(['#FFFFFF', '#F1F2F2'], ['#75787B', '#000000']), '#000000');
+  assert.equal(inkOn(['#000000'], ['#333333', '#D6D7D7']), '#D6D7D7');
+  assert.equal(inkOn(['#FFFFFF'], ['#F1F2F2', '#D6D7D7']), '#D6D7D7', 'none holds: the best one');
+});
+
+test('route, floating cards, photo cover and split: theme-coloured type holds AA in every theme', () => {
+  for (const id of ALL_THEMES) {
+    const t = MASTER_ACCENTS[id];
+    for (const g of ['#FFFFFF', t.glowLight[0]]) aa(g, routeInk(t), `${id} route ink`);
+    const ink = cardInks(t);
+    for (const g of [t.tint10, t.glowLight[0]]) aa(g, ink.tone, `${id} floating title tone`);
+    aa('#FFFFFF', ink.label, `${id} floating card label`);
+    const lit = darkGlow(t).hex;
+    for (const g of [t.deep, lit]) aa(g, '#FFFFFF', `${id} white on the dark glow`);
+    for (const g of [t.deep, lit]) aa(g, ink.dark, `${id} feature card label`);
+    for (const g of [t.deep, lit]) aa(g, bandInks(t).tone, `${id} photo cover band tone`);
+    for (const tone of [routeInk(t), ink.tone]) {
+      const lead = leadTone(t, tone) === 'deep' ? t.deep : t.footerDark;
+      assert.notEqual(lead, tone, `${id} two-tone title has two tones`);
+      for (const g of ['#FFFFFF', t.tint10, t.glowLight[0]]) aa(g, lead, `${id} title lead tone`);
+    }
+    const sp = splitSpec(t);
+    assert.notEqual(sp.top, sp.foot, `${id} split has two colours`);
+    aa(sp.top, '#FFFFFF', `${id} split title`);
+    aa(sp.top, sp.tone, `${id} split title tone`);
+    for (const g of [sp.foot, lit]) aa(g, '#FFFFFF', `${id} split foot type`);
+    for (const g of [sp.foot, lit]) aa(g, sp.label, `${id} split foot label`);
+  }
+});
+
+test('route stops: the highlights, padded with the venue and the time, capped at the variant', () => {
+  const base = { venue: 'Hall', time: '6 pm', highlights: ['a', 'b', 'c'] };
+  assert.deepEqual(routeStops(base, 3).map((s) => s.text), ['a', 'b', 'c']);
+  assert.deepEqual(routeStops(base, 4).map((s) => s.text), ['a', 'b', 'c', 'Hall']);
+  assert.deepEqual(routeStops({ ...base, highlights: ['a', 'b'] }, 4).map((s) => s.text), ['a', 'b', 'Hall', '6 pm']);
+  assert.deepEqual(routeStops({ ...base, highlights: ['a', 'b', 'c', 'd', 'e'] }, 4).map((s) => s.text), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(routeStops({ ...base, highlights: ['a', ' ', null, 'b'] }, 3).map((s) => s.text), ['a', 'b', 'Hall']);
+  assert.deepEqual(routeStops({}, 3), []);
+});
+
+test('the new event concepts render odd copy without a throw, a stray word or an empty line', () => {
+  const odd = [
+    {},
+    { date: undefined },
+    { date: '' },
+    { date: 'TBC' },
+    { highlights: [] },
+    { highlights: ['Only one'] },
+    { highlights: ['One', 'Two'] },
+    { highlights: ['One', 'Two', 'Three', 'Four', 'Five'] },
+    { qr: '', photo: '' },
+    { cta: '', link: '', time: '', venue: '' },
+    { description: '' },
+  ];
+  for (const id of ['route', 'floating-cards', 'photo-cover', 'split']) {
+    const concept = CONCEPTS.find((c) => c.id === id);
+    assert.ok(concept, `${id} is registered`);
+    for (const theme of ALL_THEMES) {
+      const ctx = compCtx(concept, { template: 'event', theme, variant: 0 });
+      for (const change of odd) {
+        const copy = { ...ctx.copy, ...change };
+        for (const [k, v] of Object.entries(change)) if (v === undefined) delete copy[k];
+        for (let variant = 0; variant < concept.variants; variant += 1) {
+          const where = `${id} ${theme} v${variant} ${JSON.stringify(change)}`;
+          let out;
+          assert.doesNotThrow(() => { out = concept.render({ ...ctx, copy, variant }); }, where);
+          assert.doesNotMatch(out, /undefined|NaN|null/, where);
+          assert.doesNotMatch(out, /<(p|b|span)( class="[^"]*")?( style="[^"]*")?>\s*<\/\1>/, `${where}: empty text element`);
+          assert.deepEqual(printProblems(out, theme), [], `${where}: print guard`);
+        }
+      }
+    }
+  }
+});
+
+test('the concepts are in the spec order', () => {
+  assert.deepEqual(CONCEPTS.map((c) => c.id), ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split']);
 });
