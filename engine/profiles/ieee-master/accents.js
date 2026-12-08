@@ -267,5 +267,7 @@ export function themeCssVars(paletteId) {
     ...a.glowDark.map((hex, i) => [`glow-dark-${i}`, hex]),
     ...a.glowLight.map((hex, i) => [`glow-light-${i}`, hex]),
   ];
+  // The decorative marks read --t-mark; only the unit themes write it, so the six palettes keep today's colours.
+  if (UNIT_THEME_IDS.includes(a.id)) vars.push(['mark', a.second]);
   return vars.map(([name, hex]) => `--t-${name}: ${hex};`).join(' ');
 }

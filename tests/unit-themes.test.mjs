@@ -124,3 +124,16 @@ test('the PPTX theme carries the second colour as accent2', () => {
   assert.ok(xml.includes(`<a:accent2><a:srgbClr val="${hex6(MASTER_ACCENTS.sight.second)}"/>`));
   assert.ok(xml.includes('<a:accent2><a:srgbClr val="E87722"/>'));
 });
+
+test('the master flyer reads --t-mark for a unit theme and never declares it for blue', () => {
+  const file = join(ROOT, 'samples', MASTER, 'flyer-yp.json');
+  const brief = JSON.parse(readFileSync(file, 'utf8'));
+  const assets = sampleAssets(file, brief);
+  const build = (b) => buildPiece({ brief: b, treatment: 'feature', size: 'post', profile: MASTER, assets }).html;
+  const yp = build(brief);
+  assert.ok(yp.includes('--t-mark: #00843D;'));
+  assert.ok(yp.split('var(--t-mark').length - 1 >= 5, 'the master flyer CSS reads var(--t-mark at least 5 times');
+  const { palette, ...rest } = brief;
+  assert.ok(!build(rest).includes('--t-mark:'));
+  assert.ok(!build({ ...brief, palette: 'blue' }).includes('--t-mark:'));
+});

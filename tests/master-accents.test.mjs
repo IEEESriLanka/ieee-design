@@ -160,6 +160,12 @@ test('themeCssVars writes the theme as custom properties', () => {
   assert.ok(wie.includes('--t-glow-dark-4: #5C1A66;') && wie.includes('--t-glow-light-1: #F7F2F8;'));
 });
 
+test('themeCssVars writes --t-mark for the unit themes only', () => {
+  assert.ok(themeCssVars('yp').includes('--t-mark: #00843D;'));
+  assert.ok(themeCssVars('lm').includes('--t-mark: #E87722;'));
+  for (const id of ['blue', 'teal', undefined]) assert.ok(!themeCssVars(id).includes('--t-mark'), String(id));
+});
+
 test('unit themes name an official logo page', () => {
   for (const id of UNIT_THEME_IDS) {
     assert.match(MASTER_ACCENTS[id].logoPage, /^https:\/\//, id);
