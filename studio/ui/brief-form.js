@@ -9,7 +9,7 @@ import { documentFromFragment, parseDocument } from '../../engine/document.js';
 import { DOCUMENTS } from '../../engine/documents/registry.js';
 import { hasDocumentBuilder } from '../../engine/documents/index.js';
 import { FONTS } from '../../engine/fonts.js';
-import { ACCENT_IDS, MASTER_ACCENTS } from '../../engine/profiles/ieee-master/accents.js';
+import { ACCENT_IDS, UNIT_THEME_IDS, MASTER_ACCENTS } from '../../engine/profiles/ieee-master/accents.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
 import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, isSpeakerFlyer, speakerLimit, speakerOrderRank, speakersOutOfProtocol } from '../../engine/rules.js';
 import { esc } from './html.js';
@@ -262,12 +262,15 @@ function sizeField(brief) {
 export function paletteSelectHtml(profileId, activePalette, id = 'tb-palette') {
   if (profileId !== 'ieee-master') return '';
   const current = ACCENT_IDS.includes(activePalette) ? activePalette : 'blue';
-  const options = ACCENT_IDS.map((key) => {
+  const option = (key) => {
     const a = MASTER_ACCENTS[key];
     return `<option value="${key}"${key === current ? ' selected' : ''}>${esc(a.name)} (${esc(a.units)})</option>`;
-  }).join('');
+  };
+  const group = (label, ids) => `<optgroup label="${label}">${ids.map(option).join('')}</optgroup>`;
+  const options = group('Chapters and societies', ACCENT_IDS.filter((k) => !UNIT_THEME_IDS.includes(k)))
+    + group('Affinity groups and programmes', UNIT_THEME_IDS);
   return `<div class="tb-field">
-      <label class="field-label" for="${id}">Chapter / AG colour</label>
+      <label class="field-label" for="${id}">Unit colours</label>
       <select id="${id}" class="input">${options}</select>
     </div>`;
 }

@@ -244,6 +244,18 @@ test('a cut-out on the Section person piece can be downloaded', async ({ page, b
   ]);
 });
 
+test('a unit theme recolours the previews and points the logo help at its download page', async ({ page, browserName }) => {
+  chromiumOnly(browserName);
+  await open(page, masterEventNoLogo);
+  await page.locator('#tb-palette').selectOption('yp');
+  await settle(page);
+  const html = await page.locator('iframe[data-treatment]').first().evaluate((f) => f.srcdoc || f.contentDocument.documentElement.outerHTML);
+  expect(html).toContain('--t-second: #00843D');
+  const link = page.locator('.slot-hint a[href="https://brand-experience.ieee.org/download/ieee-young-professionals-logos/"]');
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute('rel', 'noopener');
+});
+
 test('a logo upload asks which ground it is for, prefilled from the file', async ({ page, browserName }) => {
   chromiumOnly(browserName);
   await open(page, masterEventNoLogo);

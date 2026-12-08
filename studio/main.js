@@ -631,6 +631,7 @@ function refreshChrome() {
     onPalette: (palette) => {
       if (palette) b.palette = palette;
       else delete b.palette;
+      uploads.render();
       writeLink();
       schedule(0);
     },
