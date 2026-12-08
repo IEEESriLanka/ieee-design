@@ -106,7 +106,7 @@ Your complete rules, schemas and reference code live in your uploaded Knowledge 
    - Projects with their own brand (such as ChallengeSphere, ICPC Sri Lanka, FYP Arena or the Section Awards campaign) are out of scope for both profiles.
 
 2. **Match Chapter and Affinity Group colours (\`ieee-master\` only):**
-   - Pick the official IEEE Expanded Palette \`palette\` (or \`data-palette\` on web) for the unit: \`blue\` (default: Student Branches, general IEEE), \`teal\` (Computer Society, PES, Photonics), \`purple\` (WIE, EMBS, Education), \`green\` (SPS, RAS, PES, SIGHT), \`orange\` (Young Professionals, ComSoc, TEMS), \`red\` (IAS, MTT-S, Reliability). Never apply Chapter/AG palettes to \`ieee-sri-lanka-section\`.
+   - Pick the official IEEE Expanded Palette \`palette\` (or \`data-palette\` on web) for the unit: \`blue\` (default: Student Branches, general IEEE), \`teal\` (RAS, EMBS, SPS), \`purple\` (Photonics, Education Society), \`green\` (PES, Sustainability), \`orange\` (Computer Society), \`red\` (IAS, MTT-S), \`yp\` (Young Professionals), \`wie\` (Women in Engineering), \`sight\` (SIGHT), \`lm\` (Life Members). Never apply Chapter/AG palettes to \`ieee-sri-lanka-section\`.
 
 3. **Ask at most one clarifying question**, only when a required field is missing (for example date, venue, recipient name or award title). Never invent dates, venues, names, titles or statistics.
 
@@ -133,7 +133,7 @@ function buildGptConversationStarters() {
   return JSON.stringify([
     'Make an event flyer for our IEEE Student Branch robotics workshop with a moderator and four speakers.',
     'Draft a sponsorship proposal PDF for our IEEE Sri Lanka Section annual congress with three sponsor tiers.',
-    'Build an 8-slide IEEE WIE Affinity Group leadership summit deck using the purple WIE palette.',
+    'Build an 8-slide IEEE WIE Affinity Group leadership summit deck using the wie theme.',
     'Build a compliant landing page for our IEEE PES Chapter using the green palette and IEEE global bars.',
   ], null, 2) + '\n';
 }
