@@ -1,0 +1,71 @@
+# Flyer concept comps
+
+Comps of the flyer concepts in the spec's starting set
+(`docs/superpowers/specs/2026-12-08-ou-themes-concepts-checker-design.md`, section 6). The Section
+Editor reviews them on a comp sheet and marks each one keep, change or drop (section 6.4). Only
+kept concepts are built into the engine, in Part 2. Nothing here is part of the kit yet.
+
+## Not shipped
+
+The site build does not ship this folder. `vite.config.js` builds only `studio/index.html` and
+`site/site.js` and copies `public/`, and `site/build.mjs` copies only its own pages, the
+gallery and the derived assets. Neither file mentions `comps/`, and `tests/comps.test.mjs`
+keeps it that way.
+
+## Files
+
+- `index.js`: `CONCEPTS`, every concept in the spec's order, and `seedVariant`, the FNV-1a
+  32-bit hash of `title|template|palette` modulo the concept's variant count (Part 2 moves
+  it into the engine).
+- `starter.css`: the base every comp builds on. The `.flyer` box at `--w` x `--h`, 72 px side
+  margins, a 56 px bottom safe area, the logo slot (`.logo`, 96 px high, width auto, half a
+  logo height clear) and the type scale.
+- `copy.json`: sample copy per theme (`yp`, `wie`, `sight`, `lm`, `teal`) and template
+  (`event`, `person`, `award`, `recap`), with fields that follow the sample briefs. Images
+  are paths under `samples/assets/`. Award copy names the honour and never a prize.
+- `parts.js`: small helpers the comps share.
+- `<id>.js`: one concept each.
+
+## A concept
+
+```js
+export const concept = {
+  id, name, idea,           // the idea in one line
+  templates,                // some of 'event', 'person', 'award', 'recap'
+  ground,                   // 'dark', 'light' or 'both'
+  needs,                    // what the brief must supply, for example a cut-out
+  variants,                 // at least 2: the variation axes, combined
+  css,                      // the concept's own styles, after starter.css
+  render(ctx),              // the flyer's inner HTML
+};
+// ctx = { template, copy, theme /* a MASTER_ACCENTS family */, variant, ground, logo /* URL */ }
+```
+
+Colours come from the theme's custom properties (`--t-primary`, `--t-deep`, `--t-second`,
+`--t-third`, the tints and the dark glows). A comp may use any hex of its theme family plus
+`#FFFFFF`, `#000000`, `#75787B`, `#F1F2F2` and `#D6D7D7`. Print safety is absolute: no
+`rgba()`, no opacity below 1, no blur, filter, backdrop filter, mask, blend mode, box shadow or
+text shadow. Depth comes from opaque gradients that end exactly on the ground colour, solid
+offset blocks, fine rings and opaque sparkles. `tests/comps.test.mjs` checks every concept,
+template, unit theme and variant.
+
+## The sheet
+
+```sh
+node scripts/comp-sheet.mjs                       # every concept, themes yp,wie,sight,lm
+node scripts/comp-sheet.mjs --concept spotlight   # one concept
+node scripts/comp-sheet.mjs --themes yp,teal --variant 2 --template person
+```
+
+It writes `output/comp-sheet/<concept>-<theme>[-<template>][-v<n>].png`, the comp documents
+under `output/comp-sheet/html/`, and `output/comp-sheet/index.html`: one row per concept, one
+column per theme. Without `--template` the themes take the concept's templates in turn; without
+`--variant` each comp uses its seed. Each comp is checked in the page: no text outside the
+flyer, none within 48 px of the bottom, none in the logo's clear space, every image loaded,
+Open Sans in use. A failing comp is still shown, with a red label, and the script exits 1.
+
+## Concepts so far
+
+1. **Spotlight** (`spotlight.js`): light beams from above onto the title or the speaker. Dark
+   ground; event and person. Variants: the main beam from the left or the right, and one beam
+   or two.

@@ -1,0 +1,252 @@
+{
+  "yp": {
+    "unit": "IEEE Young Professionals",
+    "web": "example.org/yp",
+    "event": {
+      "kicker": "Career session",
+      "title": "YP Career Clinic 2027",
+      "description": "One-to-one CV reviews with engineers from industry, then a short panel on the first five years of a career.",
+      "highlights": ["CV reviews with mentors", "Panel and open questions", "Open to students and graduates"],
+      "date": "Saturday, 13 March 2027",
+      "time": "2.00 pm to 5.00 pm",
+      "venue": "Sample Hall, Example University",
+      "cta": "Register by 6 March",
+      "link": "example.org/career-clinic",
+      "qr": "samples/assets/sample-qr.png"
+    },
+    "person": {
+      "kicker": "Panel speaker",
+      "name": "Nimal Sample",
+      "role": "Engineering Manager, Example Systems",
+      "affiliation": "Member, IEEE Young Professionals",
+      "topic": "Your first five years in industry",
+      "eventTitle": "YP Career Clinic 2027",
+      "date": "Saturday, 13 March 2027",
+      "time": "2.00 pm",
+      "venue": "Sample Hall, Example University",
+      "photo": "samples/assets/person-cutout.png"
+    },
+    "award": {
+      "kicker": "Congratulations",
+      "title": "Young Professionals Awards 2026",
+      "awards": [
+        { "award": "Outstanding Young Professional", "recipient": "Ishara Example" },
+        { "award": "Volunteer of the Year", "recipient": "Kavindu Sample" }
+      ],
+      "awardingBody": "IEEE Young Professionals",
+      "year": "2026"
+    },
+    "recap": {
+      "title": "YP Career Clinic 2027",
+      "thanks": "Thank you to every mentor and panellist who gave an afternoon to the next generation of engineers.",
+      "date": "13 March 2027",
+      "photos": [
+        "samples/assets/photo-1.png",
+        "samples/assets/photo-2.png",
+        "samples/assets/photo-3.png",
+        "samples/assets/photo-4.png",
+        "samples/assets/photo-5.png"
+      ]
+    }
+  },
+  "wie": {
+    "unit": "IEEE Women in Engineering",
+    "web": "example.org/wie",
+    "event": {
+      "kicker": "Leadership talk",
+      "title": "Leading Technical Teams",
+      "description": "An evening talk on leading engineering teams with confidence, followed by questions and tea.",
+      "highlights": ["Talk and open questions", "Networking over tea", "Open to all members"],
+      "date": "Wednesday, 10 March 2027",
+      "time": "6.00 pm to 8.00 pm",
+      "venue": "Auditorium, Example University",
+      "cta": "Register by 3 March",
+      "link": "example.org/wie-leadership",
+      "qr": "samples/assets/sample-qr.png"
+    },
+    "person": {
+      "kicker": "Keynote speaker",
+      "name": "Jordan Sample",
+      "role": "Principal Engineer, Example Systems",
+      "affiliation": "Member, IEEE Women in Engineering",
+      "topic": "Leading technical teams with confidence",
+      "eventTitle": "WIE Leadership Evening",
+      "date": "Wednesday, 10 March 2027",
+      "time": "6.00 pm",
+      "venue": "Auditorium, Example University",
+      "photo": "samples/assets/person-cutout.png"
+    },
+    "award": {
+      "kicker": "Congratulations",
+      "title": "Women in Engineering Awards 2026",
+      "awards": [
+        { "award": "WIE Inspiring Member Award", "recipient": "Dr. Amaya Sample" },
+        { "award": "Outstanding WIE Volunteer", "recipient": "Tharushi Example" }
+      ],
+      "awardingBody": "IEEE Women in Engineering",
+      "year": "2026"
+    },
+    "recap": {
+      "title": "WIE Leadership Evening",
+      "thanks": "Thank you to our speaker and to everyone who stayed on to talk about leading teams.",
+      "date": "10 March 2027",
+      "photos": [
+        "samples/assets/photo-2.png",
+        "samples/assets/photo-3.png",
+        "samples/assets/photo-4.png",
+        "samples/assets/photo-5.png",
+        "samples/assets/photo-6.png"
+      ]
+    }
+  },
+  "sight": {
+    "unit": "IEEE SIGHT",
+    "web": "example.org/sight",
+    "event": {
+      "kicker": "Community project",
+      "title": "Clean Water Build Day",
+      "description": "Assemble and install simple water treatment units for a village school, guided by trained team leads.",
+      "highlights": ["Tools and training provided", "Volunteers of all skills", "Lunch included"],
+      "date": "Sunday, 21 March 2027",
+      "time": "8.30 am to 3.00 pm",
+      "venue": "Sample Village School",
+      "cta": "Volunteer by 14 March",
+      "link": "example.org/water-build",
+      "qr": "samples/assets/sample-qr.png"
+    },
+    "person": {
+      "kicker": "Guest speaker",
+      "name": "Dr. Casey Sample",
+      "role": "Water Engineer, Example Foundation",
+      "affiliation": "Member, IEEE SIGHT",
+      "topic": "Designing with the communities we serve",
+      "eventTitle": "Humanitarian Tech Talk",
+      "date": "Thursday, 18 March 2027",
+      "time": "5.30 pm",
+      "venue": "Room 101, Example University",
+      "photo": "samples/assets/person-cutout.png"
+    },
+    "award": {
+      "kicker": "Congratulations",
+      "title": "SIGHT Project Recognition 2026",
+      "awards": [
+        { "award": "Humanitarian Project of the Year", "recipient": "Clean Water Build Team" },
+        { "award": "Community Impact Citation", "recipient": "Ruwan Example" }
+      ],
+      "awardingBody": "IEEE SIGHT",
+      "year": "2026"
+    },
+    "recap": {
+      "title": "Clean Water Build Day",
+      "thanks": "Six units installed in one day. Thank you to every volunteer and to the school that welcomed us.",
+      "date": "21 March 2027",
+      "photos": [
+        "samples/assets/photo-3.png",
+        "samples/assets/photo-1.png",
+        "samples/assets/photo-6.png",
+        "samples/assets/photo-4.png",
+        "samples/assets/photo-2.png"
+      ]
+    }
+  },
+  "lm": {
+    "unit": "IEEE Life Members",
+    "web": "example.org/life",
+    "event": {
+      "kicker": "Heritage lecture",
+      "title": "Engineering Heritage Evening",
+      "description": "Seventy years of power and telecommunications in Sri Lanka, told by the engineers who built them.",
+      "highlights": ["Lecture and archive photographs", "Questions from the floor", "Refreshments"],
+      "date": "Friday, 26 March 2027",
+      "time": "5.00 pm to 7.00 pm",
+      "venue": "Sample Hall, Example Institute",
+      "cta": "Reserve a seat by 19 March",
+      "link": "example.org/heritage",
+      "qr": "samples/assets/sample-qr.png"
+    },
+    "person": {
+      "kicker": "Heritage lecture",
+      "name": "Prof. Morgan Example",
+      "role": "Emeritus Professor of Electrical Engineering",
+      "affiliation": "Life Member, IEEE",
+      "topic": "Seventy years of power in Sri Lanka",
+      "eventTitle": "Engineering Heritage Evening",
+      "date": "Friday, 26 March 2027",
+      "time": "5.00 pm",
+      "venue": "Sample Hall, Example Institute",
+      "photo": "samples/assets/person-cutout.png"
+    },
+    "award": {
+      "kicker": "Honouring service",
+      "title": "Life Members Service Recognition",
+      "awards": [
+        { "award": "Distinguished Life Member Award", "recipient": "Dr. Casey Sample" },
+        { "award": "Lifetime Mentorship Citation", "recipient": "Prof. Morgan Example" }
+      ],
+      "awardingBody": "IEEE Life Members",
+      "year": "2026"
+    },
+    "recap": {
+      "title": "Engineering Heritage Evening",
+      "thanks": "Thank you to our speakers and to every member who brought a story from the archive.",
+      "date": "26 March 2027",
+      "photos": [
+        "samples/assets/photo-4.png",
+        "samples/assets/photo-5.png",
+        "samples/assets/photo-1.png",
+        "samples/assets/photo-6.png",
+        "samples/assets/photo-3.png"
+      ]
+    }
+  },
+  "teal": {
+    "unit": "IEEE Robotics and Automation Society",
+    "web": "example.org/ras",
+    "event": {
+      "kicker": "Workshop",
+      "title": "Robotics Build Night",
+      "description": "Bring a laptop and build a small line-following robot with mentors from the chapter.",
+      "highlights": ["All parts provided", "Beginners welcome", "Teams of three"],
+      "date": "Friday, 19 February 2027",
+      "time": "6.00 pm to 9.00 pm",
+      "venue": "Sample Lab, Example University",
+      "cta": "Register by 12 February",
+      "link": "example.org/build-night",
+      "qr": "samples/assets/sample-qr.png"
+    },
+    "person": {
+      "kicker": "Guest mentor",
+      "name": "Alex Sample",
+      "role": "Robotics Engineer, Example Labs",
+      "affiliation": "Member, IEEE RAS",
+      "topic": "From a line follower to a field robot",
+      "eventTitle": "Robotics Build Night",
+      "date": "Friday, 19 February 2027",
+      "time": "6.00 pm",
+      "venue": "Sample Lab, Example University",
+      "photo": "samples/assets/person-cutout.png"
+    },
+    "award": {
+      "kicker": "Congratulations",
+      "title": "RAS Chapter Awards 2026",
+      "awards": [
+        { "award": "Outstanding Chapter Volunteer", "recipient": "Sam Example" },
+        { "award": "Best Student Robotics Project", "recipient": "The Example Rover Team" }
+      ],
+      "awardingBody": "IEEE Robotics and Automation Society",
+      "year": "2026"
+    },
+    "recap": {
+      "title": "Robotics Build Night",
+      "thanks": "Twenty robots built and raced. Thank you to every builder, mentor and helper who came along.",
+      "date": "19 February 2027",
+      "photos": [
+        "samples/assets/photo-1.png",
+        "samples/assets/photo-2.png",
+        "samples/assets/photo-3.png",
+        "samples/assets/photo-4.png",
+        "samples/assets/photo-5.png"
+      ]
+    }
+  }
+}
