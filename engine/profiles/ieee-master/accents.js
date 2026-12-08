@@ -4,13 +4,18 @@
 // Default is 'blue' (IEEE Blue #00629B), keeping existing Master briefs and goldens unchanged.
 // Plain ES module, 100% opaque hex colours, no Node APIs.
 
-export const ACCENT_IDS = ['blue', 'teal', 'purple', 'green', 'orange', 'red'];
+export const ACCENT_IDS = ['blue', 'teal', 'purple', 'green', 'orange', 'red', 'yp', 'wie', 'sight', 'lm'];
+
+/** The four official unit themes (docs/sources.md, "Unit themes"). */
+export const UNIT_THEME_IDS = ['yp', 'wie', 'sight', 'lm'];
 
 /**
- * Each palette uses official IEEE Master Brand tokens plus official 10-20% tints.
+ * Each palette uses official IEEE Master Brand tokens plus official 10-20% tints (LM's tint20 is at 15 per cent, so the labels on its primary pass AA).
  * - `primary`: hero mat / primary brand colour (white text AA on primary or deep)
  * - `deep`: dark architectural panel / dark headline / dark auditorium ground (white text >= 5.5:1 AA)
  * - `hairline`: bright piercing vertical accent line and bar on dark grounds (decorative)
+ * - `second`: the unit's second brand colour, equal to `hairline`; the palette swap writes it where Master CSS uses IEEE Cyan
+ * - `logoPage`: (unit themes only) the official page where the unit's logo files are published
  * - `onLight`: accessible accent colour for text/headings/labels on white & pale grounds (>= 4.5:1 AA)
  * - `onDark`: accessible light tint for secondary text on `deep` ground (>= 4.5:1 AA)
  * - `tint10`: subtle 10% pale surface tint
@@ -23,10 +28,11 @@ export const MASTER_ACCENTS = {
   blue: {
     id: 'blue',
     name: 'IEEE Blue',
-    units: 'Student Branches, Sections, ComSoc, YP',
+    units: 'Student Branches, Sections, ComSoc',
     primary: '#00629B',
     deep: '#002855',
     hairline: '#00B5E2',
+    second: '#00B5E2',
     onLight: '#00629B',
     onDark: '#CCE0EB',
     tint10: '#E6EFF5',
@@ -44,6 +50,7 @@ export const MASTER_ACCENTS = {
     primary: '#009CA6',
     deep: '#007377',
     hairline: '#78BE20',
+    second: '#78BE20',
     onLight: '#007377',
     onDark: '#D1EEF0',
     tint10: '#E6F5F6',
@@ -57,10 +64,11 @@ export const MASTER_ACCENTS = {
   purple: {
     id: 'purple',
     name: 'IEEE Purple',
-    units: 'WIE, Photonics, Education Society',
+    units: 'Photonics, Education Society',
     primary: '#981D97',
     deep: '#772583',
     hairline: '#00B5E2',
+    second: '#00B5E2',
     onLight: '#772583',
     onDark: '#EDD7EF',
     tint10: '#F5EBF6',
@@ -78,6 +86,7 @@ export const MASTER_ACCENTS = {
     primary: '#00843D',
     deep: '#006341',
     hairline: '#78BE20',
+    second: '#78BE20',
     onLight: '#006341',
     onDark: '#D2ECDD',
     tint10: '#E6F3EC',
@@ -95,6 +104,7 @@ export const MASTER_ACCENTS = {
     primary: '#00629B',
     deep: '#002855',
     hairline: '#FFA300',
+    second: '#FFA300',
     highlight: '#E87722',
     onLight: '#00629B',
     onDark: '#FFE1B3',
@@ -113,6 +123,7 @@ export const MASTER_ACCENTS = {
     primary: '#BA0C2F',
     deep: '#861F41',
     hairline: '#FFA300',
+    second: '#FFA300',
     onLight: '#861F41',
     onDark: '#F5D3DC',
     tint10: '#F8E9ED',
@@ -122,6 +133,82 @@ export const MASTER_ACCENTS = {
     footerDark: '#521127',
     glowDark: ['#AE1134', '#9F1739', '#921B3D', '#A41537', '#941A3C'],
     glowLight: ['#F2D9E0', '#F6EFF1'],
+  },
+  yp: {
+    id: 'yp',
+    name: 'IEEE Young Professionals',
+    units: 'Young Professionals (YP)',
+    primary: '#00629B',
+    deep: '#002855',
+    hairline: '#00843D',
+    second: '#00843D',
+    onLight: '#00629B',
+    onDark: '#CCE0EB',
+    tint10: '#E6EFF5',
+    tint20: '#CCE0EB',
+    surfaceDark: '#003566',
+    borderDark: '#1C5C8E',
+    footerDark: '#001D3D',
+    glowDark: ['#00578F', '#004478', '#00335F', '#004A80', '#00386A'],
+    glowLight: ['#D9E8F0', '#ECF0F3'],
+    logoPage: 'https://brand-experience.ieee.org/download/ieee-young-professionals-logos/',
+  },
+  wie: {
+    id: 'wie',
+    name: 'IEEE Women in Engineering',
+    units: 'WIE Affinity Groups',
+    primary: '#772583',
+    deep: '#4B1454',
+    hairline: '#78BE20',
+    second: '#78BE20',
+    onLight: '#772583',
+    onDark: '#E4D3E6',
+    tint10: '#F1E9F3',
+    tint20: '#E4D3E6',
+    surfaceDark: '#581962',
+    borderDark: '#6C2177',
+    footerDark: '#3C1043',
+    glowDark: ['#70227C', '#631D6E', '#571961', '#681F73', '#5C1A66'],
+    glowLight: ['#EBDEEC', '#F7F2F8'],
+    logoPage: 'https://brand-experience.ieee.org/guidelines/sub-brand-resources/wie',
+  },
+  sight: {
+    id: 'sight',
+    name: 'IEEE SIGHT',
+    units: 'SIGHT groups',
+    primary: '#00629B',
+    deep: '#002855',
+    hairline: '#E87722',
+    second: '#E87722',
+    onLight: '#00629B',
+    onDark: '#CCE0EB',
+    tint10: '#E6EFF5',
+    tint20: '#CCE0EB',
+    surfaceDark: '#003566',
+    borderDark: '#1C5C8E',
+    footerDark: '#001D3D',
+    glowDark: ['#00578F', '#004478', '#00335F', '#004A80', '#00386A'],
+    glowLight: ['#D9E8F0', '#ECF0F3'],
+    logoPage: 'https://sight.ieee.org/groups/resources/',
+  },
+  lm: {
+    id: 'lm',
+    name: 'IEEE Life Members',
+    units: 'Life Members (LM) Affinity Groups',
+    primary: '#007377',
+    deep: '#00484B',
+    hairline: '#E87722',
+    second: '#E87722',
+    onLight: '#007377',
+    onDark: '#D9EAEB',
+    tint10: '#E6F1F1',
+    tint20: '#D9EAEB',
+    surfaceDark: '#005558',
+    borderDark: '#00686C',
+    footerDark: '#003A3C',
+    glowDark: ['#006D70', '#006063', '#005457', '#006468', '#00585C'],
+    glowLight: ['#D9EAEB', '#F0F7F7'],
+    logoPage: 'https://life.ieee.org/about/ieee-life-members-brand/',
   },
 };
 
@@ -135,7 +222,7 @@ export function resolveMasterAccent(id) {
 
 /**
  * Remaps the default IEEE Master Brand CSS palette hexes to a Chapter/AG expanded palette
- * (`teal`, `purple`, `green`, `orange`, `red`). Returns `css` untouched when `paletteId` is
+ * (`teal`, `purple`, `green`, `orange`, `red`, `yp`, `wie`, `sight`, `lm`). Returns `css` untouched when `paletteId` is
  * omitted or `'blue'`, preserving byte-identical output for all existing goldens.
  */
 export function applyMasterPaletteCss(css, paletteId) {
@@ -146,7 +233,7 @@ export function applyMasterPaletteCss(css, paletteId) {
   const map = new Map([
     ['#00629B', a.primary],
     ['#002855', a.deep],
-    ['#00B5E2', a.hairline],
+    ['#00B5E2', a.second],
     ['#E6EFF5', a.tint10],
     ['#CCE0EB', a.tint20],
     ['#00578F', a.glowDark[0]],
@@ -158,4 +245,27 @@ export function applyMasterPaletteCss(css, paletteId) {
     ['#ECF0F3', a.glowLight[1]],
   ]);
   return css.replace(/#[0-9a-fA-F]{6}\b/g, (hex) => map.get(hex.toUpperCase()) ?? hex);
+}
+
+/**
+ * The theme as CSS custom properties, one line, `--t-name: #HEX;` each. Resolves through
+ * `resolveMasterAccent`, so an unknown or missing id writes the blue (default) theme.
+ */
+export function themeCssVars(paletteId) {
+  const a = resolveMasterAccent(paletteId);
+  const vars = [
+    ['primary', a.primary],
+    ['deep', a.deep],
+    ['second', a.second],
+    ['on-light', a.onLight],
+    ['on-dark', a.onDark],
+    ['tint10', a.tint10],
+    ['tint20', a.tint20],
+    ['surface-dark', a.surfaceDark],
+    ['border-dark', a.borderDark],
+    ['footer-dark', a.footerDark],
+    ...a.glowDark.map((hex, i) => [`glow-dark-${i}`, hex]),
+    ...a.glowLight.map((hex, i) => [`glow-light-${i}`, hex]),
+  ];
+  return vars.map(([name, hex]) => `--t-${name}: ${hex};`).join(' ');
 }

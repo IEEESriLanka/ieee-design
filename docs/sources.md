@@ -65,3 +65,44 @@ Open Sans 400 and 700 latin arrived in Task 2 (see `docs/decisions.md`); Task 4 
 other weights, latin-ext, and the other five families. Weights 300 to 800 are the range the
 Section flyer templates set. `unicode-range` values are copied from each package's
 `unicode.json`.
+
+## Unit themes (`ieee-master` palettes)
+
+The `yp`, `wie`, `sight` and `lm` palettes in `engine/profiles/ieee-master/accents.js`. Every
+`primary` and `second` hex, and the `deep` hex for `yp` and `sight`, is an official colour
+published by the unit's own brand guide. `tests/theme-sources.test.mjs` checks each row below
+against the code. Page numbers are PDF page numbers, which match the printed number on each
+page.
+
+| Theme | Role | Hex | Official name | Source | Page |
+|---|---|---|---|---|---|
+| yp | primary | #00629B | IEEE Blue, PMS 3015 C | YP guide | 6 (Color Specifications) |
+| yp | second | #00843D | IEEE Green, PMS 348 C | YP guide | 6 (Color Specifications) |
+| yp | deep | #002855 | IEEE Dark Blue, PMS 295 C | HT guide | 7 (IEEE SIGHT colour page) |
+| wie | primary | #772583 | WIE Purple, PMS 2612 C | WIE guide | 10 |
+| wie | second | #78BE20 | WIE Green, PMS 368 C | WIE guide | 10 |
+| sight | primary | #00629B | IEEE Blue, PMS 3015 C | HT guide | 7 (IEEE SIGHT colour page) |
+| sight | second | #E87722 | IEEE Orange, PMS 158 C | HT guide | 7 (IEEE SIGHT colour page) |
+| sight | deep | #002855 | IEEE Dark Blue, PMS 295 C | HT guide | 7 (IEEE SIGHT colour page) |
+| lm | primary | #007377 | Life Members teal, PMS 322 | LM wordmark pack | wordmark files (PMS 322, 1585) |
+| lm | second | #E87722 | Life Members orange, PMS 1585 | LM wordmark pack | wordmark files (PMS 322, 1585) |
+
+WIE's and LM's `deep` shades (`#4B1454`, `#00484B`) are derived darker steps of the primary,
+not official colours, so they have no row. The same goes for every `onLight`, `onDark`,
+`tint`, `surfaceDark`, `borderDark`, `footerDark` and glow value: they are tints or shades
+of the primary, chosen to pass WCAG AA (LM's `tint20` is at 15 per cent for that reason).
+The YP guide does not list a dark blue, so `yp` takes IEEE Dark Blue from the IEEE SIGHT
+colour page, which names it as the master brand colour (PMS 295 C). The LM wordmark pack
+carries no colour page. Its two hexes were read from the pixels of
+`Life_Members_Wordmark_Color_RGB.png` in the pack (`#007377` and `#E87722` are the only two
+opaque colours in it). The pack names PMS 322 and PMS 1585 for the same two colours.
+
+| Guide | Where | File, size, SHA-256 | Read |
+|---|---|---|---|
+| YP guide | IEEE Young Professionals Identity Guidelines, brand-experience.ieee.org/download/ieee-young-professionals-identity-guidelines?wpdmdl=2867 | `yp-guidelines.pdf`, 4,181,618 bytes, SHA-256 `961bf1f3f26eeadd22fb11e2b30bc827d56bf3048d96ccb63e20bf265af69bd7` | 2026-12-08 |
+| WIE guide | IEEE Women in Engineering guidelines, linked from brand-experience.ieee.org/guidelines/sub-brand-resources/wie | `wie-guidelines.pdf`, 3,111,139 bytes, SHA-256 `e388468272e3ef1c0e2e8dd6cbd116a0a3a7c30f13d4314d212d2c0aff95c689` | 2026-12-08 |
+| HT guide | IEEE Humanitarian Technologies Sub-Brand Identity Guidelines (covers SIGHT), brand-experience.ieee.org/wp-content/uploads/2025/05/25-CA-0-045-Humanitarian-Tech-sub-brand-guideline-update-FP-interactive.pdf | `ht-guidelines.pdf`, 6,049,277 bytes, SHA-256 `23b2fe6090a00a328e1faa6030b009228ad326ac0466208f8318819a520a546d` | 2026-12-08 |
+| LM wordmark pack | Life Members Wordmark Versions, life.ieee.org/wp-content/uploads/20-LM_013_Life_Members_Wordmark_Versions.zip, linked from life.ieee.org/about/ieee-life-members-brand/ | `lm-wordmark.zip`, 22,990,360 bytes, SHA-256 `0cff437d33e507dbd179cbe8a449c88c9696d9229065a0aed903295f713449e5` | 2026-12-08 |
+
+Each theme's `logoPage` in the code names where the unit's official logo files are published.
+No logo file from any of these guides or packs is copied into the repository.
