@@ -101,7 +101,7 @@ All four skills in the IEEE Design Kit are **live in v1.0.0**: **`ieee-graphics`
 
 ### For a 16:9 presentation deck
 
-> Build an 8-slide IEEE WIE Affinity Group leadership summit deck using the purple WIE palette. Include a cover slide, agenda, key outcomes, four reach stats, three keynote speakers, a timeline and a thank-you slide with QR code and speaker notes. Hand me a Studio link.
+> Build an 8-slide IEEE WIE Affinity Group leadership summit deck using the wie theme. Include a cover slide, agenda, key outcomes, four reach stats, three keynote speakers, a timeline and a thank-you slide with QR code and speaker notes. Hand me a Studio link.
 
 ### For an IEEE website
 

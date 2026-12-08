@@ -53,6 +53,10 @@ const DARK_LINK_HEX = {
   green: '#6EE2A0',
   orange: '#FFB84D',
   red: '#FF94A8',
+  yp: '#6EC8F5',
+  sight: '#6EC8F5',
+  wie: '#E59CE8',
+  lm: '#5CE1E6',
 };
 
 export const WEB_PALETTES = Object.fromEntries(

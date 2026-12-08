@@ -30,7 +30,7 @@ A project keeps the skills with every chat you start in it. Claude.ai updates it
 
 1. **Create a project** in Claude.ai, for example one for your unit's publicity or executive committee.
 2. **Add the skill files** to the project's knowledge (upload the Markdown files or skill ZIPs).
-3. **Say who you are**, if you like: add a line to the project's instructions such as "We are the IEEE Student Branch of Example University" or "We are the IEEE WIE Affinity Group (purple palette)", so you never have to repeat it.
+3. **Say who you are**, if you like: add a line to the project's instructions such as "We are the IEEE Student Branch of Example University" or "We are the IEEE WIE Affinity Group (wie theme)", so you never have to repeat it.
 4. **Ask in that project.** Start a new chat inside the project and ask for your design.
 
 No project? Attach the matching Markdown skill file to a new chat instead, and say "Follow this skill for our IEEE design".

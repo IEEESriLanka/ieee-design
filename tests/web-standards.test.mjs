@@ -45,7 +45,7 @@ test('verbatim global meta-nav and compliance footer links match header.js and f
   assert.match(copyrightText(2027), /^© Copyright 2027 IEEE - All rights reserved\. A public charity/);
 });
 
-test('all 6 Chapter/AG web palettes and Section web theme meet WCAG AA >= 4.5:1 in light and dark modes', () => {
+test('every Chapter/AG web palette, unit theme and Section web theme meet WCAG AA >= 4.5:1 in light and dark modes', () => {
   assert.deepEqual(Object.keys(WEB_PALETTES), ACCENT_IDS);
   const themes = [...Object.values(WEB_PALETTES), SECTION_WEB_THEME];
   for (const t of themes) {
@@ -68,7 +68,7 @@ test('all 6 Chapter/AG web palettes and Section web theme meet WCAG AA >= 4.5:1 
   }
 });
 
-test('web/tokens.css defines all 6 Chapter/AG palettes, Section profile, dark mode, reduced motion and clean print CSS', () => {
+test('web/tokens.css defines every Chapter/AG palette and unit theme, Section profile, dark mode, reduced motion and clean print CSS', () => {
   for (const id of ACCENT_IDS.filter((x) => x !== 'blue')) {
     assert.ok(TOKENS_CSS.includes(`[data-palette="${id}"]`), `tokens.css defines palette ${id}`);
   }
@@ -81,5 +81,5 @@ test('web/tokens.css defines all 6 Chapter/AG palettes, Section profile, dark mo
     assert.equal(re.test(printBlock), false, `@media print must not contain ${name}`);
   }
   assert.deepEqual(findDashes(TOKENS_CSS), []);
-  assert.ok(PROFILE_WEB_RULES['ieee-master'].palettes.length === 6);
+  assert.ok(PROFILE_WEB_RULES['ieee-master'].palettes.length === ACCENT_IDS.length);
 });

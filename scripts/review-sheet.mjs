@@ -476,6 +476,10 @@ export async function makeDeckSheets({ profiles }, log = () => {}) {
             green: ['Clean Grid & Power Systems Forum 2027', 'IEEE PES Student Branch Chapter'],
             orange: ['Systems, Silicon & AI Engineering Day', 'IEEE Computer Society Chapter'],
             red: ['Microwave & Industrial Systems Workshop', 'IEEE IAS & MTT-S Joint Chapter'],
+            yp: ['YP Career Clinic 2027', 'IEEE Young Professionals Affinity Group'],
+            wie: ['WIE Leadership Summit 2027', 'IEEE WIE Affinity Group'],
+            sight: ['Clean Water Build Day', 'IEEE SIGHT Group'],
+            lm: ['Life Members Heritage Lecture', 'IEEE Life Members Affinity Group'],
           };
           for (const pid of ACCENT_IDS) {
             const a = MASTER_ACCENTS[pid];

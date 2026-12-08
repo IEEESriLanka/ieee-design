@@ -35,16 +35,20 @@ presents or shares it themselves.
 
 **Chapter and Affinity Group colour (`palette`, `ieee-master` only).** Every `ieee-master`
 deck defaults to official IEEE Blue (`blue`), and can adopt any of the six official IEEE
-Expanded Palette families to match the organising chapter or affinity group:
+Expanded Palette families, or one of the four unit themes to match the organising chapter or affinity group:
 
 | Palette | Primary / Deep | Accent | Recommended IEEE units |
 |---|---|---|---|
-| `blue` | `#00629B` / `#002855` | `#00B5E2` | Student Branches, ComSoc, YP, general IEEE units (default) |
+| `blue` | `#00629B` / `#002855` | `#00B5E2` | Student Branches, ComSoc, general IEEE units (default) |
 | `teal` | `#009CA6` / `#007377` | `#78BE20` | RAS, EMBS, SPS, Oceanic Engineering (IEEE Corporate Alt) |
-| `purple` | `#981D97` / `#772583` | `#00B5E2` | Women in Engineering (WIE), Photonics, Education |
-| `green` | `#00843D` / `#006341` | `#78BE20` | Power & Energy Society (PES), SIGHT, Sustainability |
+| `purple` | `#981D97` / `#772583` | `#00B5E2` | Photonics, Education Society (WIE now uses `wie`) |
+| `green` | `#00843D` / `#006341` | `#78BE20` | Power & Energy Society (PES), Sustainability |
 | `orange` | `#00629B` / `#002855` | `#FFA300` | Computer Society, Systems, AI & Software Chapters |
 | `red` | `#BA0C2F` / `#861F41` | `#FFA300` | IAS, MTT-S, Sensors & Industrial Applications |
+| `yp` | `#00629B` / `#002855` | `#00843D` | Young Professionals (YP) |
+| `wie` | `#772583` / `#4B1454` | `#78BE20` | Women in Engineering (WIE) |
+| `sight` | `#00629B` / `#002855` | `#E87722` | SIGHT groups |
+| `lm` | `#007377` / `#00484B` | `#E87722` | Life Members (LM) |
 
 `palette` is ignored in `ieee-sri-lanka-section`, which always uses official Section Navy, IEEE
 Blue and Gold.

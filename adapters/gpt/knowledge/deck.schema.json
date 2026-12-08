@@ -21,8 +21,8 @@
     "treatment": { "type": "string" },
     "palette": {
       "type": "string",
-      "enum": ["blue", "teal", "purple", "green", "orange", "red"],
-      "description": "IEEE Master Brand chapter/AG colour family (blue default, teal Corporate Alt/RAS/SPS, purple WIE/Photonics, green PES/SIGHT, orange Computer Society, red IAS/MTT-S). Ignored in ieee-sri-lanka-section."
+      "enum": ["blue", "teal", "purple", "green", "orange", "red", "yp", "wie", "sight", "lm"],
+      "description": "IEEE Master Brand chapter, society or affinity group colour family (blue default, teal RAS/SPS, purple Photonics and the Education Society, green PES, orange Computer Society, red IAS/MTT-S, yp Young Professionals, wie Women in Engineering, sight SIGHT, lm Life Members). Ignored in ieee-sri-lanka-section."
     },
     "award": { "type": "boolean" },
     "partnersLabel": { "type": "string" },

@@ -82,7 +82,7 @@ export const MASTER_ACCENTS = {
   green: {
     id: 'green',
     name: 'IEEE Green',
-    units: 'PES, Power & Energy, SIGHT, Sustainability',
+    units: 'PES, Power & Energy, Sustainability',
     primary: '#00843D',
     deep: '#006341',
     hairline: '#78BE20',

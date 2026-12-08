@@ -12,6 +12,8 @@ import {
   themeCssVars,
 } from '../engine/profiles/ieee-master/accents.js';
 import { profile } from '../engine/profiles/ieee-master/profile.js';
+import { readFileSync } from 'node:fs';
+import { validateBriefShape } from '../engine/brief.js';
 
 function luminance(hex) {
   const n = parseInt(hex.slice(1), 16);
@@ -77,7 +79,7 @@ const FROZEN = {
     glowDark: ['#8F1F90', '#85228B', '#7D2486', '#89218D', '#7E2387'], glowLight: ['#EEDDF0', '#F5EFF6'],
   },
   green: {
-    id: 'green', name: 'IEEE Green', units: 'PES, Power & Energy, SIGHT, Sustainability',
+    id: 'green', name: 'IEEE Green', units: 'PES, Power & Energy, Sustainability',
     primary: '#00843D', deep: '#006341', hairline: '#78BE20', onLight: '#006341', onDark: '#D2ECDD',
     tint10: '#E6F3EC', tint20: '#C3E3D1', surfaceDark: '#004D32', borderDark: '#23805F', footerDark: '#003D27',
     glowDark: ['#007C3E', '#00723F', '#006A40', '#00763E', '#006B40'], glowLight: ['#D5ECDF', '#EEF5F1'],
@@ -162,4 +164,18 @@ test('unit themes name an official logo page', () => {
   for (const id of UNIT_THEME_IDS) {
     assert.match(MASTER_ACCENTS[id].logoPage, /^https:\/\//, id);
   }
+});
+
+test('brief, document and deck schemas list exactly ACCENT_IDS', () => {
+  for (const file of ['brief', 'document', 'deck']) {
+    const schema = JSON.parse(readFileSync(new URL(`../engine/${file}.schema.json`, import.meta.url), 'utf8'));
+    assert.deepEqual(schema.properties.palette.enum, ACCENT_IDS, file);
+  }
+});
+
+test('a mistyped palette is refused with the valid list', () => {
+  const minimalFlyerBrief = JSON.parse(readFileSync(new URL('../samples/ieee-master/flyer-event.json', import.meta.url), 'utf8'));
+  const shape = validateBriefShape({ ...minimalFlyerBrief, palette: 'YP' });
+  const errors = Array.isArray(shape) ? shape : shape.errors;
+  assert.ok(errors.some((e) => /palette must be one of blue, .*yp, wie, sight, lm/.test(e)), JSON.stringify(shape));
 });

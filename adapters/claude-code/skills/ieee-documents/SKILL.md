@@ -48,8 +48,9 @@ compact handout booklet). Every document outputs selectable-text vector PDF only
 
 Fields you may also set on any document: `treatment` (only when the user asked for a look;
 otherwise leave it out so the studio shows both treatments), `palette` (`ieee-master` only:
-`blue` default, `teal` for RAS/EMBS/SPS, `purple` for WIE/Photonics, `green` for PES/SIGHT,
-`orange` for Computer Society, `red` for IAS/MTT-S), and `font`. The default body face
+`blue` default, `teal` for RAS/EMBS/SPS, `purple` for Photonics and Education, `green` for
+PES, `orange` for Computer Society, `red` for IAS/MTT-S, `yp` for Young Professionals, `wie`
+for Women in Engineering, `sight` for SIGHT, `lm` for Life Members), and `font`. The default body face
 is Open Sans (and Section display headings use Outfit automatically). Lora is for web pages
 only and warns in print documents.
 

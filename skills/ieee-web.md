@@ -37,12 +37,16 @@ WCAG AA in both light and dark themes):
 
 | Palette | Primary / Deep | Dark link | Recommended IEEE units |
 |---|---|---|---|
-| `blue` | `#00629B` / `#002855` | `#6EC8F5` | Student Branches, ComSoc, YP, general IEEE units (default) |
+| `blue` | `#00629B` / `#002855` | `#6EC8F5` | Student Branches, ComSoc, general IEEE units (default) |
 | `teal` | `#009CA6` / `#007377` | `#5CE1E6` | RAS, EMBS, SPS, Oceanic Engineering |
-| `purple` | `#981D97` / `#772583` | `#E59CE8` | Women in Engineering (WIE), Photonics, Education |
-| `green` | `#00843D` / `#006341` | `#6EE2A0` | Power & Energy Society (PES), SIGHT, Sustainability |
+| `purple` | `#981D97` / `#772583` | `#E59CE8` | Photonics, Education Society (WIE now uses `wie`) |
+| `green` | `#00843D` / `#006341` | `#6EE2A0` | Power & Energy Society (PES), Sustainability |
 | `orange` | `#00629B` / `#002855` | `#FFB84D` | Computer Society, Systems, AI & Software Chapters |
 | `red` | `#BA0C2F` / `#861F41` | `#FF94A8` | IAS, MTT-S, Sensors & Industrial Applications |
+| `yp` | `#00629B` / `#002855` | `#6EC8F5` | Young Professionals (YP) |
+| `wie` | `#772583` / `#4B1454` | `#E59CE8` | Women in Engineering (WIE) |
+| `sight` | `#00629B` / `#002855` | `#6EC8F5` | SIGHT groups |
+| `lm` | `#007377` / `#00484B` | `#5CE1E6` | Life Members (LM) |
 
 For `ieee-sri-lanka-section`, set `data-profile="ieee-sri-lanka-section"` on `<html>` (uses
 Section Navy `#000A27`, IEEE Blue `#00629B`, Gold `#D4A84B` and Outfit typography).
