@@ -164,14 +164,18 @@ function sheetHtml(rows, themes) {
     .map(
       ({ concept, cells }) => `<section>
   <header><h2>${esc(concept.name)}</h2><p>${esc(concept.idea)}</p><p class="meta">${esc(concept.templates.join(', '))}; ${esc(concept.ground)} ground; ${concept.variants} variants</p></header>
-  <div class="row">${cells
+  ${['dark', 'light']
+    .map((g) => [g, cells.filter((c) => c.ground === g)])
+    .filter(([, cs]) => cs.length)
+    .map(([g, cs]) => `<div class="row">${cs
     .map(
       (c) => `<figure>
     <a href="${esc(c.png)}"><img src="${esc(c.png)}" width="540" height="675" alt="${esc(`${concept.name}, ${c.theme}`)}"></a>
-    <figcaption><b>${esc(c.themeName)}</b> ${esc(c.template)}, variant ${c.variant}${c.problems.length ? `<span class="fail">FAILS CHECKS</span><ul>${c.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</figcaption>
+    <figcaption><b>${esc(c.themeName)}</b> ${esc(c.template)}${concept.ground === 'both' ? `, ${c.ground} ground` : ''}, variant ${c.variant}${c.problems.length ? `<span class="fail">FAILS CHECKS</span><ul>${c.problems.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}</figcaption>
   </figure>`,
     )
-    .join('\n    ')}</div>
+    .join('\n    ')}</div>`)
+    .join('\n  ')}
 </section>`,
     )
     .join('\n');
@@ -224,10 +228,11 @@ async function main() {
         continue;
       }
       const cells = [];
+      for (const ground of concept.ground === 'both' ? ['dark', 'light'] : [undefined]) {
       for (const [i, theme] of opts.themes.entries()) {
         const template = opts.template ?? concept.templates[i % concept.templates.length];
-        const ctx = compCtx(concept, { template, theme, variant: opts.variant ?? undefined });
-        const name = `${concept.id}-${theme}${opts.template ? `-${template}` : ''}${opts.variant !== null ? `-v${opts.variant}` : ''}`;
+        const ctx = compCtx(concept, { template, theme, variant: opts.variant ?? undefined, ground });
+        const name = `${concept.id}-${theme}${opts.template ? `-${template}` : ''}${ground === 'light' ? '-light' : ''}${opts.variant !== null ? `-v${opts.variant}` : ''}`;
         const htmlFile = join(OUT, 'html', `${name}.html`);
         writeFileSync(htmlFile, wrapComp(concept, ctx));
         await page.goto(pathToFileURL(htmlFile).href, { waitUntil: 'load' });
@@ -242,7 +247,8 @@ async function main() {
         await page.screenshot({ path: join(OUT, `${name}.png`), clip: { x: 0, y: 0, width: W, height: H } });
         if (problems.length) failures += 1;
         console.log(`${problems.length ? 'FAIL' : 'ok  '} ${name}.png (${template}, variant ${ctx.variant})${problems.map((p) => `\n     ${p}`).join('')}`);
-        cells.push({ theme, themeName: MASTER_ACCENTS[theme].name, template, variant: ctx.variant, png: `${name}.png`, problems });
+        cells.push({ ground: ctx.ground, theme, themeName: MASTER_ACCENTS[theme].name, template, variant: ctx.variant, png: `${name}.png`, problems });
+      }
       }
       rows.push({ concept, cells });
     }

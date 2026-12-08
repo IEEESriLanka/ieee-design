@@ -112,8 +112,8 @@ export const concept = {
     const align = ctx.variant < 2 ? 'centre' : 'left';
     const month = ctx.variant % 2 === 0 ? 'stacked' : 'inline';
     const d = parseDate(c.date);
-    const day = d.day || c.date.trim().split(/\s+/)[0];
-    const digits = day.length;
+    const day = d.day || String(c.date ?? '').trim().split(/\s+/)[0] || '';
+    const digits = Math.max(1, day.length);
 
     // The numerals: size, baseline and the x they start at.
     let fs;
@@ -168,16 +168,16 @@ ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(Math.round(x
       const ms = fitSize([monthWord], TEXT_W, 128, 0.64);
       const mTop = base - Math.round(ms * 0.82);
             monthHtml = `<div class="bd-month" style="left: ${MX}px; width: ${TEXT_W}px; top: ${mTop}px; align-items: ${align === 'centre' ? 'center' : 'flex-start'}; gap: 22px">
-  <p class="bd-m" style="font-size: ${ms}px">${esc(monthWord)}</p>
+  ${monthWord ? `<p class="bd-m" style="font-size: ${ms}px">${esc(monthWord)}</p>` : ''}
   <i class="bd-bar"></i>
 </div>`;
       copyTop = mTop + ms + 22 + 12 + 52;
     } else {
       const ms = fitSize([monthWord], colW, 112, 0.62);
       monthHtml = `<div class="bd-month" style="left: ${colX}px; width: ${colW}px; top: ${top - 8}px; align-items: flex-start; text-align: left; gap: 0">
-  <p class="label" style="margin-bottom: 18px">${esc(d.weekday)}</p>
-  <p class="bd-m" style="font-size: ${ms}px">${esc(monthWord)}</p>
-  <p class="bd-y" style="font-size: ${Math.round(ms * 0.72)}px; margin-top: 6px">${esc(d.year)}</p>
+  ${d.weekday ? `<p class="label" style="margin-bottom: 18px">${esc(d.weekday)}</p>` : ''}
+  ${monthWord ? `<p class="bd-m" style="font-size: ${ms}px">${esc(monthWord)}</p>` : ''}
+  ${d.year ? `<p class="bd-y" style="font-size: ${Math.round(ms * 0.72)}px; margin-top: 6px">${esc(d.year)}</p>` : ''}
   <i class="bd-bar" style="margin-top: 30px"></i>
   <p class="bd-t">${esc(c.time)}</p>
 </div>`;

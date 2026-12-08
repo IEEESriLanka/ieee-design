@@ -49,6 +49,19 @@ function rosette(cx, cy, rx, ry, k, cls) {
   return out;
 }
 
+/**
+ * The stub's ground and its small-label colour, both held to AA (4.5:1): the primary where
+ * white type holds on it, else the dark surface; the labels in the soft tint where that holds
+ * on the ground, else white.
+ * @param {{primary: string, surfaceDark: string, tint20: string}} theme
+ */
+export function stubSpec(theme) {
+  const primary = contrast(theme.primary, '#FFFFFF') >= 4.5;
+  const ground = primary ? theme.primary : theme.surfaceDark;
+  const label = contrast(ground, theme.tint20) >= 4.5 ? theme.tint20 : '#FFFFFF';
+  return { primary, ground, label };
+}
+
 const BODY_GLOW = [[0, 'glow-dark-0'], [0.45, 'glow-dark-3'], [0.75, 'glow-dark-2'], [1, 'deep']];
 const GROUND_GLOW = [[0, 'glow-light-0'], [0.55, 'glow-light-1'], [1, 'white']];
 const stopsOf = (stops) =>
@@ -70,7 +83,7 @@ export const concept = {
 .ep-ring { fill: none; stroke: var(--t-primary); stroke-width: 1.5; }
 .ep-ring-2 { fill: none; stroke: var(--t-border-dark); stroke-width: 1.5; }
 .ep-seam { fill: var(--t-deep); }
-.ep-perf { fill: none; stroke: var(--t-second); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 0.1 15; }
+.ep-perf { fill: none; stroke: var(--t-second); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 0.1 30; }
 .ep-spark-2 { fill: var(--t-second); }
 .ep-spark-3 { fill: var(--t-third); }
 .ep-spark-d { fill: var(--t-primary); }
@@ -92,15 +105,15 @@ export const concept = {
 
 .ep-stubtext { position: absolute; display: flex; color: #FFFFFF; }
 .ep-date { display: flex; flex-direction: column; }
-.ep-date .label { padding-left: 0; font-size: 17px; color: var(--t-tint20); }
+.ep-date .label { padding-left: 0; font-size: 17px; color: var(--ep-label); }
 .ep-day { font-size: 150px; font-weight: 800; letter-spacing: -.05em; line-height: .86; }
 .ep-month { font-size: 34px; font-weight: 800; letter-spacing: -.01em; line-height: 1.1; }
 .ep-qr { flex: none; background: #FFFFFF; padding: 12px; border-radius: 16px; }
 .ep-qr img { width: 132px; height: 132px; image-rendering: pixelated; }
 .ep-act { display: flex; flex-direction: column; gap: 8px; }
-.ep-act .label { padding-left: 0; font-size: 16px; color: var(--t-tint20); }
+.ep-act .label { padding-left: 0; font-size: 16px; color: var(--ep-label); }
 .ep-act b { font-size: 23px; font-weight: 700; line-height: 1.3; }
-.ep-stubtext .ep-field .label { color: var(--t-tint20); }
+.ep-stubtext .ep-field .label { color: var(--ep-label); }
 .ep-stubtext .ep-field b { font-size: 23px; }
 
 /* Stub on the bottom: date, a call to action, the QR, in a row. */
@@ -131,7 +144,8 @@ export const concept = {
     const path = passPath(box, stub, at, notch, n);
     const pad = 64;
     // The stub is the primary where white type holds AA on it, else the dark surface.
-    const stubCls = contrast(ctx.theme.primary, '#FFFFFF') >= 4.5 ? 'ep-stub' : 'ep-stub-s';
+    const spec = stubSpec(ctx.theme);
+    const stubCls = spec.primary ? 'ep-stub' : 'ep-stub-s';
 
     // The main body and the stub, as rectangles the pass outline clips.
     const main = stub === 'bottom'
@@ -184,7 +198,7 @@ ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, y, r)}"/>
     const field = (label, value) => `<div class="ep-field"><span class="label">${label}</span><b>${esc(value)}</b></div>`;
     const dateBlock = `<div class="ep-date">
     <p class="label">${esc(d.weekday || 'Date')}</p>
-    <p class="ep-day">${esc(d.day || c.date)}</p>
+    <p class="ep-day">${esc(d.day || String(c.date ?? ''))}</p>
     <p class="ep-month">${esc([d.month, d.year].filter(Boolean).join(' '))}</p>
   </div>`;
     const stubPad = stub === 'bottom' ? { x: 64, y: 44 } : { x: 28, y: 64 };
@@ -202,6 +216,6 @@ ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, y, r)}"/>
   </div>
   <div class="ep-fields">${stub === 'bottom' ? field('Venue', c.venue) : ''}${field('Details', c.link)}</div>
 </div>
-<div class="ep-stubtext ep-${stub}" style="left: ${stubBox.x + stubPad.x}px; top: ${stubBox.y + stubPad.y}px; width: ${stubBox.w - 2 * stubPad.x}px; height: ${stubBox.h - 2 * stubPad.y}px">${stubText}</div>`;
+<div class="ep-stubtext ep-${stub}" style="--ep-label: ${spec.label}; left: ${stubBox.x + stubPad.x}px; top: ${stubBox.y + stubPad.y}px; width: ${stubBox.w - 2 * stubPad.x}px; height: ${stubBox.h - 2 * stubPad.y}px">${stubText}</div>`;
   },
 };

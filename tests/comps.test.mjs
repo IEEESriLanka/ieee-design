@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CONCEPTS, seedVariant, fnv1a32 } from '../comps/flyer-concepts/index.js';
 import { compCtx, loadCopy, wrapComp } from '../scripts/comp-sheet.mjs';
+import { stubSpec } from '../comps/flyer-concepts/event-pass.js';
+import { contrast } from '../comps/flyer-concepts/parts.js';
 import { MASTER_ACCENTS } from '../engine/profiles/ieee-master/accents.js';
 import { PRINT_FORBIDDEN_PATTERNS } from '../web/standards.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
@@ -105,9 +107,11 @@ function* everyComp() {
   for (const concept of CONCEPTS) {
     for (const template of concept.templates) {
       for (const theme of THEMES) {
-        for (let variant = 0; variant < concept.variants; variant += 1) {
-          const ctx = compCtx(concept, { template, theme, variant });
-          yield { concept, template, theme, variant, doc: wrapComp(concept, ctx) };
+        for (const ground of concept.ground === 'both' ? ['dark', 'light'] : [undefined]) {
+          for (let variant = 0; variant < concept.variants; variant += 1) {
+            const ctx = compCtx(concept, { template, theme, variant, ground });
+            yield { concept, template, theme, variant, ground: ctx.ground, doc: wrapComp(concept, ctx) };
+          }
         }
       }
     }
@@ -252,4 +256,30 @@ test('the strict guard catches each banned form', () => {
 test('the award money regex matches Rs forms but not words that contain rs', () => {
   for (const hit of ['Rs50,000', 'Rs. 5000', 'RS 100', 'rs50', 'LKR 100', '$5']) assert.match(hit, PRIZE_WORDS, hit);
   for (const miss of ['members', 'years', 'Offers', 'Our partners']) assert.doesNotMatch(miss, PRIZE_WORDS, miss);
+});
+
+test('event pass: the stub label colour holds AA on the stub ground, for every theme', () => {
+  for (const id of ['yp', 'wie', 'sight', 'lm', 'teal']) {
+    const spec = stubSpec(MASTER_ACCENTS[id]);
+    assert.ok(contrast(spec.ground, spec.label) >= 4.5, `${id}: label ${spec.label} on ${spec.ground} is ${contrast(spec.ground, spec.label).toFixed(2)}`);
+    assert.ok(contrast(spec.ground, '#FFFFFF') >= 4.5, `${id}: white on ${spec.ground}`);
+  }
+});
+
+test('big date renders with no date and with an odd date, without a gap or a stray word', () => {
+  const concept = CONCEPTS.find((c) => c.id === 'big-date');
+  const ctx = compCtx(concept, { template: 'event', theme: 'wie', variant: 0 });
+  for (const date of [undefined, '', 'TBC']) {
+    for (const variant of [0, 1, 2, 3]) {
+      for (const ground of ['dark', 'light']) {
+        const copy = { ...ctx.copy };
+        if (date === undefined) delete copy.date;
+        else copy.date = date;
+        let out;
+        assert.doesNotThrow(() => { out = concept.render({ ...ctx, copy, variant, ground }); }, `date ${date}`);
+        assert.doesNotMatch(out, /undefined|NaN/, `date ${date} variant ${variant}`);
+        assert.doesNotMatch(out, /<p class="(bd-m|bd-y|label)"[^>]*>\s*<\/p>/, `blank line for date ${date}`);
+      }
+    }
+  }
 });
