@@ -15,7 +15,7 @@
 //
 // Variation axes (4 variants): two rows of photos (even) or three (odd); the tile first, at
 // the top left (0, 1), or last, at the bottom right (2, 3).
-import { contrast, darkGlow, esc, fitLines, inkOn, r2, sparkle, str } from './parts.js';
+import { darkGlow, esc, fitLines, inkOn, r2, sparkInk, sparkle, str } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -29,8 +29,8 @@ const BAND_MIN = 480;
 /**
  * The type colours, each held to AA on the deep and on every shade of the tile's light:
  * white for the title and the thanks, `soft` for the title's second tone and the labels.
- * `mid` is the shade the rule meets. `spark` is the sparkle colour (the third where it is a
- * colour of its own that shows on the deep, else white).
+ * `mid` is the shade the rule meets. `spark` is the sparkle colour (`sparkInk`: the third where
+ * it shows on the deep, the second where the third is too faint, else white).
  * @param {{deep: string, second: string, third: string, onDark: string, tint20: string, glowDark: string[]}} t
  */
 export function wallInks(t) {
@@ -42,7 +42,7 @@ export function wallInks(t) {
     stops,
     mid: hex(glow.mid),
     soft: inkOn(stops, [t.onDark, t.tint20, '#FFFFFF']),
-    spark: t.third.toUpperCase() !== t.second.toUpperCase() && contrast(t.third, t.deep) >= 2.2 ? 'third' : 'white',
+    spark: sparkInk(t),
   };
 }
 
@@ -126,9 +126,10 @@ const linesFor = (text, size, width, em = 0.5) => (text ? Math.max(1, Math.ceil(
 /**
  * The tile's art: its light from the bottom right corner (away from the copy, which starts at
  * the top left), contour rings round that corner, and a sparkle at the top right, or at
- * `spot` when the copy runs along the top.
+ * `spot` when the copy runs along the top. The rings leave out `avoid`, the box the date and the
+ * title stand in, so no ring runs behind them.
  */
-function tileArt(tile, ink, spot) {
+function tileArt(tile, ink, spot, avoid) {
   const { x, y, w, h } = tile;
   const corner = { x: x + w, y: y + h };
   const diag = Math.hypot(w, h);
@@ -136,9 +137,10 @@ function tileArt(tile, ink, spot) {
   const spark = spot ?? { x: x + w - 64, y: y + 64 };
   const small = spot ? { x: spark.x - 2, y: spark.y + 40 } : { x: spark.x - 44, y: spark.y + 34 };
   return `<defs><clipPath id="pw-tile-clip"><rect x="${x}" y="${y}" width="${w}" height="${h}"/></clipPath>
+<clipPath id="pw-ring-clip"><path clip-rule="evenodd" d="M${x} ${y}H${x + w}V${y + h}H${x}ZM${r2(avoid.x)} ${r2(avoid.y)}H${r2(avoid.x + avoid.w)}V${r2(avoid.y + avoid.h)}H${r2(avoid.x)}Z"/></clipPath>
 <radialGradient id="pw-light" cx="${r2(corner.x)}" cy="${r2(corner.y)}" r="${r2(diag * 0.9)}" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color: var(--t-${ink.glow.core})"/><stop offset="0.45" style="stop-color: var(--t-${ink.glow.mid})"/><stop offset="1" style="stop-color: var(--t-deep)"/></radialGradient></defs>
 <rect fill="url(#pw-light)" x="${x}" y="${y}" width="${w}" height="${h}"/>
-<g clip-path="url(#pw-tile-clip)">${rings}</g>
+<g clip-path="url(#pw-tile-clip)"><g clip-path="url(#pw-ring-clip)">${rings}</g></g>
 <path class="pw-spark-${ink.spark}" d="${sparkle(r2(spark.x), r2(spark.y), 18)}"/>
 <path class="pw-spark-soft" d="${sparkle(r2(small.x), r2(small.y), 8)}"/>`;
 }
@@ -203,7 +205,21 @@ export function tileCopy(tile, c, logoSrc) {
     : `${logo}
 <div class="pw-mid">${dateHtml}${titleHtml}${rule}${thanksHtml}</div>
 ${footHtml}`;
-  return { mode, pad, titleW, html };
+  // The box the date and the title stand in, which the contour rings keep out of. Stacked, the
+  // copy is centred between the logo and the unit, so its place is estimated from its height;
+  // split, the date and title stand on the left, down to the foot of the tile.
+  const titleH = fit ? 18 + fit.lines.length * fit.size * 1.02 : 0;
+  const titleRun = fit ? Math.max(...fit.lines.map((l) => l.length)) * fit.size * 0.5 + 24 : 0;
+  let avoid;
+  if (mode === 'split') {
+    avoid = { x: tile.x, y: tile.y + pad.top + 64 + 32, w: pad.left + Math.min(titleW, titleRun), h: tile.h };
+  } else {
+    const midTop = pad.top + 64 + 32;
+    const midH = tile.h - pad.top - pad.bottom - 64 - 32 - (footH ? footH + 20 : 0);
+    const top = Math.round(midTop + Math.max(0, (midH - (dateH + titleH + ruleH + thanksH())) / 2));
+    avoid = { x: tile.x, y: tile.y + top - 8, w: pad.left + Math.min(titleW, titleRun), h: dateH + titleH + 8 };
+  }
+  return { mode, pad, titleW, html, avoid };
 }
 
 export const concept = {
@@ -220,6 +236,7 @@ export const concept = {
 .pw-contour { fill: none; stroke: var(--t-border-dark); stroke-width: 2; }
 .pw-spark-white { fill: #FFFFFF; }
 .pw-spark-third { fill: var(--t-third); }
+.pw-spark-second { fill: var(--t-second); }
 .pw-spark-soft { fill: var(--t-on-dark); }
 
 .flyer > .pw-photo { position: absolute; display: block; object-fit: cover; object-position: 50% 42%; background: var(--t-surface-dark); }
@@ -255,7 +272,7 @@ export const concept = {
     const copy = tileCopy(tile, c, ctx.logo);
     const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
 <rect class="pw-ground" x="0" y="0" width="${W}" height="${H}"/>
-${tileArt(tile, ink, copy.mode === 'split' ? { x: tile.x + copy.pad.left + copy.titleW + 24, y: tile.y + copy.pad.top + 112 } : null)}
+${tileArt(tile, ink, copy.mode === 'split' ? { x: tile.x + copy.pad.left + copy.titleW + 24, y: tile.y + copy.pad.top + 112 } : null, copy.avoid)}
 </svg>`;
     const imgs = frames
       .map((f) => `<img class="pw-photo" src="${esc(photos[f.photo])}" alt="Event photo ${f.photo + 1}" style="left: ${f.x}px; top: ${f.y}px; width: ${f.w}px; height: ${f.h}px">`)

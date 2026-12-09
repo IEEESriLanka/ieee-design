@@ -149,7 +149,7 @@ function leftLayout(ctx, ink, round) {
 <div class="qt-logo"><img class="logo" src="${esc(ctx.logo)}" alt="Unit logo"></div>
 <div class="qt-group qt-left" style="top: ${room.top}px; height: ${room.bottom - room.top}px">${markSvg(markR)}${q ? `<blockquote class="qt-quote" style="font-size: ${q.size}px">${q.html}</blockquote>` : ''}</div>
 ${portrait(c, port)}
-<div class="qt-under qt-left" style="top: ${band + 22}px; grid-template-columns: ${s}px 1fr; grid-template-rows: minmax(${port.y + s + 46 - band - 22}px, auto) auto">
+<div class="qt-under qt-left" style="top: ${band + 22}px; grid-template-columns: ${s}px 1fr; grid-template-rows: minmax(${port.y + s + 64 - band - 22}px, auto) auto">
   <div class="qt-who">
     ${name ? `<p class="qt-name" style="font-size: ${nameSize}px">${esc(name)}</p>` : ''}
     ${role ? `<p class="qt-role">${esc(role)}</p>` : ''}

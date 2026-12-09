@@ -12,7 +12,7 @@
 // Variation axes (4 variants): a medal on its ribbon (even) or a rosette (odd); the detail
 // above the award name on the centre axis (0, 1), or beside it, on the right, with the copy
 // on the left edge axis (2, 3). Beside, the medal's ribbon falls from the top edge.
-import { alsoLine, contrast, darkGlow, esc, featuredAward, fitLines, inkOn, r2, sparkle, str } from './parts.js';
+import { alsoLine, darkGlow, esc, featuredAward, fitLines, inkOn, r2, sparkInk, sparkle, str } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -24,7 +24,8 @@ const COPY_END = 1232;
 /**
  * The type colours, each held to AA on the deep and on every glow shade the copy can meet:
  * white for the hero, `soft` for its second tone and the labels. `spark` is the sparkle
- * colour (the third where it is a colour of its own that shows on the deep, else white);
+ * colour (`sparkInk`: the third where it shows on the deep, the second where the third is too
+ * faint, else white);
  * `stripe` is the ribbon's centre stripe (the third, or white when the third is the second);
  * `face` is the year on the medal's light face.
  * @param {{deep: string, second: string, third: string, onDark: string, tint20: string, footerDark: string, glowDark: string[]}} t
@@ -38,7 +39,7 @@ export function medalInks(t) {
     glow,
     stops,
     soft: inkOn(stops, [t.onDark, t.tint20, '#FFFFFF']),
-    spark: own && contrast(t.third, t.deep) >= 2.2 ? 'third' : 'white',
+    spark: sparkInk(t),
     stripe: own ? 'third' : 'white',
     face: inkOn(['#FFFFFF', t.tint20], [t.deep, t.footerDark]),
   };
@@ -281,6 +282,7 @@ export const concept = {
 .md-c-soft { fill: var(--t-on-dark); }
 .md-spark-white { fill: #FFFFFF; }
 .md-spark-third { fill: var(--t-third); }
+.md-spark-second { fill: var(--t-second); }
 .md-spark-soft { fill: var(--t-on-dark); }
 
 .flyer > .md-body { position: absolute; left: 0; top: 0; width: ${W}px; height: ${H}px; }
@@ -308,6 +310,7 @@ export const concept = {
 .md-start .md-title { padding-left: 0; }
 .md-also { margin-top: 14px; max-width: 900px; font-size: 22px; line-height: 1.36; color: #FFFFFF; text-wrap: balance; }
 .md-also b { font-weight: 700; color: var(--md-soft); margin-right: 6px; }
+.md-start .md-also b { display: block; margin-right: 0; }
 .md-foot { position: absolute; left: ${MX}px; right: ${MX}px; bottom: 66px; display: flex; align-items: center; justify-content: center; gap: 18px; font-size: 16px; color: var(--md-soft); }
 .md-start .md-foot { justify-content: flex-start; padding-left: 0; }
 .md-foot i { display: block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--md-soft); }
@@ -326,7 +329,11 @@ export const concept = {
     const box = d.copy;
     const avail = box.bottom - box.top;
     const alsoText = alsoLine(a.others);
-    const alsoLines = alsoText ? Math.min(3, linesFor(`Also honoured ${alsoText}`, 22, Math.min(900, box.w), 0.55)) : 0;
+    // Beside the medal the copy column is narrow, so the label stands on its own line and the
+    // honours wrap under it; centred, the label runs on into the line.
+    const alsoLines = alsoText
+      ? Math.min(4, d.beside ? 1 + linesFor(alsoText, 22, box.w, 0.55) : linesFor(`Also honoured ${alsoText}`, 22, Math.min(900, box.w), 0.55))
+      : 0;
     const most = d.beside ? 2 : 1;
     const recipientSize = a.recipient ? Math.max(26, Math.min(d.beside ? 40 : 44, Math.floor((box.w * most) / (a.recipient.length * 0.6)))) : 0;
     const recipientLines = a.recipient ? linesFor(a.recipient, recipientSize, box.w, 0.6) : 0;

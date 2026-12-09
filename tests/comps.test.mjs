@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { CONCEPTS, seedVariant, fnv1a32 } from '../comps/flyer-concepts/index.js';
 import { compCtx, loadCopy, wrapComp } from '../scripts/comp-sheet.mjs';
 import { stubSpec } from '../comps/flyer-concepts/event-pass.js';
-import { alsoLine, backdropCore, contrast, darkGlow, featuredAward, initials, inkOn, leadTone } from '../comps/flyer-concepts/parts.js';
+import { alsoLine, backdropCore, contrast, darkGlow, featuredAward, initials, inkOn, leadTone, softInk, sparkInk, themeHex, whiteStops } from '../comps/flyer-concepts/parts.js';
 import { haloInks } from '../comps/flyer-concepts/halo-portrait.js';
 import { quoteInks } from '../comps/flyer-concepts/quote.js';
 import { galleryInks, galleryLayout } from '../comps/flyer-concepts/gallery-wall.js';
@@ -388,7 +388,7 @@ test('halo portrait, quote and gallery wall: every text colour holds AA on its g
       aa(g, '#FFFFFF', `${id} halo white`);
       aa(g, h.soft, `${id} halo soft ink`);
     }
-    assert.ok(['third', 'white'].includes(h.spark), `${id} halo sparkle`);
+    assert.ok(['third', 'second', 'white'].includes(h.spark), `${id} halo sparkle`);
     // Quote: the two tones on the white page, the labels on the page and the tint band.
     const q = quoteInks(t);
     const qLead = leadTone(t, q.tone) === 'deep' ? t.deep : t.footerDark;
@@ -419,6 +419,7 @@ test('the accents of halo portrait, quote and gallery wall show on their grounds
     assert.ok(contrast(t.second, t.deep) >= 2, `${id} halo arc on the deep: ${contrast(t.second, t.deep).toFixed(2)}`);
     assert.ok(contrast(t.second, '#FFFFFF') >= 2, `${id} quote mark and plate rule on white: ${contrast(t.second, '#FFFFFF').toFixed(2)}`);
     if (haloInks(t).spark === 'third') assert.ok(contrast(t.third, t.deep) >= 2.2, `${id} halo sparkle`);
+    if (haloInks(t).spark === 'second') assert.ok(contrast(t.second, t.deep) >= 3, `${id} halo sparkle in the second`);
   }
 });
 
@@ -591,6 +592,7 @@ test('the accents of medal, photo wall and contact sheet show on their grounds i
     // The grease-pencil loop on the film.
     assert.ok(contrast(t.second, t.deep) >= 2, `${id} contact sheet loop on the film`);
     if (m.spark === 'third') assert.ok(contrast(t.third, t.deep) >= 2.2, `${id} medal sparkle`);
+    if (m.spark === 'second') assert.ok(contrast(t.second, t.deep) >= 3, `${id} medal sparkle in the second`);
   }
 });
 
@@ -735,4 +737,83 @@ test('medal, photo wall and contact sheet render odd copy without a throw, a str
       }
     }
   }
+});
+
+/** The stops of a gradient in a comp document, as [offset, hex], or null when it has none. */
+function gradientStops(doc, id, theme) {
+  const m = new RegExp(`<(?:radial|linear)Gradient id="${id}"[^>]*>(.*?)</(?:radial|linear)Gradient>`, 's').exec(doc);
+  if (!m) return null;
+  return [...m[1].matchAll(/offset="([\d.]+)" style="stop-color: (?:var\(--t-([\w-]+)\)|(#[0-9A-Fa-f]{6}))"/g)]
+    .map(([, o, v, hex]) => [Number(o), hex ?? themeHex(theme, v)]);
+}
+
+test('white type holds AA on every light that spotlight, big date (dark) and blueprint draw under it, in every theme', () => {
+  // The existing white-on-the-dark-glow test checks only darkGlow's own hex. These three comps
+  // name glow shades themselves (glow-dark-0, border-dark, primary), and teal's brightest
+  // shades (#008E97 and #1F8B8F) hold white at only 3.95:1 and 4.08:1, so it missed them.
+  // A beam's first stop is the lamp end, above the type, and is left out.
+  const lights = { spotlight: ['sl-halo', 'sl-pool', 'sl-main', 'sl-core', 'sl-fill'], 'big-date': ['bd-glow', 'bd-face'], blueprint: ['bp-glow'] };
+  let checked = 0;
+  for (const [id, gradients] of Object.entries(lights)) {
+    const concept = CONCEPTS.find((c) => c.id === id);
+    for (const theme of ALL_THEMES) {
+      const t = MASTER_ACCENTS[theme];
+      for (const template of concept.templates) {
+        for (let variant = 0; variant < concept.variants; variant += 1) {
+          const doc = concept.render(compCtx(concept, { template, theme, variant, ground: 'dark' }));
+          for (const g of gradients) {
+            const stops = gradientStops(doc, g, t);
+            if (!stops) continue;
+            // A beam's type zone starts half way from the lamp to the target; the numerals' face is
+            // lit from its top, and the type stands from half way down it.
+            let held = stops;
+            if (g === 'bd-face') held = stops.filter(([o]) => o >= 0.5);
+            else if (/^sl-(main|core|fill)$/.test(g)) {
+              const [, y1, y2] = /y1="(-?[\d.]+)" x2="-?[\d.]+" y2="(-?[\d.]+)"/.exec(doc.slice(doc.indexOf(`id="${g}"`))).map(Number);
+              const target = g === 'sl-fill' ? (template === 'person' ? 460 : 440) : (template === 'person' ? 420 : 430);
+              held = stops.filter(([o]) => o >= (0.5 * (target - y1)) / (y2 - y1));
+            }
+            for (const [o, hex] of held) {
+              assert.ok(contrast(hex, '#FFFFFF') >= 4.5, `${id} ${theme} ${template} v${variant} ${g} stop ${o}: white on ${hex} is ${contrast(hex, '#FFFFFF').toFixed(2)}`);
+              checked += 1;
+            }
+          }
+          for (const [, soft] of doc.matchAll(/--(?:sl|bd|bp)-soft: (#[0-9A-Fa-f]{6})/g)) {
+            aa(t.deep, soft, `${id} ${theme} secondary type on the deep`);
+            aa(themeHex(t, darkGlow(t).core), soft, `${id} ${theme} secondary type on the glow`);
+          }
+        }
+      }
+    }
+  }
+  assert.ok(checked > 200, `checked ${checked} stops`);
+});
+
+test('whiteStops and softInk: only a stop that fails white changes, and teal falls back to white type', () => {
+  const stops = [[0, 'tint20'], [0.4, 'primary'], [0.7, 'glow-dark-0'], [1, 'deep']];
+  for (const id of ['yp', 'wie', 'sight', 'lm']) {
+    assert.deepEqual(whiteStops(MASTER_ACCENTS[id], stops.slice(2)), stops.slice(2), `${id} stops that hold are untouched`);
+    assert.equal(softInk(MASTER_ACCENTS[id]), MASTER_ACCENTS[id].onDark, `${id} keeps its on-dark`);
+  }
+  const teal = MASTER_ACCENTS.teal;
+  const held = whiteStops(teal, stops, 0.5);
+  assert.deepEqual(held, [[0, 'tint20'], [0.4, 'primary'], [0.5, 'glow-dark-1'], [0.7, 'glow-dark-1'], [1, 'deep']]);
+  assert.equal(softInk(teal), '#FFFFFF');
+});
+
+test('sparkInk: the WIE blue is too faint on purple, so its sparkles take the green; the rest are unchanged', () => {
+  const pick = Object.fromEntries(ALL_THEMES.map((id) => [id, sparkInk(MASTER_ACCENTS[id])]));
+  assert.deepEqual(pick, { yp: 'third', wie: 'second', sight: 'third', lm: 'white', teal: 'white' });
+  const wie = MASTER_ACCENTS.wie;
+  assert.ok(contrast(wie.second, wie.deep) >= 3, `WIE second on the deep: ${contrast(wie.second, wie.deep).toFixed(2)}`);
+});
+
+test('blueprint: a vertical dimension label that is too long for the title keeps its first part', () => {
+  const concept = CONCEPTS.find((c) => c.id === 'blueprint');
+  const ctx = compCtx(concept, { template: 'event', theme: 'yp', variant: 1 });
+  const label = (doc) => /<span class="bp-dim-label"[^>]*>([^<]*)<\/span>/.exec(doc)[1];
+  const render = (time, variant) => label(concept.render({ ...ctx, variant, copy: { ...ctx.copy, time } }));
+  assert.equal(render('2.00 pm to 5.00 pm', 1), '2.00 pm', 'the vertical label drops its end time');
+  assert.equal(render('2 pm', 1), '2 pm', 'a short label is kept whole');
+  assert.equal(render('2.00 pm to 5.00 pm', 0), '2.00 pm to 5.00 pm', 'the flat label is whole');
 });

@@ -7,13 +7,17 @@
 //
 // On both grounds: dark (deep ground, white type) and light (white ground, deep type).
 // Print safe: the face is an opaque gradient that ends exactly on the ground colour at the
-// numerals' baseline, and the glow behind them one that ends exactly on the ground.
+// numerals' baseline, and the glow behind them one that ends exactly on the ground. White type
+// stands on both, so on the dark ground any stop that fails AA with white (teal's brightest
+// shades) is held to the dark glow's core (`whiteStops`), and the secondary type turns white
+// where the theme's on-dark would fall under AA on it (`softInk`). The echo outlines run behind
+// the month, so they too hold AA with white (teal's border shade does not; its surface shade does).
 //
 // The date is read from the copy (parseDate), never written into the concept.
 //
 // Variation axes (4 variants): the numerals centred (0, 1) or on the left edge (2, 3); the
 // month stacked under the numerals (even) or inline beside them (odd).
-import { contrast, esc, fitLines, fitSize, parseDate, sparkle } from './parts.js';
+import { contrast, esc, fitLines, fitSize, parseDate, softInk, sparkle, whiteStops } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -50,7 +54,7 @@ export const concept = {
   css: `
 .flyer { --logo-h: 72px; }
 .bd-echo { fill: none; stroke-width: 2.5; }
-.g-dark .bd-echo { stroke: var(--t-border-dark); }
+.g-dark .bd-echo { stroke: var(--bd-echo); }
 .g-light .bd-echo { stroke: var(--t-tint20); }
 .bd-spark-3 { fill: var(--t-third); }
 .bd-spark-2 { fill: var(--t-second); }
@@ -69,14 +73,14 @@ export const concept = {
 .bd-month .bd-y { font-weight: 300; line-height: 1.05; letter-spacing: -.01em; }
 .g-dark .bd-month .bd-m { color: #FFFFFF; }
 .g-light .bd-month .bd-m { color: var(--t-deep); }
-.g-dark .bd-month .bd-y, .g-dark .bd-month .label { color: var(--t-on-dark); }
+.g-dark .bd-month .bd-y, .g-dark .bd-month .label { color: var(--bd-soft); }
 .g-light .bd-month .bd-y, .g-light .bd-month .label { color: var(--t-on-light); }
 
 .bd-copy { position: absolute; left: 72px; right: 72px; display: flex; flex-direction: column; justify-content: center; }
 .bd-title { display: flex; flex-direction: column; }
 .bd-title span { display: block; white-space: nowrap; }
 .g-dark .bd-title { color: #FFFFFF; }
-.g-dark .bd-title .bd-tone { color: var(--t-on-dark); }
+.g-dark .bd-title .bd-tone { color: var(--bd-soft); }
 .g-light .bd-title { color: var(--t-deep); }
 .g-light .bd-title .bd-tone { color: var(--t-primary); }
 .bd-desc { margin-top: 26px; font-size: 27px; line-height: 1.42; max-width: 820px; text-wrap: balance; }
@@ -85,7 +89,7 @@ export const concept = {
 .bd-foot { position: absolute; left: 72px; right: 72px; bottom: 72px; display: flex; align-items: center; gap: 36px; }
 .bd-facts { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .bd-facts .label { padding-left: 0; }
-.g-dark .bd-facts .label { color: var(--t-on-dark); }
+.g-dark .bd-facts .label { color: var(--bd-soft); }
 .g-light .bd-facts .label { color: var(--t-on-light); }
 .bd-facts b { font-size: 26px; font-weight: 700; line-height: 1.3; }
 .bd-facts span { font-size: 23px; font-weight: 600; line-height: 1.3; }
@@ -148,10 +152,10 @@ export const concept = {
     const sparks = month === 'stacked'
       ? [[Math.min(1028, right + 2.6 * echoDx), top - 8, 26, big], [Math.max(48, startX - 6), top + CAP * fs * 0.62, 11, 'bd-spark'], [Math.min(1034, right + 3 * echoDx), top + CAP * fs * 0.7, 8, 'bd-spark']]
       : [[colX + colW - 44, base - 40, 26, big], [startX + width * 0.52, top - 46, 9, 'bd-spark'], [colX + 18, base - 4, 11, 'bd-spark']];
-    const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+    const scene = `<svg class="scene" style="--bd-echo: var(--t-${contrast(ctx.theme.borderDark, '#FFFFFF') >= 4.5 ? 'border-dark' : 'surface-dark'})" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
 <defs>
-<radialGradient id="bd-glow">${stopsOf(GLOW[g])}</radialGradient>
-<linearGradient id="bd-face" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${base}">${stopsOf(FACE[g])}</linearGradient>
+<radialGradient id="bd-glow">${stopsOf(g === 'dark' ? whiteStops(ctx.theme, GLOW.dark) : GLOW.light)}</radialGradient>
+<linearGradient id="bd-face" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${base}">${stopsOf(g === 'dark' ? whiteStops(ctx.theme, FACE.dark, 0.5) : FACE.light)}</linearGradient>
 </defs>
 <ellipse fill="url(#bd-glow)" cx="${ring.cx}" cy="${ring.cy}" rx="${Math.round(ring.r * 1.45)}" ry="${Math.round(ring.r * 1.25)}"/>
 ${numText('bd-echo', 2 * echoDx, -2 * echoDx, '')}
@@ -194,7 +198,7 @@ ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(Math.round(x
     const logo = `<img class="logo bd-logo" src="${esc(ctx.logo)}" alt="Unit logo">`;
 
     return `${scene}
-<div class="bd-${align} bd-layer">
+<div class="bd-${align} bd-layer" style="--bd-soft: ${softInk(ctx.theme)}">
 ${logo}
 ${monthHtml}
 <div class="bd-copy" style="top: ${copyTop}px; height: ${footTop - 44 - copyTop}px">

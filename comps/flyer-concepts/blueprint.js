@@ -6,6 +6,12 @@
 // facts sit in the sheet's title block, ruled like a drawing's, with the QR in its last
 // cell.
 //
+// White type stands on the glow, so any glow stop that fails AA with white (teal's brightest
+// shades) is held to the dark glow's core (`whiteStops`), and the secondary type turns white
+// where the theme's on-dark would fall under AA on it (`softInk`). The major grid lines and the
+// centre lines run behind the type, so they hold AA with white too (teal's border shade does
+// not; its surface shade does).
+//
 // Print safe: the grid is opaque lines in two fixed shades between --t-deep and the
 // border shade (a grid needs both directions, and two opaque gradient layers would hide
 // one another, so it is drawn as SVG lines); the glow is an opaque radial gradient that
@@ -13,7 +19,7 @@
 //
 // Variation axes (4 variants): a 40 px grid (0, 1) or a 60 px grid (2, 3); the dimension
 // line horizontal over the title (even) or vertical beside it (odd).
-import { contrast, esc, fitLines, r2 } from './parts.js';
+import { contrast, esc, fitLines, r2, softInk, whiteStops } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -70,13 +76,28 @@ function sheet() {
 /**
  * A dimension line that measures the title exactly: it is laid out in the page beside the
  * title's own box, so its arrowheads land on the title's edges whatever the copy. The
- * label is the event's time, set in a break at the line's middle.
+ * label is the event's time, set in a break at the line's middle. A vertical line is only as
+ * long as the title is high, so the label steps down in size to fit between the arrowheads,
+ * and past that it keeps its first part ("2.00 PM" of "2.00 PM TO 5.00 PM"), so the line
+ * never runs through it.
  */
-function dimension(label, vertical) {
+function dimension(label, vertical, titleH) {
   const head = (rot) => `<svg class="bp-head" viewBox="-1 -1 34 24" width="34" height="24" style="transform: rotate(${rot}deg)" aria-hidden="true"><polygon class="bp-arrow" points="0,11 32,0 32,22"/></svg>`;
+  let text = String(label ?? '');
+  let style = '';
+  if (vertical) {
+    // The line's length less its two arrowheads and a short run of line at each end.
+    const room = titleH - 4 - 48 - 28;
+    const sizes = [[17, 0.22, 16], [15, 0.14, 12], [13, 0.1, 10]];
+    const need = (t, [size, track, pad]) => t.length * size * (0.6 + track) + 2 * pad;
+    const fits = (t) => sizes.find((sz) => need(t, sz) <= room);
+    if (!fits(text)) text = text.split(/\s+to\s+/i)[0];
+    const [size, track, pad] = fits(text) ?? sizes[sizes.length - 1];
+    style = ` style="font-size: ${size}px; letter-spacing: ${track}em; padding: ${pad}px 0"`;
+  }
   return `<div class="bp-dim bp-dim-${vertical ? 'v' : 'h'}" aria-hidden="true">
   <i class="bp-ext bp-ext-a"></i><i class="bp-ext bp-ext-b"></i>
-  ${head(vertical ? 90 : 0)}<i class="bp-run"></i><span class="bp-dim-label">${esc(label)}</span><i class="bp-run"></i>${head(vertical ? -90 : 180)}
+  ${head(vertical ? 90 : 0)}<i class="bp-run"></i><span class="bp-dim-label"${style}>${esc(text)}</span><i class="bp-run"></i>${head(vertical ? -90 : 180)}
 </div>`;
 }
 
@@ -114,12 +135,12 @@ export const concept = {
   css: `
 .flyer { --logo-h: 64px; }
 .bp-minor { fill: none; stroke: var(--t-surface-dark); stroke-width: 1; }
-.bp-major { fill: none; stroke: var(--t-border-dark); stroke-width: 1.5; }
+.bp-major { fill: none; stroke: var(--bp-line); stroke-width: 1.5; }
 .bp-sheet { fill: none; stroke: var(--t-on-dark); stroke-width: 2; }
 .bp-zone text { fill: var(--t-on-dark); font-family: "Open Sans", sans-serif; font-size: 13px; font-weight: 700; text-anchor: middle; letter-spacing: .1em; }
 .bp-draw { fill: none; stroke: var(--t-on-dark); stroke-width: 1.5; }
 .bp-draw-dash { fill: none; stroke: var(--t-on-dark); stroke-width: 1.5; stroke-dasharray: 10 8; }
-.bp-centre { fill: none; stroke: var(--t-border-dark); stroke-width: 1.5; stroke-dasharray: 34 8 6 8; }
+.bp-centre { fill: none; stroke: var(--bp-line); stroke-width: 1.5; stroke-dasharray: 34 8 6 8; }
 .bp-mark-3 { fill: none; stroke: var(--t-third); stroke-width: 3; }
 .bp-mark-2 { fill: none; stroke: var(--t-second); stroke-width: 3; }
 .bp-arrow { fill: var(--t-second); stroke: var(--t-on-dark); stroke-width: 1.5; stroke-linejoin: round; }
@@ -131,7 +152,7 @@ export const concept = {
 .bp-run { flex: 1; display: block; background: var(--t-on-dark); }
 .bp-dim-h .bp-run { height: 2px; }
 .bp-dim-v .bp-run { width: 2px; }
-.bp-dim-label { flex: none; padding: 0 16px; font-size: 17px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; line-height: 1; color: var(--t-on-dark); white-space: nowrap; }
+.bp-dim-label { flex: none; padding: 0 16px; font-size: 17px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; line-height: 1; color: var(--bp-soft); white-space: nowrap; }
 .bp-dim-v .bp-dim-label { padding: 16px 0; writing-mode: vertical-rl; transform: rotate(180deg); }
 .bp-ext { position: absolute; display: block; background: var(--t-on-dark); }
 .bp-dim-h .bp-ext { top: -6px; width: 1.5px; height: 50px; }
@@ -142,11 +163,11 @@ export const concept = {
 .bp-dim-v .bp-ext-b { bottom: -1px; }
 
 .bp-logo { position: absolute; left: 72px; top: 72px; }
-.bp-sheetno { position: absolute; right: 72px; top: 90px; color: var(--t-on-dark); padding-left: 0; }
+.bp-sheetno { position: absolute; right: 72px; top: 90px; color: var(--bp-soft); padding-left: 0; }
 .bp-copy { position: absolute; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; text-align: left; }
 .bp-title { display: flex; flex-direction: column; align-items: flex-start; color: #FFFFFF; }
 .bp-title span { display: block; white-space: nowrap; }
-.bp-title .bp-tone { color: var(--t-on-dark); }
+.bp-title .bp-tone { color: var(--bp-soft); }
 .bp-desc { margin-top: 30px; font-size: 28px; line-height: 1.42; color: #FFFFFF; max-width: 760px; text-wrap: pretty; }
 
 .bp-block { position: absolute; left: 72px; right: 72px; bottom: 72px; display: grid; grid-template-columns: 1.3fr 1fr auto; grid-template-rows: auto auto; background: var(--t-deep); border: 2px solid var(--t-on-dark); text-align: left; }
@@ -187,8 +208,8 @@ export const concept = {
     const c2 = { x: W - MX - 64 - rB, y: cy };
     const c1 = { x: MX + 110 + rA, y: cy };
 
-    const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
-<defs><radialGradient id="bp-glow">${stopsOf(GLOW)}</radialGradient></defs>
+    const scene = `<svg class="scene" style="--bp-line: var(--t-${contrast(ctx.theme.borderDark, '#FFFFFF') >= 4.5 ? 'border-dark' : 'surface-dark'})" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+<defs><radialGradient id="bp-glow">${stopsOf(whiteStops(ctx.theme, GLOW))}</radialGradient></defs>
 <ellipse fill="url(#bp-glow)" cx="${c2.x}" cy="${cy}" rx="760" ry="700"/>
 ${grid(g, major)}
 ${sheet()}
@@ -200,10 +221,10 @@ ${construction(c1, rA, c2, rB, third)}
 
     return `${scene}
 <img class="logo bp-logo" src="${esc(ctx.logo)}" alt="Unit logo">
-<p class="label bp-sheetno">Sheet 1 of 1</p>
-<div class="bp-copy" style="left: ${left}px; width: ${width}px; top: ${titleTop}px; height: ${copyBottom - titleTop}px">
+<p class="label bp-sheetno" style="--bp-soft: ${softInk(ctx.theme)}">Sheet 1 of 1</p>
+<div class="bp-copy" style="--bp-soft: ${softInk(ctx.theme)}; left: ${left}px; width: ${width}px; top: ${titleTop}px; height: ${copyBottom - titleTop}px">
   <div class="bp-measure">
-    ${dimension(c.time, vertical)}
+    ${dimension(c.time, vertical, titleH)}
     <h1 class="hero bp-title" style="font-size: ${fit.size}px">${title}</h1>
   </div>
   <p class="bp-desc">${esc(c.description)}</p>

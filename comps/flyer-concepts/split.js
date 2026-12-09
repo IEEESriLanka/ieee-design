@@ -47,8 +47,8 @@ export const concept = {
   variants: 4,
   css: `
 .flyer { --logo-h: 72px; }
-.sp-edge { fill: none; stroke: var(--t-second); stroke-width: 18; }
-.sp-echo { fill: none; stroke: var(--sp-top); stroke-width: 6; }
+.sp-edge { fill: none; stroke: var(--t-second); stroke-width: 30; }
+.sp-echo { fill: none; stroke: var(--sp-top); stroke-width: 10; }
 .sp-dot { fill: var(--sp-foot); }
 .sp-spark-2 { fill: var(--t-second); }
 .sp-spark-3 { fill: var(--t-third); }
@@ -118,7 +118,7 @@ export const concept = {
 <rect fill="url(#sp-glow)" x="0" y="0" width="${W}" height="${H}"/>
 <polygon style="fill: var(--sp-top)" points="0,0 ${W},0 ${W},${yR} 0,${yL}"/>
 <g clip-path="url(#sp-topclip)">${dots}</g>
-<line class="sp-echo" x1="-10" y1="${r2(yL + 34)}" x2="${W + 10}" y2="${r2(yR + 34)}"/>
+<line class="sp-echo" x1="-10" y1="${r2(yL + 46)}" x2="${W + 10}" y2="${r2(yR + 46)}"/>
 <line class="sp-edge" x1="-10" y1="${r2(yL)}" x2="${W + 10}" y2="${r2(yR)}"/>
 ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, y, r)}"/>`).join('')}
 </svg>`;

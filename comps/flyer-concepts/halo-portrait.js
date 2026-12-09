@@ -11,7 +11,7 @@
 //
 // Variation axes (4 variants): the arc comes from the upper left (even) or the upper right
 // (odd); the halo is tight round the head (0, 1) or wide (2, 3).
-import { alsoLine, contrast, darkGlow, esc, featuredAward, fitLines, initials, inkOn, parseDate, r2, sparkle, str } from './parts.js';
+import { alsoLine, darkGlow, esc, featuredAward, fitLines, initials, inkOn, parseDate, r2, sparkInk, sparkle, str } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -31,8 +31,9 @@ const RINGS = {
 /**
  * The type colours, each held to AA on the deep and on the halo's brightest shade: white for
  * the hero, `soft` for the second tone, the role and the labels. `spark` is the sparkle's
- * colour: the third where it is a colour of its own that shows on the deep (2.2:1, which
- * lets the SIGHT red show on navy and keeps the WIE blue off purple), else white.
+ * colour (`sparkInk`): the third where it is a colour of its own that shows on the deep (2.2:1,
+ * which lets the SIGHT red show on navy), the second where the third is too faint (the WIE
+ * blue on purple), else white.
  * @param {{deep: string, second: string, third: string, onDark: string, tint20: string, glowDark: string[]}} t
  */
 export function haloInks(t) {
@@ -40,7 +41,7 @@ export function haloInks(t) {
   return {
     glow,
     soft: inkOn([t.deep, glow.hex], [t.onDark, t.tint20, '#FFFFFF']),
-    spark: t.third.toUpperCase() !== t.second.toUpperCase() && contrast(t.third, t.deep) >= 2.2 ? 'third' : 'white',
+    spark: sparkInk(t),
   };
 }
 
@@ -196,6 +197,7 @@ export const concept = {
 .hp-bead { fill: var(--t-second); }
 .hp-spark-white { fill: #FFFFFF; }
 .hp-spark-third { fill: var(--t-third); }
+.hp-spark-second { fill: var(--t-second); }
 .hp-spark-soft { fill: var(--t-on-dark); }
 
 .logo-slot { padding: 60px 0 0; }

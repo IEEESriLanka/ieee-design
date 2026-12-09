@@ -212,3 +212,71 @@ export function alsoLine(others, most = 2) {
  * @param {{primary: string, deep: string, glowDark: string[]}} theme
  */
 export const backdropCore = (theme) => (contrast(theme.primary, '#FFFFFF') >= 4.5 ? 'primary' : darkGlow(theme).core);
+
+/**
+ * Which colour a sparkle on the deep takes: the third where it is a colour of its own and
+ * shows on the deep (2.2:1, which lets the SIGHT red show on navy), else the second where
+ * the third is its own colour but too faint (the WIE blue on purple) and the second holds 3:1,
+ * else white. A theme whose third is its second (teal, LM) has no third, so its sparkles are white.
+ * @param {{deep: string, second: string, third: string}} t
+ * @returns {'third'|'second'|'white'}
+ */
+export function sparkInk(t) {
+  if (t.third.toUpperCase() === t.second.toUpperCase()) return 'white';
+  if (contrast(t.third, t.deep) >= 2.2) return 'third';
+  return contrast(t.second, t.deep) >= 3 ? 'second' : 'white';
+}
+
+/**
+ * The hex of a theme custom property, by its name without the `--t-` prefix: `primary`,
+ * `border-dark`, `glow-dark-0`, `glow-light-1`, `on-dark`, `deep` and so on; `white` is white.
+ * @param {object} theme
+ * @param {string} name
+ * @returns {string}
+ */
+export function themeHex(theme, name) {
+  if (name === 'white') return '#FFFFFF';
+  const glow = /^(glow-(?:dark|light))-(\d)$/.exec(name);
+  const camel = (n) => n.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+  return glow ? theme[camel(glow[1])][Number(glow[2])] : theme[camel(name)];
+}
+
+/**
+ * Gradient stops for a light that white type stands on: from the offset `from` on, every
+ * stop whose colour fails AA with white takes the dark glow's core, the brightest shade that
+ * holds (teal's own glow shades are too bright for white at the top of the scale), and a
+ * stop at `from` itself keeps the bright part from bleeding into the type. A theme whose
+ * stops all hold comes back unchanged. Stops are `[offset, name]` pairs, names as `themeHex`.
+ * @param {object} theme
+ * @param {Array<[number, string]>} stops
+ * @param {number} [from]
+ * @returns {Array<[number, string]>}
+ */
+export function whiteStops(theme, stops, from = 0) {
+  const safe = darkGlow(theme).core;
+  let changed = false;
+  const out = stops.map(([o, v]) => {
+    if (o >= from && contrast(themeHex(theme, v), '#FFFFFF') < 4.5) {
+      changed = true;
+      return [o, safe];
+    }
+    return [o, v];
+  });
+  if (changed && from > 0 && !out.some(([o]) => o === from)) {
+    const at = out.findIndex(([o]) => o > from);
+    out.splice(at < 0 ? out.length : at, 0, [from, safe]);
+  }
+  return out;
+}
+
+/**
+ * The secondary type colour on the dark glow: the theme's on-dark where it holds AA on the
+ * deep and on the glow's brightest shade that holds white, else white (teal's on-dark falls
+ * to 3.8:1 on its glow).
+ * @param {{deep: string, onDark: string, glowDark: string[]}} theme
+ * @returns {string}
+ */
+export function softInk(theme) {
+  const g = darkGlow(theme);
+  return inkOn([theme.deep, themeHex(theme, g.core), themeHex(theme, g.mid)], [theme.onDark, '#FFFFFF']);
+}

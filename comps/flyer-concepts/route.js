@@ -198,7 +198,7 @@ export const concept = {
     // Contours rise in the corner away from the route's start, behind the title.
     const map = across ? contours(1010, 170, 8, 70, 46) : contours(1000, 520, 8, 70, 46);
     const sparks = across
-      ? [[ring.x + 132, ring.y - 118, 26, 'rt-spark-3'], [ring.x - 150, ring.y + 96, 12, 'rt-spark-2'], [ring.x + 138, ring.y + 82, 9, 'rt-spark-p'], [1000, 610, 11, 'rt-spark-p']]
+      ? [[ring.x + 132, ring.y - 118, 26, 'rt-spark-3'], [ring.x - 150, ring.y + 96, 12, 'rt-spark-2'], [ring.x + 138, ring.y + 82, 9, 'rt-spark-p'], [1008, 556, 11, 'rt-spark-p']]
       : [[ring.x + 140, ring.y - 112, 26, 'rt-spark-3'], [ring.x - 118, ring.y - 140, 11, 'rt-spark-2'], [ring.x + 128, ring.y + 98, 9, 'rt-spark-p'], [990, 640, 12, 'rt-spark-2']];
 
     const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
