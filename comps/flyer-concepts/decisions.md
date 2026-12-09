@@ -22,17 +22,14 @@ engine).
 | photo-wall | keep | | 2026-12-09 |
 | contact-sheet | keep | | 2026-12-09 |
 
-## Polish pass still to do
+## Polish pass (done 2026-12-09)
 
-These were known when the sheet was shown and are fixed before Part 2 starts:
-
-- Teal: white text on the lightest glow stop is 3.95:1 in spotlight, big-date (dark) and
-  blueprint. Move the text off that stop or darken it so every pair holds 4.5:1.
-- spotlight: a stray beam-edge hairline at the top; the logo reads heavy; the WIE sparkle is faint.
-- route: a sparkle clips the VENUE label in teal, variant 2.
-- split: the diagonal reads thin.
-- blueprint: the vertical dimension label crosses its line.
-- medal: in the left-aligned variants the "Also honoured" line wraps in a narrow column.
-- photo-wall: the title tile's contour rings run behind the title text.
-- quote: in the YP left layout (variant 0) the event label sits tight under the portrait ring.
-- Teal and WIE: a few accents fall back to white for contrast (halo sparkle, two-tone titles).
+- Teal 3.95:1: fixed in spotlight, big-date (dark) and blueprint. Every glow, beam and face stop under type that fails white (teal's glow-dark-0, border-dark, primary) is held to the dark glow's core (`whiteStops`); echo and grid lines behind type use the surface shade. Teal's on-dark type fails AA on its glow, so it turns white there (`softInk`). New test covers all five themes.
+- spotlight: the tapering green beam rim is gone and the second colour now draws the stage floor line; the logo is 72 px high; the big sparkle takes the third, else the second, whichever shows on the beam (WIE green, SIGHT orange).
+- route: the sparkle that clipped the VENUE label moved up to (1008, 556).
+- split: the edge band is 30 px (was 18) and its echo 10 px (was 6).
+- blueprint: a vertical dimension label steps down in size and then keeps its first part ("2.00 PM"), so the line never runs through it.
+- medal: in the left-aligned variants "Also honoured" stands on its own line and the honours wrap under it.
+- photo-wall: contour rings leave out the box the date and title stand in.
+- quote: the YP left layout's event label sits 18 px lower, clear of the portrait ring.
+- Teal and WIE accents: WIE sparkles in halo, medal and photo-wall now take the green second (6.0:1 on the deep) instead of white. Left as is: teal has no third colour of its own, and no teal colour holds 3:1 on its deep, so its sparkles stay white; teal's two-tone titles on a lit glow stay one tone (on-dark falls to 3.8:1, white is the only ink that holds).
