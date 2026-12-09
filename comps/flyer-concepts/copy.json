@@ -25,7 +25,8 @@
       "date": "Saturday, 13 March 2027",
       "time": "2.00 pm",
       "venue": "Sample Hall, Example University",
-      "photo": "samples/assets/person-cutout.png"
+      "photo": "samples/assets/person-cutout.png",
+      "quote": "Your first job will not define you. What you learn in your first five years, and who you learn it from, will."
     },
     "award": {
       "kicker": "Congratulations",
@@ -35,7 +36,8 @@
         { "award": "Volunteer of the Year", "recipient": "Kavindu Sample" }
       ],
       "awardingBody": "IEEE Young Professionals",
-      "year": "2026"
+      "year": "2026",
+      "photo": "samples/assets/person-cutout.png"
     },
     "recap": {
       "title": "YP Career Clinic 2027",
@@ -76,7 +78,8 @@
       "date": "Wednesday, 10 March 2027",
       "time": "6.00 pm",
       "venue": "Auditorium, Example University",
-      "photo": "samples/assets/person-cutout.png"
+      "photo": "samples/assets/person-cutout.png",
+      "quote": "Leading a technical team is not about having every answer. It is about asking the question nobody else will ask."
     },
     "award": {
       "kicker": "Congratulations",
@@ -86,7 +89,8 @@
         { "award": "Outstanding WIE Volunteer", "recipient": "Tharushi Example" }
       ],
       "awardingBody": "IEEE Women in Engineering",
-      "year": "2026"
+      "year": "2026",
+      "photo": "samples/assets/person-cutout.png"
     },
     "recap": {
       "title": "WIE Leadership Evening",
@@ -127,7 +131,8 @@
       "date": "Thursday, 18 March 2027",
       "time": "5.30 pm",
       "venue": "Room 101, Example University",
-      "photo": "samples/assets/person-cutout.png"
+      "photo": "samples/assets/person-cutout.png",
+      "quote": "The best system we ever built was the one the village drew with us, on paper, before a single pipe was laid."
     },
     "award": {
       "kicker": "Congratulations",
@@ -137,7 +142,8 @@
         { "award": "Community Impact Citation", "recipient": "Ruwan Example" }
       ],
       "awardingBody": "IEEE SIGHT",
-      "year": "2026"
+      "year": "2026",
+      "photo": "samples/assets/person-cutout.png"
     },
     "recap": {
       "title": "Clean Water Build Day",
@@ -178,7 +184,8 @@
       "date": "Friday, 26 March 2027",
       "time": "5.00 pm",
       "venue": "Sample Hall, Example Institute",
-      "photo": "samples/assets/person-cutout.png"
+      "photo": "samples/assets/person-cutout.png",
+      "quote": "We built the grid one substation at a time. Every young engineer should know whose shoulders they stand on."
     },
     "award": {
       "kicker": "Honouring service",
@@ -188,7 +195,8 @@
         { "award": "Lifetime Mentorship Citation", "recipient": "Prof. Morgan Example" }
       ],
       "awardingBody": "IEEE Life Members",
-      "year": "2026"
+      "year": "2026",
+      "photo": "samples/assets/person-cutout.png"
     },
     "recap": {
       "title": "Engineering Heritage Evening",
@@ -229,7 +237,8 @@
       "date": "Friday, 19 February 2027",
       "time": "6.00 pm",
       "venue": "Sample Lab, Example University",
-      "photo": "samples/assets/person-cutout.png"
+      "photo": "samples/assets/person-cutout.png",
+      "quote": "Every field robot I have built began as a line follower that kept running off the edge of the table."
     },
     "award": {
       "kicker": "Congratulations",
@@ -239,7 +248,8 @@
         { "award": "Best Student Robotics Project", "recipient": "The Example Rover Team" }
       ],
       "awardingBody": "IEEE Robotics and Automation Society",
-      "year": "2026"
+      "year": "2026",
+      "photo": "samples/assets/person-cutout.png"
     },
     "recap": {
       "title": "Robotics Build Night",

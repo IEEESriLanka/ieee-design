@@ -22,7 +22,8 @@ keeps it that way.
   logo height clear) and the type scale.
 - `copy.json`: sample copy per theme (`yp`, `wie`, `sight`, `lm`, `teal`) and template
   (`event`, `person`, `award`, `recap`), with fields that follow the sample briefs. Images
-  are paths under `samples/assets/`. Award copy names the honour and never a prize.
+  are paths under `samples/assets/`. Award copy names the honour and never a prize. Person
+  copy carries a short `quote`; award copy carries the featured recipient's `photo`.
 - `parts.js`: small helpers the comps share.
 - `<id>.js`: one concept each.
 
@@ -103,7 +104,33 @@ Open Sans in use. A failing comp is still shown, with a red label, and the scrip
    from the deep (date and facts); halftone dots in the deep grow towards the edge. Dark
    ground; event. Variants: the edge rising or falling, and the split at 40 or 55 per cent.
 
+10. **Halo portrait** (`halo-portrait.js`): the R10 appointment poster. The person's cut-out
+    rises in a lit halo inside a fine inset frame, the bust clipped by the halo's circle (a
+    clip path) while the head stays free; the year stands behind as a giant outlined
+    numeral; one ring arc in the second colour, led by a bead, wraps the circle from an upper
+    corner down round the bust. Under the halo: the name (person), or the award name as the
+    hero with the recipient second (award). Dark ground; person and award. Variants: the arc
+    from the upper left or the upper right, and the halo tight round the head or wide. With
+    no photo, the initials stand in the halo.
+11. **Quote** (`quote.js`): the speaker's own words are the poster. A bold quote mark in the
+    second colour, the quote (`quote` in the person copy, else the topic) set large with its
+    last sentence or clause in the second tone, the portrait on a deep lit backdrop floating
+    on a tint block, the event on a tint band at the foot. Light ground; person. Variants:
+    the mark at the top left over the quote (left edge axis, portrait at the foot) or giant
+    behind the portrait (centre axis), and the portrait round or square.
+12. **Gallery wall** (`gallery-wall.js`): the YP Hall of Fame piece in a light gallery. The
+    recipient's portrait hangs in a deep moulded frame on a wire, on a tinted wall washed by
+    a picture light, with confetti in the theme's colours; a nameplate crowned by a rule in
+    the second colour names the recipient; under the dado rail the award name is the hero.
+    Light ground; award. Variants: the frame portrait or landscape, and the plate under the
+    frame (centre axis) or beside it as a museum label (left edge axis).
+
+On award flyers the first listed award is the hero and the rest are listed smaller, as
+"Also honoured" (`featuredAward`, `alsoLine`). The award photo is `photo` on the award copy,
+as in the engine's award brief, or on the award entry.
+
 `parts.js` also holds `inkOn` (the first ink that holds AA on every given ground),
 `darkGlow` (the brightest glow shade that keeps white type at AA) and `leadTone` (the first
 tone of a two-tone title on light), which the concepts above use to pick type colours by
-computed contrast in every theme.
+computed contrast in every theme, and `backdropCore` (the bright centre of a deep portrait
+backdrop that keeps a white monogram at AA), `initials`, `featuredAward` and `alsoLine`.

@@ -151,3 +151,64 @@ export function darkGlow(theme) {
  * @param {string} tone the second tone's hex
  */
 export const leadTone = (theme, tone) => (tone.toUpperCase() === theme.deep.toUpperCase() ? 'footer-dark' : 'deep');
+
+/** Text with whitespace trimmed; anything missing is an empty string. */
+export const str = (v) => String(v ?? '').trim();
+
+const HONORIFICS = /^(dr|prof|mr|mrs|ms|eng|rev|the)\.?$/i;
+
+/**
+ * Initials for a monogram, when there is no photo: the first letters of the first and last
+ * words of a name, with titles ("Dr.", "Prof.") and a leading "The" dropped. Empty when the
+ * name has no word that starts with a letter.
+ * @param {string} name
+ */
+export function initials(name) {
+  const words = str(name).split(/\s+/).filter((w) => /^[A-Za-z]/.test(w));
+  const kept = words.filter((w, i) => !(HONORIFICS.test(w) && i < words.length - 1));
+  if (!kept.length) return '';
+  return (kept[0][0] + (kept.length > 1 ? kept[kept.length - 1][0] : '')).toUpperCase();
+}
+
+/**
+ * The award a one-hero award flyer features: the first listed award (its name, its
+ * recipient and the photo, which may be on the entry or, as in the engine's award brief, on
+ * the award copy itself), the rest as short "award, recipient" lines, the year (the copy's,
+ * else a year in the title) and the title as a label when it is not already the hero.
+ * With no awards the title is the hero.
+ * @param {{title?: string, awards?: Array<{award?: string, recipient?: string, photo?: string}>, photo?: string, year?: string}} copy
+ */
+export function featuredAward(copy) {
+  const list = (Array.isArray(copy?.awards) ? copy.awards : []).filter((a) => a && (str(a.award) || str(a.recipient)));
+  const [first = {}, ...rest] = list;
+  const title = str(copy?.title);
+  const award = str(first.award) || title;
+  return {
+    award,
+    recipient: str(first.recipient),
+    photo: str(first.photo) || str(copy?.photo),
+    others: rest.map((a) => [str(a.award), str(a.recipient)].filter(Boolean).join(', ')),
+    year: str(copy?.year) || (title.match(/\b(?:19|20)\d{2}\b/) ?? [''])[0],
+    label: title && title !== award ? title : '',
+  };
+}
+
+/**
+ * The other honours on a one-hero award flyer, as one short line: the first `most`, then
+ * "and n more". Empty when there are none.
+ * @param {string[]} others
+ * @param {number} [most]
+ */
+export function alsoLine(others, most = 2) {
+  const kept = others.filter(Boolean);
+  if (kept.length <= most + 1) return kept.join('  ·  ');
+  return `${kept.slice(0, most).join('  ·  ')}  ·  and ${kept.length - most} more`;
+}
+
+/**
+ * The bright centre of a deep portrait backdrop, as a custom property name: the primary when
+ * white type (a monogram) holds AA on it, else the dark glow's core (teal's primary does not
+ * hold white).
+ * @param {{primary: string, deep: string, glowDark: string[]}} theme
+ */
+export const backdropCore = (theme) => (contrast(theme.primary, '#FFFFFF') >= 4.5 ? 'primary' : darkGlow(theme).core);

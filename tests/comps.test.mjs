@@ -8,7 +8,10 @@ import { join } from 'node:path';
 import { CONCEPTS, seedVariant, fnv1a32 } from '../comps/flyer-concepts/index.js';
 import { compCtx, loadCopy, wrapComp } from '../scripts/comp-sheet.mjs';
 import { stubSpec } from '../comps/flyer-concepts/event-pass.js';
-import { contrast, darkGlow, inkOn, leadTone } from '../comps/flyer-concepts/parts.js';
+import { alsoLine, backdropCore, contrast, darkGlow, featuredAward, initials, inkOn, leadTone } from '../comps/flyer-concepts/parts.js';
+import { haloInks } from '../comps/flyer-concepts/halo-portrait.js';
+import { quoteInks } from '../comps/flyer-concepts/quote.js';
+import { galleryInks, galleryLayout } from '../comps/flyer-concepts/gallery-wall.js';
 import { routeStops, routeInk } from '../comps/flyer-concepts/route.js';
 import { cardInks } from '../comps/flyer-concepts/floating-cards.js';
 import { bandInks } from '../comps/flyer-concepts/photo-cover.js';
@@ -369,5 +372,172 @@ test('the new event concepts render odd copy without a throw, a stray word or an
 });
 
 test('the concepts are in the spec order', () => {
-  assert.deepEqual(CONCEPTS.map((c) => c.id), ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split']);
+  assert.deepEqual(CONCEPTS.map((c) => c.id), ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall']);
+});
+
+test('halo portrait, quote and gallery wall: every text colour holds AA on its ground in every theme', () => {
+  for (const id of ALL_THEMES) {
+    const t = MASTER_ACCENTS[id];
+    // Halo: white and the soft ink on the deep and on every stop of the halo the copy can meet.
+    const h = haloInks(t);
+    const stops = [t.deep, h.glow.hex, ...[h.glow.mid].map((n) => (n === 'deep' ? t.deep : t.glowDark[Number(n.split('-').pop())]))];
+    for (const g of stops) {
+      aa(g, '#FFFFFF', `${id} halo white`);
+      aa(g, h.soft, `${id} halo soft ink`);
+    }
+    assert.ok(['third', 'white'].includes(h.spark), `${id} halo sparkle`);
+    // Quote: the two tones on the white page, the labels on the page and the tint band.
+    const q = quoteInks(t);
+    const qLead = leadTone(t, q.tone) === 'deep' ? t.deep : t.footerDark;
+    assert.notEqual(qLead, q.tone, `${id} quote has two tones`);
+    for (const ink of [q.tone, qLead, t.deep]) aa('#FFFFFF', ink, `${id} quote type`);
+    for (const g of ['#FFFFFF', t.tint10]) {
+      aa(g, q.label, `${id} quote label`);
+      aa(g, t.deep, `${id} quote name and facts`);
+    }
+    // Gallery: the hero's two tones on the white lower wall; the labels on the wall's tint,
+    // the picture light (white) and the plate (white); the plate name in the deep.
+    const gw = galleryInks(t);
+    const gLead = leadTone(t, gw.tone) === 'deep' ? t.deep : t.footerDark;
+    assert.notEqual(gLead, gw.tone, `${id} gallery hero has two tones`);
+    for (const ink of [gw.tone, gLead]) aa('#FFFFFF', ink, `${id} gallery hero`);
+    for (const g of ['#FFFFFF', t.tint10]) aa(g, gw.label, `${id} gallery label`);
+    aa('#FFFFFF', t.deep, `${id} gallery plate name`);
+    // A monogram (no photo) is white on the portrait backdrop's bright centre and on the deep.
+    const core = backdropCore(t) === 'primary' ? t.primary : t.glowDark[Number(backdropCore(t).split('-').pop())];
+    for (const g of [core, t.deep]) aa(g, '#FFFFFF', `${id} monogram on the portrait backdrop`);
+  }
+});
+
+test('the accents of halo portrait, quote and gallery wall show on their grounds in every theme', () => {
+  for (const id of ALL_THEMES) {
+    const t = MASTER_ACCENTS[id];
+    // The halo arc on the deep, the quote mark on white, the nameplate rule on white.
+    assert.ok(contrast(t.second, t.deep) >= 2, `${id} halo arc on the deep: ${contrast(t.second, t.deep).toFixed(2)}`);
+    assert.ok(contrast(t.second, '#FFFFFF') >= 2, `${id} quote mark and plate rule on white: ${contrast(t.second, '#FFFFFF').toFixed(2)}`);
+    if (haloInks(t).spark === 'third') assert.ok(contrast(t.third, t.deep) >= 2.2, `${id} halo sparkle`);
+  }
+});
+
+test('featuredAward: the first award is the hero, the rest are listed, the title falls back', () => {
+  const copy = { title: 'Example Awards 2026', awards: [{ award: 'A', recipient: 'Ana Sample' }, { award: 'B', recipient: 'Ben' }, { award: 'C' }], photo: 'p.png' };
+  assert.deepEqual(featuredAward(copy), { award: 'A', recipient: 'Ana Sample', photo: 'p.png', others: ['B, Ben', 'C'], year: '2026', label: 'Example Awards 2026' });
+  assert.equal(featuredAward({ ...copy, awards: [{ award: 'A', photo: 'own.png' }] }).photo, 'own.png');
+  assert.deepEqual(featuredAward({ title: 'Example Awards', awards: [] }), { award: 'Example Awards', recipient: '', photo: '', others: [], year: '', label: '' });
+  assert.deepEqual(featuredAward({ awards: [null, { award: ' ' }, { recipient: 'Only' }] }).recipient, 'Only');
+  assert.equal(featuredAward({}).award, '');
+  assert.equal(alsoLine(['a', 'b', 'c']), 'a  ·  b  ·  c');
+  assert.equal(alsoLine(['a', 'b', 'c', 'd']), 'a  ·  b  ·  and 2 more');
+  assert.equal(alsoLine([]), '');
+});
+
+test('initials: first and last word, titles dropped, empty without letters', () => {
+  assert.equal(initials('Dr. Amaya Sample'), 'AS');
+  assert.equal(initials('Prof. Morgan Example'), 'ME');
+  assert.equal(initials('The Example Rover Team'), 'ET');
+  assert.equal(initials('Nimal'), 'N');
+  assert.equal(initials('Dr.'), 'D');
+  assert.equal(initials(''), '');
+  assert.equal(initials(undefined), '');
+  assert.equal(initials('2026'), '');
+});
+
+test('gallery wall: the plate grows with a long name and the rail stays under it', () => {
+  for (const landscape of [false, true]) {
+    const short = galleryLayout(landscape, false, 'Ana Sample');
+    const long = galleryLayout(landscape, false, 'Professor Emeritus Wickramasinghe Arachchige Don Example Samplename');
+    assert.ok(long.plate.h > short.plate.h, 'a long name makes a taller plate');
+    for (const l of [short, long]) assert.ok(l.rail >= l.plate.bottom + 30, `rail ${l.rail} under plate ${l.plate.bottom}`);
+    assert.equal(galleryLayout(landscape, false, '').plate.h, 0, 'no name, no plate');
+    const beside = galleryLayout(landscape, true, 'Ana Sample', true);
+    assert.equal(beside.plate.bottom, beside.frame.y + beside.frame.h, 'the label stands on the frame foot');
+    assert.ok(beside.plate.top > beside.frame.y, 'the label is shorter than the frame');
+  }
+});
+
+test('halo portrait, quote and gallery wall render odd copy without a throw, a stray word or an empty line', () => {
+  const LONG_NAME = 'Professor Emeritus Wickramasinghe Arachchige Don Example Samplename';
+  const LONG_AWARD = 'Outstanding Contribution to Humanitarian Engineering and Sustainable Community Development in Rural Sri Lanka';
+  const person = [
+    {},
+    { photo: '' },
+    { photo: undefined },
+    { date: '' },
+    { date: undefined },
+    { date: 'TBC' },
+    { name: LONG_NAME },
+    { name: '' },
+    { quote: '' },
+    { quote: undefined },
+    { quote: '', topic: '' },
+    { quote: 'Short.' },
+    { quote: 'One sentence with no break at all that keeps on going for a good long while before it stops' },
+    { quote: 'Twenty years on, the lesson is the same, build with people and not for them, and listen first.' },
+    { role: '', affiliation: '' },
+    { role: 'Chief Engineer for Distribution Planning and Network Modernisation, Example Power Board' },
+    { time: '', venue: '', eventTitle: '' },
+    { kicker: '' },
+    { topic: '' },
+    { unit: '', web: '' },
+  ];
+  const award = [
+    {},
+    { photo: '' },
+    { year: '' },
+    { year: '', title: 'Chapter Awards' },
+    { awards: [] },
+    { awards: [], title: '' },
+    { awards: [{ award: 'Volunteer of the Year', recipient: 'Ana Sample' }] },
+    { awards: [{ award: LONG_AWARD, recipient: LONG_NAME }] },
+    { awards: [{ award: 'A', recipient: 'Ana' }, { award: 'B', recipient: 'Ben' }, { award: 'C', recipient: 'Cal' }, { award: 'D', recipient: 'Dee' }] },
+    { awards: [{ award: 'Solo Award' }] },
+    { awards: [{ recipient: 'Only A Name' }] },
+    { awards: [{ award: 'Solo Award' }], awardingBody: '' },
+    { kicker: '', awardingBody: '' },
+    { title: '' },
+    { unit: '', web: '' },
+  ];
+  const EMPTY = /<(p|b|span|em|h1|blockquote)( class="[^"]*")?( style="[^"]*")?>\s*<\/\1>/;
+  for (const id of ['halo-portrait', 'quote', 'gallery-wall']) {
+    const concept = CONCEPTS.find((c) => c.id === id);
+    assert.ok(concept, `${id} is registered`);
+    for (const template of concept.templates) {
+      for (const theme of ALL_THEMES) {
+        const ctx = compCtx(concept, { template, theme, variant: 0 });
+        for (const change of template === 'award' ? award : person) {
+          const copy = { ...ctx.copy, ...change };
+          for (const [k, v] of Object.entries(change)) if (v === undefined) delete copy[k];
+          for (let variant = 0; variant < concept.variants; variant += 1) {
+            const where = `${id} ${template} ${theme} v${variant} ${JSON.stringify(change).slice(0, 80)}`;
+            let out;
+            assert.doesNotThrow(() => { out = concept.render({ ...ctx, copy, variant }); }, where);
+            assert.doesNotMatch(out, /undefined|NaN|null|Infinity/, where);
+            assert.doesNotMatch(out, EMPTY, `${where}: empty text element`);
+            assert.deepEqual(printProblems(out, theme), [], `${where}: print guard`);
+            assert.deepEqual(findDashes(out), [], `${where}: dash`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('award renders put the award name before the recipient, larger, and name no prize', () => {
+  for (const id of ['halo-portrait', 'gallery-wall']) {
+    const concept = CONCEPTS.find((c) => c.id === id);
+    for (const theme of ALL_THEMES) {
+      for (let variant = 0; variant < concept.variants; variant += 1) {
+        const ctx = compCtx(concept, { template: 'award', theme, variant });
+        const out = concept.render(ctx);
+        const a = ctx.copy.awards[0];
+        const hero = /<h1 class="hero [^"]*" style="font-size: (\d+)px">([\s\S]*?)<\/h1>/.exec(out);
+        assert.ok(hero, `${id} ${theme} v${variant}: a hero`);
+        assert.equal(hero[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), a.award, `${id} ${theme}: the hero is the award name`);
+        const rec = new RegExp(`font-size: (\\d+)px">${a.recipient.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}<`).exec(out);
+        assert.ok(rec, `${id} ${theme}: recipient shown`);
+        assert.ok(Number(rec[1]) < Number(hero[1]), `${id} ${theme}: the recipient (${rec[1]} px) is smaller than the award (${hero[1]} px)`);
+        assert.doesNotMatch(out.replace(/<style[\s\S]*?<\/style>/g, ''), PRIZE_WORDS, `${id} ${theme}: no prize words`);
+      }
+    }
+  }
 });
