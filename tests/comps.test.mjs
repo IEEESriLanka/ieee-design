@@ -12,6 +12,9 @@ import { alsoLine, backdropCore, contrast, darkGlow, featuredAward, initials, in
 import { haloInks } from '../comps/flyer-concepts/halo-portrait.js';
 import { quoteInks } from '../comps/flyer-concepts/quote.js';
 import { galleryInks, galleryLayout } from '../comps/flyer-concepts/gallery-wall.js';
+import { medalInks, medalLayout } from '../comps/flyer-concepts/medal.js';
+import { wallInks, wallLayout } from '../comps/flyer-concepts/photo-wall.js';
+import { sheetFrames, sheetInks, stripSpec } from '../comps/flyer-concepts/contact-sheet.js';
 import { routeStops, routeInk } from '../comps/flyer-concepts/route.js';
 import { cardInks } from '../comps/flyer-concepts/floating-cards.js';
 import { bandInks } from '../comps/flyer-concepts/photo-cover.js';
@@ -372,7 +375,7 @@ test('the new event concepts render odd copy without a throw, a stray word or an
 });
 
 test('the concepts are in the spec order', () => {
-  assert.deepEqual(CONCEPTS.map((c) => c.id), ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall']);
+  assert.deepEqual(CONCEPTS.map((c) => c.id), ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall', 'medal', 'photo-wall', 'contact-sheet']);
 });
 
 test('halo portrait, quote and gallery wall: every text colour holds AA on its ground in every theme', () => {
@@ -523,7 +526,7 @@ test('halo portrait, quote and gallery wall render odd copy without a throw, a s
 });
 
 test('award renders put the award name before the recipient, larger, and name no prize', () => {
-  for (const id of ['halo-portrait', 'gallery-wall']) {
+  for (const id of ['halo-portrait', 'gallery-wall', 'medal']) {
     const concept = CONCEPTS.find((c) => c.id === id);
     for (const theme of ALL_THEMES) {
       for (let variant = 0; variant < concept.variants; variant += 1) {
@@ -537,6 +540,198 @@ test('award renders put the award name before the recipient, larger, and name no
         assert.ok(rec, `${id} ${theme}: recipient shown`);
         assert.ok(Number(rec[1]) < Number(hero[1]), `${id} ${theme}: the recipient (${rec[1]} px) is smaller than the award (${hero[1]} px)`);
         assert.doesNotMatch(out.replace(/<style[\s\S]*?<\/style>/g, ''), PRIZE_WORDS, `${id} ${theme}: no prize words`);
+      }
+    }
+  }
+});
+
+test('medal, photo wall and contact sheet: every text colour holds AA on its ground in every theme', () => {
+  for (const id of ALL_THEMES) {
+    const t = MASTER_ACCENTS[id];
+    // Medal: white and the soft ink on the deep and the glow; the year on the medal's face;
+    // the band's words on the deep enamel.
+    const m = medalInks(t);
+    for (const g of m.stops) {
+      aa(g, '#FFFFFF', `${id} medal white`);
+      aa(g, m.soft, `${id} medal soft ink`);
+    }
+    for (const g of ['#FFFFFF', t.tint10, t.tint20]) aa(g, m.face, `${id} medal year`);
+    aa(t.deep, t.onDark, `${id} medal band words`);
+    // Photo wall: the tile's white and soft type on the deep and every shade of its light.
+    const w = wallInks(t);
+    for (const g of w.stops) {
+      aa(g, '#FFFFFF', `${id} wall tile white`);
+      aa(g, w.soft, `${id} wall tile soft ink`);
+    }
+    // Contact sheet: the title's two tones and the labels on the light table, the deep on
+    // the designed frames, the frame numbers on the film.
+    const s = sheetInks(t);
+    const lead = leadTone(t, s.tone) === 'deep' ? t.deep : t.footerDark;
+    assert.notEqual(lead, s.tone, `${id} contact sheet title has two tones`);
+    for (const g of s.grounds) {
+      for (const ink of [s.tone, s.label, lead, t.deep]) aa(g, ink, `${id} contact sheet type`);
+    }
+    aa('#FFFFFF', s.tone, `${id} contact sheet "Thank you" frame`);
+    aa('#FFFFFF', t.deep, `${id} contact sheet date frame`);
+    aa(t.deep, s.edge, `${id} contact sheet frame numbers`);
+  }
+});
+
+test('the accents of medal, photo wall and contact sheet show on their grounds in every theme', () => {
+  for (const id of ALL_THEMES) {
+    const t = MASTER_ACCENTS[id];
+    const m = medalInks(t);
+    // The ribbon on the deep; its stripe on the ribbon.
+    assert.ok(contrast(t.second, t.deep) >= 2, `${id} medal ribbon on the deep: ${contrast(t.second, t.deep).toFixed(2)}`);
+    const stripe = m.stripe === 'third' ? t.third : '#FFFFFF';
+    assert.ok(contrast(stripe, t.second) >= 1.5, `${id} ribbon stripe on the ribbon: ${contrast(stripe, t.second).toFixed(2)}`);
+    // The wall's rule sits on the dark side of the tile, between the mid shade and the deep.
+    const w = wallInks(t);
+    for (const g of [t.deep, w.mid]) assert.ok(contrast(t.second, g) >= 1.6, `${id} wall rule on ${g}: ${contrast(t.second, g).toFixed(2)}`);
+    // The grease-pencil loop on the film.
+    assert.ok(contrast(t.second, t.deep) >= 2, `${id} contact sheet loop on the film`);
+    if (m.spark === 'third') assert.ok(contrast(t.third, t.deep) >= 2.2, `${id} medal sparkle`);
+  }
+});
+
+test('medal: the detail stands clear of the copy in every variant', () => {
+  for (let v = 0; v < 4; v += 1) {
+    const d = medalLayout(v);
+    assert.equal(d.kind, v % 2 ? 'rosette' : 'medal');
+    assert.equal(d.beside, v >= 2);
+    const bottom = d.kind === 'medal' ? d.cy + d.R : d.cy + d.R * 1.5;
+    if (d.beside) assert.ok(d.copy.x + d.copy.w <= d.cx - d.R - 30, `v${v}: the column ends left of the detail`);
+    else assert.ok(d.copy.top >= bottom + 30, `v${v}: the copy starts under the detail`);
+    if (d.ribbon) assert.equal(d.cy, d.ribbon.y0 + d.ribbon.h + d.ribbon.v + 16 + d.R, `v${v}: the medal hangs from its ribbon`);
+  }
+});
+
+test('photo wall: justified rows fill the flyer, photos are used once, nothing is squashed', () => {
+  for (const rows of [2, 3]) {
+    for (const first of [true, false]) {
+      for (let n = 0; n <= 10; n += 1) {
+        const where = `${rows} rows, tile ${first ? 'first' : 'last'}, ${n} photos`;
+        const { tile, frames } = wallLayout(n, rows, first);
+        assert.equal(frames.length, Math.min(n, 8), `${where}: one frame a photo, at most 8`);
+        assert.deepEqual(frames.map((f) => f.photo), frames.map((_, i) => i), `${where}: each photo once, in order`);
+        const boxes = [tile, ...frames];
+        // Every row spans the width exactly, with one gap between neighbours, at one height.
+        const byRow = new Map();
+        for (const b of boxes) byRow.set(b.y, [...(byRow.get(b.y) ?? []), b]);
+        let covered = 0;
+        for (const [y, row] of byRow) {
+          row.sort((a, b) => a.x - b.x);
+          assert.equal(row[0].x, 0, `${where}: row ${y} starts at the left edge`);
+          assert.equal(row.at(-1).x + row.at(-1).w, 1080, `${where}: row ${y} ends at the right edge`);
+          for (let i = 1; i < row.length; i += 1) assert.equal(row[i].x, row[i - 1].x + row[i - 1].w + 8, `${where}: row ${y} gap`);
+          assert.equal(new Set(row.map((b) => b.h)).size, 1, `${where}: row ${y} has one height`);
+          covered += row[0].h;
+        }
+        assert.equal(covered + (byRow.size - 1) * 8, 1350, `${where}: the rows fill the height`);
+        assert.equal(tile.y === 0, first || !frames.length, `${where}: the tile is first or last`);
+        if (tile.band) assert.ok(tile.h >= 480, `${where}: a band is tall enough for its copy`);
+        else assert.ok(tile.h >= 480 && tile.w >= 560, `${where}: a tile is big enough for its copy`);
+        for (const f of frames) {
+          const ratio = f.w / f.h;
+          assert.ok(n < 4 || (ratio > 0.6 && ratio < 2.6), `${where}: frame ${f.photo} is ${f.w} x ${f.h}`);
+        }
+      }
+    }
+  }
+  // Fewer rows when there are few photos.
+  assert.equal(new Set(wallLayout(3, 3, true).frames.map((f) => f.y)).size, 1);
+  assert.equal(new Set(wallLayout(4, 3, true).frames.map((f) => f.y)).size, 2);
+});
+
+test('contact sheet: frames past the photos are designed, never a repeated photo', () => {
+  const p = (n) => Array.from({ length: n }, (_, i) => `p${i}.png`);
+  assert.deepEqual(sheetFrames(p(6), 6).map((f) => f.kind), Array(6).fill('photo'));
+  assert.deepEqual(sheetFrames(p(6), 8).map((f) => f.kind), [...Array(6).fill('photo'), 'thanks', 'date']);
+  assert.deepEqual(sheetFrames(p(5), 6).map((f) => f.kind), [...Array(5).fill('photo'), 'thanks']);
+  assert.deepEqual(sheetFrames([], 6).map((f) => f.kind), ['thanks', 'date', 'blank', 'blank', 'blank', 'blank']);
+  assert.deepEqual(sheetFrames(p(10), 8).map((f) => f.src), p(8));
+  assert.deepEqual(sheetFrames(['a.png', '', null, ' ', 'b.png'], 6).filter((f) => f.kind === 'photo').map((f) => f.src), ['a.png', 'b.png']);
+  for (const cols of [3, 4]) {
+    for (const n of [0, 1, 3, 5, 6, 7, 8, 12]) {
+      const srcs = sheetFrames(p(n), cols * 2).filter((f) => f.kind === 'photo').map((f) => f.src);
+      assert.equal(new Set(srcs).size, srcs.length, `${cols} x 2, ${n} photos: no photo twice`);
+    }
+    const s = stripSpec(cols);
+    assert.ok(s.x0 >= 40 && s.x0 + cols * s.fw + (cols - 1) * s.gap <= 1040, `${cols} x 2 frames sit inside the sheet`);
+    assert.equal(s.fh, Math.round((s.fw * 2) / 3), `${cols} x 2 frames are 3:2`);
+  }
+});
+
+test('medal, photo wall and contact sheet render odd copy without a throw, a stray word or an empty line', () => {
+  const LONG_NAME = 'Professor Emeritus Wickramasinghe Arachchige Don Example Samplename';
+  const LONG_AWARD = 'Outstanding Contribution to Humanitarian Engineering and Sustainable Community Development in Rural Sri Lanka';
+  const LONG_TITLE = 'International Conference on Sustainable Power and Energy Systems for Developing Regions 2027';
+  // Distinct paths, so a photo shown twice is caught even past the six sample photos.
+  const photos = (n) => Array.from({ length: n }, (_, i) => `samples/assets/photo-${(i % 6) + 1}.png?n=${i}`);
+  const award = [
+    {},
+    { year: '' },
+    { year: '', title: 'Chapter Awards' },
+    { awards: [] },
+    { awards: [], title: '' },
+    { awards: [{ award: 'Volunteer of the Year', recipient: 'Ana Sample' }] },
+    { awards: [{ award: LONG_AWARD, recipient: LONG_NAME }] },
+    { awards: [{ award: 'A', recipient: 'Ana' }, { award: 'B', recipient: 'Ben' }, { award: 'C', recipient: 'Cal' }, { award: 'D', recipient: 'Dee' }] },
+    { awards: [{ award: 'Solo Award' }] },
+    { awards: [{ recipient: 'Only A Name' }] },
+    { kicker: '', awardingBody: '' },
+    { awardingBody: 'IEEE Power and Energy Society and the IEEE Industry Applications Society Joint Chapter' },
+    { title: '' },
+    { unit: '', web: '' },
+  ];
+  const recap = [
+    {},
+    { photos: [] },
+    { photos: undefined },
+    { photos: photos(1) },
+    { photos: photos(2) },
+    { photos: photos(3) },
+    { photos: photos(4) },
+    { photos: photos(5) },
+    { photos: photos(7) },
+    { photos: photos(8) },
+    { photos: photos(11) },
+    { photos: ['', null, 'samples/assets/photo-1.png'] },
+    { date: '' },
+    { date: undefined },
+    { date: 'TBC' },
+    { thanks: '' },
+    { thanks: 'Thank you to every volunteer, speaker, mentor, sponsor and member who gave their time, their tools and their weekend to make this day happen for the school and the village.' },
+    { title: LONG_TITLE },
+    { title: '' },
+    { title: '', date: '', thanks: '', photos: [] },
+    { unit: '', web: '' },
+  ];
+  const EMPTY = /<(p|b|span|em|h1|blockquote)( class="[^"]*")?( style="[^"]*")?>\s*<\/\1>/;
+  for (const id of ['medal', 'photo-wall', 'contact-sheet']) {
+    const concept = CONCEPTS.find((c) => c.id === id);
+    assert.ok(concept, `${id} is registered`);
+    const template = concept.templates[0];
+    for (const theme of ALL_THEMES) {
+      const ctx = compCtx(concept, { template, theme, variant: 0 });
+      for (const change of template === 'award' ? award : recap) {
+        const copy = { ...ctx.copy, ...change };
+        for (const [k, v] of Object.entries(change)) if (v === undefined) delete copy[k];
+        for (let variant = 0; variant < concept.variants; variant += 1) {
+          const where = `${id} ${theme} v${variant} ${JSON.stringify(change).slice(0, 80)}`;
+          let out;
+          assert.doesNotThrow(() => { out = concept.render({ ...ctx, copy, variant }); }, where);
+          assert.doesNotMatch(out, /undefined|NaN|null|Infinity/, where);
+          assert.doesNotMatch(out, EMPTY, `${where}: empty text element`);
+          assert.deepEqual(printProblems(out, theme), [], `${where}: print guard`);
+          assert.deepEqual(findDashes(out), [], `${where}: dash`);
+          assert.doesNotMatch(out.replace(/<style[\s\S]*?<\/style>/g, ''), PRIZE_WORDS, `${where}: no prize words`);
+          const hero = /<h1 class="hero md-hero" style="font-size: (\d+)px">/.exec(out);
+          const name = /<p class="md-recipient" style="font-size: (\d+)px">/.exec(out);
+          if (hero && name) assert.ok(Number(name[1]) < Number(hero[1]), `${where}: the recipient (${name[1]} px) is smaller than the award (${hero[1]} px)`);
+          const srcs = [...out.matchAll(/<img class="(?:pw|cs)-photo" src="([^"]+)"/g)].map((m) => m[1]);
+          assert.equal(new Set(srcs).size, srcs.length, `${where}: no photo shown twice`);
+        }
       }
     }
   }

@@ -17,9 +17,12 @@ import { concept as split } from './split.js';
 import { concept as haloPortrait } from './halo-portrait.js';
 import { concept as quote } from './quote.js';
 import { concept as galleryWall } from './gallery-wall.js';
+import { concept as medal } from './medal.js';
+import { concept as photoWall } from './photo-wall.js';
+import { concept as contactSheet } from './contact-sheet.js';
 
 /** Every concept comp, in the spec's order. */
-export const CONCEPTS = [spotlight, eventPass, bigDate, coverStory, blueprint, route, floatingCards, photoCover, split, haloPortrait, quote, galleryWall];
+export const CONCEPTS = [spotlight, eventPass, bigDate, coverStory, blueprint, route, floatingCards, photoCover, split, haloPortrait, quote, galleryWall, medal, photoWall, contactSheet];
 
 /**
  * FNV-1a, 32-bit, over the UTF-8 bytes of `text`.

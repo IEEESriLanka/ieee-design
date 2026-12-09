@@ -23,7 +23,8 @@ keeps it that way.
 - `copy.json`: sample copy per theme (`yp`, `wie`, `sight`, `lm`, `teal`) and template
   (`event`, `person`, `award`, `recap`), with fields that follow the sample briefs. Images
   are paths under `samples/assets/`. Award copy names the honour and never a prize. Person
-  copy carries a short `quote`; award copy carries the featured recipient's `photo`.
+  copy carries a short `quote`; award copy carries the featured recipient's `photo`; recap
+  copy carries six photos.
 - `parts.js`: small helpers the comps share.
 - `<id>.js`: one concept each.
 
@@ -125,6 +126,38 @@ Open Sans in use. A failing comp is still shown, with a red label, and the scrip
     Light ground; award. Variants: the frame portrait or landscape, and the plate under the
     frame (centre axis) or beside it as a museum label (left edge axis).
 
+13. **Medal** (`medal.js`): the honour itself, drawn in theme colours (no photo, and not a
+    logo). A medal on its striped ribbon, or a pleated rosette with two tails, stands in a
+    burst of light: an opaque glow, fine rays stopped short of the copy, a dotted ring,
+    confetti and sparkles in the theme's colours. The ribbon (or the rosette's pleats and
+    tails) is the one accent, in the second colour, striped with the third (white when the
+    third is the second). The medal's enamel band carries the awarding body, its face the year
+    in a laurel. The award name is the hero, the recipient second and never more than three
+    quarters of its size. Dark ground; award. Variants: a medal (even) or a rosette (odd), and
+    the detail above the award name on the centre axis (0, 1) or high on the right beside a
+    left column that settles to the foot (2, 3), where the medal's ribbon falls from the top
+    edge.
+14. **Photo wall** (`photo-wall.js`): the education wall as a poster. The photos fill the flyer
+    edge to edge in justified rows (every row the full width, every photo in a row the same
+    height, the photo rows one height), cropped by content with `object-fit: cover`, with gaps
+    of the dark ground. The title tile is one tile of the wall: a deep panel lit from its
+    bottom right corner with contour rings, carrying the logo, the date, the two-tone title, a
+    rule in the second colour (the one accent), the thanks and the unit. With five photos or
+    more the tile shares its row with a photo; otherwise it spans its row as a band (split
+    into title and thanks columns when wide and short). Fewer than four photos compose with
+    fewer rows; none makes the tile the whole flyer; past eight, the first eight are used
+    (`wallLayout`). Dark ground; recap. Variants: two photo rows (even) or three (odd), and
+    the tile first, at the top left (0, 1), or last, at the bottom right (2, 3).
+15. **Contact sheet** (`contact-sheet.js`): the photographer's contact sheet on a light table.
+    Two film strips in the deep run edge to edge, with sprocket holes and the frame numbers
+    printed along one edge; the photos are the frames, cropped by content. One frame, the
+    pick, is ringed by a hand-drawn grease-pencil loop in the second colour (the one accent).
+    The two-tone title stands above the strips between sparkles and crop marks; the thanks
+    sits below. Frames past the photos are never a repeated photo: a "Thank you" frame with
+    the title, then a date frame with the unit, then unexposed frames (`sheetFrames`). Light
+    ground; recap. Variants: 3 x 2 frames (even) or 4 x 2 (odd), and the frame numbers on the
+    strips' top edge (0, 1) or bottom edge (2, 3).
+
 On award flyers the first listed award is the hero and the rest are listed smaller, as
 "Also honoured" (`featuredAward`, `alsoLine`). The award photo is `photo` on the award copy,
 as in the engine's award brief, or on the award entry.
@@ -134,3 +167,5 @@ as in the engine's award brief, or on the award entry.
 tone of a two-tone title on light), which the concepts above use to pick type colours by
 computed contrast in every theme, and `backdropCore` (the bright centre of a deep portrait
 backdrop that keeps a white monogram at AA), `initials`, `featuredAward` and `alsoLine`.
+Medal, photo wall and contact sheet pick their type colours the same way (`medalInks`,
+`wallInks`, `sheetInks`).
