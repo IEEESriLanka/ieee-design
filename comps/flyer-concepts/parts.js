@@ -280,3 +280,18 @@ export function softInk(theme) {
   const g = darkGlow(theme);
   return inkOn([theme.deep, themeHex(theme, g.core), themeHex(theme, g.mid)], [theme.onDark, '#FFFFFF']);
 }
+
+/**
+ * A line or ring colour for lines that run behind type: the first of `candidates` (theme
+ * custom property names, lightest contrast with the ground last) on which every ink in
+ * `inks` holds AA. Falls back to the last candidate. Teal's tint20 holds its deep type at
+ * only 4.29:1, so teal's rings step to a paler shade.
+ * @param {object} theme
+ * @param {string[]} inks hexes of the type that stands on the line
+ * @param {string[]} candidates names, as `themeHex`
+ * @returns {string}
+ */
+export function lineBehind(theme, inks, candidates) {
+  const hold = (n) => inks.every((i) => contrast(themeHex(theme, n), i) >= 4.5);
+  return candidates.find(hold) ?? candidates[candidates.length - 1];
+}

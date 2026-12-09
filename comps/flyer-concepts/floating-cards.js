@@ -11,7 +11,7 @@
 //
 // Variation axes (4 variants): the feature card on the right (0, 2) or the left (1, 3); the
 // glow pooled at the top left (0, 1) or the top right (2, 3).
-import { darkGlow, esc, fitLines, inkOn, leadTone, parseDate, r2, sparkle } from './parts.js';
+import { darkGlow, esc, fitLines, inkOn, leadTone, lineBehind, parseDate, r2, sparkle, themeHex } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -46,7 +46,7 @@ export const concept = {
   variants: 4,
   css: `
 .flyer { --logo-h: 72px; }
-.fc-ring { fill: none; stroke: var(--t-tint20); stroke-width: 2; }
+.fc-ring { fill: none; stroke: var(--fc-ring); stroke-width: 2; }
 .fc-ring-b { fill: none; stroke: var(--t-glow-light-0); stroke-width: 5; }
 .fc-spark-2 { fill: var(--t-second); }
 .fc-spark-3 { fill: var(--t-third); }
@@ -121,7 +121,9 @@ export const concept = {
     const sparks = right
       ? [[W - 66, feat.y - 46, 28, 'fc-spark-3'], [W - 40, feat.y + 330, 12, 'fc-spark-2'], [W - 40, 300, 10, 'fc-spark-p'], [colX + cw - 130, top - 4, 9, 'fc-spark-p']]
       : [[W - 66, feat.y - 10, 28, 'fc-spark-3'], [40, feat.y + 330, 12, 'fc-spark-2'], [W - 40, 300, 10, 'fc-spark-p'], [feat.x + fw + 150, top - 4, 9, 'fc-spark-p']];
-    const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+    // The ring runs behind the title and the description, so it is a shade they hold AA on.
+    const ring = lineBehind(ctx.theme, [ink.tone, themeHex(ctx.theme, leadTone(ctx.theme, ink.tone)), ctx.theme.deep], ['tint20', 'glow-light-1', 'tint10']);
+    const scene = `<svg class="scene" style="--fc-ring: var(--t-${ring})" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
 <defs>
 <radialGradient id="fc-glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" style="stop-color: var(--t-glow-light-0)"/><stop offset="0.5" style="stop-color: var(--t-glow-light-0)"/><stop offset="1" style="stop-color: var(--t-tint10)"/></radialGradient>
 </defs>

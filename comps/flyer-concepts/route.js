@@ -15,7 +15,7 @@
 //
 // Variation axes (4 variants): the route curving left to right across the middle (even) or
 // top to bottom down the left side (odd); 3 stops (0, 1) or 4 stops (2, 3).
-import { esc, fitLines, inkOn, leadTone, parseDate, r2, sparkle } from './parts.js';
+import { esc, fitLines, inkOn, leadTone, lineBehind, parseDate, r2, sparkle, themeHex } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -94,7 +94,7 @@ export const concept = {
   variants: 4,
   css: `
 .flyer { --logo-h: 72px; }
-.rt-contour { fill: none; stroke: var(--t-tint20); stroke-width: 2; }
+.rt-contour { fill: none; stroke: var(--rt-contour); stroke-width: 2; }
 .rt-contour-b { stroke: var(--t-glow-light-0); stroke-width: 4; }
 .rt-road { fill: none; stroke: var(--t-tint20); stroke-width: 26; stroke-linecap: round; stroke-linejoin: round; }
 .rt-dash { fill: none; stroke: var(--t-primary); stroke-width: 7; stroke-linecap: round; stroke-dasharray: 18 16; }
@@ -201,7 +201,9 @@ export const concept = {
       ? [[ring.x + 132, ring.y - 118, 26, 'rt-spark-3'], [ring.x - 150, ring.y + 96, 12, 'rt-spark-2'], [ring.x + 138, ring.y + 82, 9, 'rt-spark-p'], [1008, 556, 11, 'rt-spark-p']]
       : [[ring.x + 140, ring.y - 112, 26, 'rt-spark-3'], [ring.x - 118, ring.y - 140, 11, 'rt-spark-2'], [ring.x + 128, ring.y + 98, 9, 'rt-spark-p'], [990, 640, 12, 'rt-spark-2']];
 
-    const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+    // The contours run behind the title and the description, so they are a shade those hold AA on.
+    const contour = lineBehind(ctx.theme, [ink, themeHex(ctx.theme, leadTone(ctx.theme, ink)), ctx.theme.deep], ['tint20', 'glow-light-1', 'tint10']);
+    const scene = `<svg class="scene" style="--rt-contour: var(--t-${contour})" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
 <defs>
 <radialGradient id="rt-glow" cx="0.5" cy="0.5" r="0.5">${stopsOf(GLOW)}</radialGradient>
 </defs>

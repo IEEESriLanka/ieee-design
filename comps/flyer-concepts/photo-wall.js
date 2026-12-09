@@ -15,7 +15,7 @@
 //
 // Variation axes (4 variants): two rows of photos (even) or three (odd); the tile first, at
 // the top left (0, 1), or last, at the bottom right (2, 3).
-import { darkGlow, esc, fitLines, inkOn, r2, sparkInk, sparkle, str } from './parts.js';
+import { contrast, darkGlow, esc, fitLines, inkOn, r2, sparkInk, sparkle, str } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -233,7 +233,7 @@ export const concept = {
   css: `
 .flyer { --logo-h: 64px; padding: 0; }
 .pw-ground { fill: var(--t-deep); }
-.pw-contour { fill: none; stroke: var(--t-border-dark); stroke-width: 2; }
+.pw-contour { fill: none; stroke: var(--pw-contour); stroke-width: 2; }
 .pw-spark-white { fill: #FFFFFF; }
 .pw-spark-third { fill: var(--t-third); }
 .pw-spark-second { fill: var(--t-second); }
@@ -270,7 +270,9 @@ export const concept = {
     const { tile, frames } = wallLayout(photos.length, rows, tileFirst);
 
     const copy = tileCopy(tile, c, ctx.logo);
-    const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+    // The rings run behind the thanks and the unit, so white holds AA on them (teal's border shade does not; its surface shade does).
+    const contour = contrast(t.borderDark, '#FFFFFF') >= 4.5 ? 'border-dark' : 'surface-dark';
+    const scene = `<svg class="scene" style="--pw-contour: var(--t-${contour})" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
 <rect class="pw-ground" x="0" y="0" width="${W}" height="${H}"/>
 ${tileArt(tile, ink, copy.mode === 'split' ? { x: tile.x + copy.pad.left + copy.titleW + 24, y: tile.y + copy.pad.top + 112 } : null, copy.avoid)}
 </svg>`;

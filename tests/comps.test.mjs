@@ -817,3 +817,49 @@ test('blueprint: a vertical dimension label that is too long for the title keeps
   assert.equal(render('2 pm', 1), '2 pm', 'a short label is kept whole');
   assert.equal(render('2.00 pm to 5.00 pm', 0), '2.00 pm to 5.00 pm', 'the flat label is whole');
 });
+
+test('cover story, event pass, floating cards, photo wall and route: type holds AA on every glow and line behind it, in every theme', () => {
+  // Same cause as the test above: these comps name shades themselves. Teal's primary (3.33:1
+  // on white), tint20 (deep type 4.29:1), border-dark (white 4.08:1) and glow-dark-0 fail.
+  const render = (id, theme, variant) => {
+    const concept = CONCEPTS.find((c) => c.id === id);
+    return concept.render(compCtx(concept, { template: concept.templates[0], theme, variant }));
+  };
+  const hexOf = (t, v) => (v.startsWith('#') ? v : themeHex(t, /var\(--t-([\w-]+)\)/.exec(v)[1]));
+  // A comp that sets no variable uses the fixed shade it had before this fix, so the check
+  // fails on the old shade rather than on a missing variable.
+  const OLD = { 'cs-tone': 'var(--t-primary)', 'cs-lead': 'var(--t-deep)', 'ep-soft': 'var(--t-on-dark)', 'ep-ring': 'var(--t-primary)', 'ep-ring-2': 'var(--t-border-dark)', 'fc-ring': 'var(--t-tint20)', 'rt-contour': 'var(--t-tint20)', 'pw-contour': 'var(--t-border-dark)' };
+  const cssVar = (doc, name) => new RegExp(`--${name}: (#[0-9A-Fa-f]{6}|var\\(--t-[\\w-]+\\))`).exec(doc)?.[1] ?? OLD[name];
+  let checked = 0;
+  for (const theme of ALL_THEMES) {
+    const t = MASTER_ACCENTS[theme];
+    for (let variant = 0; variant < 4; variant += 1) {
+      const where = `${theme} v${variant}`;
+      let doc = render('cover-story', theme, variant);
+      const tone = hexOf(t, cssVar(doc, 'cs-tone'));
+      for (const g of ['#FFFFFF', ...t.glowLight]) aa(g, tone, `cover story ${where} masthead and title tone`);
+      aa('#FFFFFF', hexOf(t, cssVar(doc, 'cs-lead')), `cover story ${where} title lead`);
+      doc = render('event-pass', theme, variant);
+      for (const [, hex] of gradientStops(doc, 'ep-body', t).map((s) => [0, s[1]])) aa(hex, '#FFFFFF', `event pass ${where} body glow`);
+      for (const [, hex] of gradientStops(doc, 'ep-body', t).map((s) => [0, s[1]])) aa(hex, hexOf(t, cssVar(doc, 'ep-soft')), `event pass ${where} secondary type`);
+      for (const v of ['ep-ring', 'ep-ring-2']) aa(hexOf(t, cssVar(doc, v)), '#FFFFFF', `event pass ${where} ${v}`);
+      doc = render('floating-cards', theme, variant);
+      const ring = hexOf(t, cssVar(doc, 'fc-ring'));
+      for (const ink of [cssVar(doc, 'fc-tone'), cssVar(doc, 'fc-lead')].map((v) => hexOf(t, v)).concat(t.deep)) aa(ring, ink, `floating cards ${where} ring behind type`);
+      doc = render('route', theme, variant);
+      const contour = hexOf(t, cssVar(doc, 'rt-contour'));
+      for (const ink of [cssVar(doc, 'rt-ink'), cssVar(doc, 'rt-lead')].filter(Boolean).map((v) => hexOf(t, v)).concat(t.deep)) aa(contour, ink, `route ${where} contours behind type`);
+      doc = render('photo-wall', theme, variant);
+      aa(hexOf(t, cssVar(doc, 'pw-contour')), '#FFFFFF', `photo wall ${where} rings behind type`);
+      // Big date on the light ground: the title tones on the page and the echoes behind the type.
+      const bigDate = CONCEPTS.find((c) => c.id === 'big-date');
+      doc = bigDate.render(compCtx(bigDate, { template: 'event', theme, variant, ground: 'light' }));
+      const bdTone = hexOf(t, cssVar(doc, 'bd-tone') ?? 'var(--t-primary)');
+      for (const g of ['#FFFFFF', ...t.glowLight]) aa(g, bdTone, `big date light ${where} title tone`);
+      const bdEcho = hexOf(t, cssVar(doc, 'bd-echo') ?? 'var(--t-tint20)');
+      for (const ink of [t.deep, bdTone]) aa(bdEcho, ink, `big date light ${where} echoes behind type`);
+      checked += 1;
+    }
+  }
+  assert.equal(checked, 20);
+});

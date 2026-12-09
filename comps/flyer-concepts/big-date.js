@@ -17,7 +17,7 @@
 //
 // Variation axes (4 variants): the numerals centred (0, 1) or on the left edge (2, 3); the
 // month stacked under the numerals (even) or inline beside them (odd).
-import { contrast, esc, fitLines, fitSize, parseDate, softInk, sparkle, whiteStops } from './parts.js';
+import { contrast, esc, fitLines, fitSize, inkOn, leadTone, lineBehind, parseDate, softInk, sparkle, whiteStops } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -55,7 +55,7 @@ export const concept = {
 .flyer { --logo-h: 72px; }
 .bd-echo { fill: none; stroke-width: 2.5; }
 .g-dark .bd-echo { stroke: var(--bd-echo); }
-.g-light .bd-echo { stroke: var(--t-tint20); }
+.g-light .bd-echo { stroke: var(--bd-echo); }
 .bd-spark-3 { fill: var(--t-third); }
 .bd-spark-2 { fill: var(--t-second); }
 .g-dark .bd-spark { fill: #FFFFFF; }
@@ -81,8 +81,8 @@ export const concept = {
 .bd-title span { display: block; white-space: nowrap; }
 .g-dark .bd-title { color: #FFFFFF; }
 .g-dark .bd-title .bd-tone { color: var(--bd-soft); }
-.g-light .bd-title { color: var(--t-deep); }
-.g-light .bd-title .bd-tone { color: var(--t-primary); }
+.g-light .bd-title { color: var(--bd-lead); }
+.g-light .bd-title .bd-tone { color: var(--bd-tone); }
 .bd-desc { margin-top: 26px; font-size: 27px; line-height: 1.42; max-width: 820px; text-wrap: balance; }
 .g-light .bd-desc { color: var(--t-deep); }
 
@@ -152,7 +152,14 @@ export const concept = {
     const sparks = month === 'stacked'
       ? [[Math.min(1028, right + 2.6 * echoDx), top - 8, 26, big], [Math.max(48, startX - 6), top + CAP * fs * 0.62, 11, 'bd-spark'], [Math.min(1034, right + 3 * echoDx), top + CAP * fs * 0.7, 8, 'bd-spark']]
       : [[colX + colW - 44, base - 40, 26, big], [startX + width * 0.52, top - 46, 9, 'bd-spark'], [colX + 18, base - 4, 11, 'bd-spark']];
-    const scene = `<svg class="scene" style="--bd-echo: var(--t-${contrast(ctx.theme.borderDark, '#FFFFFF') >= 4.5 ? 'border-dark' : 'surface-dark'})" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+    // Light ground: the title's second tone is the primary where it holds AA on the page, else the
+    // deep (teal's primary is 3.3:1), the first tone steps down to match, and the echoes are a shade
+    // the deep type holds AA on (teal's tint20 gives 4.29:1).
+    const tone = inkOn(['#FFFFFF', ...ctx.theme.glowLight], [ctx.theme.primary, ctx.theme.deep]);
+    const echo = g === 'dark'
+      ? contrast(ctx.theme.borderDark, '#FFFFFF') >= 4.5 ? 'border-dark' : 'surface-dark'
+      : lineBehind(ctx.theme, [ctx.theme.deep, tone], ['tint20', 'glow-light-1', 'tint10']);
+    const scene = `<svg class="scene" style="--bd-echo: var(--t-${echo})" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
 <defs>
 <radialGradient id="bd-glow">${stopsOf(g === 'dark' ? whiteStops(ctx.theme, GLOW.dark) : GLOW.light)}</radialGradient>
 <linearGradient id="bd-face" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${base}">${stopsOf(g === 'dark' ? whiteStops(ctx.theme, FACE.dark, 0.5) : FACE.light)}</linearGradient>
@@ -198,7 +205,7 @@ ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(Math.round(x
     const logo = `<img class="logo bd-logo" src="${esc(ctx.logo)}" alt="Unit logo">`;
 
     return `${scene}
-<div class="bd-${align} bd-layer" style="--bd-soft: ${softInk(ctx.theme)}">
+<div class="bd-${align} bd-layer" style="--bd-soft: ${softInk(ctx.theme)}; --bd-tone: ${tone}; --bd-lead: var(--t-${leadTone(ctx.theme, tone)})">
 ${logo}
 ${monthHtml}
 <div class="bd-copy" style="top: ${copyTop}px; height: ${footTop - 44 - copyTop}px">

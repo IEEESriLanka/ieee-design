@@ -33,3 +33,4 @@ engine).
 - photo-wall: contour rings leave out the box the date and title stand in.
 - quote: the YP left layout's event label sits 18 px lower, clear of the portrait ring.
 - Teal and WIE accents: WIE sparkles in halo, medal and photo-wall now take the green second (6.0:1 on the deep) instead of white. Left as is: teal has no third colour of its own, and no teal colour holds 3:1 on its deep, so its sparkles stay white; teal's two-tone titles on a lit glow stay one tone (on-dark falls to 3.8:1, white is the only ink that holds).
+- Teal contrast on the remaining glows (second round): cover-story, event-pass, floating-cards, photo-wall, route and big-date (light) now hold AA on every glow, ring and contour behind type (`whiteStops`, `softInk`, `lineBehind`, deep masthead and title tone in teal); contact-sheet needed nothing (the scan hit was the film's own colour).

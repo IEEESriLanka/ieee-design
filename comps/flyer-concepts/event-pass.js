@@ -6,13 +6,17 @@
 // a second pass beneath it, a solid block in the light tint; sparkles in the second and
 // third colours sit on the ground at its corners.
 //
+// White type stands on the body glow, so its stops that fail AA with white are held to the
+// dark glow's core (`whiteStops`) and the secondary type turns white where the on-dark
+// would fall under AA (`softInk`), as in spotlight.
+//
 // Print safe: the body glow is an opaque radial gradient that ends exactly on --t-deep, the
 // ground glow one that ends exactly on white; the offset block is a solid fill, never a
 // shadow; the rosette is fine opaque strokes clipped to the body.
 //
 // Variation axes (4 variants): the stub on the bottom (even) or the right (odd); round
 // notches (0, 1) or square notches (2, 3) where the perforation meets the edge.
-import { contrast, esc, fitLines, parseDate, r2, sparkle } from './parts.js';
+import { contrast, esc, fitLines, parseDate, r2, softInk, sparkle, whiteStops } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -80,8 +84,8 @@ export const concept = {
 .ep-lift { fill: var(--t-tint20); }
 .ep-stub { fill: var(--t-primary); }
 .ep-stub-s { fill: var(--t-surface-dark); }
-.ep-ring { fill: none; stroke: var(--t-primary); stroke-width: 1.5; }
-.ep-ring-2 { fill: none; stroke: var(--t-border-dark); stroke-width: 1.5; }
+.ep-ring { fill: none; stroke: var(--ep-ring); stroke-width: 1.5; }
+.ep-ring-2 { fill: none; stroke: var(--ep-ring-2); stroke-width: 1.5; }
 .ep-seam { fill: var(--t-deep); }
 .ep-perf { fill: none; stroke: var(--t-second); stroke-width: 14; stroke-linecap: round; stroke-dasharray: 0.1 30; }
 .ep-spark-2 { fill: var(--t-second); }
@@ -95,12 +99,12 @@ export const concept = {
 .ep-head { display: flex; flex-direction: column; align-items: flex-start; }
 .ep-title { display: flex; flex-direction: column; align-items: flex-start; }
 .ep-title span { display: block; white-space: nowrap; }
-.ep-title .ep-tone { color: var(--t-on-dark); }
+.ep-title .ep-tone { color: var(--ep-soft); }
 .ep-desc { margin-top: 30px; font-size: 27px; line-height: 1.45; color: #FFFFFF; text-wrap: pretty; }
 .ep-fields { display: flex; gap: 56px; text-align: left; }
 .ep-m-right .ep-fields { flex-direction: column; gap: 26px; }
 .ep-field { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.ep-field .label { padding-left: 0; font-size: 16px; color: var(--t-on-dark); }
+.ep-field .label { padding-left: 0; font-size: 16px; color: var(--ep-soft); }
 .ep-field b { font-size: 25px; font-weight: 700; line-height: 1.3; color: #FFFFFF; }
 
 .ep-stubtext { position: absolute; display: flex; color: #FFFFFF; }
@@ -168,10 +172,12 @@ export const concept = {
       ? [[1030, 360, 26, 'ep-spark-3'], [46, 700, 14, 'ep-spark-2'], [1036, 1120, 10, 'ep-spark-d'], [44, 290, 9, 'ep-spark-d']]
       : [[1030, 330, 26, 'ep-spark-3'], [46, 1000, 14, 'ep-spark-2'], [1036, 880, 10, 'ep-spark-d'], [44, 380, 9, 'ep-spark-d']];
 
-    const scene = `<svg class="scene" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
+    // The rosette lies behind the type, so its lines hold AA with white (teal's primary and border shades do not; its surface shade does).
+    const holds = (hex, name) => (contrast(hex, '#FFFFFF') >= 4.5 ? name : 'surface-dark');
+    const scene = `<svg class="scene" style="--ep-ring: var(--t-${holds(ctx.theme.primary, 'primary')}); --ep-ring-2: var(--t-${holds(ctx.theme.borderDark, 'border-dark')})" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">
 <defs>
 <radialGradient id="ep-ground" cx="0.5" cy="0.5" r="0.5">${stopsOf(GROUND_GLOW)}</radialGradient>
-<radialGradient id="ep-body" gradientUnits="userSpaceOnUse" cx="${lit.x}" cy="${lit.y}" r="${stub === 'bottom' ? 900 : 860}">${stopsOf(BODY_GLOW)}</radialGradient>
+<radialGradient id="ep-body" gradientUnits="userSpaceOnUse" cx="${lit.x}" cy="${lit.y}" r="${stub === 'bottom' ? 900 : 860}">${stopsOf(whiteStops(ctx.theme, BODY_GLOW))}</radialGradient>
 <clipPath id="ep-cut"><path d="${path}"/></clipPath>
 </defs>
 <ellipse fill="url(#ep-ground)" cx="540" cy="120" rx="820" ry="620"/>
@@ -209,7 +215,7 @@ ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, y, r)}"/>
     return `${scene}
 <img class="logo ep-logo" style="left: ${box.x}px; top: 64px" src="${esc(ctx.logo)}" alt="Unit logo">
 <p class="label ep-admit">Admit one</p>
-<div class="ep-main ep-m-${stub}" style="left: ${inner.x}px; top: ${inner.y}px; width: ${inner.w}px; height: ${inner.h}px">
+<div class="ep-main ep-m-${stub}" style="--ep-soft: ${softInk(ctx.theme)}; left: ${inner.x}px; top: ${inner.y}px; width: ${inner.w}px; height: ${inner.h}px">
   <div class="ep-head">
     <h1 class="hero ep-title" style="font-size: ${fit.size}px">${title}</h1>
     <p class="ep-desc" style="max-width: ${Math.min(inner.w, 720)}px">${esc(c.description)}</p>

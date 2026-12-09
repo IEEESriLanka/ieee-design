@@ -9,7 +9,7 @@
 //
 // Variation axes (4 variants): the masthead across the top (0, 1) or up the left edge
 // (2, 3); the cover photo full bleed (even) or framed with a mat and a fine rule (odd).
-import { contrast, esc, fitLines, parseDate, r2 } from './parts.js';
+import { contrast, esc, fitLines, inkOn, leadTone, parseDate, r2 } from './parts.js';
 
 const W = 1080;
 const H = 1350;
@@ -65,7 +65,7 @@ export const concept = {
 .flyer { --logo-h: 64px; }
 .cs-logo { position: absolute; top: 64px; }
 .cs-dateline { position: absolute; top: 84px; right: 72px; color: var(--t-on-light); padding-left: 0; }
-.cs-mast { position: absolute; display: flex; flex-direction: column; align-items: flex-start; text-align: left; color: var(--t-primary); font-weight: 800; letter-spacing: -.035em; line-height: .86; white-space: nowrap; }
+.cs-mast { position: absolute; display: flex; flex-direction: column; align-items: flex-start; text-align: left; color: var(--cs-tone); font-weight: 800; letter-spacing: -.035em; line-height: .86; white-space: nowrap; }
 .cs-mast span { display: block; }
 .cs-rules { position: absolute; height: 9px; border-top: 4px solid var(--t-deep); border-bottom: 1.5px solid var(--t-deep); }
 .cs-photo { position: absolute; display: block; object-fit: cover; }
@@ -90,7 +90,8 @@ export const concept = {
 .cs-rule { display: block; width: 120px; height: 10px; background: var(--t-second); }
 .cs-title { margin-top: 30px; display: flex; flex-direction: column; }
 .cs-title span { display: block; white-space: nowrap; }
-.cs-title .cs-tone { color: var(--t-primary); }
+.cs-title { color: var(--cs-lead); }
+.cs-title .cs-tone { color: var(--cs-tone); }
 .cs-stand { margin-top: 24px; font-size: 26px; line-height: 1.42; text-wrap: pretty; }
 
 .cs-side { position: absolute; display: flex; flex-direction: column; align-items: flex-start; text-align: left; color: var(--t-deep); }
@@ -109,6 +110,9 @@ export const concept = {
     const top = ctx.variant < 2;
     const framed = ctx.variant % 2 === 1;
     const d = parseDate(c.date);
+    // The masthead and the title's second tone: the primary where it holds AA on the page and the
+    // cover lines, else the deep (teal's primary is 3.33:1); the first tone steps down to match.
+    const tone = inkOn(['#FFFFFF', ...ctx.theme.glowLight], [ctx.theme.primary, ctx.theme.deep]);
     const word = mastheadOf(c.unit);
     const sc = stickerColours(ctx.theme);
     const photo = c.photo ?? '';
@@ -120,7 +124,7 @@ export const concept = {
     if (top) {
       const fit = mastFit(word, W - 2 * MX, 196);
       mast = { x: MX, y: 164 + Math.ceil(fit.size * 0.26), h: Math.round(fit.lines.length * fit.size * 0.86) };
-      mastHtml = `<h2 class="cs-mast" style="left: ${MX}px; top: ${mast.y}px; font-size: ${fit.size}px">${fit.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</h2>
+      mastHtml = `<h2 class="cs-mast" style="--cs-tone: ${tone}; left: ${MX}px; top: ${mast.y}px; font-size: ${fit.size}px">${fit.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</h2>
 <i class="cs-rules" style="left: ${MX}px; right: ${MX}px; top: ${mast.y + mast.h + 22}px"></i>`;
       col = { x: MX, right: W - MX, photoTop: mast.y + mast.h + 58 };
     } else {
@@ -128,7 +132,7 @@ export const concept = {
       const fit = mastFit(word, H - 2 * MX, 186);
       const depth = Math.round(fit.lines.length * fit.size * 0.86);
       mast = { x: 56, w: depth };
-      mastHtml = `<h2 class="cs-mast" style="left: ${56 + depth}px; top: ${H - MX}px; font-size: ${fit.size}px; transform-origin: 0 0; transform: rotate(-90deg) translateY(-${depth}px)">${fit.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</h2>
+      mastHtml = `<h2 class="cs-mast" style="--cs-tone: ${tone}; left: ${56 + depth}px; top: ${H - MX}px; font-size: ${fit.size}px; transform-origin: 0 0; transform: rotate(-90deg) translateY(-${depth}px)">${fit.lines.map((l) => `<span>${esc(l)}</span>`).join('')}</h2>
 <i class="cs-rules" style="left: ${56 + depth + 22}px; top: ${MX}px; width: 9px; height: ${H - 2 * MX}px; border-top: 0; border-bottom: 0; border-left: 4px solid var(--t-deep); border-right: 1.5px solid var(--t-deep)"></i>`;
       col = { x: 56 + depth + 72, right: W - MX, photoTop: 170 };
     }
@@ -166,7 +170,7 @@ export const concept = {
     const half = Math.ceil(tf.lines.length / 2);
     const title = tf.lines.map((l, i) => `<span class="${i >= half ? 'cs-tone' : ''}">${esc(l)}</span>`).join('');
     const when = top ? `<p class="cs-when"><span class="label">${esc(c.time)}</span><b>${esc(c.venue)}</b></p>` : '';
-    const lines = `<div class="cs-lines" style="left: ${linesBox.x}px; top: ${linesBox.y}px; width: ${linesBox.w}px;${top ? ` height: ${H - 72 - linesBox.y}px;` : ''} padding: 44px 40px 0 ${linesBox.pad}px">
+    const lines = `<div class="cs-lines" style="--cs-tone: ${tone}; --cs-lead: var(--t-${leadTone(ctx.theme, tone)}); left: ${linesBox.x}px; top: ${linesBox.y}px; width: ${linesBox.w}px;${top ? ` height: ${H - 72 - linesBox.y}px;` : ''} padding: 44px 40px 0 ${linesBox.pad}px">
   <i class="cs-rule"></i>
   <h1 class="hero cs-title" style="font-size: ${tf.size}px">${title}</h1>
   <p class="cs-stand" style="max-width: ${textW}px">${esc(c.description)}</p>
