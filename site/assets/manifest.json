@@ -282,11 +282,11 @@
       "bytes": 36178
     },
     "gallery/flyer/ieee-master/award-feature-lm.webp": {
-      "source": "8f628c8697a236757e58af28a7124bf783de0b6349587198c01fa007aef55445",
-      "sha256": "4a5d77e1fbe62f21a3f45262ecf37b69b404c322fc718248142723d022760ef6",
+      "source": "f555f2d9ae32c35e0b40f5f4f9410c1562caad6734d3801001f9530171aceea6",
+      "sha256": "152ee2554e129e2eb888bf2ab4021029c6f704dcb1fdcb75c04c9836931a9fee",
       "width": 800,
       "height": 1000,
-      "bytes": 33154
+      "bytes": 32840
     },
     "gallery/flyer/ieee-master/award-feature.webp": {
       "source": "c75dc1c57efcbb7cfcf09aa01ab7f02f40a7be3fa436899f4785133f2e72bc37",
@@ -296,11 +296,11 @@
       "bytes": 29954
     },
     "gallery/flyer/ieee-master/award-hero-lm.webp": {
-      "source": "c0e68f7952b4036d50c2bff748c45e3a33a570c8ec5cba54cbbf29f77c285888",
-      "sha256": "890736dda7ea11888a44abb71a9fe5ba32773e69330850ce1483bb1d447293d3",
+      "source": "aad8bbf5bc667fa930493127a21f61dc17061dc306781f267cb055e646daa068",
+      "sha256": "5d9c60aed4ac16947d9cedc1042af12600b38d965c4a893cb6a7c11e14b187ea",
       "width": 800,
       "height": 1000,
-      "bytes": 32400
+      "bytes": 31768
     },
     "gallery/flyer/ieee-master/award-hero.webp": {
       "source": "ab8b80994780419ecc28b76e4e6d30e7f1050b7f901b68fb9a78d43ad6840006",
@@ -310,11 +310,11 @@
       "bytes": 29880
     },
     "gallery/flyer/ieee-master/award-roll-lm.webp": {
-      "source": "aed22e4cc3472bb61bad2d7165c37da72c7303af707ac058e4ef4d9ac62f7c87",
-      "sha256": "4be53a551eefad237ae2cb09ccf0ee2061da36770d40fa1519fcc0ffd910f500",
+      "source": "3779a65cffef4ebb8c08cb685b75aa31c9737352b23fe589844cba8985891404",
+      "sha256": "7c18f7cc0c1795db14f18784b834e571c5cd71e7acaf4cff3072c10367f757f7",
       "width": 800,
       "height": 1000,
-      "bytes": 32636
+      "bytes": 32964
     },
     "gallery/flyer/ieee-master/award-roll.webp": {
       "source": "323afc82271a6100079075506ad938fed7a198e5adeefc64e0c3eaa320dc5f18",
