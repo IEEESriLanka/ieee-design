@@ -13,8 +13,8 @@ The comp sheet draws every kept concept, by one of two paths while the move is u
 
 | Concept | Path |
 |---|---|
-| Spotlight (event) | engine: `engine/pieces/flyer/concepts/spotlight.js`, built by `buildPiece` |
-| Event pass, Big date, Cover story, Blueprint, Route, Floating cards, Photo cover, Split, Halo portrait, Quote, Gallery wall, Medal, Photo wall, Contact sheet | comp: `<id>.js` here, on `starter.css` |
+| Spotlight (event), Event pass, Big date (dark and light), Cover story, Blueprint | engine: `engine/pieces/flyer/concepts/<id>.js`, built by `buildPiece` |
+| Route, Floating cards, Photo cover, Split, Halo portrait, Quote, Gallery wall, Medal, Photo wall, Contact sheet | comp: `<id>.js` here, on `starter.css` |
 
 An engine concept is built from a brief the sheet makes from `copy.json` (the theme is the
 brief's `palette`, the copy's images are the brief's image slots), at post and story size, and
@@ -94,18 +94,18 @@ failing one is still shown, with a red label, and the script exits 1.
 1. **Spotlight** (in the engine): light beams from above onto the title or the speaker. Dark
    ground; event (ported), person (the comp, in git). Variants: the main beam from the left or
    the right, and one beam or two.
-2. **Event pass** (`event-pass.js`): the flyer is a ticket; the perforated stub carries the
+2. **Event pass** (in the engine): the flyer is a ticket; the perforated stub carries the
    date and the QR. Light ground; event. Variants: the stub on the bottom or the right, and
    round or square notches.
-3. **Big date** (`big-date.js`): giant date numerals, read from the copy's date, are the
-   hero; the month and the title stand in the space at their foot. Dark and light grounds;
-   event. Variants: the numerals centred or on the left edge, and the month stacked under
-   them or inline beside them.
-4. **Cover story** (`cover-story.js`): a magazine cover, with the unit's name as the
-   masthead, the event photo (`photo` in the event copy) as the cover and the event as the
-   cover lines; the date is the burst sticker. Light ground; event. Variants: the masthead
-   across the top or up the left edge, and the photo full bleed or framed.
-5. **Blueprint** (`blueprint.js`): a drawing sheet with a drafting grid, a construction
+3. **Big date** (in the engine, `big-date-dark` and `big-date-light`): giant date numerals,
+   read from the copy's date, are the hero; the month and the title stand in the space at
+   their foot. Dark and light grounds; event. Variants: the numerals centred or on the left
+   edge, and the month stacked under them or inline beside them.
+4. **Cover story** (in the engine): a magazine cover, with the unit's name (else the kicker)
+   as the masthead, the event photo (the brief's `background`) as the cover and the event as
+   the cover lines; the date is the burst sticker. Light ground; event. Variants: the
+   masthead across the top or up the left edge, and the photo full bleed or framed.
+5. **Blueprint** (in the engine): a drawing sheet with a drafting grid, a construction
    drawing and a dimension line that measures the title; the facts sit in the title block.
    Dark ground; event. Variants: a 40 or 60 px grid, and the dimension line horizontal or
    vertical.

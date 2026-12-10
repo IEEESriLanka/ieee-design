@@ -17,6 +17,8 @@ import { CONCEPTS, conceptById, conceptForTreatment } from '../engine/pieces/fly
 import { BASE_CSS, conceptCopy, conceptCtx, conceptStyles } from '../engine/pieces/flyer/concepts/runtime.js';
 import { contrast, darkGlow, themeHex } from '../engine/pieces/flyer/concepts/parts.js';
 import { eventLayout } from '../engine/pieces/flyer/concepts/spotlight.js';
+import { stubSpec } from '../engine/pieces/flyer/concepts/event-pass.js';
+import { coverLayout } from '../engine/pieces/flyer/concepts/cover-story.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { sampleCases, fullFlyer, ROOT } from './helpers/samples.mjs';
 import { BANNED_SNIPPETS, CLEAN_SNIPPET, PRIZE_WORDS, guardRegions, printProblems } from './helpers/print-safety.mjs';
@@ -42,12 +44,49 @@ const aa = (a, b, where) => assert.ok(contrast(a, b) >= 4.5, `${where}: ${b} on 
 
 // ------------------------------------------------------------------ registry and rows
 
-test('the master event lists spotlight as a dark concept treatment, after the three classic ones', () => {
-  const ids = getProfile(MASTER).treatments.flyer.event.map((t) => t.id);
-  assert.deepEqual(ids.slice(0, 3), ['feature', 'block', 'calendar']);
-  const row = getProfile(MASTER).treatments.flyer.event.find((t) => t.id === 'spotlight');
-  assert.deepEqual(row, { id: 'spotlight', ground: 'dark', concept: true, variants: 4, idea: row.idea, note: row.note });
-  assert.ok(row.note.trim() && !/speaker/i.test(row.note), 'event note describes the title, not a speaker');
+/** The event concept treatments, in the kept list's order, with their grounds; big date on both. */
+const EVENT_CONCEPTS = [
+  ['spotlight', 'dark'],
+  ['event-pass', 'light'],
+  ['big-date-dark', 'dark'],
+  ['big-date-light', 'light'],
+  ['cover-story', 'light'],
+  ['blueprint', 'dark'],
+];
+
+test('the master event lists its concept treatments in the kept order, after the three classic ones', () => {
+  const list = getProfile(MASTER).treatments.flyer.event;
+  assert.deepEqual(list.slice(0, 3).map((t) => t.id), ['feature', 'block', 'calendar']);
+  assert.deepEqual(list.slice(3).map((t) => [t.id, t.ground]), EVENT_CONCEPTS);
+  for (const row of list.slice(3)) {
+    // Big date is led by the date, so its rows need one, as the classic calendar does.
+    const dated = row.id.startsWith('big-date-');
+    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(dated ? { needsDate: true } : {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+    assert.ok(row.note.trim() && !/speaker/i.test(row.note), `${row.id}: the event note describes the event render, not a speaker`);
+  }
+});
+
+test('big date needs a date with a day and a month, and still builds without one', () => {
+  const files = eventCase.assets.logo;
+  for (const id of ['big-date-dark', 'big-date-light']) {
+    const t = availableTreatments({ ...eventCase.brief, date: 'Next Saturday' }, MASTER, files).find((x) => x.id === id);
+    assert.deepEqual([t.ok, t.reason], [false, 'this one needs a date with a day and a month, such as 13 March'], id);
+    assert.equal(availableTreatments(eventCase.brief, MASTER, files).find((x) => x.id === id).ok, true, id);
+    for (const date of [undefined, '', 'TBC', 'Next Saturday', '13 March', 'March 13, 2027']) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) {
+          const brief = { ...eventCase.brief, variant: v };
+          if (date === undefined) delete brief.date;
+          else brief.date = date;
+          const where = `${id} ${JSON.stringify(date)} v${v} ${size}`;
+          let main;
+          assert.doesNotThrow(() => { main = mainOf(build({ ...eventCase, brief }, id, size).html); }, where);
+          assert.doesNotMatch(main, /undefined|NaN|null|Infinity/, where);
+          assert.doesNotMatch(main, /<(p|b|span|text)( class="[^"]*")?( style="[^"]*")?( data-[\w-]+="[^"]*")*>\s*<\/\1>/, `${where}: an empty line`);
+        }
+      }
+    }
+  }
 });
 
 test('every concept module has every field, and every concept row matches its module', () => {
@@ -82,6 +121,10 @@ test('every concept module has every field, and every concept row matches its mo
 test('conceptForTreatment takes the concept id, and a ground suffix only for a concept on both grounds', () => {
   assert.equal(conceptForTreatment('spotlight'), CONCEPTS.spotlight);
   assert.equal(conceptForTreatment('spotlight-dark'), null, 'a one-ground concept has one id');
+  assert.equal(conceptForTreatment('big-date-dark'), CONCEPTS['big-date']);
+  assert.equal(conceptForTreatment('big-date-light'), CONCEPTS['big-date']);
+  assert.equal(conceptForTreatment('big-date'), null, 'a concept on both grounds has a treatment id per ground, not its own');
+  assert.equal(conceptForTreatment('blueprint-light'), null);
   assert.equal(conceptForTreatment('feature'), null);
   assert.equal(conceptForTreatment('feature-dark'), null);
   assert.equal(conceptById('nope'), null);
@@ -89,46 +132,61 @@ test('conceptForTreatment takes the concept id, and a ground suffix only for a c
 
 // ------------------------------------------------------------------ building
 
-test('spotlight builds at post and story with the concept markup, the engine logo and edit tags', () => {
-  for (const size of SIZES) {
-    const out = build(eventCase, 'spotlight', size);
-    assert.equal(out.ground, 'dark');
-    assert.equal(out.height, size === 'post' ? 1350 : 1920);
-    assert.ok(out.html.includes('<main class="flyer concept c-spotlight g-dark">'), size);
-    assert.match(out.html, /<img class="logo"[^>]* data-edit="logo" data-clear="\d+(\.\d+)?"/, `${size}: the engine logo slot`);
-    assert.ok(out.html.includes('sample-unit-logo-reversed.png'), `${size}: the reversed logo on the dark ground`);
-    for (const path of ['title', 'description', 'date', 'time', 'venue', 'cta', 'link', 'qr', 'kicker']) {
-      assert.ok(out.html.includes(` data-edit="${path}"`), `${size}: ${path} is tagged`);
+test('every concept treatment builds at post and story with the concept markup, the engine logo and edit tags', () => {
+  for (const { template, meta } of conceptRows) {
+    const c = casesOf(template)[0];
+    const concept = conceptForTreatment(meta.id);
+    for (const size of SIZES) {
+      const where = `${meta.id} ${size}`;
+      const out = build(c, meta.id, size);
+      assert.equal(out.ground, meta.ground, where);
+      assert.equal(out.height, size === 'post' ? 1350 : 1920, where);
+      assert.ok(out.html.includes(`<main class="flyer concept c-${concept.id} g-${meta.ground}">`), where);
+      assert.match(out.html, /<img class="logo"[^>]* data-edit="logo" data-clear="\d+(\.\d+)?"/, `${where}: the engine logo slot`);
+      const file = meta.ground === 'dark' ? 'sample-unit-logo-reversed.png' : 'sample-unit-logo.png';
+      assert.ok(out.html.includes(`samples/assets/${file}`), `${where}: the ${meta.ground} ground's logo`);
+      if (template === 'event') {
+        for (const path of ['title', 'description', 'date', 'time', 'venue', 'cta', 'link', 'qr', 'kicker']) {
+          assert.ok(out.html.includes(` data-edit="${path}"`), `${where}: ${path} is tagged`);
+        }
+      }
+      assert.match(out.html, /<h1 class="[^"]*" data-fit="\d+" data-edit="title">/, `${where}: the title is a fit box`);
+      assert.doesNotMatch(mainOf(out.html), /undefined|NaN|null|\[object/, where);
     }
-    assert.match(out.html, /<h1 class="[^"]*sl-title[^"]*" data-fit="\d+" data-edit="title">/, `${size}: the title is a fit box`);
-    assert.doesNotMatch(mainOf(out.html), /undefined|NaN|null|\[object/, size);
   }
 });
 
 test('the partner band draws when partners are supplied, and not otherwise', () => {
-  for (const size of SIZES) {
-    for (const c of [eventCase, fullest]) {
-      const html = build(c, 'spotlight', size).html;
-      assert.ok(html.includes('<footer class="partners">'), `${c.name} ${size}`);
-      assert.equal((html.match(/<img class="partner"/g) ?? []).length, c.assets.partners.length, `${c.name} ${size}`);
+  for (const { meta } of conceptRows.filter((r) => r.template === 'event')) {
+    for (const size of SIZES) {
+      for (const c of [eventCase, fullest]) {
+        const html = build(c, meta.id, size).html;
+        assert.ok(html.includes('<footer class="partners">'), `${meta.id} ${c.name} ${size}`);
+        assert.equal((html.match(/<img class="partner"/g) ?? []).length, c.assets.partners.length, `${meta.id} ${c.name} ${size}`);
+        // The band is the flyer's last child, drawn over everything else.
+        assert.match(mainOf(html), /<\/footer>\s*<\/main>$/, `${meta.id} ${c.name} ${size}: the band comes last`);
+      }
+      assert.ok(build(fullest, meta.id, size).html.includes('<div class="partners-label" data-edit="partnersLabel">With thanks to</div>'), meta.id);
+      assert.ok(!build(noPartners, meta.id, size).html.includes('class="partners"'), `${meta.id} ${size}`);
     }
-    assert.ok(build(fullest, 'spotlight', size).html.includes('<div class="partners-label" data-edit="partnersLabel">With thanks to</div>'));
-    assert.ok(!build(noPartners, 'spotlight', size).html.includes('class="partners"'), size);
   }
 });
 
 test('a concept treatment adds its css after the profile css and c-<id> on the body; the classic ones do not', () => {
-  const out = build(eventCase, 'spotlight', 'post').html;
-  const css = applyMasterPaletteCss(conceptStyles(CONCEPTS.spotlight), eventCase.brief.palette);
-  const at = out.indexOf(css);
-  assert.ok(at > 0 && out.indexOf('</style>') > at, 'the concept css is in the document style');
-  assert.ok(out.indexOf('.m-feature') < at, 'after the profile css');
-  assert.ok(conceptStyles(CONCEPTS.spotlight).startsWith(BASE_CSS), 'the base comes first');
-  assert.match(out, /<body data-ready="0" class="t-event v-spotlight s-post f-open-sans c-spotlight">/);
+  for (const { meta } of conceptRows.filter((r) => r.template === 'event')) {
+    const concept = conceptForTreatment(meta.id);
+    const out = build(eventCase, meta.id, 'post').html;
+    const css = applyMasterPaletteCss(conceptStyles(concept), eventCase.brief.palette);
+    const at = out.indexOf(css);
+    assert.ok(at > 0 && out.indexOf('</style>') > at, `${meta.id}: the concept css is in the document style`);
+    assert.ok(out.indexOf('.m-feature') < at, `${meta.id}: after the profile css`);
+    assert.ok(conceptStyles(concept).startsWith(BASE_CSS), `${meta.id}: the base comes first`);
+    assert.ok(out.includes(`<body data-ready="0" class="t-event v-${meta.id} s-post f-open-sans c-${concept.id}">`), meta.id);
+  }
   for (const t of ['feature', 'block', 'calendar']) {
     const html = build(eventCase, t, 'post').html;
     assert.ok(!html.includes(BASE_CSS), `${t}: no concept base`);
-    assert.doesNotMatch(html, /class="[^"]*\bc-spotlight\b/, t);
+    assert.doesNotMatch(html, /class="[^"]*\bc-[a-z]/, t);
   }
 });
 
@@ -139,23 +197,28 @@ test('the classic treatments build byte for byte as before the runtime', () => {
   }
 });
 
-test('variantFor picks each of spotlight\'s variants as variant steps 0 to 3, and each builds its own', () => {
-  const meta = getProfile(MASTER).treatments.flyer.event.find((t) => t.id === 'spotlight');
-  for (const size of SIZES) {
-    const seen = new Set();
-    for (let v = 0; v < 4; v += 1) {
-      assert.equal(variantFor({ ...eventCase.brief, variant: v }, meta), v);
-      const html = mainOf(build(eventCase, 'spotlight', size, { variant: v }).html);
-      seen.add(html);
+test('variantFor picks each concept\'s variants as variant steps 0 to 3, and each builds its own', () => {
+  for (const { template, meta } of conceptRows) {
+    const c = casesOf(template)[0];
+    for (const size of SIZES) {
+      const seen = new Set();
+      for (let v = 0; v < meta.variants; v += 1) {
+        assert.equal(variantFor({ ...c.brief, variant: v }, meta), v);
+        seen.add(mainOf(build(c, meta.id, size, { variant: v }).html));
+      }
+      assert.equal(seen.size, meta.variants, `${meta.id} ${size}: ${meta.variants} distinct variations`);
     }
-    assert.equal(seen.size, 4, `${size}: four distinct variations`);
+    // A large saved variant wraps; no variant gives the seed.
+    assert.equal(mainOf(build(c, meta.id, 'post', { variant: meta.variants * 2 + 1 }).html), mainOf(build(c, meta.id, 'post', { variant: 1 }).html), meta.id);
+    const seeded = variantFor(c.brief, meta);
+    assert.equal(mainOf(build(c, meta.id, 'post').html), mainOf(build(c, meta.id, 'post', { variant: seeded }).html), meta.id);
   }
-  // A large saved variant wraps; no variant gives the seed.
-  assert.equal(mainOf(build(eventCase, 'spotlight', 'post', { variant: 9 }).html), mainOf(build(eventCase, 'spotlight', 'post', { variant: 1 }).html));
-  const seeded = variantFor(eventCase.brief, meta);
-  assert.equal(mainOf(build(eventCase, 'spotlight', 'post').html), mainOf(build(eventCase, 'spotlight', 'post', { variant: seeded }).html));
-  // A variant never changes a classic treatment.
+  // A variant never changes a classic treatment, and never a concept's ground.
   assert.equal(build(eventCase, 'feature', 'post', { variant: 3 }).html, build(eventCase, 'feature', 'post').html);
+  for (let v = 0; v < 4; v += 1) {
+    assert.ok(build(eventCase, 'big-date-dark', 'post', { variant: v }).html.includes('g-dark">'), `big-date-dark v${v}`);
+    assert.ok(build(eventCase, 'big-date-light', 'post', { variant: v }).html.includes('g-light">'), `big-date-light v${v}`);
+  }
 });
 
 test('every concept treatment builds every master sample of its template, the fullest and a bare brief, at both sizes', () => {
@@ -177,6 +240,27 @@ test('every concept treatment builds every master sample of its template, the fu
   for (const size of SIZES) {
     const main = mainOf(build({ brief: bare, assets: { logo: eventCase.assets.logo } }, 'spotlight', size).html);
     for (const cls of ['sl-desc', 'sl-venue', 'sl-qr', 'sl-cta', 'sl-link', 'sl-act', 'sl-kicker', 'partners']) assert.ok(!main.includes(`class="${cls}`) && !main.includes(` ${cls}"`), `${size}: no ${cls}`);
+  }
+});
+
+test('an event brief with only a title and a date builds every event concept at both sizes, with no box for what it left out', () => {
+  const bare = { v: 1, profile: MASTER, piece: 'flyer', template: 'event', title: 'Robotics Build Night', date: 'Friday, 19 February 2027', logos: eventCase.brief.logos };
+  for (const { meta } of conceptRows.filter((r) => r.template === 'event')) {
+    for (let v = 0; v < meta.variants; v += 1) {
+      for (const size of SIZES) {
+        const where = `${meta.id} v${v} ${size}`;
+        const html = build({ brief: { ...bare, variant: v }, assets: { logo: eventCase.assets.logo } }, meta.id, size).html;
+        const main = mainOf(html);
+        for (const cls of ['venue', 'qr', 'link']) {
+          assert.ok(!html.includes(`class="${cls}"`), `${where}: no class="${cls}" element`);
+          // A concept's own venue, QR and link (sl-venue, ep-qr, bp-link) are not drawn either.
+          assert.doesNotMatch(main, new RegExp(`class="[^"]*\\b[a-z]+-${cls}\\b`), `${where}: no ${cls} box`);
+        }
+        for (const path of ['description', 'venue', 'time', 'cta', 'link', 'qr', 'kicker', 'background']) assert.ok(!main.includes(` data-edit="${path}"`), `${where}: nothing for ${path}`);
+        assert.ok(main.includes(' data-edit="title"') && main.includes(' data-edit="date"'), `${where}: the title and the date`);
+        assert.doesNotMatch(main, /undefined|NaN|null|Infinity|\[object/, where);
+      }
+    }
   }
 });
 
@@ -207,14 +291,17 @@ test('without a logo a concept shows the marked placeholder; with only a light l
 });
 
 test('a square or tall logo keeps its aspect and its clear space', () => {
-  for (const [w, h] of [[400, 400], [300, 600]]) {
-    const logo = eventCase.assets.logo.map((l) => ({ ...l, width: w, height: h }));
-    for (const size of SIZES) {
-      const html = buildPiece({ brief: eventCase.brief, treatment: 'spotlight', size, profile: MASTER, assets: { ...eventCase.assets, logo } }).html;
-      const m = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*style="width:([\d.]+)px;height:([\d.]+)px"/.exec(html);
-      assert.ok(m, `${w}x${h} ${size}`);
-      assert.ok(Math.abs(Number(m[2]) / Number(m[3]) - w / h) < 0.01, `${w}x${h} ${size}: aspect kept`);
-      assert.equal(Number(m[1]), Number(m[3]) / 2, `${w}x${h} ${size}: half a logo height clear`);
+  for (const { meta } of conceptRows.filter((r) => r.template === 'event')) {
+    for (const [w, h] of [[400, 400], [300, 600]]) {
+      const logo = eventCase.assets.logo.map((l) => ({ ...l, width: w, height: h }));
+      for (const size of SIZES) {
+        const where = `${meta.id} ${w}x${h} ${size}`;
+        const html = buildPiece({ brief: eventCase.brief, treatment: meta.id, size, profile: MASTER, assets: { ...eventCase.assets, logo } }).html;
+        const m = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*style="width:([\d.]+)px;height:([\d.]+)px"/.exec(html);
+        assert.ok(m, where);
+        assert.ok(Math.abs(Number(m[2]) / Number(m[3]) - w / h) < 0.01, `${where}: aspect kept`);
+        assert.equal(Number(m[1]), Number(m[3]) / 2, `${where}: half a logo height clear`);
+      }
     }
   }
 });
@@ -343,6 +430,139 @@ test('spotlight: white and the soft ink hold AA on every light under the type, i
     }
   }
   assert.ok(checked > 1000, `checked ${checked} stops`);
+});
+
+/** A concept's colour custom property in a document, as a hex: `--name: #hex` or `--name: var(--t-x)`. */
+function varHex(doc, name, theme) {
+  const m = new RegExp(`--${name}: (?:(#[0-9A-Fa-f]{6})|var\\(--t-([\\w-]+)\\))`).exec(doc);
+  assert.ok(m, `--${name} is set`);
+  return m[1] ?? themeHex(theme, m[2]);
+}
+
+/** Every build of an event concept treatment the colour tests read: ten palettes, every variant, both sizes, with and without partners. */
+function* colourBuilds(id) {
+  for (const palette of ACCENT_IDS) {
+    for (const c of [eventCase, noPartners]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) yield { palette, t: MASTER_ACCENTS[palette], v, size, html: build(c, id, size, { palette, variant: v }).html, where: `${id} ${palette} ${size} v${v} ${c.name}` };
+      }
+    }
+  }
+}
+
+test('event pass: white and the soft ink hold AA on the lit body, the rings behind them and the stub, in all ten palettes', () => {
+  let n = 0;
+  for (const { t, html, where } of colourBuilds('event-pass')) {
+    const soft = varHex(html, 'ep-soft', t);
+    for (const [o, hex] of gradientStops(html, 'ep-body', t)) {
+      aa(hex, '#FFFFFF', `${where} body stop ${o}`);
+      aa(hex, soft, `${where} secondary type on body stop ${o}`);
+    }
+    for (const ring of ['ep-ring', 'ep-ring-2']) aa(varHex(html, ring, t), '#FFFFFF', `${where} ${ring} behind white type`);
+    const spec = stubSpec(t);
+    aa(spec.ground, '#FFFFFF', `${where} white on the stub`);
+    aa(spec.ground, spec.label, `${where} stub labels`);
+    assert.equal(varHex(html, 'ep-label', t), spec.label.toUpperCase(), where);
+    for (const g of ['#FFFFFF', ...t.glowLight]) aa(g, varHex(html, 'ep-kick', t), `${where} kicker on the ground glow`);
+    n += 1;
+  }
+  assert.equal(n, 160);
+});
+
+test('big date: white type on the dark glow and face, and the tones and echoes on the light ground, hold AA in all ten palettes', () => {
+  let stops = 0;
+  for (const { t, html, where } of colourBuilds('big-date-dark')) {
+    for (const [o, hex] of gradientStops(html, 'bd-glow', t)) aa(hex, '#FFFFFF', `${where} glow stop ${o}`);
+    // The numerals' face is lit from its top; the month stands from half way down it.
+    for (const [o, hex] of gradientStops(html, 'bd-face', t).filter(([o]) => o >= 0.5)) {
+      aa(hex, '#FFFFFF', `${where} face stop ${o}`);
+      stops += 1;
+    }
+    const soft = varHex(html, 'bd-soft', t);
+    for (const g of [t.deep, themeHex(t, darkGlow(t).core)]) aa(g, soft, `${where} secondary type`);
+    aa(varHex(html, 'bd-echo', t), '#FFFFFF', `${where} echoes behind white type`);
+  }
+  for (const { t, html, where } of colourBuilds('big-date-light')) {
+    const tone = varHex(html, 'bd-tone', t);
+    const lead = varHex(html, 'bd-lead', t);
+    for (const g of ['#FFFFFF', ...t.glowLight]) {
+      aa(g, tone, `${where} title tone`);
+      aa(g, lead, `${where} title lead`);
+      aa(g, varHex(html, 'bd-label', t), `${where} labels`);
+    }
+    for (const ink of [t.deep, tone]) aa(varHex(html, 'bd-echo', t), ink, `${where} echoes behind type`);
+  }
+  assert.ok(stops > 300, `checked ${stops} face stops`);
+});
+
+test('big date: the numerals and their echoes stand below the logo\'s clear space, drawn from one source set off the page', () => {
+  // A text box spans the font's ascent, 0.36 em above the cap height, so the clear space test
+  // in the browser cannot judge the numerals by their text box; this holds their ink.
+  const CAP = 0.714;
+  for (const id of ['big-date-dark', 'big-date-light']) {
+    for (const c of [eventCase, noPartners, fullest]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) {
+          const where = `${id} ${c.name} v${v} ${size}`;
+          const main = mainOf(build(c, id, size, { variant: v }).html);
+          const [, y, fs] = /<text id="bd-day" class="bd-num" x="[\d.-]+" y="(\d+)" font-size="(\d+)"/.exec(main).map(Number);
+          assert.ok(y > 3000, `${where}: the source is set far below the page`);
+          const copies = [...main.matchAll(/<use href="#bd-day"[^>]* transform="translate\((\d+) (-\d+)\)"\/>/g)].map((m) => Number(m[2]));
+          assert.equal(copies.length, 3, `${where}: the face and two echoes`);
+          const [, top] = /<header class="top[^"]*" style="padding-top: (\d+)px">/.exec(main).map(Number);
+          const [, clear, h] = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*height:([\d.]+)px/.exec(main).map(Number);
+          const ink = y + Math.min(...copies) - CAP * fs;
+          assert.ok(ink >= top + h + clear, `${where}: the highest ink at ${ink} is under the clear space's foot ${top + h + clear}`);
+          assert.equal((main.match(/<text /g) ?? []).length, 1, `${where}: the day is one text`);
+        }
+      }
+    }
+  }
+});
+
+test('cover story: the masthead, the title tones and the date sticker hold AA in all ten palettes', () => {
+  for (const { t, html, where } of colourBuilds('cover-story')) {
+    const tone = varHex(html, 'cs-tone', t);
+    for (const g of ['#FFFFFF', ...t.glowLight]) aa(g, tone, `${where} masthead and title tone`);
+    aa('#FFFFFF', varHex(html, 'cs-lead', t), `${where} title lead`);
+    aa('#FFFFFF', varHex(html, 'cs-label', t), `${where} labels`);
+    const fill = varHex(html, 'cs-fill', t);
+    aa(fill, varHex(html, 'cs-ink', t), `${where} the sticker's type`);
+  }
+});
+
+test('cover story: the date burst stands clear of the masthead and its rules in every variant and size', () => {
+  for (const word of ['YOUNG PROFESSIONALS', 'WORKSHOP', 'WOMEN IN ENGINEERING', 'ANNUAL FLAGSHIP SUMMIT', 'IEEE']) {
+    for (const height of [1350, 1920]) {
+      for (const band of [0, PARTNER_BAND]) {
+        for (let v = 0; v < 4; v += 1) {
+          const L = coverLayout(height, band, v, word);
+          const where = `${word} ${height} band ${band} v${v}`;
+          if (L.mast.across) assert.ok(L.sticker.cy - L.sticker.r >= L.mast.rulesBottom + 12, `${where}: the burst's top ${L.sticker.cy - L.sticker.r} is under the rules' foot ${L.mast.rulesBottom}`);
+          else assert.ok(L.sticker.cx - L.sticker.r >= L.mast.rulesRight + 12, `${where}: the burst is right of the rotated masthead's rules`);
+          assert.ok(L.sticker.cx + L.sticker.r <= 1080 - 24, `${where}: the burst stays on the page`);
+        }
+      }
+    }
+  }
+});
+
+test('blueprint: white and the soft ink hold AA on the glow and the lines behind them, in all ten palettes', () => {
+  for (const { t, html, where } of colourBuilds('blueprint')) {
+    for (const [o, hex] of gradientStops(html, 'bp-glow', t)) aa(hex, '#FFFFFF', `${where} glow stop ${o}`);
+    const soft = varHex(html, 'bp-soft', t);
+    for (const g of [t.deep, themeHex(t, darkGlow(t).core)]) aa(g, soft, `${where} secondary type`);
+    aa(varHex(html, 'bp-line', t), '#FFFFFF', `${where} major grid and centre lines behind white type`);
+  }
+});
+
+test('blueprint: a vertical dimension label that is too long for the title keeps its first part', () => {
+  const label = (time, variant) => /<span class="bp-dim-label"[^>]*>([^<]*)<\/span>/.exec(build(eventCase, 'blueprint', 'post', { time, variant, palette: 'yp' }).html)[1];
+  assert.equal(label('2.00 pm to 5.00 pm', 1), '2.00 pm', 'the vertical label drops its end time');
+  assert.equal(label('2 pm', 1), '2 pm', 'a short label is kept whole');
+  assert.equal(label('2.00 pm to 5.00 pm', 0), '2.00 pm to 5.00 pm', 'the flat label is whole');
+  // With no time the line measures the title with no label in it.
+  assert.doesNotMatch(build(eventCase, 'blueprint', 'post', { time: '', variant: 1 }).html, /class="bp-dim-label"/);
 });
 
 // ------------------------------------------------------------------ the guards themselves

@@ -223,7 +223,9 @@ test('availableTreatments carries every note, and date-led treatments need a day
   }
   for (const p of [SECTION, MASTER]) {
     const s = loadSamples().find((x) => x.profile === p && x.template === 'event');
-    const dated = getProfile(p).treatments.flyer.event.filter((t) => t.needsDate).map((t) => t.id);
+    // The classic date-led treatment; the master's big date concept rows (big-date-dark and
+    // big-date-light) need a date too, and tests/concepts.test.mjs holds them.
+    const dated = getProfile(p).treatments.flyer.event.filter((t) => t.needsDate && !t.concept).map((t) => t.id);
     assert.equal(dated.length, 1, p);
     const files = [{ src: 'l.png', ground: 'light', confirmed: true }];
     const t = availableTreatments({ ...s.brief, date: 'Next Saturday' }, p, files).find((x) => x.id === dated[0]);

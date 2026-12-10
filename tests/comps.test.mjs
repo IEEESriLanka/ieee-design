@@ -9,7 +9,6 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { COMPS, CONCEPT_IDS, isPorted, seedVariant, fnv1a32 } from '../comps/flyer-concepts/index.js';
 import { compCtx, loadCopy, wrapComp } from '../scripts/comp-sheet.mjs';
-import { stubSpec } from '../comps/flyer-concepts/event-pass.js';
 import { alsoLine, backdropCore, contrast, darkGlow, featuredAward, initials, inkOn, leadTone, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
 import { haloInks } from '../comps/flyer-concepts/halo-portrait.js';
 import { quoteInks } from '../comps/flyer-concepts/quote.js';
@@ -141,32 +140,6 @@ test('the site build does not ship the comps', () => {
 test('the strict guard passes the real comps', () => {
   assert.ok([...everyComp()].length >= 16);
   for (const { theme, doc } of everyComp()) assert.deepEqual(printProblems(doc, theme), []);
-});
-
-test('event pass: the stub label colour holds AA on the stub ground, for every theme', () => {
-  for (const id of ['yp', 'wie', 'sight', 'lm', 'teal']) {
-    const spec = stubSpec(MASTER_ACCENTS[id]);
-    assert.ok(contrast(spec.ground, spec.label) >= 4.5, `${id}: label ${spec.label} on ${spec.ground} is ${contrast(spec.ground, spec.label).toFixed(2)}`);
-    assert.ok(contrast(spec.ground, '#FFFFFF') >= 4.5, `${id}: white on ${spec.ground}`);
-  }
-});
-
-test('big date renders with no date and with an odd date, without a gap or a stray word', () => {
-  const concept = COMPS.find((c) => c.id === 'big-date');
-  const ctx = compCtx(concept, { template: 'event', theme: 'wie', variant: 0 });
-  for (const date of [undefined, '', 'TBC']) {
-    for (const variant of [0, 1, 2, 3]) {
-      for (const ground of ['dark', 'light']) {
-        const copy = { ...ctx.copy };
-        if (date === undefined) delete copy.date;
-        else copy.date = date;
-        let out;
-        assert.doesNotThrow(() => { out = concept.render({ ...ctx, copy, variant, ground }); }, `date ${date}`);
-        assert.doesNotMatch(out, /undefined|NaN/, `date ${date} variant ${variant}`);
-        assert.doesNotMatch(out, /<p class="(bd-m|bd-y|label)"[^>]*>\s*<\/p>/, `blank line for date ${date}`);
-      }
-    }
-  }
 });
 
 const ALL_THEMES = ['yp', 'wie', 'sight', 'lm', 'teal'];
@@ -614,49 +587,6 @@ test('medal, photo wall and contact sheet render odd copy without a throw, a str
   }
 });
 
-/** The stops of a gradient in a comp document, as [offset, hex], or null when it has none. */
-function gradientStops(doc, id, theme) {
-  const m = new RegExp(`<(?:radial|linear)Gradient id="${id}"[^>]*>(.*?)</(?:radial|linear)Gradient>`, 's').exec(doc);
-  if (!m) return null;
-  return [...m[1].matchAll(/offset="([\d.]+)" style="stop-color: (?:var\(--t-([\w-]+)\)|(#[0-9A-Fa-f]{6}))"/g)]
-    .map(([, o, v, hex]) => [Number(o), hex ?? themeHex(theme, v)]);
-}
-
-test('white type holds AA on every light that big date (dark) and blueprint draw under it, in every theme', () => {
-  // The existing white-on-the-dark-glow test checks only darkGlow's own hex. These comps
-  // name glow shades themselves (glow-dark-0, border-dark, primary), and teal's brightest
-  // shades (#008E97 and #1F8B8F) hold white at only 3.95:1 and 4.08:1, so it missed them.
-  // Spotlight's beams, halo and pool are held in tests/concepts.test.mjs.
-  const lights = { 'big-date': ['bd-glow', 'bd-face'], blueprint: ['bp-glow'] };
-  let checked = 0;
-  for (const [id, gradients] of Object.entries(lights)) {
-    const concept = COMPS.find((c) => c.id === id);
-    for (const theme of ALL_THEMES) {
-      const t = MASTER_ACCENTS[theme];
-      for (const template of concept.templates) {
-        for (let variant = 0; variant < concept.variants; variant += 1) {
-          const doc = concept.render(compCtx(concept, { template, theme, variant, ground: 'dark' }));
-          for (const g of gradients) {
-            const stops = gradientStops(doc, g, t);
-            if (!stops) continue;
-            // The numerals' face is lit from its top, and the type stands from half way down it.
-            const held = g === 'bd-face' ? stops.filter(([o]) => o >= 0.5) : stops;
-            for (const [o, hex] of held) {
-              assert.ok(contrast(hex, '#FFFFFF') >= 4.5, `${id} ${theme} ${template} v${variant} ${g} stop ${o}: white on ${hex} is ${contrast(hex, '#FFFFFF').toFixed(2)}`);
-              checked += 1;
-            }
-          }
-          for (const [, soft] of doc.matchAll(/--(?:bd|bp)-soft: (#[0-9A-Fa-f]{6})/g)) {
-            aa(t.deep, soft, `${id} ${theme} secondary type on the deep`);
-            aa(themeHex(t, darkGlow(t).core), soft, `${id} ${theme} secondary type on the glow`);
-          }
-        }
-      }
-    }
-  }
-  assert.ok(checked > 200, `checked ${checked} stops`);
-});
-
 test('whiteStops and softInk: only a stop that fails white changes, and teal falls back to white type', () => {
   const stops = [[0, 'tint20'], [0.4, 'primary'], [0.7, 'glow-dark-0'], [1, 'deep']];
   for (const id of ['yp', 'wie', 'sight', 'lm']) {
@@ -676,19 +606,10 @@ test('sparkInk: the WIE blue is too faint on purple, so its sparkles take the gr
   assert.ok(contrast(wie.second, wie.deep) >= 3, `WIE second on the deep: ${contrast(wie.second, wie.deep).toFixed(2)}`);
 });
 
-test('blueprint: a vertical dimension label that is too long for the title keeps its first part', () => {
-  const concept = COMPS.find((c) => c.id === 'blueprint');
-  const ctx = compCtx(concept, { template: 'event', theme: 'yp', variant: 1 });
-  const label = (doc) => /<span class="bp-dim-label"[^>]*>([^<]*)<\/span>/.exec(doc)[1];
-  const render = (time, variant) => label(concept.render({ ...ctx, variant, copy: { ...ctx.copy, time } }));
-  assert.equal(render('2.00 pm to 5.00 pm', 1), '2.00 pm', 'the vertical label drops its end time');
-  assert.equal(render('2 pm', 1), '2 pm', 'a short label is kept whole');
-  assert.equal(render('2.00 pm to 5.00 pm', 0), '2.00 pm to 5.00 pm', 'the flat label is whole');
-});
-
-test('cover story, event pass, floating cards, photo wall and route: type holds AA on every glow and line behind it, in every theme', () => {
-  // Same cause as the test above: these comps name shades themselves. Teal's primary (3.33:1
-  // on white), tint20 (deep type 4.29:1), border-dark (white 4.08:1) and glow-dark-0 fail.
+test('floating cards, photo wall and route: type holds AA on every glow and line behind it, in every theme', () => {
+  // These comps name shades themselves. Teal's primary (3.33:1 on white), tint20 (deep type
+  // 4.29:1), border-dark (white 4.08:1) and glow-dark-0 fail. (Cover story, event pass and big
+  // date are in the engine now; tests/concepts.test.mjs holds their colours.)
   const render = (id, theme, variant) => {
     const concept = COMPS.find((c) => c.id === id);
     return concept.render(compCtx(concept, { template: concept.templates[0], theme, variant }));
@@ -696,22 +617,14 @@ test('cover story, event pass, floating cards, photo wall and route: type holds 
   const hexOf = (t, v) => (v.startsWith('#') ? v : themeHex(t, /var\(--t-([\w-]+)\)/.exec(v)[1]));
   // A comp that sets no variable uses the fixed shade it had before this fix, so the check
   // fails on the old shade rather than on a missing variable.
-  const OLD = { 'cs-tone': 'var(--t-primary)', 'cs-lead': 'var(--t-deep)', 'ep-soft': 'var(--t-on-dark)', 'ep-ring': 'var(--t-primary)', 'ep-ring-2': 'var(--t-border-dark)', 'fc-ring': 'var(--t-tint20)', 'rt-contour': 'var(--t-tint20)', 'pw-contour': 'var(--t-border-dark)' };
+  const OLD = { 'fc-ring': 'var(--t-tint20)', 'rt-contour': 'var(--t-tint20)', 'pw-contour': 'var(--t-border-dark)' };
   const cssVar = (doc, name) => new RegExp(`--${name}: (#[0-9A-Fa-f]{6}|var\\(--t-[\\w-]+\\))`).exec(doc)?.[1] ?? OLD[name];
   let checked = 0;
   for (const theme of ALL_THEMES) {
     const t = MASTER_ACCENTS[theme];
     for (let variant = 0; variant < 4; variant += 1) {
       const where = `${theme} v${variant}`;
-      let doc = render('cover-story', theme, variant);
-      const tone = hexOf(t, cssVar(doc, 'cs-tone'));
-      for (const g of ['#FFFFFF', ...t.glowLight]) aa(g, tone, `cover story ${where} masthead and title tone`);
-      aa('#FFFFFF', hexOf(t, cssVar(doc, 'cs-lead')), `cover story ${where} title lead`);
-      doc = render('event-pass', theme, variant);
-      for (const [, hex] of gradientStops(doc, 'ep-body', t).map((s) => [0, s[1]])) aa(hex, '#FFFFFF', `event pass ${where} body glow`);
-      for (const [, hex] of gradientStops(doc, 'ep-body', t).map((s) => [0, s[1]])) aa(hex, hexOf(t, cssVar(doc, 'ep-soft')), `event pass ${where} secondary type`);
-      for (const v of ['ep-ring', 'ep-ring-2']) aa(hexOf(t, cssVar(doc, v)), '#FFFFFF', `event pass ${where} ${v}`);
-      doc = render('floating-cards', theme, variant);
+      let doc = render('floating-cards', theme, variant);
       const ring = hexOf(t, cssVar(doc, 'fc-ring'));
       for (const ink of [cssVar(doc, 'fc-tone'), cssVar(doc, 'fc-lead')].map((v) => hexOf(t, v)).concat(t.deep)) aa(ring, ink, `floating cards ${where} ring behind type`);
       doc = render('route', theme, variant);
@@ -719,13 +632,6 @@ test('cover story, event pass, floating cards, photo wall and route: type holds 
       for (const ink of [cssVar(doc, 'rt-ink'), cssVar(doc, 'rt-lead')].filter(Boolean).map((v) => hexOf(t, v)).concat(t.deep)) aa(contour, ink, `route ${where} contours behind type`);
       doc = render('photo-wall', theme, variant);
       aa(hexOf(t, cssVar(doc, 'pw-contour')), '#FFFFFF', `photo wall ${where} rings behind type`);
-      // Big date on the light ground: the title tones on the page and the echoes behind the type.
-      const bigDate = COMPS.find((c) => c.id === 'big-date');
-      doc = bigDate.render(compCtx(bigDate, { template: 'event', theme, variant, ground: 'light' }));
-      const bdTone = hexOf(t, cssVar(doc, 'bd-tone') ?? 'var(--t-primary)');
-      for (const g of ['#FFFFFF', ...t.glowLight]) aa(g, bdTone, `big date light ${where} title tone`);
-      const bdEcho = hexOf(t, cssVar(doc, 'bd-echo') ?? 'var(--t-tint20)');
-      for (const ink of [t.deep, bdTone]) aa(bdEcho, ink, `big date light ${where} echoes behind type`);
       checked += 1;
     }
   }
