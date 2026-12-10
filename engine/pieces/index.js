@@ -284,6 +284,15 @@ export function availableTreatments(brief, profile, logoFiles = [], assets = {})
     if (t.needsPhoto && !assets?.photo) {
       return { ...base, ok: false, reason: 'this one needs the speaker\'s photo; add it under Your images' };
     }
+    if (t.needsCutout && assets?.photo?.cutout !== true) {
+      return { ...base, ok: false, reason: 'this one needs a cut-out photo (a transparent background); add one under Your images' };
+    }
+    if (t.needsPhotos && (Array.isArray(assets?.photos) ? assets.photos.length : 0) < t.needsPhotos) {
+      return { ...base, ok: false, reason: `this one needs at least ${t.needsPhotos} photos` };
+    }
+    if (t.needsQuote && !String(brief.quote ?? '').trim()) {
+      return { ...base, ok: false, reason: 'this one needs a short quote from the speaker' };
+    }
     return { ...base, ok: true };
   });
 }

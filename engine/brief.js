@@ -63,6 +63,9 @@ function checkSlot(v, name, errors) {
   }
 }
 
+/** The longest quote a person brief may carry. */
+export const QUOTE_MAX = 160;
+
 /**
  * Schema check only; brand rules live elsewhere.
  * @param {unknown} brief
@@ -83,6 +86,11 @@ export function validateBriefShape(brief) {
   }
   if (b.treatment !== undefined && typeof b.treatment !== 'string') errors.push('treatment must be a string');
   if (b.font !== undefined && typeof b.font !== 'string') errors.push('font must be a string');
+  if (b.variant !== undefined && !(Number.isInteger(b.variant) && b.variant >= 0)) errors.push('variant must be a whole number, 0 or more');
+  if (b.quote !== undefined) {
+    if (typeof b.quote !== 'string') errors.push('quote must be text');
+    else if (b.template === 'person' && b.quote.length > QUOTE_MAX) errors.push(`quote must be at most ${QUOTE_MAX} characters`);
+  }
   if (b.backgroundStyle !== undefined && !BACKGROUND_STYLES.includes(b.backgroundStyle)) {
     errors.push(`backgroundStyle must be one of ${BACKGROUND_STYLES.join(', ')}`);
   }

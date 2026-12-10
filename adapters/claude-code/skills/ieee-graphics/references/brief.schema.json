@@ -12,6 +12,8 @@
     "piece": { "enum": ["flyer", "poster", "certificate", "linkedin", "slide"] },
     "template": { "type": "string" },
     "treatment": { "type": "string" },
+    "variant": { "type": "integer", "minimum": 0, "description": "Concept treatments only: which variation to draw. Absent, the brief's title, template and palette pick one, always the same." },
+    "quote": { "type": "string", "maxLength": 160, "description": "Flyer person: a short quote from the speaker, drawn by the treatments that need one." },
     "palette": {
       "enum": ["blue", "teal", "purple", "green", "orange", "red", "yp", "wie", "sight", "lm"],
       "description": "IEEE Master Brand chapter, society or affinity group colour family (blue default, teal RAS/SPS, purple Photonics and the Education Society, green PES, orange Computer Society, red IAS/MTT-S, yp Young Professionals, wie Women in Engineering, sight SIGHT, lm Life Members)."

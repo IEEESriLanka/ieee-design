@@ -494,3 +494,30 @@ test('start-aligned unit logos and pill rows are marked for the page script', ()
   assert.match(light.out.html, /<ul class="chips" data-wrap-tight>/);
   for (const hook of ['img.logo[data-ink="start"]', '[data-wrap-tight]']) assert.ok(feature.out.html.includes(hook), hook);
 });
+
+test('concept needs (cut-out, photos, quote) gate a treatment until they are met', () => {
+  const c = cases.find((x) => x.profile === MASTER && x.brief.template === 'event' && x.assets.logo?.length);
+  const logos = [{ ...c.assets.logo[0] }];
+  const profile = structuredClone(getProfile(MASTER));
+  const metas = {
+    cut: { id: 'test-cut', ground: 'light', note: 't', concept: true, variants: 2, needsCutout: true },
+    photos: { id: 'test-photos', ground: 'light', note: 't', concept: true, variants: 2, needsPhotos: 3 },
+    quote: { id: 'test-quote', ground: 'light', note: 't', concept: true, variants: 2, needsQuote: true },
+  };
+  profile.treatments.flyer.event.push(...Object.values(metas));
+  const pick = (brief, assets, id) => availableTreatments(brief, profile, logos, assets).find((t) => t.id === id);
+  const brief = { ...c.brief };
+
+  assert.deepEqual([pick(brief, { photo: { src: 'p.png' } }, 'test-cut').ok, pick(brief, { photo: { src: 'p.png' } }, 'test-cut').reason],
+    [false, 'this one needs a cut-out photo (a transparent background); add one under Your images']);
+  assert.equal(pick(brief, {}, 'test-cut').ok, false);
+  assert.equal(pick(brief, { photo: { src: 'p.png', cutout: true } }, 'test-cut').ok, true);
+
+  const two = pick(brief, { photos: [{}, {}] }, 'test-photos');
+  assert.deepEqual([two.ok, two.reason], [false, 'this one needs at least 3 photos']);
+  assert.equal(pick(brief, { photos: [{}, {}, {}] }, 'test-photos').ok, true);
+
+  const noQuote = pick(brief, {}, 'test-quote');
+  assert.deepEqual([noQuote.ok, noQuote.reason], [false, 'this one needs a short quote from the speaker']);
+  assert.equal(pick({ ...brief, quote: 'Build things.' }, {}, 'test-quote').ok, true);
+});

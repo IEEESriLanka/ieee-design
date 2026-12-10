@@ -6,7 +6,10 @@
 /**
  * needsPhoto: the treatment draws the person's photo, so it is offered once one is added;
  * oneSpeaker: it is led by one speaker, so it is not offered for a slide that names two.
- * @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean, needsPhoto?: boolean, oneSpeaker?: boolean}} TreatmentMeta
+ * Concept treatments (concept: true) also carry variants (how many variations), idea (one line),
+ * and needs: needsCutout (a transparent-background photo), needsPhotos (the least number of
+ * recap photos), needsQuote (the brief's quote).
+ * @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean, needsPhoto?: boolean, oneSpeaker?: boolean, concept?: true, variants?: number, idea?: string, needsCutout?: boolean, needsPhotos?: number, needsQuote?: boolean}} TreatmentMeta
  */
 
 /** @type {Record<string, Record<string, TreatmentMeta[]>>} */

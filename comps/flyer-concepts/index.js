@@ -5,6 +5,7 @@
 // A concept module exports `concept`:
 //   { id, name, idea, templates, ground, needs, variants, css, render(ctx) }
 // where ctx is { template, copy, theme, variant, ground, logo } (see README.md).
+import { fnv1a32, seedVariant } from '../../engine/variant.js';
 import { concept as spotlight } from './spotlight.js';
 import { concept as eventPass } from './event-pass.js';
 import { concept as bigDate } from './big-date.js';
@@ -24,27 +25,4 @@ import { concept as contactSheet } from './contact-sheet.js';
 /** Every concept comp, in the spec's order. */
 export const CONCEPTS = [spotlight, eventPass, bigDate, coverStory, blueprint, route, floatingCards, photoCover, split, haloPortrait, quote, galleryWall, medal, photoWall, contactSheet];
 
-/**
- * FNV-1a, 32-bit, over the UTF-8 bytes of `text`.
- * @param {string} text
- * @returns {number} an unsigned 32-bit integer
- */
-export function fnv1a32(text) {
-  let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(text)) {
-    hash ^= byte;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash >>> 0;
-}
-
-/**
- * The variation a brief gets when it sets no `variant`: the same brief always lands on the
- * same one. Part 2 moves this into the engine.
- * @param {{title?: string, template?: string, palette?: string}} brief
- * @param {number} variants how many variations the concept has
- * @returns {number} an integer in [0, variants)
- */
-export function seedVariant({ title = '', template = '', palette = '' }, variants) {
-  return fnv1a32(`${title}|${template}|${palette}`) % variants;
-}
+export { fnv1a32, seedVariant };
