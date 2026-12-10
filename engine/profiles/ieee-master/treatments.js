@@ -19,8 +19,8 @@ export const treatments = {
       { id: 'feature', ground: 'light', note: 'Pale grey ground with a soft blue glow, a strong title and a deep IEEE Blue card for the details.' },
       { id: 'block', ground: 'dark', note: 'An IEEE Blue top half carries the title; a white card on pale grey below holds the details.' },
       { id: 'calendar', ground: 'light', needsDate: true, note: 'Led by the date: a large calendar tile in IEEE Blue beside the title. Good when the date is the news.' },
-      // Concepts (engine/pieces/flyer/concepts/), after the classic three; the note is the idea.
-      { id: 'spotlight', ground: 'dark', concept: true, variants: 4, idea: 'Light beams from above onto the title or the speaker.', note: 'Light beams from above onto the title or the speaker.' },
+      // Concepts (engine/pieces/flyer/concepts/), after the classic three; the note says what this template's render does.
+      { id: 'spotlight', ground: 'dark', concept: true, variants: 4, idea: 'Light beams from above onto the title, on a dark ground lit by the theme\'s glow.', note: 'Light beams from above onto the title, on a dark ground lit by the theme\'s glow.' },
     ],
     person: [
       { id: 'portrait', ground: 'light', note: 'Pale grey ground, the person large on a soft blue disc, the name strong in Dark Blue.' },

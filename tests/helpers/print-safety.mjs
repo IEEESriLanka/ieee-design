@@ -61,6 +61,8 @@ const STRICT_BANS = [
   ['transparent keyword', /transparent/i],
   ['blend', /blend/i],
   ['drop-shadow', /drop-shadow/i],
+  ['shadow', /shadow/i],
+  ['blur', /blur\s*\(/i],
 ];
 
 /**
@@ -110,6 +112,9 @@ export const BANNED_SNIPPETS = {
   'css filter': '<style>.a { filter: grayscale(1); }</style>',
   'backdrop filter': '<style>.a { backdrop-filter: blur(4px); }</style>',
   'drop-shadow': '<style>.a { filter: drop-shadow(0 0 2px #000); }</style>',
+  'box-shadow': '<style>.a { box-shadow: 0 2px 4px #000; }</style>',
+  'text-shadow': '<style>.a { text-shadow: 0 1px #000; }</style>',
+  'css blur': '<style>.a { filter: blur(2px); }</style>',
   'mask attribute': '<svg><g mask="url(#m)"/></svg>',
   'mask element': '<svg><mask id="m"></mask></svg>',
   'mask-image': '<style>.a { mask-image: linear-gradient(#000, #FFF); }</style>',

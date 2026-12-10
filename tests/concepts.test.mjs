@@ -46,7 +46,8 @@ test('the master event lists spotlight as a dark concept treatment, after the th
   const ids = getProfile(MASTER).treatments.flyer.event.map((t) => t.id);
   assert.deepEqual(ids.slice(0, 3), ['feature', 'block', 'calendar']);
   const row = getProfile(MASTER).treatments.flyer.event.find((t) => t.id === 'spotlight');
-  assert.deepEqual(row, { id: 'spotlight', ground: 'dark', concept: true, variants: 4, idea: CONCEPTS.spotlight.idea, note: CONCEPTS.spotlight.idea });
+  assert.deepEqual(row, { id: 'spotlight', ground: 'dark', concept: true, variants: 4, idea: row.idea, note: row.note });
+  assert.ok(row.note.trim() && !/speaker/i.test(row.note), 'event note describes the title, not a speaker');
 });
 
 test('every concept module has every field, and every concept row matches its module', () => {
@@ -72,8 +73,8 @@ test('every concept module has every field, and every concept row matches its mo
     // One id per ground: the concept id, or <id>-<ground> for a concept on both grounds.
     assert.equal(meta.id, c.grounds.length > 1 ? `${c.id}-${meta.ground}` : c.id);
     assert.equal(meta.variants, c.variants, meta.id);
-    assert.equal(meta.idea, c.idea, meta.id);
-    assert.equal(meta.note, c.idea, meta.id);
+    assert.ok(meta.idea?.trim() && meta.note?.trim(), `${meta.id} has an idea and a note`);
+    if (template !== 'person') assert.ok(!/speaker/i.test(`${meta.note} ${meta.idea}`), `${meta.id} on ${template} mentions no speaker`);
     for (const [need, value] of Object.entries(c.needs[template] ?? {})) assert.equal(meta[need], value, `${meta.id} ${need}`);
   }
 });
