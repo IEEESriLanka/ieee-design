@@ -1,0 +1,36 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "flyer",
+  "template": "event",
+  "size": "post",
+  "kicker": "Community project",
+  "title": "Clean Water Build Day",
+  "description": "Join volunteers to assemble and install simple water treatment units for a village school, guided by trained team leads.",
+  "highlights": [
+    "Tools and training provided",
+    "Volunteers of all skills",
+    "Lunch included"
+  ],
+  "date": "Sunday, 21 March 2027",
+  "time": "8.30 am to 3.00 pm",
+  "venue": "Sample Village School, Example District",
+  "cta": "Volunteer by 14 March",
+  "link": "example.org/water-build",
+  "qr": "../assets/sample-qr.png",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ],
+  "partners": [
+    "../assets/partner-a.png",
+    "../assets/partner-b.png"
+  ],
+  "palette": "sight"
+}

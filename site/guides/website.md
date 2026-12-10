@@ -43,12 +43,16 @@ The reference components in `web/components/` implement the modern IEEE visual s
 
 Load `web/tokens.css` and set `data-palette` on `<html>` in `ieee-master` to match your organising unit. Every light and dark surface, ink, muted text, link and button pair is verified to **WCAG AA (>= 4.5:1)**:
 
-- **`data-palette="blue"`** (default): Student Branches, ComSoc, YP and general units (`#00629B` / `#002855`).
+- **`data-palette="blue"`** (default): Student Branches, ComSoc and general units (`#00629B` / `#002855`).
 - **`data-palette="teal"`**: RAS, EMBS, SPS and Systems (`#009CA6` / `#007377`).
-- **`data-palette="purple"`**: Women in Engineering (WIE), Photonics and Education (`#981D97` / `#772583`).
-- **`data-palette="green"`**: PES, SIGHT and Sustainability (`#00843D` / `#006341`).
+- **`data-palette="purple"`**: Photonics and Education Society (`#981D97` / `#772583`; WIE now uses `wie`).
+- **`data-palette="green"`**: PES and Sustainability (`#00843D` / `#006341`).
 - **`data-palette="orange"`**: Computer Society, Circuits and Hardware (`#00629B` / `#FFA300`).
 - **`data-palette="red"`**: IAS, MTT-S and Industrial Applications (`#BA0C2F` / `#861F41`).
+- **`data-palette="yp"`**: Young Professionals (`#00629B` / `#002855`).
+- **`data-palette="wie"`**: Women in Engineering (`#772583` / `#4B1454`).
+- **`data-palette="sight"`**: SIGHT groups (`#00629B` / `#002855`).
+- **`data-palette="lm"`**: Life Members (`#007377` / `#00484B`).
 
 For Section sites, set `data-profile="ieee-sri-lanka-section"` instead. Toggle dark mode with `data-theme="dark"` (light is always the default until the visitor chooses dark).
 

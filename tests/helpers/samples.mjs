@@ -145,6 +145,8 @@ export function sampleCases(urlBase = '/', piece = 'flyer') {
   for (const s of loadSamples(piece)) {
     const assets = sampleAssets(s.file, s.brief, urlBase);
     const label = s.sample ?? s.template;
+    // A variant sample (e.g. award-lm) tags its derived cases so their test titles stay unique.
+    const tag = label === s.template ? '' : ` (${label})`;
     cases.push({ name: `${s.profile} ${label}`, profile: s.profile, brief: s.brief, assets });
     if (piece === 'flyer' && s.template === 'award') {
       const several = s.brief.awards.length > 1;
@@ -154,13 +156,13 @@ export function sampleCases(urlBase = '/', piece = 'flyer') {
       // One award gets the photo and citation branches too.
       const extra = several ? { photo: '../assets/person-cutout.png', citation: 'For two years of patient mentoring and a welcome for every new member.' } : {};
       const brief = { ...s.brief, awards, title: s.brief.title ?? 'Awards 2026', ...extra };
-      cases.push({ name: `${s.profile} award ${several ? 'single' : 'several'}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
+      cases.push({ name: `${s.profile} award ${several ? 'single' : 'several'}${tag}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }
     if (s.template === 'person') {
       const master = s.profile === 'ieee-master';
       const src = master ? '../assets/person-photo.png' : '../assets/person-on-gradient.png';
       const brief = { ...s.brief, photo: src, ...(master ? {} : { photoOnGradient: true }) };
-      cases.push({ name: `${s.profile} person ${master ? 'ordinary photo' : 'on gradient'}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
+      cases.push({ name: `${s.profile} person ${master ? 'ordinary photo' : 'on gradient'}${tag}`, profile: s.profile, brief, assets: sampleAssets(s.file, brief, urlBase) });
     }
     if (piece === 'linkedin' && s.template === 'award') {
       const { photo, ...bare } = s.brief;

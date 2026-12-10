@@ -28,12 +28,16 @@ Most units use the **IEEE master brand** with their own logo and Chapter or Affi
 
 In the **IEEE master brand** profile, pick your unit's official IEEE Expanded Palette family from the **Chapter / AG colour** menu (or set `palette` in front matter). Every colour pair is checked to WCAG AA contrast and written directly into both the 16:9 PDF and the `.pptx` theme XML:
 
-- **IEEE Blue (`blue`, default)**: Student Branches, ComSoc, YP and general IEEE units.
+- **IEEE Blue (`blue`, default)**: Student Branches, ComSoc and general IEEE units.
 - **IEEE Teal (`teal`)**: Robotics & Automation (RAS), EMBS, SPS and IEEE Corporate Alternate decks.
-- **IEEE Purple (`purple`)**: Women in Engineering (WIE), Photonics and Education chapters.
-- **IEEE Green (`green`)**: Power & Energy Society (PES), SIGHT and Sustainability initiatives.
+- **IEEE Purple (`purple`)**: Photonics and Education Society chapters (WIE now uses `wie`).
+- **IEEE Green (`green`)**: Power & Energy Society (PES) and Sustainability initiatives.
 - **Computer Society Orange (`orange`)**: IEEE Computer Society, Systems and AI chapters.
 - **IEEE Crimson (`red`)**: IAS, MTT-S and Industrial Applications chapters.
+- **IEEE Young Professionals (`yp`)**: Young Professionals affinity groups.
+- **IEEE Women in Engineering (`wie`)**: Women in Engineering affinity groups.
+- **IEEE SIGHT (`sight`)**: SIGHT groups.
+- **IEEE Life Members (`lm`)**: Life Members affinity groups.
 
 The **IEEE Sri Lanka Section** profile always uses official Section Navy, IEEE Blue and Gold.
 

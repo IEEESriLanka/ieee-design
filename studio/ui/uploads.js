@@ -8,6 +8,7 @@ import { isCutout, MAX_PARTNERS } from '../../engine/rules.js';
 import { MIN_PHOTOS, MAX_PHOTOS, MAX_LOGOS, usable as ok } from '../slots-model.js';
 import { NO_PARTNER_PIECES } from '../template-facts.js';
 import { esc, capitalise } from './html.js';
+import { UNIT_THEME_IDS, MASTER_ACCENTS } from '../../engine/profiles/ieee-master/accents.js';
 
 const UPLOAD_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 16V5M7 9.5l5-5 5 5M5 19.5h14"/></svg>';
 const LOCK_ICON = '<svg class="lock" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/></svg>';
@@ -125,6 +126,15 @@ function logoEntry(v, { key, label, entry: e, named, extra }, i) {
   </div>`;
 }
 
+const MASTER_LOGO_HINT = 'The kit bundles no IEEE marks. Add your unit\'s logo for light grounds, and a reversed (white) one to use the dark treatments. PNG or SVG. Official files are on the IEEE Brand Experience portal, brand-experience.ieee.org.';
+
+/** The master logo hint as HTML; a unit theme adds a link to that group's own download page. */
+export function logoHintText(paletteId) {
+  if (!UNIT_THEME_IDS.includes(paletteId)) return MASTER_LOGO_HINT;
+  const a = MASTER_ACCENTS[paletteId];
+  return `${MASTER_LOGO_HINT} Official ${esc(a.name)} logo files: <a href="${esc(a.logoPage)}" target="_blank" rel="noopener">the download page</a>.`;
+}
+
 function logoSlot(v) {
   if (!v.master) {
     return `<section class="slot" aria-labelledby="slot-logo">
@@ -137,7 +147,7 @@ function logoSlot(v) {
   const missingDark = filled.length && !filled.some((l) => l.entry.ground === 'dark');
   return `<section class="slot" aria-labelledby="slot-logo">
     <h3 class="slot-title" id="slot-logo">Your unit's logo</h3>
-    ${hint('The kit bundles no IEEE marks. Add your unit\'s logo for light grounds, and a reversed (white) one to use the dark treatments. PNG or SVG. Official files are on the IEEE Brand Experience portal, brand-experience.ieee.org.')}
+    ${hint(logoHintText(v.brief?.palette))}
     ${v.logos.map((l, i) => logoEntry(v, l, i)).join('')}
     ${canAdd ? `<button type="button" class="link-btn" data-add-logo data-key="add-logo">${missingDark ? 'Add a reversed logo for dark grounds' : 'Add another logo'}</button>` : ''}
   </section>`;

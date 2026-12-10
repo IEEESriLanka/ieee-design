@@ -13,8 +13,8 @@
     "template": { "type": "string" },
     "treatment": { "type": "string" },
     "palette": {
-      "enum": ["blue", "teal", "purple", "green", "orange", "red"],
-      "description": "IEEE Master Brand chapter or affinity group colour family (blue default, teal RAS/SPS, purple WIE, green PES/SIGHT, orange Computer Society, red IAS/MTT-S)."
+      "enum": ["blue", "teal", "purple", "green", "orange", "red", "yp", "wie", "sight", "lm"],
+      "description": "IEEE Master Brand chapter, society or affinity group colour family (blue default, teal RAS/SPS, purple Photonics and the Education Society, green PES, orange Computer Society, red IAS/MTT-S, yp Young Professionals, wie Women in Engineering, sight SIGHT, lm Life Members)."
     },
     "size": { "enum": ["post", "story"], "description": "Flyer only." },
     "font": { "type": "string" },

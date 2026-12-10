@@ -62,3 +62,26 @@ test('document studio facts stay in step with document.schema.json and document 
     assert.deepEqual(DOCUMENT_FIELDS[type].required, DOCUMENT_REQUIRED[type], `${type} required`);
   }
 });
+
+test('the colour picker groups the unit themes apart and names the field Unit colours', async () => {
+  const { paletteSelectHtml } = await import('../studio/ui/brief-form.js');
+  const html = paletteSelectHtml('ieee-master', 'wie');
+  assert.match(html, /<optgroup label="Affinity groups and programmes">/);
+  assert.match(html, /<optgroup label="Chapters and societies">/);
+  const affinity = html.split('<optgroup label="Affinity groups and programmes">')[1];
+  assert.equal(affinity.match(/<option /g).length, 4);
+  assert.match(affinity, /<option value="wie" selected>/);
+  assert.match(html, />Unit colours</);
+  assert.equal(paletteSelectHtml('ieee-sri-lanka-section', 'wie'), '');
+});
+
+test('the master logo hint points a unit theme at its own download page and leaves the rest alone', async () => {
+  const { logoHintText } = await import('../studio/ui/uploads.js');
+  const plain = logoHintText(undefined);
+  assert.match(plain, /^The kit bundles no IEEE marks\./);
+  assert.equal(logoHintText('teal'), plain);
+  const yp = logoHintText('yp');
+  assert.ok(yp.startsWith(plain));
+  assert.ok(yp.includes('https://brand-experience.ieee.org/download/ieee-young-professionals-logos/'));
+  assert.match(yp, /target="_blank" rel="noopener"/);
+});

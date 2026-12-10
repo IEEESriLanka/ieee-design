@@ -36,7 +36,7 @@ const alignAttr = (a) => (a === 'center' ? 'ctr' : a === 'right' ? 'r' : 'l');
 const anchorAttr = (v) => (v === 'middle' ? 'ctr' : v === 'bottom' ? 'b' : 't');
 
 /** Builds ppt/theme/theme1.xml using the profile's (and Chapter/AG palette's) IEEE colour scheme and Calibri typeface. */
-function buildThemeXml(profile, palette) {
+export function buildThemeXml(profile, palette) {
   const isSection = profile?.id === 'ieee-sri-lanka-section';
   const a = isSection ? null : resolveMasterAccent(palette);
   const dk1 = isSection ? '0B1220' : hex6(a.deep);

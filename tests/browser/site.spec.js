@@ -5,6 +5,7 @@ import { briefFromFragment, briefToFragment, validateBriefShape } from '../../en
 import { documentFromFragment, documentToFragment, validateDocumentShape } from '../../engine/document.js';
 import { deckFromFragment, deckToFragment, validateDeckShape } from '../../engine/deck.js';
 import { getProfile } from '../../engine/profiles/index.js';
+import { UNIT_THEME_IDS } from '../../engine/profiles/ieee-master/accents.js';
 import { loadCatalog, loadDocumentCatalog, loadDeckCatalog, hasGolden, ROOT } from '../../scripts/catalog.mjs';
 import { isApproved, readApprovals } from '../../scripts/approvals.mjs';
 import { startPreview } from '../../render/server.mjs';
@@ -278,7 +279,9 @@ test('the gallery shows every approved treatment, and each link opens the studio
         ? 'event-panel'
         : brief.template === 'event' && brief.background !== undefined
           ? 'event-scene'
-          : brief.template;
+          : UNIT_THEME_IDS.includes(brief.palette)
+            ? `${brief.template}-${brief.palette}`
+            : brief.template;
       seen.add(`${brief.piece}/${brief.profile}/${briefTemplate}/${brief.treatment}`);
       if (!firstGraphic) firstGraphic = { href: t.href, brief };
     }

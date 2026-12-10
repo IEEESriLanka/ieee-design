@@ -1,0 +1,32 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "flyer",
+  "template": "award",
+  "size": "post",
+  "kicker": "Honouring service",
+  "title": "Life Members Service Recognition",
+  "awards": [
+    {
+      "award": "Distinguished Service Award",
+      "recipient": "Dr. Casey Sample"
+    },
+    {
+      "award": "Lifetime Mentorship Citation",
+      "recipient": "Prof. Morgan Example"
+    }
+  ],
+  "awardingBody": "IEEE Sample Life Members Affinity Group",
+  "year": "2026",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ],
+  "palette": "lm"
+}

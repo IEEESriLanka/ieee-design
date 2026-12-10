@@ -584,7 +584,7 @@ html, body { background: #F1F2F2; }
 .logo-placeholder.on-dark { border-color: #CCE0EB; color: #FFFFFF; }
 
 .kicker { display: flex; align-items: center; gap: 18px; font-weight: 700; font-size: 24px; letter-spacing: .2em; text-transform: uppercase; color: #00629B; }
-.kicker::before { content: ""; display: block; width: 44px; height: 6px; background: currentColor; flex: none; }
+.kicker::before { content: ""; display: block; width: 44px; height: 6px; background: var(--t-mark, currentColor); flex: none; }
 .title { font-weight: 800; letter-spacing: -.035em; line-height: .98; text-wrap: balance; }
 .title .accent { color: var(--accent-ink, #00629B); }
 .sub { font-size: 32px; line-height: 1.42; font-weight: 400; text-wrap: pretty; }
@@ -598,7 +598,7 @@ html, body { background: #F1F2F2; }
 .qr img { width: 188px; height: 188px; image-rendering: pixelated; }
 .ticks { list-style: none; display: flex; flex-wrap: wrap; gap: 14px; }
 .ticks li { display: flex; align-items: center; gap: 14px; font-size: 26px; font-weight: 600; background: #FFFFFF; color: #002855; border: 2px solid #D6D7D7; border-radius: 999px; padding: 12px 26px 12px 20px; }
-.ticks li::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 3px; background: #00629B; flex: none; }
+.ticks li::before { content: ""; display: block; width: 12px; height: 12px; border-radius: 3px; background: var(--t-mark2, var(--t-mark, #00629B)); flex: none; }
 
 /* ---------- grounds */
 .m-light { background: #F1F2F2; }
@@ -771,9 +771,9 @@ html, body { background: #F1F2F2; }
 .m-hero .stack { align-items: center; text-align: center; }
 .m-hero .gold { display: flex; align-items: center; gap: 22px; font-weight: 700; font-size: 26px; letter-spacing: .32em; text-transform: uppercase; color: #CCE0EB; }
 .m-hero .gold span { padding-left: .32em; }
-.m-hero .gold i { display: block; width: 80px; height: 4px; background: #FFC72C; }
+.m-hero .gold i { display: block; width: 80px; height: 4px; background: var(--t-mark, #FFC72C); }
 .m-hero .award-photo { margin-top: 44px; }
-.m-hero .award-photo .ring { background: radial-gradient(closest-side, #00629B 0%, #004478); box-shadow: 0 0 0 6px #FFC72C; }
+.m-hero .award-photo .ring { background: radial-gradient(closest-side, #00629B 0%, #004478); box-shadow: 0 0 0 6px var(--t-mark, #FFC72C); }
 .m-hero .recipient-name { margin-top: 44px; font-weight: 700; font-size: 60px; line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
 .m-hero .lead { margin-top: 18px; color: #CCE0EB; }
 .m-hero .award-name { margin-top: 30px; font-size: 118px; }
@@ -812,7 +812,7 @@ html, body { background: #F1F2F2; }
 .t-blue { color: #00629B; }
 .cards { margin-top: 52px; display: flex; flex-direction: column; gap: 22px; }
 .roll-card { position: relative; overflow: hidden; display: flex; align-items: center; gap: 28px; background: #FFFFFF; border: 2px solid #D6D7D7; border-radius: 24px; padding: 38px 34px 38px 38px; }
-.roll-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: #00629B; }
+.roll-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 10px; background: var(--t-mark, #00629B); }
 .m-roll .stack > .kicker { margin-bottom: 26px; }
 .roll-card .tile { width: 72px; height: 72px; border-radius: 18px; background: #E6EFF5; color: #00629B; display: flex; align-items: center; justify-content: center; flex: none; }
 .roll-card .tile .icon { width: 40px; height: 40px; }
@@ -820,7 +820,7 @@ html, body { background: #F1F2F2; }
 .roll-card .li-recipient { color: #00629B; }
 .m-roll .stack > .body { margin-top: 40px; color: #00629B; }
 .roll-single { overflow: hidden; background: #FFFFFF; border: 2px solid #D6D7D7; border-radius: 32px; padding: 64px 56px 56px; display: flex; flex-direction: column; gap: 18px; }
-.roll-single::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: #00629B; }
+.roll-single::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 12px; background: var(--t-mark, #00629B); }
 .roll-single:has(.award-photo) .tile { display: none; }
 .roll-single .tile { width: 84px; height: 84px; border-radius: 22px; background: #E6EFF5; color: #00629B; display: flex; align-items: center; justify-content: center; }
 .roll-single .tile .icon { width: 46px; height: 46px; }

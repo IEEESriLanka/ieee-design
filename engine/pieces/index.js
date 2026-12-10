@@ -3,7 +3,7 @@
 // tests and in the browser alike.
 
 import { getProfile } from '../profiles/index.js';
-import { applyMasterPaletteCss } from '../profiles/ieee-master/accents.js';
+import { applyMasterPaletteCss, themeCssVars } from '../profiles/ieee-master/accents.js';
 import { fontsCss, fontStack, FALLBACK_FONTS } from '../fonts.js';
 import { treatmentAvailable } from '../slots.js';
 import { pieceSpec, pieceSize, sizeIds, nudgeSpec } from './registry.js';
@@ -241,7 +241,7 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
 <title>${esc(`${piece} ${brief.template} ${meta.id}`)}</title>
 <style>
 ${fontsCss(`${root}engine/fonts/`, [...profile.fonts.allowed, ...FALLBACK_FONTS])}
-:root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)};${accent ? ` --accent-ink: ${accent.color};` : ''} }
+:root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)};${profile.id === 'ieee-master' ? ` ${themeCssVars(brief.palette)}` : ''}${accent ? ` --accent-ink: ${accent.color};` : ''} }
 ${STYLES[piece].shared}
 ${profileCss}
 </style></head>
