@@ -511,9 +511,32 @@ test('big date: the numerals and their echoes stand below the logo\'s clear spac
           assert.equal(copies.length, 3, `${where}: the face and two echoes`);
           const [, top] = /<header class="top[^"]*" style="padding-top: (\d+)px">/.exec(main).map(Number);
           const [, clear, h] = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*height:([\d.]+)px/.exec(main).map(Number);
-          const ink = y + Math.min(...copies) - CAP * fs;
+          const ink = y + Math.min(...copies) - (CAP + 0.015) * fs - 1.25;
           assert.ok(ink >= top + h + clear, `${where}: the highest ink at ${ink} is under the clear space's foot ${top + h + clear}`);
           assert.equal((main.match(/<text /g) ?? []).length, 1, `${where}: the day is one text`);
+        }
+      }
+    }
+  }
+});
+
+test('big date: round digits clear the logo, and any day text stays on the page', () => {
+  const CAP = 0.714;
+  for (const id of ['big-date-dark', 'big-date-light']) {
+    for (const [date, wide] of [['Friday, 8 January 2027', 0], ['Saturday, 9 January 2027', 0], ['Monday, 20 January 2027', 0], ['Saturday, 30 January 2027', 0], ['Friday, 1 January 2027', 0], ['Sunday, 31 January 2027', 0], ['Registration', 1]]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) {
+          const where = `${id} "${date}" v${v} ${size}`;
+          const main = mainOf(build(eventCase, id, size, { variant: v, date }).html);
+          const [, x, y, fs] = /<text id="bd-day" class="bd-num" x="(-?[\d.]+)" y="(\d+)" font-size="(\d+)"/.exec(main).map(Number);
+          const copies = [...main.matchAll(/<use href="#bd-day"[^>]* transform="translate\((-?\d+) (-\d+)\)"\/>/g)].map((m) => Number(m[2]));
+          const [, top] = /<header class="top[^"]*" style="padding-top: (\d+)px">/.exec(main).map(Number);
+          const [, clear, h] = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*height:([\d.]+)px/.exec(main).map(Number);
+          const ink = y + Math.min(...copies) - (CAP + 0.015) * fs - 1.25;
+          assert.ok(ink >= top + h + clear, `${where}: ink at ${ink} is inside the clear space's foot ${top + h + clear}`);
+          const chars = [...(wide ? date : date.split(' ')[1])];
+          const width = (chars.reduce((s, ch) => s + (/\d/.test(ch) ? 0.586 : 0.72), 0) + (chars.length - 1) * -0.03) * fs;
+          assert.ok(x >= 0 && x + width <= 1080, `${where}: numerals span ${x}..${x + width}`);
         }
       }
     }

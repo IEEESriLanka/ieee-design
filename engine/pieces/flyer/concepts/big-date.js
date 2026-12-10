@@ -92,9 +92,12 @@ function render(cctx) {
 
   // The numerals: size, top, baseline and the x they start at.
   const em = day ? numWidth(day, 1) : 0;
-  const fs = day ? Math.max(160, Math.floor(Math.min(stacked ? 700 : 560, (stacked ? TEXT_W * 0.92 : TEXT_W - 300) / em, budget / (CAP + 0.06)))) : 0;
+  // The width cap comes last, so the floor never pushes a long word off the page.
+  const widthCap = (stacked ? TEXT_W * 0.92 : TEXT_W - 300) / (em || 1);
+  const fs = day ? Math.floor(Math.min(widthCap, Math.max(160, Math.min(stacked ? 700 : 560, budget / (CAP + 0.06))))) : 0;
   const echoDx = Math.round(fs * 0.03);
-  const top = zone + 2 * echoDx + 4 + air;
+  // Round digits overshoot the cap height (about 0.02 em with the echo's stroke), so the margin allows for it.
+  const top = zone + 2 * echoDx + 4 + Math.ceil(0.02 * fs + 1.25) + air;
   const base = Math.round(top + CAP * fs);
   const width = day ? numWidth(day, fs) : 0;
   const rowW = stacked ? width : Math.min(TEXT_W, width + 36 + Math.max(260, TEXT_W - width - 36));
@@ -123,7 +126,7 @@ function render(cctx) {
 
   // The month: stacked across the numerals' foot, or a column beside them with the weekday,
   // the year, the bar and the time.
-  const heroTop = top - 2 * echoDx - 4;
+  const heroTop = top - 2 * echoDx - 4 - Math.ceil(0.02 * fs + 1.25);
   const monthWord = d.month || '';
   let monthHtml = '';
   let heroBottom;
