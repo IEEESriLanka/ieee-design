@@ -9,7 +9,7 @@
 //
 // Variation axes (4 variants): the masthead across the top (0, 1) or up the left edge
 // (2, 3); the cover photo full bleed (even) or framed with a mat and a fine rule (odd).
-import { contrast, esc, fitLines, inkOn, leadTone, parseDate, r2 } from './parts.js';
+import { contrast, esc, fitLines, inkOn, leadTone, parseDate, r2 } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

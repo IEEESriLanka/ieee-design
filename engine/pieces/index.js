@@ -28,6 +28,9 @@ import * as linkedinPerson from './linkedin/person.js';
 import * as linkedinAward from './linkedin/award.js';
 import * as announcement from './linkedin/announcement.js';
 import * as talk from './slide/talk.js';
+import { conceptForTreatment } from './flyer/concepts/index.js';
+import { buildConcept, conceptStyles } from './flyer/concepts/runtime.js';
+import { variantFor } from '../variant.js';
 
 /** Builders by piece, template, then profile id and treatment id. */
 const BUILDERS = {
@@ -223,7 +226,13 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
 
   const warnings = [];
   const ctx = { brief, treatment: meta.id, size: sizeId, width, height, profile, assets, base: root, ground: meta.ground, medium: spec.medium, warnings };
-  const build = byTemplate[brief.template]?.builders[profile.id]?.[meta.id];
+  // A concept treatment (meta.concept) is drawn by its concept module through the concept
+  // runtime, with the variation variantFor picks; every other treatment by its template's builder.
+  const concept = meta.concept ? conceptForTreatment(meta.id) : null;
+  if (meta.concept && !concept?.templates.includes(brief.template)) throw new Error(`no concept draws ${profile.id} ${piece} ${brief.template} ${meta.id}`);
+  const build = concept
+    ? (c) => buildConcept({ ...c, variant: variantFor(brief, meta) }, concept)
+    : byTemplate[brief.template]?.builders[profile.id]?.[meta.id];
   if (!build) throw new Error(`no builder for ${profile.id} ${piece} ${brief.template} ${meta.id}`);
   const body = build(ctx);
 
@@ -235,6 +244,8 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
   const profileCss = profile.id === 'ieee-master'
     ? applyMasterPaletteCss(STYLES[piece][profile.id], brief.palette)
     : STYLES[piece][profile.id];
+  // A concept's base and its own CSS follow the profile's, for a concept treatment only.
+  const conceptCss = concept ? `\n${applyMasterPaletteCss(conceptStyles(concept), brief.palette)}` : '';
 
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
@@ -243,9 +254,9 @@ export function buildPiece({ brief, treatment, size, profile: p, assets = {}, ba
 ${fontsCss(`${root}engine/fonts/`, [...profile.fonts.allowed, ...FALLBACK_FONTS])}
 :root { --w: ${width}px; --h: ${height}px; --font: ${fontStack(font)};${profile.id === 'ieee-master' ? ` ${themeCssVars(brief.palette)}` : ''}${accent ? ` --accent-ink: ${accent.color};` : ''} }
 ${STYLES[piece].shared}
-${profileCss}
+${profileCss}${conceptCss}
 </style></head>
-<body data-ready="0" class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}"${Object.keys(sizeSteps).length ? ` data-nudge-size="${esc(JSON.stringify(sizeSteps))}"` : ''}>
+<body data-ready="0" class="t-${esc(brief.template)} v-${esc(meta.id)} s-${sizeId} f-${esc(font)}${concept ? ` c-${esc(concept.id)}` : ''}"${Object.keys(sizeSteps).length ? ` data-nudge-size="${esc(JSON.stringify(sizeSteps))}"` : ''}>
 ${body}
 ${fitScript(spec.fit)}
 </body></html>`;
@@ -257,7 +268,9 @@ ${fitScript(spec.fit)}
  * Master pieces need the unit's logo (download stays blocked without one) and a logo for the
  * treatment's ground; the Section has every variation in its pack. Date-led treatments need
  * a date with a day and a month; photo-led ones (the slide cover's speaker) need the photo,
- * and one led by one speaker is not offered for a slide that names two.
+ * and one led by one speaker is not offered for a slide that names two. A concept treatment
+ * draws no speaker lineup, so it is not offered for a brief that has one (it still builds,
+ * without the speakers), and is offered once its needs (a cut-out, photos, a quote) are met.
  * @param {object} brief
  * @param {object|string} profile
  * @param {LogoFile[]} [logoFiles]
@@ -277,6 +290,9 @@ export function availableTreatments(brief, profile, logoFiles = [], assets = {})
     }
     if (t.needsDate && !parseDate(brief.date)) {
       return { ...base, ok: false, reason: 'this one needs a date with a day and a month, such as 13 March' };
+    }
+    if (t.concept && Array.isArray(brief.speakers) && brief.speakers.length) {
+      return { ...base, ok: false, reason: 'this one does not show a speaker lineup; remove the speakers or pick a classic treatment' };
     }
     if (t.oneSpeaker && Array.isArray(brief.speakers) && brief.speakers.length > 1) {
       return { ...base, ok: false, reason: 'this one is led by one speaker and their photo; the slide names two, so use another treatment' };

@@ -11,7 +11,7 @@
 // Variation axes (4 variants): the edge rising to the right (even) or falling (odd); the
 // split at 40 per cent of the height (0, 1), which gives the facts room, or at 55 per cent
 // (2, 3), which gives the title room.
-import { contrast, darkGlow, esc, fitLines, inkOn, parseDate, r2, sparkle } from './parts.js';
+import { contrast, darkGlow, esc, fitLines, inkOn, parseDate, r2, sparkle } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

@@ -16,7 +16,7 @@
 //
 // Variation axes (4 variants): the stub on the bottom (even) or the right (odd); round
 // notches (0, 1) or square notches (2, 3) where the perforation meets the edge.
-import { contrast, esc, fitLines, parseDate, r2, softInk, sparkle, whiteStops } from './parts.js';
+import { contrast, esc, fitLines, parseDate, r2, softInk, sparkle, whiteStops } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

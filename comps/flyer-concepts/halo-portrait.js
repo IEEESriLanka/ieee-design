@@ -11,7 +11,7 @@
 //
 // Variation axes (4 variants): the arc comes from the upper left (even) or the upper right
 // (odd); the halo is tight round the head (0, 1) or wide (2, 3).
-import { alsoLine, darkGlow, esc, featuredAward, fitLines, initials, inkOn, parseDate, r2, sparkInk, sparkle, str } from './parts.js';
+import { alsoLine, darkGlow, esc, featuredAward, fitLines, initials, inkOn, parseDate, r2, sparkInk, sparkle, str } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

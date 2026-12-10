@@ -2,8 +2,25 @@
 
 Comps of the flyer concepts in the spec's starting set
 (`docs/superpowers/specs/2026-12-08-ou-themes-concepts-checker-design.md`, section 6). The Section
-Editor reviews them on a comp sheet and marks each one keep, change or drop (section 6.4). Only
-kept concepts are built into the engine, in Part 2. Nothing here is part of the kit yet.
+Editor reviewed them on a comp sheet and kept all 15 (`decisions.md`). Part 2 moves them into
+the engine one by one (`docs/superpowers/plans/2026-12-10-flyer-concepts-in-the-engine.md`):
+a ported concept leaves this folder for `engine/pieces/flyer/concepts/` and becomes a master
+flyer treatment. Nothing left here is part of the kit.
+
+## Which path each concept takes
+
+The comp sheet draws every kept concept, by one of two paths while the move is under way:
+
+| Concept | Path |
+|---|---|
+| Spotlight (event) | engine: `engine/pieces/flyer/concepts/spotlight.js`, built by `buildPiece` |
+| Event pass, Big date, Cover story, Blueprint, Route, Floating cards, Photo cover, Split, Halo portrait, Quote, Gallery wall, Medal, Photo wall, Contact sheet | comp: `<id>.js` here, on `starter.css` |
+
+An engine concept is built from a brief the sheet makes from `copy.json` (the theme is the
+brief's `palette`, the copy's images are the brief's image slots), at post and story size, and
+is tested in `tests/concepts.test.mjs`. A comp is drawn by its own module at post size and is
+tested in `tests/comps.test.mjs`. Spotlight's person render has not been ported yet (it comes
+with the person concepts); its comp is in git at 7446c7a.
 
 ## Not shipped
 
@@ -14,9 +31,9 @@ keeps it that way.
 
 ## Files
 
-- `index.js`: `CONCEPTS`, every concept in the spec's order, and `seedVariant`, the FNV-1a
-  32-bit hash of `title|template|palette` modulo the concept's variant count (Part 2 moves
-  it into the engine).
+- `index.js`: `CONCEPT_IDS`, every kept concept id in the spec's order; `COMPS`, the comp
+  modules not yet ported; `isPorted(id)`; and `seedVariant` and `fnv1a32`, now from
+  `engine/variant.js`.
 - `starter.css`: the base every comp builds on. The `.flyer` box at `--w` x `--h`, 72 px side
   margins, a 56 px bottom safe area, the logo slot (`.logo`, 96 px high, width auto, half a
   logo height clear) and the type scale.
@@ -25,10 +42,10 @@ keeps it that way.
   are paths under `samples/assets/`. Award copy names the honour and never a prize. Person
   copy carries a short `quote`; award copy carries the featured recipient's `photo`; recap
   copy carries six photos.
-- `parts.js`: small helpers the comps share.
-- `<id>.js`: one concept each.
+- `<id>.js`: one comp each, for the concepts not yet ported. The helpers they share
+  (`parts.js`) moved to `engine/pieces/flyer/concepts/parts.js`.
 
-## A concept
+## A comp
 
 ```js
 export const concept = {
@@ -48,8 +65,11 @@ Colours come from the theme's custom properties (`--t-primary`, `--t-deep`, `--t
 `#FFFFFF`, `#000000`, `#75787B`, `#F1F2F2` and `#D6D7D7`. Print safety is absolute: no
 `rgba()`, no opacity below 1, no blur, filter, backdrop filter, mask, blend mode, box shadow or
 text shadow. Depth comes from opaque gradients that end exactly on the ground colour, solid
-offset blocks, fine rings and opaque sparkles. `tests/comps.test.mjs` checks every concept,
-template, unit theme and variant.
+offset blocks, fine rings and opaque sparkles. `tests/comps.test.mjs` checks every comp,
+template, unit theme and variant, with the strict guards in `tests/helpers/print-safety.mjs`.
+
+A ported concept follows the engine's contract instead: see the header of
+`engine/pieces/flyer/concepts/runtime.js`.
 
 ## The sheet
 
@@ -57,20 +77,23 @@ template, unit theme and variant.
 node scripts/comp-sheet.mjs                       # every concept, themes yp,wie,sight,lm
 node scripts/comp-sheet.mjs --concept spotlight   # one concept
 node scripts/comp-sheet.mjs --themes yp,teal --variant 2 --template person
+node scripts/comp-sheet.mjs --concept spotlight --sizes story   # an engine concept, story only
 ```
 
-It writes `output/comp-sheet/<concept>-<theme>[-<template>][-v<n>].png`, the comp documents
-under `output/comp-sheet/html/`, and `output/comp-sheet/index.html`: one row per concept, one
-column per theme. Without `--template` the themes take the concept's templates in turn; without
-`--variant` each comp uses its seed. Each comp is checked in the page: no text outside the
-flyer, none within 48 px of the bottom, none in the logo's clear space, every image loaded,
-Open Sans in use. A failing comp is still shown, with a red label, and the script exits 1.
+It writes `output/comp-sheet/<concept>-<theme>[-<template>][-light][-story][-v<n>].png`, the
+documents under `output/comp-sheet/html/`, and `output/comp-sheet/index.html`: one section per
+concept, one row per ground and size, one column per theme. Without `--template` the themes take
+the concept's templates in turn; without `--variant` each uses its seed. `--sizes` (default
+`post,story`) applies to engine concepts; comps are post size only. Each is checked in the page,
+after the engine's page script for an engine concept: no text outside the flyer, none within
+48 px of the bottom, none in the logo's clear space, every image loaded, Open Sans in use. A
+failing one is still shown, with a red label, and the script exits 1.
 
 ## Concepts so far
 
-1. **Spotlight** (`spotlight.js`): light beams from above onto the title or the speaker. Dark
-   ground; event and person. Variants: the main beam from the left or the right, and one beam
-   or two.
+1. **Spotlight** (in the engine): light beams from above onto the title or the speaker. Dark
+   ground; event (ported), person (the comp, in git). Variants: the main beam from the left or
+   the right, and one beam or two.
 2. **Event pass** (`event-pass.js`): the flyer is a ticket; the perforated stub carries the
    date and the QR. Light ground; event. Variants: the stub on the bottom or the right, and
    round or square notches.

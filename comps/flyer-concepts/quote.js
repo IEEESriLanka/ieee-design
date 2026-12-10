@@ -12,7 +12,7 @@
 // left edge axis, with the portrait at the foot (0, 1); or it stands giant behind the
 // portrait at the top, on the centre axis (2, 3). The portrait is round (even) or square
 // (odd).
-import { backdropCore, esc, fitLines, initials, inkOn, leadTone, parseDate, r2, sparkle, str } from './parts.js';
+import { backdropCore, esc, fitLines, initials, inkOn, leadTone, parseDate, r2, sparkle, str } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

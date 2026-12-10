@@ -15,7 +15,7 @@
 //
 // Variation axes (4 variants): the route curving left to right across the middle (even) or
 // top to bottom down the left side (odd); 3 stops (0, 1) or 4 stops (2, 3).
-import { esc, fitLines, inkOn, leadTone, lineBehind, parseDate, r2, sparkle, themeHex } from './parts.js';
+import { esc, fitLines, inkOn, leadTone, lineBehind, parseDate, r2, sparkle, themeHex } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

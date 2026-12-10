@@ -184,7 +184,7 @@ test('master without a logo shows the marked placeholder, and nothing can be dow
     assert.ok(!/<img class="logo"/.test(html), t.id);
   }
   const list = availableTreatments(c.brief, MASTER, []);
-  assert.deepEqual(list.map((t) => t.id), ['feature', 'block', 'calendar']);
+  assert.deepEqual(list.map((t) => t.id), treatmentsOf(c).map((t) => t.id));
   for (const t of list) assert.deepEqual([t.ok, t.reason], [false, 'add your unit logo to download']);
 });
 
@@ -216,7 +216,9 @@ test('availableTreatments carries every note, and date-led treatments need a day
     for (const t of list) {
       assert.ok(t.note.length > 20, `${s.profile} ${s.template} ${t.id}`);
       assert.doesNotMatch(t.note, new RegExp('[\\u2013\\u2014]'));
-      assert.equal(t.ok, true, `${s.profile} ${s.template} ${t.id}`);
+      // A concept draws no speaker lineup, so a panel brief is not offered one.
+      const lineup = getProfile(s.profile).treatments.flyer[s.template].find((x) => x.id === t.id).concept && s.brief.speakers?.length;
+      assert.equal(t.ok, !lineup, `${s.profile} ${s.template} ${t.id}`);
     }
   }
   for (const p of [SECTION, MASTER]) {
@@ -251,8 +253,11 @@ test('every treatment has a builder and every master template has a light and a 
       assert.deepEqual(p.pieces.flyer[template], list.map((t) => t.id));
       for (const t of list) assert.ok(['light', 'dark'].includes(t.ground), `${p.id} ${template} ${t.id}`);
       if (p.id === MASTER) {
-        assert.equal(list.length, 3, template);
-        assert.ok(list.some((t) => t.ground === 'light') && list.some((t) => t.ground === 'dark'), template);
+        // Three classic treatments, then any concepts (tests/concepts.test.mjs holds those).
+        const classic = list.filter((t) => !t.concept);
+        assert.equal(classic.length, 3, template);
+        assert.deepEqual(list.slice(0, 3), classic, `${template}: the classic three come first`);
+        assert.ok(classic.some((t) => t.ground === 'light') && classic.some((t) => t.ground === 'dark'), template);
       }
     }
   }
@@ -461,7 +466,8 @@ test('the award frame and roll titles never set a short word on a line of its ow
 });
 
 test('event titles and their accent are two balanced block lines, never split by a forced break', () => {
-  for (const b of built.filter((x) => x.brief.template === 'event')) {
+  // Concepts set their own titles (a two-tone title breaks between its tones on purpose).
+  for (const b of built.filter((x) => x.brief.template === 'event' && !x.treatment.concept)) {
     const title = b.out.html.match(/<h1 class="(?:title|panel-title)"[^>]*>([\s\S]*?)<\/h1>/)[1];
     assert.ok(!title.includes('<br>'), label(b));
   }

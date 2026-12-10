@@ -13,7 +13,7 @@
 //
 // Variation axes (4 variants): 3 x 2 frames (even) or 4 x 2 (odd); the frame numbers on the
 // strip's top edge (0, 1) or its bottom edge (2, 3).
-import { esc, fitLines, inkOn, leadTone, parseDate, r2, sparkle, str } from './parts.js';
+import { esc, fitLines, inkOn, leadTone, parseDate, r2, sparkle, str } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

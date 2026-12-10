@@ -11,7 +11,7 @@
 //
 // Variation axes (4 variants): the feature card on the right (0, 2) or the left (1, 3); the
 // glow pooled at the top left (0, 1) or the top right (2, 3).
-import { darkGlow, esc, fitLines, inkOn, leadTone, lineBehind, parseDate, r2, sparkle, themeHex } from './parts.js';
+import { darkGlow, esc, fitLines, inkOn, leadTone, lineBehind, parseDate, r2, sparkle, themeHex } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

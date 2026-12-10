@@ -19,7 +19,7 @@
 //
 // Variation axes (4 variants): a 40 px grid (0, 1) or a 60 px grid (2, 3); the dimension
 // line horizontal over the title (even) or vertical beside it (odd).
-import { contrast, esc, fitLines, r2, softInk, whiteStops } from './parts.js';
+import { contrast, esc, fitLines, r2, softInk, whiteStops } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

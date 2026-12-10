@@ -10,7 +10,7 @@
 //
 // Variation axes (4 variants): the band at the foot (even) or the top (odd); the photo
 // cropped wide (0, 1) or close on its focus point (2, 3).
-import { contrast, darkGlow, esc, fitLines, inkOn, sparkle } from './parts.js';
+import { contrast, darkGlow, esc, fitLines, inkOn, sparkle } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const MX = 72;

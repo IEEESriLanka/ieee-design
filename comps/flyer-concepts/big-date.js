@@ -17,7 +17,7 @@
 //
 // Variation axes (4 variants): the numerals centred (0, 1) or on the left edge (2, 3); the
 // month stacked under the numerals (even) or inline beside them (odd).
-import { contrast, esc, fitLines, fitSize, inkOn, leadTone, lineBehind, parseDate, softInk, sparkle, whiteStops } from './parts.js';
+import { contrast, esc, fitLines, fitSize, inkOn, leadTone, lineBehind, parseDate, softInk, sparkle, whiteStops } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

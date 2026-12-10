@@ -15,7 +15,7 @@
 //
 // Variation axes (4 variants): two rows of photos (even) or three (odd); the tile first, at
 // the top left (0, 1), or last, at the bottom right (2, 3).
-import { contrast, darkGlow, esc, fitLines, inkOn, r2, sparkInk, sparkle, str } from './parts.js';
+import { contrast, darkGlow, esc, fitLines, inkOn, r2, sparkInk, sparkle, str } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

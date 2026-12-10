@@ -1,16 +1,22 @@
 import { test, expect } from '@playwright/test';
 import { buildPiece } from '../../engine/pieces/index.js';
 import { getProfile } from '../../engine/profiles/index.js';
-import { sampleCases } from '../helpers/samples.mjs';
+import { sampleCases, fullFlyer } from '../helpers/samples.mjs';
 import { STYLES } from '../../engine/pieces/flyer/styles.js';
 
 // Every sample (and the variants in sampleCases) is built in Node, loaded into an iframe
 // srcdoc at its true size, and checked in the page: no inspectPage problems, nothing in the
 // logo's clear space, and on the Section's ExCom gradient the surname sits low enough to be
 // on the dark end (it fails AA on the middle stop). The sweep runs in Chromium (R8); Firefox
-// and WebKit run one smoke case per profile.
+// and WebKit run one smoke case per profile. The fullest event brief (fullFlyer: a
+// 60-character title, a long venue, three labelled partners) is swept too, from each master
+// event sample with a logo and no speaker lineup, in every concept treatment, so each meets
+// long copy and a partner band at both sizes.
 
 const cases = sampleCases();
+const fullest = cases
+  .filter((c) => c.profile === 'ieee-master' && c.brief.template === 'event' && !c.brief.speakers && c.assets.logo?.length)
+  .map((c) => ({ ...fullFlyer(c), conceptsOnly: true }));
 // Below 0.6 of its height the spotlight gradient is at #052F4E or darker; the card's at 0.64.
 const SURNAME_DEPTH = { spotlight: 0.6, card: 0.64 };
 
@@ -19,13 +25,13 @@ async function open(page) {
   await page.waitForFunction(() => window.__hostReady === true);
 }
 
-for (const c of cases) {
+for (const c of [...cases, ...fullest]) {
   for (const size of ['post', 'story']) {
     test(`${c.name} at ${size} size: every treatment fits`, async ({ page, browserName }) => {
       test.skip(browserName !== 'chromium', 'the full sweep runs in Chromium (R8)');
       test.setTimeout(90_000);
       await open(page);
-      for (const t of getProfile(c.profile).treatments.flyer[c.brief.template]) {
+      for (const t of getProfile(c.profile).treatments.flyer[c.brief.template].filter((x) => !c.conceptsOnly || x.concept)) {
         const built = buildPiece({ brief: c.brief, treatment: t.id, size, profile: c.profile, assets: c.assets });
         const r = await page.evaluate((b) => window.__inspectPiece(b), built);
         expect(r.problems, `${t.id}: inspectPage`).toEqual([]);
