@@ -689,7 +689,7 @@ function syncPreviewView(items) {
   const ids = items.map((item) => item.id);
   if (ids.join('|') !== Array.from(previewView.options).slice(1).map((option) => option.value).join('|')) {
     const current = previewView.value;
-    previewView.replaceChildren(new Option('Compare all', ''), ...ids.map((id) => new Option(treatmentTitle(id), id)));
+    previewView.replaceChildren(new Option('Compare all', ''), ...items.map((item) => new Option(item.title || treatmentTitle(item.id), item.id)));
     if (ids.includes(current)) previewView.value = current;
   }
   applyPreviewView();
@@ -727,7 +727,7 @@ async function renderNow() {
     }
     const base = {
       id: t.id,
-      title: concept?.name ?? treatmentTitle(t.id),
+      title: concept ? (concept.grounds.length > 1 ? `${concept.name}, ${ground}` : concept.name) : treatmentTitle(t.id),
       note,
       ground,
       ok: t.ok,
@@ -758,6 +758,7 @@ async function renderNow() {
   editor.rendered(items);
   syncPreviewView(items);
   for (const it of items) paintCard({ ...it, reasons: [], problems: [], downloadable: false, pending: true }, refusals.length);
+  paintVariantReset(brief);
   const results = await drawing;
 
   const treatments = items.map((it, i) => {
@@ -783,6 +784,7 @@ async function renderNow() {
   });
   state.result = { refusals, warnings, treatments };
   for (const t of treatments) paintCard(t, refusals.length);
+  paintVariantReset(brief);
   editor.drawn();
 }
 
@@ -961,13 +963,17 @@ function paintCard(t, refusals) {
 /** A concept card's variation controls: the shown variation, step it, and go back to the default. */
 function variationControls(t, brief) {
   if (!t.concept || !(t.variants > 1)) return '';
-  const label = t.multiGround ? `${t.title} on a ${t.ground} ground` : t.title;
-  const reset = Number.isInteger(brief?.variant)
-    ? `<button type="button" class="btn btn-quiet" data-variant-reset>Back to the default variation</button>`
-    : '';
   return `<span class="variation-count">Variation ${t.variant + 1} of ${t.variants}</span>
-  <button type="button" class="btn btn-secondary" data-variant-step="${esc(t.id)}" aria-label="Try another variation of ${esc(label)}">Try another variation</button>
-  ${reset}`;
+  <button type="button" class="btn btn-secondary" data-variant-step="${esc(t.id)}" aria-label="Try another variation of ${esc(t.title)}">Try another variation</button>`;
+}
+
+/** The one "Back to the default variation" control, beside the Concepts heading, while a variation is chosen. */
+function paintVariantReset(brief) {
+  const slot = $('#previews').querySelector('.preview-group[data-group="Concepts"] .preview-group-action');
+  if (!slot) return;
+  slot.innerHTML = Number.isInteger(brief?.variant)
+    ? '<button type="button" class="btn btn-quiet" data-variant-reset>Back to the default variation</button>'
+    : '';
 }
 
 /** Steps the brief's variation from the one shown on a card (variantFor wraps it round). */
@@ -975,7 +981,9 @@ function stepVariant(id) {
   const b = state.brief;
   const t = state.result.treatments.find((x) => x.id === id);
   if (!b || !t || !Number.isInteger(t.variant)) return;
-  b.variant = t.variant + 1;
+  // From the variation the card shows now: the brief's own when set (a click during a pending
+  // re-render has already moved it), else the card's.
+  b.variant = (Number.isInteger(b.variant) ? b.variant : t.variant) + 1;
   writeLink();
   schedule(0);
 }

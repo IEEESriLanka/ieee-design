@@ -107,7 +107,8 @@ test('master without a logo cannot be downloaded', async ({ page, browserName })
   chromiumOnly(browserName);
   await open(page, masterEventNoLogo);
   const buttons = downloadButtons(page);
-  await expect(buttons).not.toHaveCount(0);
+  // 13 event treatments for the master sample: 3 classic and 10 concepts.
+  await expect(buttons).toHaveCount(13);
   for (const b of await buttons.all()) await expect(b).toBeDisabled();
   await expect(page.getByText('add your unit logo to download').first()).toBeVisible();
   await expect(page.frameLocator('iframe[data-treatment]').first().getByText('Your unit logo')).toBeVisible();

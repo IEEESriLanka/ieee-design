@@ -32,10 +32,11 @@ export function createPreviews(root) {
   const heading = (name) => {
     let h = headings.get(name);
     if (!h) {
-      h = document.createElement('h3');
+      h = document.createElement('div');
       h.className = 'preview-group';
       h.dataset.group = name;
-      h.textContent = name;
+      h.innerHTML = '<h3 class="preview-group-title"></h3><span class="preview-group-action"></span>';
+      h.querySelector('h3').textContent = name;
       headings.set(name, h);
     }
     return h;

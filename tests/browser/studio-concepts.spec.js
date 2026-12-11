@@ -53,6 +53,12 @@ test('the previews group Classic and Concepts, and a concept steps its variation
   expect(url).toContain('#');
   const variant = await page.evaluate(() => window.__studio.brief().variant);
   expect(Number.isInteger(variant)).toBe(true);
+  // One reset control, however many concept cards there are; the two Big date grounds are told apart.
+  await expect(page.getByRole('button', { name: 'Back to the default variation' })).toHaveCount(1);
+  await expect(page.locator('article.treatment[data-id="big-date-dark"] .treatment-title')).toHaveText('Big date, dark');
+  await expect(page.locator('article.treatment[data-id="big-date-light"] .treatment-title')).toHaveText('Big date, light');
+  await expect(page.locator('iframe[data-treatment="big-date-dark"]')).toHaveAttribute('title', 'Preview of the Big date, dark treatment');
+  await expect(page.locator('#preview-view option[value="big-date-light"]')).toHaveText('Big date, light');
 
   // Reloading the link shows the same variation.
   await page.reload();
@@ -61,7 +67,7 @@ test('the previews group Classic and Concepts, and a concept steps its variation
 
   // Back to the default variation deletes the field.
   await addLogo(page);
-  await page.getByRole('button', { name: 'Back to the default variation' }).first().click();
+  await page.getByRole('button', { name: 'Back to the default variation' }).click();
   await settle(page);
   expect(await page.evaluate(() => window.__studio.brief().variant)).toBeUndefined();
 });
