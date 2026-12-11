@@ -323,6 +323,48 @@
       "height": 1000,
       "bytes": 30456
     },
+    "gallery/flyer/ieee-master/event-big-date-dark-sight.webp": {
+      "source": "d7c9204e9a5580fd26c13dff55a574bdaaac4f8fd7be7ec57857c4a1b135da48",
+      "sha256": "3c61394510ebe64070e2a02bc651be5e9dc35ae3ac056c08825b097626f3ed57",
+      "width": 800,
+      "height": 1000,
+      "bytes": 38846
+    },
+    "gallery/flyer/ieee-master/event-big-date-dark-yp.webp": {
+      "source": "8cd0bf9f1e388e82fc7bdd4de172042d27731567a56880d6eab48230f2de9358",
+      "sha256": "5900b5a983d978687c29c65cacbf9be4e8ef7319f024f7a8586c143321eb6294",
+      "width": 800,
+      "height": 1000,
+      "bytes": 37008
+    },
+    "gallery/flyer/ieee-master/event-big-date-dark.webp": {
+      "source": "4e145be2cac6edecd6580e87f62e1c5f62ef8a84be023fce92f050707f37e81e",
+      "sha256": "31fbb33d9f987f756fc15427f77d8f8e23ad5c5f36a3532771f64b5952e03ed3",
+      "width": 800,
+      "height": 1000,
+      "bytes": 37312
+    },
+    "gallery/flyer/ieee-master/event-big-date-light-sight.webp": {
+      "source": "8e08d8059d4cccfa65f812954e95e91f10c6545cedc25d5cf259277877491c16",
+      "sha256": "1a78be122b9250a03f8bf348b878696e0cd50880dc0b983c75ff9fa9ddd025ac",
+      "width": 800,
+      "height": 1000,
+      "bytes": 38504
+    },
+    "gallery/flyer/ieee-master/event-big-date-light-yp.webp": {
+      "source": "b3c55cb104e62e9633c0cc510c3c7430c9203b2ba762f27c73f8922e239a0f5a",
+      "sha256": "722fc359f8896ad6fd9523c007454dad01ba7e5bdb8114aa839b41e0a88436d0",
+      "width": 800,
+      "height": 1000,
+      "bytes": 36778
+    },
+    "gallery/flyer/ieee-master/event-big-date-light.webp": {
+      "source": "6970e6d78610e605ba0801c9f31b10592b1c662c7c809b3c3dd3652f64bf7853",
+      "sha256": "8f2df4471bae76f7e9ee34eb89d315e91601e92441563b5fbada7d0f797e8ef3",
+      "width": 800,
+      "height": 1000,
+      "bytes": 36406
+    },
     "gallery/flyer/ieee-master/event-block-panel.webp": {
       "source": "ba8c3260ce58b4112fff2155c4fe21645e66672b622839bf7429ede6621a430a",
       "sha256": "56a4cc3f788ea70d5464d16689997505a1ca8536d72c548483c6dfc65d30b0ba",
@@ -357,6 +399,27 @@
       "width": 800,
       "height": 1000,
       "bytes": 44022
+    },
+    "gallery/flyer/ieee-master/event-blueprint-sight.webp": {
+      "source": "21ec43417cf364edd2cd77725c359afbb5359162f42be24737d1d5e345c6d3dd",
+      "sha256": "b3cab6652af744e27d770dac4ac90803a69a3b1adb8abdfd9b5557df2fc2e041",
+      "width": 800,
+      "height": 1000,
+      "bytes": 48778
+    },
+    "gallery/flyer/ieee-master/event-blueprint-yp.webp": {
+      "source": "d83f99d4b24092e4dab3d67edad89ebb3ee0c2403d6babad63ecf0e9c7ac54b8",
+      "sha256": "bfb91abeeb9007d5c6a84e18953ad4fd2f53e463c1b8e467dfbe9909229dd703",
+      "width": 800,
+      "height": 1000,
+      "bytes": 47818
+    },
+    "gallery/flyer/ieee-master/event-blueprint.webp": {
+      "source": "55b4ef117d57fa29a8c3ff046fccfed6747196f5e1eca33f59c94de2f84e496d",
+      "sha256": "5f2494e9430d2a53876f60c2abc1e083a4bc1ee569d6bfea2ec177d0728552d5",
+      "width": 800,
+      "height": 1000,
+      "bytes": 45304
     },
     "gallery/flyer/ieee-master/event-calendar-panel.webp": {
       "source": "4ba2814ea6eef850db8c4a973f851e5857cf12ef7c5f6ecec3368d7b2b2e00a9",
@@ -393,6 +456,48 @@
       "height": 1000,
       "bytes": 37310
     },
+    "gallery/flyer/ieee-master/event-cover-story-sight.webp": {
+      "source": "3046db9c3bcecf8c210b5377f7766af7f633ce892cf9e35743335c62ced5e529",
+      "sha256": "6b62e79cb91a838c7104685b71012bf77a1e23f445b3b18ab48e93782d678144",
+      "width": 800,
+      "height": 1000,
+      "bytes": 43098
+    },
+    "gallery/flyer/ieee-master/event-cover-story-yp.webp": {
+      "source": "95d88992d5277dd4df3399e0a9040976d01390dc6dd1d2ae524f27c14b426a9c",
+      "sha256": "b1f1e0ae041671d108a16011edf0625646edee197ee7b69a1583c2e139279956",
+      "width": 800,
+      "height": 1000,
+      "bytes": 41708
+    },
+    "gallery/flyer/ieee-master/event-cover-story.webp": {
+      "source": "7c5bb70748cceae798f59fd932d33ec587688a67d3103ea0a901e807a7721dcd",
+      "sha256": "ad0823b9bc9696a83d814fd3f84345359b9ba581b0a9c5a17b3cb760fbce4783",
+      "width": 800,
+      "height": 1000,
+      "bytes": 41622
+    },
+    "gallery/flyer/ieee-master/event-event-pass-sight.webp": {
+      "source": "6061987d1bd0226291307ad45679bfc0abc6f84634fd62de0a6ea63f686538f8",
+      "sha256": "6a1a1568705fb09adde4f7dd9017fdbf5fbd7f836a4134798d79eac7bac228fc",
+      "width": 800,
+      "height": 1000,
+      "bytes": 58108
+    },
+    "gallery/flyer/ieee-master/event-event-pass-yp.webp": {
+      "source": "26a0cc3044b5e4e31fa578f52f857736189a7de044c61384b79b447f047ba324",
+      "sha256": "f78d7f56c727a6a228f9e0f81dd02c371ac54fb396d2fd92c8c51af5c7a54d76",
+      "width": 800,
+      "height": 1000,
+      "bytes": 54656
+    },
+    "gallery/flyer/ieee-master/event-event-pass.webp": {
+      "source": "84a7336e9b92f3f02568adf3b619d8ecada54694e02eea79f0ad3a06f623f373",
+      "sha256": "8057a0899dd65fae5a0816b841534b8d7d60e81a289cdc3131375a76ccb5dc46",
+      "width": 800,
+      "height": 1000,
+      "bytes": 53450
+    },
     "gallery/flyer/ieee-master/event-feature-panel.webp": {
       "source": "d8d1e1eb1d2f9258cca4d05408fab668d9f7ef9efafd5cf2a05634cf929d2463",
       "sha256": "5b6af3a0dc6945a59a9ed12684d162fffecfd14ccc0979d2054b5e270fc52efc",
@@ -427,6 +532,97 @@
       "width": 800,
       "height": 1000,
       "bytes": 41254
+    },
+    "gallery/flyer/ieee-master/event-floating-cards-sight.webp": {
+      "source": "9c3c7ebd2c890416303fbcc2a697a811b80f4a0a840b24ec9b208768c84b8b57",
+      "sha256": "31a1610d6bbf4862e8834c0bc7c81a54840e7ac54d3d86b722d148eea965b41d",
+      "width": 800,
+      "height": 1000,
+      "bytes": 43150
+    },
+    "gallery/flyer/ieee-master/event-floating-cards-yp.webp": {
+      "source": "b9a382474ee8126c7b627ee736eef639d9be4a555d05c429f72dccda0037bb03",
+      "sha256": "57272e2f43cbc2c04868eb7e7fed827f7ef22834958fab64c5b562bf7030cc21",
+      "width": 800,
+      "height": 1000,
+      "bytes": 44744
+    },
+    "gallery/flyer/ieee-master/event-floating-cards.webp": {
+      "source": "0dc633026c1ebf8eb160c01b357b15d753c9d2352e09bbd1b97ea6d99cb988d1",
+      "sha256": "8568749af0873cea0bbabff02f59c83bc28607a90287e9902938965412a55983",
+      "width": 800,
+      "height": 1000,
+      "bytes": 41064
+    },
+    "gallery/flyer/ieee-master/event-photo-cover-scene.webp": {
+      "source": "bdbb28adb634dbb6f508dcd7f00d7b0dc043e01b1e2ac30c1529cb7110a1dbef",
+      "sha256": "2d90d14a8c2e776176de287a2ca76baca0acd1be8679850f824043764de478ea",
+      "width": 800,
+      "height": 1000,
+      "bytes": 49040
+    },
+    "gallery/flyer/ieee-master/event-route-sight.webp": {
+      "source": "dbd390f62b04008fc9cd30767f468cffe89fd5760d0c1b380d0fc1f5c9a70687",
+      "sha256": "50d7374ab0b76cf91184245694c9e67a61be6de2d3b2e9a9564ea9a7d915f309",
+      "width": 800,
+      "height": 1000,
+      "bytes": 53806
+    },
+    "gallery/flyer/ieee-master/event-route-yp.webp": {
+      "source": "108e16483980731f6f10b28443a2eb2f38633167b01970941bb09607fbad8bbf",
+      "sha256": "998ed4711522071d1799ab1e4df0e21fa5a2221bf3eac6fde683e0af2d8c9776",
+      "width": 800,
+      "height": 1000,
+      "bytes": 54570
+    },
+    "gallery/flyer/ieee-master/event-route.webp": {
+      "source": "93106743bb7f01871c3c2b937d85ef52ca8e3a0227e687d4fd13330fb87eb8c1",
+      "sha256": "722a7f9d7217917519ad95e8fae3ae6a03ef1f92c807bf05f033cb1d8374ddec",
+      "width": 800,
+      "height": 1000,
+      "bytes": 51020
+    },
+    "gallery/flyer/ieee-master/event-split-sight.webp": {
+      "source": "62b5619c16f40228c65c26144ef8ec0831607ac6163b2a7f8ffd0f39362db051",
+      "sha256": "a7c111c888617e0e6ab678af9b35e6a53904b52c75c03b1cbcb7058958c3bc0a",
+      "width": 800,
+      "height": 1000,
+      "bytes": 59566
+    },
+    "gallery/flyer/ieee-master/event-split-yp.webp": {
+      "source": "38ae62eaf40fd6f6921b8e989671814ebcce2174f156e5b76b64284765d30bb4",
+      "sha256": "ca1f0952620efd34bcbaffe20fe8c482b0ce89f2ed57183dc456e5a4d01d8a4a",
+      "width": 800,
+      "height": 1000,
+      "bytes": 55666
+    },
+    "gallery/flyer/ieee-master/event-split.webp": {
+      "source": "fce64cb7631509868cc724fec1f54f2db13a312ed62c670fac305b012ae4c8c8",
+      "sha256": "2990b819ccbbd16637e11527c669490d0a6e143ba4eb3c88ddb27952b9d6748f",
+      "width": 800,
+      "height": 1000,
+      "bytes": 53136
+    },
+    "gallery/flyer/ieee-master/event-spotlight-sight.webp": {
+      "source": "52ee2ef87013737bffc474c3b6b15a454e39ad2d628ec845a414380955528e2c",
+      "sha256": "c2b3980060bcbe72d746d20af1dc69f72c50a4b0629b9f337ae7f269620ee134",
+      "width": 800,
+      "height": 1000,
+      "bytes": 48508
+    },
+    "gallery/flyer/ieee-master/event-spotlight-yp.webp": {
+      "source": "76618bc0ebada259e5febe48eee6219255f79815444be04d2e8bc2a47096e6b8",
+      "sha256": "f83515571e5ba622151e174a001ccdec625c095ddd1147e0ff2772b710d980c1",
+      "width": 800,
+      "height": 1000,
+      "bytes": 46122
+    },
+    "gallery/flyer/ieee-master/event-spotlight.webp": {
+      "source": "a08df599fa6e6b487eb6bb1e29bdddd5f5f06c52e80bf45e4488be05d2a979b3",
+      "sha256": "a435af487baee428bc45425985849456a14d4ee4c7ef78d83814529377157696",
+      "width": 800,
+      "height": 1000,
+      "bytes": 44284
     },
     "gallery/flyer/ieee-master/person-card-wie.webp": {
       "source": "909adca47033172f1fe43b3e06956e7a6f76a1deadb965adaa7e900b0aaddbd3",
