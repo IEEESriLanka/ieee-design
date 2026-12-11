@@ -42,13 +42,19 @@ function* everyComp() {
   }
 }
 
-test('every kept concept is either a comp here or ported to the engine, never both', () => {
+// Halo portrait and Quote are in the engine for the person flyer (tests/concepts.test.mjs). Their comp
+// modules stay here until the comps retire (the award render of Halo portrait is still drawn only by
+// its comp), so they are both a comp and ported for now.
+const COMP_AND_PORTED = new Set(['halo-portrait', 'quote']);
+
+test('every kept concept is either a comp here or ported to the engine, never both (but for the person concepts whose comps are kept)', () => {
   assert.equal(CONCEPT_IDS[0], 'spotlight');
   assert.equal(new Set(CONCEPT_IDS).size, CONCEPT_IDS.length, 'concept ids are unique');
   assert.equal(new Set(COMPS.map((c) => c.id)).size, COMPS.length, 'comp ids are unique');
   for (const id of CONCEPT_IDS) {
     const comp = COMPS.some((c) => c.id === id);
-    assert.ok(comp !== isPorted(id), `${id}: ${comp ? 'a comp and ported' : 'neither a comp nor ported'}`);
+    if (COMP_AND_PORTED.has(id)) assert.ok(comp && isPorted(id), `${id}: a kept comp, and ported`);
+    else assert.ok(comp !== isPorted(id), `${id}: ${comp ? 'a comp and ported' : 'neither a comp nor ported'}`);
   }
   for (const c of COMPS) assert.ok(CONCEPT_IDS.includes(c.id), `${c.id} is a kept concept`);
   assert.ok(isPorted('spotlight'), 'spotlight is in the engine');

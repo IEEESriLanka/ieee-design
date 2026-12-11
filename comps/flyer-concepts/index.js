@@ -19,7 +19,11 @@ import { concept as contactSheet } from './contact-sheet.js';
 /** Every kept concept id, in the spec's order (comps/flyer-concepts/decisions.md). */
 export const CONCEPT_IDS = ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall', 'medal', 'photo-wall', 'contact-sheet'];
 
-/** The comp modules not yet ported to the engine, in the spec's order. */
+/**
+ * The comp modules still kept here, in the spec's order: those not yet ported to the engine, and
+ * Halo portrait and Quote, which the engine draws for the person flyer while their comps stay until
+ * the comps retire (Halo portrait's award render is drawn only by its comp for now).
+ */
 export const COMPS = [haloPortrait, quote, galleryWall, medal, photoWall, contactSheet];
 
 /** Whether a concept is in the engine (drawn by buildPiece), not a comp module here. */

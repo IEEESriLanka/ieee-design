@@ -246,6 +246,37 @@ export function fullFlyer(c) {
   return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
 }
 
+/**
+ * The longest copy a person flyer is likely to get: a long name, role, affiliation, talk and
+ * event, a 160-character quote, and three labelled partners.
+ */
+const FULL_FLYER_PERSON = {
+  kicker: 'Distinguished keynote speaker',
+  name: 'Dr. Alexandra Placeholder-Samplewright',
+  role: 'Principal Research Engineer and Head of Embedded Systems, Example Systems International',
+  affiliation: 'Fellow, IEEE Sample Society and Member, IEEE Young Professionals',
+  topic: 'Building reliable embedded systems for the next decade of connected devices in schools and clinics',
+  eventTitle: 'Embedded Systems and Internet of Things Workshop for Schools',
+  date: 'Saturday, 13 March 2027',
+  time: '9.30 am to 4.30 pm',
+  venue: 'Main Auditorium, Faculty of Engineering, Sample University of Technology',
+  quote: 'Leading a technical team is not about having every answer. It is about asking the question nobody else will ask, and then listening.',
+  partnersLabel: 'With thanks to',
+  partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'],
+};
+
+/**
+ * A master person flyer sample case with the longest likely copy and three labelled partners:
+ * the fullest a person flyer takes. The browser sweep runs every concept treatment on it at
+ * post and story size (tests/browser/flyer.spec.js).
+ * @param {{name: string, profile: string, brief: object, assets: object}} c a sampleCases case
+ */
+export function fullPerson(c) {
+  const brief = { ...c.brief, ...FULL_FLYER_PERSON };
+  const file = join(SAMPLES, c.profile, 'flyer-person.json');
+  return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
+}
+
 /** A poster brief with all eight agenda rows, half with a who: the fullest a poster takes. */
 export function fullAgenda(brief) {
   return {

@@ -220,7 +220,9 @@ test('availableTreatments carries every note, and date-led treatments need a day
       // needs the event's photo, which this call does not pass.
       const row = getProfile(s.profile).treatments.flyer[s.template].find((x) => x.id === t.id);
       const lineup = row.concept && s.brief.speakers?.length;
-      assert.equal(t.ok, !lineup && !row.needsPhoto, `${s.profile} ${s.template} ${t.id}`);
+      // Nor a cut-out (halo portrait) or a photo (quote), which this call does not pass, or a quote the sample lacks.
+      const unmet = row.needsPhoto || row.needsCutout || (row.needsQuote && !s.brief.quote);
+      assert.equal(t.ok, !lineup && !unmet, `${s.profile} ${s.template} ${t.id}`);
     }
   }
   for (const p of [SECTION, MASTER]) {
@@ -366,6 +368,8 @@ test('each template declares exactly the fields its module reads, in brief.schem
       ...(/\bonGradient\(/.test(src) ? ['photoOnGradient'] : []),
       ...(/PhotoImg\(|isCutoutPhoto\(/.test(src) ? ['photo'] : []),
       ...(/backgroundMode\(/.test(src) ? ['background', 'backgroundStyle'] : []),
+      // The person concepts (engine/pieces/flyer/concepts/) read the speaker's quote.
+      ...(template === 'person' ? ['quote'] : []),
     ];
     const used = new Set([...own.brief, ...own.assets, ...shared]);
     const { required, optional } = schema['x-templates'].flyer[template];

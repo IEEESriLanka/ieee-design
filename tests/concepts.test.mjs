@@ -16,15 +16,18 @@ import { PARTNER_BAND } from '../engine/parts.js';
 import { CONCEPTS, conceptById, conceptForTreatment } from '../engine/pieces/flyer/concepts/index.js';
 import { BASE_CSS, conceptCopy, conceptCtx, conceptStyles } from '../engine/pieces/flyer/concepts/runtime.js';
 import { contrast, darkGlow, themeHex } from '../engine/pieces/flyer/concepts/parts.js';
-import { eventLayout } from '../engine/pieces/flyer/concepts/spotlight.js';
+import { eventLayout, personLayout, personSparks as spotlightSparks } from '../engine/pieces/flyer/concepts/spotlight.js';
 import { stubSpec } from '../engine/pieces/flyer/concepts/event-pass.js';
-import { coverLayout } from '../engine/pieces/flyer/concepts/cover-story.js';
+import { coverFigure, coverLayout } from '../engine/pieces/flyer/concepts/cover-story.js';
 import { routeInk, routeLayout, routeStops } from '../engine/pieces/flyer/concepts/route.js';
 import { cardInks, cardsLayout } from '../engine/pieces/flyer/concepts/floating-cards.js';
 import { bandInks, coverGeometry } from '../engine/pieces/flyer/concepts/photo-cover.js';
-import { splitLayout, splitSpec } from '../engine/pieces/flyer/concepts/split.js';
+import { PERSON_FRACS, personSparks as splitSparks, personSplit, splitLayout, splitSpec } from '../engine/pieces/flyer/concepts/split.js';
+import { haloInks, haloLayout, haloSparks } from '../engine/pieces/flyer/concepts/halo-portrait.js';
+import { quoteInks, quoteLayout } from '../engine/pieces/flyer/concepts/quote.js';
+import { validateBriefShape } from '../engine/brief.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
-import { sampleCases, fullFlyer, ROOT } from './helpers/samples.mjs';
+import { sampleCases, fullFlyer, fullPerson, ROOT } from './helpers/samples.mjs';
 import { BANNED_SNIPPETS, CLEAN_SNIPPET, PRIZE_WORDS, guardRegions, printProblems } from './helpers/print-safety.mjs';
 
 const MASTER = 'ieee-master';
@@ -61,6 +64,22 @@ const EVENT_CONCEPTS = [
   ['photo-cover', 'dark'],
   ['split', 'dark'],
 ];
+
+/** The person concept treatments, in the kept order, after the classic three: id, ground and the edit paths each draws. */
+const PERSON_CONCEPTS = [
+  ['spotlight', 'dark'],
+  ['cover-story', 'light'],
+  ['split', 'dark'],
+  ['halo-portrait', 'dark'],
+  ['quote', 'light'],
+];
+const PERSON_PATHS = {
+  spotlight: ['name', 'role', 'topic', 'eventTitle', 'date', 'time', 'venue', 'photo', 'kicker'],
+  'cover-story': ['name', 'role', 'topic', 'eventTitle', 'date', 'venue', 'photo', 'kicker'],
+  split: ['name', 'role', 'topic', 'eventTitle', 'date', 'time', 'venue', 'photo', 'kicker'],
+  'halo-portrait': ['name', 'role', 'topic', 'eventTitle', 'date', 'time', 'venue', 'photo', 'kicker'],
+  quote: ['quote', 'name', 'role', 'affiliation', 'eventTitle', 'date', 'time', 'venue', 'photo'],
+};
 
 test('the master event lists its concept treatments in the kept order, after the three classic ones', () => {
   const list = getProfile(MASTER).treatments.flyer.event;
@@ -159,8 +178,12 @@ test('every concept treatment builds at post and story with the concept markup, 
         for (const path of ['title', 'description', 'date', 'time', 'venue', 'cta', 'link', 'qr', 'kicker']) {
           assert.ok(out.html.includes(` data-edit="${path}"`), `${where}: ${path} is tagged`);
         }
+      } else if (template === 'person') {
+        for (const path of PERSON_PATHS[meta.id]) assert.ok(out.html.includes(` data-edit="${path}"`), `${where}: ${path} is tagged`);
       }
-      assert.match(out.html, /<h1 class="[^"]*" data-fit="\d+" data-edit="title">/, `${where}: the title is a fit box`);
+      // The hero is the title, the speaker's name, or (Quote) the speaker's words, each a fit box.
+      const [hero, heroPath] = template !== 'person' ? ['h1', 'title'] : meta.id === 'quote' ? ['blockquote', 'quote'] : ['h1', 'name'];
+      assert.match(out.html, new RegExp(`<${hero} class="[^"]*" data-fit="\\d+" data-edit="${heroPath}">`), `${where}: the ${heroPath} is a fit box`);
       assert.doesNotMatch(mainOf(out.html), /undefined|NaN|null|\[object/, where);
     }
   }
@@ -234,7 +257,7 @@ test('variantFor picks each concept\'s variants as variant steps 0 to 3, and eac
 test('every concept treatment builds every master sample of its template, the fullest and a bare brief, at both sizes', () => {
   const bare = { v: 1, profile: MASTER, piece: 'flyer', template: 'event', title: 'Robotics Build Night', date: 'Friday, 19 February 2027', logos: eventCase.brief.logos };
   for (const { template, meta } of conceptRows) {
-    const list = [...casesOf(template), ...(template === 'event' ? [fullest, { name: 'bare', brief: bare, assets: { logo: eventCase.assets.logo } }] : [])];
+    const list = [...casesOf(template), ...(template === 'event' ? [fullest, { name: 'bare', brief: bare, assets: { logo: eventCase.assets.logo } }] : template === 'person' ? [fullPersonCase] : [])];
     for (const c of list) {
       for (const size of SIZES) {
         const where = `${meta.id} ${c.name} ${size}`;
@@ -373,7 +396,7 @@ test('every concept css and markup is print safe and on palette in all ten palet
     const css = conceptStyles(conceptForTreatment(meta.id));
     for (const palette of ACCENT_IDS) {
       assert.deepEqual(printProblems(`<style>${applyMasterPaletteCss(css, palette)}</style>`, palette), [], `${meta.id} ${palette}: css`);
-      for (const c of [casesOf(template)[0], ...(template === 'event' ? [fullest] : [])]) {
+      for (const c of [casesOf(template)[0], ...(template === 'event' ? [fullest] : template === 'person' ? [fullPersonCase] : [])]) {
         for (let v = 0; v < meta.variants; v += 1) {
           for (const size of SIZES) {
             const where = `${meta.id} ${palette} v${v} ${size} ${c.name}`;
@@ -887,6 +910,441 @@ test('route, floating cards, photo cover and split render odd copy without a thr
         }
       }
     }
+  }
+});
+
+// ------------------------------------------------------------------ person concepts
+
+const personCase = casesOf('person').find((c) => c.name === `${MASTER} person`);
+const ordinaryCase = casesOf('person').find((c) => c.name.endsWith('ordinary photo'));
+const fullPersonCase = fullPerson(personCase);
+const personBuild = (c, id, size, extra = {}) => build(c, id, size, extra);
+
+test('the master person lists its concept treatments in the kept order, after the three classic ones, with their needs', () => {
+  const list = getProfile(MASTER).treatments.flyer.person;
+  assert.deepEqual(list.slice(0, 3).map((t) => t.id), ['portrait', 'stage', 'card']);
+  assert.deepEqual(list.slice(3).map((t) => [t.id, t.ground]), PERSON_CONCEPTS);
+  const needs = { 'halo-portrait': { needsCutout: true }, quote: { needsPhoto: true, needsQuote: true } };
+  for (const row of list.slice(3)) {
+    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(needs[row.id] ?? {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+    assert.ok(row.note.trim() && row.idea.trim(), `${row.id}: a note and an idea`);
+  }
+  // Each module draws person, and the halo's and the quote's needs are in their modules.
+  for (const [id] of PERSON_CONCEPTS) assert.ok(CONCEPTS[id].templates.includes('person'), id);
+  assert.deepEqual(CONCEPTS['halo-portrait'].needs.person, { needsCutout: true });
+  assert.deepEqual(CONCEPTS.quote.needs.person, { needsPhoto: true, needsQuote: true });
+});
+
+test('halo portrait needs a cut-out and the quote needs a photo and a quote; the other person concepts need nothing more', () => {
+  const files = personCase.assets.logo;
+  const pick = (brief, assets, id) => availableTreatments(brief, MASTER, files, assets).find((t) => t.id === id);
+  // A cut-out photo: every concept is open.
+  for (const [id] of PERSON_CONCEPTS) assert.equal(pick(personCase.brief, personCase.assets, id).ok, true, id);
+  // An ordinary photo: not the halo, with the cut-out reason; the rest stay open.
+  const halo = pick(ordinaryCase.brief, ordinaryCase.assets, 'halo-portrait');
+  assert.deepEqual([halo.ok, halo.reason], [false, 'this one needs a cut-out photo (a transparent background); add one under Your images']);
+  for (const id of ['spotlight', 'cover-story', 'split', 'quote']) assert.equal(pick(ordinaryCase.brief, ordinaryCase.assets, id).ok, true, id);
+  // No quote: not the quote.
+  const { quote: _q, ...noQuoteBrief } = personCase.brief;
+  const quote = pick(noQuoteBrief, personCase.assets, 'quote');
+  assert.deepEqual([quote.ok, quote.reason], [false, 'this one needs a short quote from the speaker']);
+  assert.equal(pick({ ...noQuoteBrief, quote: '   ' }, personCase.assets, 'quote').ok, false, 'a blank quote is no quote');
+  // No photo: not the quote (and not the halo, which also needs the cut-out).
+  const { photo: _p, ...noPhoto } = personCase.assets;
+  assert.deepEqual([pick(personCase.brief, noPhoto, 'quote').ok, pick(personCase.brief, noPhoto, 'quote').reason], [false, 'this one needs the speaker\'s photo; add it under Your images']);
+  assert.equal(pick(personCase.brief, noPhoto, 'halo-portrait').ok, false);
+  // Still building without them: no throw, no stray text.
+  for (const [id] of PERSON_CONCEPTS) {
+    for (const size of SIZES) {
+      assert.doesNotThrow(() => buildPiece({ brief: noQuoteBrief, treatment: id, size, profile: MASTER, assets: noPhoto }), `${id} ${size} without photo or quote`);
+    }
+  }
+});
+
+test('the 160 character quote limit is the person flyer\'s alone, in the schema and in the validator', () => {
+  const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
+  assert.equal(schema.properties.quote.maxLength, undefined, 'the property is not capped for every template');
+  assert.ok(schema['x-templates'].flyer.person.optional.includes('quote'), 'quote is a person field');
+  for (const piece of Object.keys(schema['x-templates'])) {
+    for (const [template, t] of Object.entries(schema['x-templates'][piece])) {
+      if (!(piece === 'flyer' && template === 'person')) assert.ok(![...t.required, ...t.optional].includes('quote'), `${piece} ${template} takes no quote`);
+    }
+  }
+  const flyer = schema.allOf.find((r) => r.if.properties.piece.const === 'flyer');
+  assert.equal(flyer.then.if.properties.template.const, 'person', 'the cap is a person rule inside the flyer rule');
+  assert.equal(flyer.then.then.properties.quote.maxLength, 160);
+  const long = 'x'.repeat(161);
+  assert.equal(validateBriefShape({ ...personCase.brief, quote: long }).ok, false, 'a person quote of 161 characters');
+  assert.equal(validateBriefShape({ ...personCase.brief, quote: long.slice(1) }).ok, true, 'a person quote of 160 characters');
+  assert.equal(validateBriefShape({ ...eventCase.brief, quote: long }).ok, true, 'no cap on another template');
+});
+
+test('the classic person treatments build byte for byte as before the person concepts', () => {
+  for (const t of ['portrait', 'stage', 'card']) {
+    for (const size of SIZES) {
+      const before = readFileSync(join(ROOT, `tests/fixtures/concepts/${t}-person-${size}.html`), 'utf8');
+      assert.equal(build(personCase, t, size).html, before, `${t} person ${size}`);
+      // They never read the quote.
+      assert.equal(build(personCase, t, size, { quote: 'Something else entirely, said by someone else.' }).html, before, `${t} person ${size} ignores the quote`);
+    }
+  }
+});
+
+test('a person concept adds its css after the profile css and c-<id> on the body', () => {
+  for (const [id, ground] of PERSON_CONCEPTS) {
+    const concept = conceptForTreatment(id);
+    const out = personBuild(personCase, id, 'post').html;
+    const css = applyMasterPaletteCss(conceptStyles(concept), personCase.brief.palette);
+    const at = out.indexOf(css);
+    assert.ok(at > 0 && out.indexOf('</style>') > at, `${id}: the concept css is in the document style`);
+    assert.ok(out.includes(`<main class="flyer concept c-${concept.id} g-${ground}">`), id);
+    assert.ok(out.includes(`<body data-ready="0" class="t-person v-${id} s-post f-open-sans c-${concept.id}">`), id);
+  }
+  // The classic person document carries no concept css.
+  for (const t of ['portrait', 'stage', 'card']) assert.ok(!build(personCase, t, 'post').html.includes(BASE_CSS), t);
+});
+
+test('the partner band draws under every person concept at both sizes, last, and not without partners', () => {
+  for (const [id] of PERSON_CONCEPTS) {
+    for (const size of SIZES) {
+      const html = personBuild(fullPersonCase, id, size).html;
+      assert.ok(html.includes('<footer class="partners">'), `${id} ${size}`);
+      assert.equal((html.match(/<img class="partner"/g) ?? []).length, 3, `${id} ${size}`);
+      assert.match(mainOf(html), /<\/footer>\s*<\/main>$/, `${id} ${size}: the band comes last`);
+      assert.ok(html.includes('<div class="partners-label" data-edit="partnersLabel">With thanks to</div>'), id);
+      assert.ok(!personBuild(personCase, id, size).html.includes('class="partners"'), `${id} ${size} without partners`);
+    }
+  }
+});
+
+test('the person concepts build the fullest person flyer and the bare one at every variation and size, clean', () => {
+  const bare = { v: 1, profile: MASTER, piece: 'flyer', template: 'person', name: 'Alex Sample', role: 'Research Engineer', photo: personCase.brief.photo, logos: personCase.brief.logos };
+  const bareCase = { name: 'bare person', brief: bare, assets: { logo: personCase.assets.logo, photo: personCase.assets.photo } };
+  for (const [id] of PERSON_CONCEPTS) {
+    for (const c of [fullPersonCase, bareCase, ordinaryCase]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) {
+          const where = `${id} ${c.name} v${v} ${size}`;
+          const out = personBuild({ ...c, brief: c.brief }, id, size, { variant: v, quote: c === bareCase ? 'Build things people can trust.' : c.brief.quote });
+          const main = mainOf(out.html);
+          assert.doesNotMatch(main, /undefined|NaN|null|Infinity|\[object/, where);
+          assert.doesNotMatch(main, /<(p|b|span|em|h1|div|section|blockquote)( class="[^"]*")?( style="[^"]*")?( data-[\w-]+="[^"]*")*>\s*<\/\1>/, `${where}: an empty element`);
+          assert.deepEqual(findDashes(out.html), [], `${where}: em or en dash`);
+          assert.deepEqual(printProblems(main, 'blue'), [], `${where}: print guard`);
+        }
+      }
+    }
+  }
+});
+
+test('odd person copy builds every person concept without a throw, a stray word or an empty element', () => {
+  const odd = [
+    {},
+    { kicker: '' },
+    { role: '' },
+    { affiliation: '' },
+    { topic: '' },
+    { eventTitle: '' },
+    { date: '', time: '', venue: '' },
+    { date: 'TBC' },
+    { time: '', venue: '' },
+    { topic: '', eventTitle: '', date: '', time: '', venue: '', kicker: '' },
+    { name: 'Madonna' },
+    { name: 'Dr. Alexandra Placeholder-Samplewright' },
+    { quote: 'Short.' },
+    { quote: 'One sentence with no break at all that keeps on going for a good long while before it stops' },
+    { quote: 'Twenty years on, the lesson is the same, build with people and not for them, and listen first.' },
+    { quote: 'x'.repeat(160) },
+    { quote: '' },
+    { quote: '', topic: '' },
+  ];
+  for (const [id] of PERSON_CONCEPTS) {
+    for (const palette of ['yp', 'teal']) {
+      for (const change of odd) {
+        for (const c of [personCase, ordinaryCase]) {
+          const brief = { ...c.brief, palette, ...change };
+          for (let v = 0; v < 4; v += 1) {
+            for (const size of SIZES) {
+              const where = `${id} ${palette} v${v} ${size} ${c.name} ${JSON.stringify(change)}`;
+              let out;
+              assert.doesNotThrow(() => { out = buildPiece({ brief: { ...brief, variant: v }, treatment: id, size, profile: MASTER, assets: c.assets }); }, where);
+              const main = mainOf(out.html);
+              assert.doesNotMatch(main, /undefined|NaN|null|Infinity|\[object/, where);
+              assert.doesNotMatch(main, /<(p|b|span|em|h1|li|ul|div|section|blockquote)( class="[^"]*")?( style="[^"]*")?( data-[\w-]+="[^"]*")*>\s*<\/\1>/, `${where}: an empty element`);
+              assert.deepEqual(printProblems(main, palette), [], `${where}: print guard`);
+              assert.deepEqual(findDashes(out.html), [], `${where}: em or en dash`);
+            }
+          }
+        }
+      }
+    }
+  }
+});
+
+/** Every person build the colour tests read: ten palettes, every variant, both sizes, the sample and the fullest. */
+function* personBuilds(id) {
+  for (const palette of ACCENT_IDS) {
+    for (const c of [personCase, fullPersonCase]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) yield { palette, t: MASTER_ACCENTS[palette], v, size, html: personBuild(c, id, size, { palette, variant: v }).html, where: `${id} ${palette} ${size} v${v} ${c.name}` };
+      }
+    }
+  }
+}
+
+/** The logo's clear space box in a flyer's markup, for a logo on the left edge or centred. */
+function logoBoxOf(main, centred) {
+  const [, top] = /<header class="top[^"]*" style="padding-top: ([\d.]+)px/.exec(main);
+  const [, clear, w, h] = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*width:([\d.]+)px;height:([\d.]+)px/.exec(main).map(Number);
+  const left = centred ? (1080 - w) / 2 : 72;
+  return { l: left - clear, t: Number(top) - clear, r: left + w + clear, b: Number(top) + h + clear };
+}
+const meetsBox = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+const sparkBox = ([x, y, r]) => ({ l: x - r, t: y - r, r: x + r, b: y + r });
+
+test('spotlight person: the halo and the pool hold white and the secondary type holds AA, in all ten palettes', () => {
+  let n = 0;
+  for (const { t, html, where } of personBuilds('spotlight')) {
+    for (const g of ['sl-halo', 'sl-pool']) for (const [o, hex] of gradientStops(html, g, t)) { aa(hex, '#FFFFFF', `${where} ${g} stop ${o}`); n += 1; }
+    const soft = varHex(html, 'sl-soft', t);
+    const glow = darkGlow(t);
+    for (const g of [t.deep, glow.hex, themeHex(t, glow.mid)]) aa(g, soft, `${where} secondary type`);
+    aa(t.deep, '#FFFFFF', `${where} white on the deep`);
+  }
+  assert.ok(n > 1000, `checked ${n} stops`);
+});
+
+test('spotlight person: the figure stands on the floor line, the copy has its room, and the sparkles stay clear of the logo and the copy', () => {
+  for (const height of [1350, 1920]) {
+    for (const band of [0, PARTNER_BAND]) {
+      const L = personLayout(height, band);
+      const where = `${height} band ${band}`;
+      assert.ok(L.figTop >= L.logoTop + L.logoH + 36, `${where}: the figure starts under the logo's clear space`);
+      assert.equal(L.figTop + L.figH - L.floor, L.story ? 70 : 50, `${where}: the apron covers the figure's foot`);
+      assert.ok(L.figW <= 1080 && L.ring.r * 2 <= 1080, `${where}: the figure and the ring fit the page`);
+      assert.ok(L.textBottom - L.textTop >= (L.story ? 420 : 330), `${where}: ${L.textBottom - L.textTop} px for the copy`);
+      for (const theme of Object.values(MASTER_ACCENTS)) {
+        for (const side of ['left', 'right']) {
+          const logo = logoBoxOf(mainOf(build(personCase, 'spotlight', L.story ? 'story' : 'post').html), true);
+          for (const [x0, y, r, cls] of spotlightSparks(L, theme)) {
+            const x = side === 'left' ? x0 : 1080 - x0;
+            const where2 = `${where} ${side} spark at ${x},${y}`;
+            assert.ok(sparkBox([x, y, r]).l >= 0 && sparkBox([x, y, r]).r <= 1080 && sparkBox([x, y, r]).t >= 0 && sparkBox([x, y, r]).b <= L.floor, `${where2}: on the page, above the floor`);
+            assert.ok(!meetsBox(sparkBox([x, y, r]), logo), `${where2}: outside the logo's clear space`);
+            assert.ok(cls.startsWith('sl-spark'), cls);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('cover story person: the masthead, the name tones and the burst hold AA in all ten palettes, and the cut-out stands clear of the burst and the masthead', () => {
+  for (const { t, html, where } of personBuilds('cover-story')) {
+    const tone = varHex(html, 'cs-tone', t);
+    for (const g of ['#FFFFFF', ...t.glowLight]) aa(g, tone, `${where} masthead and name tone`);
+    aa('#FFFFFF', varHex(html, 'cs-lead', t), `${where} name lead`);
+    aa('#FFFFFF', varHex(html, 'cs-label', t), `${where} labels and role`);
+    aa(varHex(html, 'cs-fill', t), varHex(html, 'cs-ink', t), `${where} the burst's type`);
+  }
+  for (const word of ['GUEST SPEAKER', 'YOUNG PROFESSIONALS', 'IEEE']) {
+    for (const height of [1350, 1920]) {
+      for (const band of [0, PARTNER_BAND]) {
+        for (let v = 0; v < 4; v += 1) {
+          const L = coverLayout(height, band, v, word);
+          const f = coverFigure(L);
+          const where = `${word} ${height} band ${band} v${v}`;
+          const dist = Math.hypot(f.head.cx - L.sticker.cx, f.head.cy - L.sticker.cy);
+          assert.ok(dist >= L.sticker.r + f.head.r + 12, `${where}: the head (${Math.round(f.head.cx)},${Math.round(f.head.cy)} r ${Math.round(f.head.r)}) clears the burst`);
+          assert.ok(f.head.cy - f.head.r >= L.photo.y + 12, `${where}: the head is under the photo's top`);
+          assert.ok(f.head.cy + f.head.r <= L.lines.y - 8 || L.framed, `${where}: the head is above the cover lines' block`);
+          assert.ok(f.head.cx - f.head.r >= L.photo.x && f.head.cx + f.head.r <= L.photo.x + L.photo.w, `${where}: the head is inside the cover`);
+        }
+      }
+    }
+  }
+});
+
+test('split person: the name, role and foot hold AA, and the figure, its head and the sparkles stay clear of the name, the logo and the foot', () => {
+  for (const { t, html, where } of personBuilds('split')) {
+    const spec = splitSpec(t);
+    assert.equal(varHex(html, 'sp-top', t).toUpperCase(), spec.top.toUpperCase(), where);
+    for (const g of [spec.top, spec.foot]) {
+      aa(g, '#FFFFFF', `${where} name`);
+      aa(g, varHex(html, 'sp-tone', t), `${where} surname and role`);
+    }
+    for (const [o, hex] of gradientStops(html, 'sp-glow', t)) {
+      aa(hex, '#FFFFFF', `${where} foot type on glow stop ${o}`);
+      aa(hex, varHex(html, 'sp-label', t), `${where} foot label on glow stop ${o}`);
+    }
+  }
+  for (const height of [1350, 1920]) {
+    const size = height === 1350 ? 'post' : 'story';
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        const logo = logoBoxOf(mainOf(build(band ? fullPersonCase : personCase, 'split', size, { variant: v }).html), false);
+        for (const need of [0, 200, 400, 600]) {
+          const L = splitLayout(height, band, v, need, PERSON_FRACS[size]);
+          const P = personSplit(L);
+          const where = `${height} band ${band} v${v} need ${need}`;
+          const fig = { l: P.fx, t: P.top, r: P.fx + P.fw, b: P.edgeAt(P.cx) + 200 };
+          const col = { l: P.colX, t: L.s.tTop, r: P.colX + P.colW, b: L.titleBottom };
+          const foot = { l: 72, t: L.footTop, r: 1008, b: L.footBottom };
+          assert.ok(P.fx >= 0 && P.fx + P.fw <= 1080, `${where}: the figure is on the page`);
+          assert.equal(P.top + P.fh, Math.round(P.edgeAt(P.cx) + P.reach), `${where}: the bust reaches the edge band, never stops short of it`);
+          if (need <= 400) assert.ok(P.fw >= (L.story ? 440 : 380), `${where}: the speaker is ${P.fw} px wide`);
+          assert.ok(P.top >= L.s.tTop - (L.story ? 96 : 8) - 2, `${where}: the figure starts no higher than the head room allows`);
+          assert.ok(!meetsBox({ ...fig, b: L.titleBottom }, col), `${where}: the figure box clears the name's column`);
+          const head = { l: P.cx - 0.1875 * P.fw, r: P.cx + 0.1875 * P.fw, t: P.top + 0.325 * P.fh - 0.1875 * P.fw, b: P.top + 0.325 * P.fh + 0.1875 * P.fw };
+          assert.ok(!meetsBox(head, logo), `${where}: the head clears the logo's clear space`);
+          assert.ok(head.b < P.edgeAt(P.cx), `${where}: the head is above the edge`);
+          for (const [x, y, r0, cls] of splitSparks(L, P)) {
+            const r = r0 * (L.story ? 1.2 : 1);
+            const sp = sparkBox([x, y, r]);
+            assert.ok(sp.l >= 0 && sp.r <= 1080 && sp.t >= 0 && sp.b <= height - band, `${where}: the sparkle at ${x},${y} is on the page`);
+            assert.ok(!meetsBox(sp, logo), `${where}: the sparkle at ${x},${y} meets the logo's clear space`);
+            assert.ok(!meetsBox(sp, col), `${where}: the sparkle at ${x},${y} meets the name's column`);
+            assert.ok(!meetsBox(sp, foot), `${where}: the sparkle at ${x},${y} meets the foot`);
+            assert.ok(!meetsBox(sp, { l: head.l, r: head.r, t: head.t, b: head.b }), `${where}: the sparkle at ${x},${y} meets the head`);
+            assert.ok(cls.startsWith('sp-spark'), cls);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('halo portrait: white and the soft ink hold AA on the deep and the halo in all ten palettes', () => {
+  for (const { t, html, where } of personBuilds('halo-portrait')) {
+    const ink = haloInks(t);
+    const soft = varHex(html, 'hp-soft', t);
+    assert.equal(soft.toUpperCase(), ink.soft.toUpperCase(), where);
+    for (const g of [t.deep, ink.glow.hex]) aa(g, soft, `${where} role and labels`);
+    aa(t.deep, '#FFFFFF', `${where} name on the deep`);
+    for (const [o, hex] of gradientStops(html, 'hp-halo', t)) aa(hex, '#FFFFFF', `${where} halo stop ${o}`);
+    // The accent arc and its bead show on the deep.
+    assert.ok(contrast(t.second, t.deep) >= 2, `${where}: the accent arc shows on the deep`);
+  }
+});
+
+test('halo portrait: the halo, the sparkles, the numeral and the arc stay on the page and clear of the logo and the copy', () => {
+  const CAP = 0.714;
+  for (const height of [1350, 1920]) {
+    const size = height === 1350 ? 'post' : 'story';
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        const L = haloLayout(height, band, v);
+        const where = `${height} band ${band} v${v}`;
+        const c = band ? fullPersonCase : personCase;
+        const main = mainOf(build(c, 'halo-portrait', size, { variant: v }).html);
+        const logo = logoBoxOf(main, true);
+        assert.ok(L.ring.cx - L.ring.r >= 24 && L.ring.cx + L.ring.r <= 1056, `${where}: the ring is inside the frame`);
+        assert.ok(L.ring.cy - L.ring.r >= logo.b - 40, `${where}: the ring clears the logo's clear space`);
+        assert.ok(L.head - 0.1875 * L.cut.w >= logo.b, `${where}: the head clears the logo's clear space`);
+        assert.ok(L.cut.top >= logo.b, `${where}: the cut-out's box (top ${L.cut.top}) is under the logo's clear space (${logo.b})`);
+        assert.ok(L.copyTop >= L.ring.cy + L.ring.r + 38, `${where}: the copy is under the dotted ring`);
+        assert.ok(L.copyEnd - L.copyTop >= (L.story ? 520 : 330), `${where}: ${L.copyEnd - L.copyTop} px for the copy`);
+        assert.ok(L.copyEnd <= height - (band || 56), `${where}: the copy ends above the partner band`);
+        // The numeral: its cap top is under the logo's clear space and its foot above the copy.
+        const top = L.year.y - CAP * L.year.size;
+        assert.ok(top >= logo.b, `${where}: the numeral (top ${Math.round(top)}) is under the logo's clear space (${Math.round(logo.b)})`);
+        assert.ok(L.year.y <= L.copyTop, `${where}: the numeral ends above the copy`);
+        for (const side of ['left', 'right']) {
+          for (const sp of haloSparks(L, side, haloInks(MASTER_ACCENTS.yp))) {
+            const b = sparkBox(sp);
+            assert.ok(b.l >= 24 && b.r <= 1056 && b.t >= 24 && b.b <= L.copyTop, `${where} ${side}: the sparkle at ${sp[0]},${sp[1]} is inside the frame, above the copy`);
+            assert.ok(!meetsBox(b, logo), `${where} ${side}: the sparkle at ${sp[0]},${sp[1]} meets the logo's clear space`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('quote: the quote, its second tone, the labels and the backdrop hold AA in all ten palettes', () => {
+  for (const { t, html, where } of personBuilds('quote')) {
+    const ink = quoteInks(t);
+    assert.equal(varHex(html, 'qt-tone', t).toUpperCase(), ink.tone.toUpperCase(), where);
+    const tone = varHex(html, 'qt-tone', t);
+    const lead = varHex(html, 'qt-lead', t);
+    assert.notEqual(tone.toUpperCase(), lead.toUpperCase(), `${where}: the quote has two tones`);
+    for (const g of ['#FFFFFF']) for (const x of [tone, lead, t.deep]) aa(g, x, `${where} quote and name`);
+    for (const g of ['#FFFFFF', t.tint10]) {
+      aa(g, varHex(html, 'qt-label', t), `${where} role and labels`);
+      aa(g, t.deep, `${where} facts and affiliation`);
+    }
+    // The monogram's white on the backdrop's bright core.
+    aa(varHex(html, 'qt-core', t), '#FFFFFF', `${where} the monogram on the backdrop`);
+    assert.ok(contrast(t.second, '#FFFFFF') >= 2, `${where}: the quote mark shows on white`);
+  }
+});
+
+test('quote: the event stays clear of the portrait ring, and the portrait, the rings and the sparkles stay on the page, clear of the logo and the partner band', () => {
+  for (const height of [1350, 1920]) {
+    const size = height === 1350 ? 'post' : 'story';
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        const L = quoteLayout(height, band, v);
+        const where = `${height} band ${band} v${v}`;
+        const c = band ? fullPersonCase : personCase;
+        const main = mainOf(build(c, 'quote', size, { variant: v }).html);
+        const logo = logoBoxOf(main, L.behind);
+        const ringBottom = L.behind ? L.pc.y + L.rings.dots : L.ring.cy + L.ring.r;
+        if (!L.behind) {
+          // The parked minor: the YP left layout's event label grazed the portrait ring. Its first
+          // line stands 30 px under the ring's foot, in the grid the markup carries.
+          assert.ok(L.eventTop >= ringBottom + 30, `${where}: the event label (${L.eventTop}) is 30 px under the ring's foot (${ringBottom})`);
+          const grid = /<section class="qt-under[^"]*" style="margin-top: ([\d.]+)px; grid-template-columns: [^;]*; grid-template-rows: minmax\(([\d.]+)px, auto\) auto;/.exec(main);
+          assert.ok(grid, `${where}: the under grid`);
+          const [, mt, row] = grid.map(Number);
+          assert.equal(L.room.bottom + mt + row, L.eventTop, `${where}: the markup's first row ends where the event starts`);
+          assert.ok(L.room.bottom + mt + row >= ringBottom + 30, `${where}: the markup keeps the event clear of the ring`);
+          assert.ok(L.port.x >= 24 && L.ring.cx - L.ring.r >= 24, `${where}: the ring is inside the page`);
+          assert.ok(L.ring.cx + L.ring.r < 72 + L.port.s + 44 + 0.6 * L.who.width, `${where}: the name column starts right of the ring`);
+        } else {
+          assert.ok(L.eventTop >= L.bandY + 24, `${where}: the event is inside the tint band`);
+          assert.ok(L.room.top >= L.pc.y + L.rings.dots + 18, `${where}: the quote starts under the dotted ring`);
+          assert.ok(L.pc.y - L.rings.dots >= logo.b, `${where}: the portrait's rings clear the logo's clear space`);
+          assert.ok(L.port.y >= logo.b, `${where}: the portrait clears the logo's clear space`);
+        }
+        assert.ok(L.room.bottom - L.room.top >= (L.story ? 360 : 260), `${where}: ${L.room.bottom - L.room.top} px for the quote`);
+        // The event, with a label of two lines and a facts line of two rows, is about 140 px.
+        assert.ok(L.eventTop + 140 <= height - band - 56, `${where}: the event (from ${L.eventTop}) ends above the bottom safe area`);
+        for (const [x, y, r] of L.sparks) {
+          const b = sparkBox([x, y, r]);
+          assert.ok(b.l >= 0 && b.r <= 1080 && b.t >= 0 && b.b <= height - band, `${where}: the sparkle at ${Math.round(x)},${Math.round(y)} is on the page`);
+          assert.ok(!meetsBox(b, logo), `${where}: the sparkle at ${Math.round(x)},${Math.round(y)} meets the logo's clear space`);
+        }
+      }
+    }
+  }
+});
+
+test('quote: a quote of one or two letter words keeps them with the next word, and the quote falls back to the talk', () => {
+  const html = (extra) => mainOf(personBuild(personCase, 'quote', 'post', { variant: 0, ...extra }).html);
+  const main = html({ quote: 'Every field robot I have built began as a line follower that kept running off the edge of the table.' });
+  assert.doesNotMatch(main, /<span>[^<]*\bI<\/span>/, 'no line ends on I');
+  assert.ok(main.includes('I&nbsp;have'), 'I stays with have');
+  assert.ok(main.includes(' data-edit="quote"'));
+  const { quote: _q, ...noQuote } = personCase.brief;
+  const fallback = mainOf(buildPiece({ brief: noQuote, treatment: 'quote', size: 'post', profile: MASTER, assets: personCase.assets }).html);
+  assert.ok(fallback.includes(' data-edit="topic"') && fallback.includes('student'), 'the topic stands in for a missing quote');
+  // The quote is escaped.
+  assert.ok(html({ quote: 'Build <b>things</b> & "break" them.' }).includes('&lt;b&gt;things&lt;/b&gt;'), 'escaped');
+});
+
+test('an ordinary photo, a cut-out and no photo each draw every person concept: the cut-out stands free, the photo is framed, the initials stand in', () => {
+  const { photo: _p, ...noPhoto } = personCase.assets;
+  const noPhotoBrief = { ...personCase.brief };
+  delete noPhotoBrief.photo;
+  for (const [id] of PERSON_CONCEPTS) {
+    const cut = mainOf(personBuild(personCase, id, 'post').html);
+    const plain = mainOf(personBuild(ordinaryCase, id, 'post').html);
+    const none = mainOf(buildPiece({ brief: noPhotoBrief, treatment: id, size: 'post', profile: MASTER, assets: noPhoto }).html);
+    assert.ok(cut.includes('person-cutout.png'), `${id}: the cut-out is drawn`);
+    assert.ok(plain.includes('person-photo.png'), `${id}: the ordinary photo is drawn`);
+    assert.ok(!none.includes('person-') && !none.includes('data-edit="photo"'), `${id}: with no photo none is drawn`);
+    if (id !== 'cover-story' && id !== 'split') assert.ok(none.includes('>NS<') || none.includes('>AS<'), `${id}: the initials stand in for the photo`);
   }
 });
 

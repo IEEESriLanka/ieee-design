@@ -158,5 +158,8 @@ test('a person quote is held to 160 characters', () => {
   assert.equal(validateBriefShape({ ...person, quote: 'x'.repeat(161) }).ok, false);
   assert.equal(validateBriefShape({ ...person, quote: 'x'.repeat(160) }).ok, true);
   const schema = JSON.parse(readFileSync(new URL('../engine/brief.schema.json', import.meta.url), 'utf8'));
-  assert.equal(schema.properties.quote.maxLength, 160);
+  const flyer = schema.allOf.find((r) => r.if.properties.piece.const === 'flyer');
+  assert.equal(flyer.then.if.properties.template.const, 'person');
+  assert.equal(flyer.then.then.properties.quote.maxLength, 160);
+  assert.equal(schema.properties.quote.maxLength, undefined, 'only the person flyer is capped');
 });

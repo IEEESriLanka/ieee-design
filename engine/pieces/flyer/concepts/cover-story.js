@@ -18,9 +18,17 @@
 //
 // Variation axes (4 variants): the masthead across the top (0, 1) or up the left edge
 // (2, 3); the cover photo full bleed (even) or framed with a mat and a fine rule (odd).
+//
+// The person render: the speaker is the cover story. The cover is the speaker's photo (an
+// ordinary photo is cropped to the cover; a cut-out stands in the cover art, cropped at the
+// bust by the cover's frame, with the head clear of the cover-line block), the name is the cover
+// line with the role under it, the talk is the standfirst, the event and its time and place
+// sit at the foot of the cover lines (masthead across the top) and the date is the burst.
+// The masthead is the unit, else the kicker the brief sets, as for the event.
 import { contrast, fitLines, inkOn, leadTone, parseDate, r2 } from './parts.js';
 import { esc, focalPosition } from '../../../parts.js';
 import { INK, linkSegments, toneHtml, toneSize, twoTone } from './type.js';
+import { nameTone, photoKind } from './people.js';
 
 const W = 1080;
 const MX = 72;
@@ -136,15 +144,55 @@ function stickerColours(theme) {
 
 const ART = [[0, 'glow-dark-0'], [0.45, 'glow-dark-3'], [0.75, 'glow-dark-2'], [1, 'deep']];
 
+/**
+ * Where the speaker's cut-out stands in the cover, from the cover's layout: the figure's box
+ * inside the photo (`fx`, `ft`, `fw`, `fh`, px from the photo's corner) and the head, as the
+ * sample cut-out has it (centred at a third of the figure's height, a sixth of its width in
+ * radius), in page px. The cover lines' block cuts into the photo's foot, so the shoulders are
+ * set at four fifths of the cover that shows, the head clear of the burst and the masthead.
+ * @param {ReturnType<typeof coverLayout>} L
+ */
+export function coverFigure(L) {
+  const ph = L.photo;
+  const shown = Math.min(ph.h, L.lines.y - ph.y);
+  const fh = Math.round(shown * 1.34);
+  const fw = Math.round(fh * 0.8);
+  const ft = Math.round(shown * 0.03);
+  // Centred at 40 per cent of the cover's width, moved left (to 28 per cent at most) until the
+  // head clears the burst by 16 px.
+  let at = 0.4;
+  const head = (a) => ({ cx: ph.x + Math.round(ph.w * a - fw / 2) + fw / 2, cy: ph.y + ft + 0.325 * fh, r: 0.1875 * fw });
+  const clear = (h) => Math.hypot(h.cx - L.sticker.cx, h.cy - L.sticker.cy) >= L.sticker.r + h.r + 16;
+  while (at > 0.28 && !clear(head(at))) at = Math.round((at - 0.02) * 100) / 100;
+  const fx = Math.round(ph.w * at - fw / 2);
+  return { fx, ft, fw, fh, shown, at, head: head(at) };
+}
+
+/** The cover art: a deep panel lit from `at` (fractions of its box) with fine rings. */
+const artSvg = (ph, at) => `<svg viewBox="0 0 ${ph.w} ${ph.h}" width="${ph.w}" height="${ph.h}" preserveAspectRatio="none">
+<defs><radialGradient id="cs-art" gradientUnits="userSpaceOnUse" cx="${r2(ph.w * at.x)}" cy="${r2(ph.h * at.y)}" r="${r2(Math.max(ph.w, ph.h) * 0.8)}">${ART.map(([o, v]) => `<stop offset="${o}" style="stop-color: var(--t-${v})"/>`).join('')}</radialGradient></defs>
+<rect fill="url(#cs-art)" x="0" y="0" width="${ph.w}" height="${ph.h}"/>
+${[0.16, 0.28, 0.4, 0.52].map((k) => `<circle class="cs-art-ring" cx="${r2(ph.w * at.x)}" cy="${r2(ph.h * at.y)}" r="${r2(Math.max(ph.w, ph.h) * k)}"/>`).join('')}
+</svg>`;
+
 function render(cctx) {
   const { copy: c, theme, edit, fit, headline, height: H } = cctx;
+  const person = cctx.template === 'person';
+  // What the cover lines say: the event's title and description, or the speaker's name and talk.
+  const desc = person ? c.topic : c.description;
+  const descPath = person ? 'topic' : 'description';
+  const hasWhen = person ? Boolean(c.eventTitle || c.time || c.venue) : Boolean(c.time || c.venue);
   const story = H > 1350;
   const framed = cctx.variant % 2 === 1;
   // The masthead: the unit, else the kicker the brief sets; with neither, the cover has none.
+  // A speaker's kicker is a longer phrase more often than an event's ("Distinguished keynote
+  // speaker"): it is the masthead only when it fits a masthead (20 letters), else it is the label
+  // over the name.
   const fromUnit = Boolean(mastheadOf(c.unit));
-  const word = fromUnit ? mastheadOf(c.unit) : mastheadOf(c.kicker);
+  const kickWord = mastheadOf(c.kicker);
+  const word = fromUnit ? mastheadOf(c.unit) : !person || kickWord.length <= 20 ? kickWord : '';
   const mastPath = fromUnit ? 'unit' : 'kicker';
-  const kickerLine = fromUnit && c.kicker;
+  const kickerLine = (fromUnit && c.kicker) || (person && !word && c.kicker);
   const d = parseDate(c.date);
   // The masthead and the title's second tone: the primary where it holds AA on the page and the
   // cover lines, else the deep (teal's primary is 3.33:1); the first tone steps down to match.
@@ -158,12 +206,23 @@ function render(cctx) {
   const fs = story ? { stand: 30, val: 28, title: 120, good: 96 } : { stand: 26, val: 24, title: 96, good: 80 };
   const across0 = cctx.variant < 2 || !word;
   const linesOf = (text, size, em, width) => Math.max(1, Math.ceil((String(text ?? '').length * size * em) / width));
-  const standLines = (width) => Math.min(story ? 5 : 4, linesOf(c.description, fs.stand, 0.5, width));
-  const standMaxAt = (width) => (c.description ? Math.ceil(fs.stand * 1.42 * standLines(width) + INK * fs.stand) : 0);
-  const whenH = across0 && (c.time || c.venue) ? Math.ceil((c.time ? 28 : 0) + fs.val * 1.3 * 2 + INK * fs.val) + 26 : 0;
+  const standLines = (width) => Math.min(story ? 5 : 4, linesOf(desc, fs.stand, 0.5, width));
+  const standMaxAt = (width) => (desc ? Math.ceil(fs.stand * 1.42 * standLines(width) + INK * fs.stand) : 0);
+  // The speaker's event is a tracked label that may take lines (about 0.92 em a character); the
+  // event's own is its time, one line.
+  const labelHAt = (width) => (person ? (c.eventTitle ? Math.min(3, linesOf(c.eventTitle, story ? 19 : 16, 0.92, width)) * (story ? 26 : 21) + 8 : 0) : (c.time ? 28 : 0));
+  const whenHAt = (width) => (hasWhen ? Math.ceil(labelHAt(width) + fs.val * 1.3 * 2 + INK * fs.val) + 26 : 0);
+  // The when and where sit in the cover lines with the masthead across the top; up the edge the
+  // event's stand in the foot's row, the speaker's count here too (their label may take lines).
+  const whenFor = (width) => (across0 || person ? whenHAt(width) : 0);
   const kickH = kickerLine ? 44 : 0;
-  const titleNeed = (width) => Math.ceil((Math.min(4, linesOf(c.title, fs.good, 0.57, width)) + (c.accent ? 1 : 0)) * 0.96 * fs.good + INK * fs.good);
-  const need = (width) => 40 + kickH + titleNeed(width) + (c.description ? standMaxAt(width) + 24 : 0) + whenH;
+  const roleH = person && c.role ? Math.ceil(fs.val * 1.3 * 2 + INK * fs.val) + 14 : 0;
+  // The speaker's name is set big, given names over the surname: two lines at a size worth the room.
+  const nameLines = person ? Math.min(2, String(c.name ?? '').trim().split(/\s+/).length) : 0;
+  const titleNeed = (width) => (person
+    ? Math.ceil(nameLines * 0.96 * fs.good + INK * fs.good)
+    : Math.ceil((Math.min(4, linesOf(c.title, fs.good, 0.57, width)) + (c.accent ? 1 : 0)) * 0.96 * fs.good + INK * fs.good));
+  const need = (width) => 40 + kickH + titleNeed(width) + roleH + (desc ? standMaxAt(width) + 24 : 0) + whenFor(width);
   const L = coverLayout(H, cctx.band, cctx.variant, word, need);
   const standMax = standMaxAt(L.linesW);
   const { mast, col, lines: box } = L;
@@ -174,13 +233,20 @@ function render(cctx) {
   const ph = L.photo;
   const place = (r) => `left: ${r.x}px; top: ${r.y}px; width: ${r.w}px; height: ${r.h}px`;
   const mat = L.mat ? `<i class="deco cs-mat" style="${place(L.mat)}"></i>` : '';
-  const photo = c.photo
-    ? `<img class="cs-photo" style="${place(ph)}; object-position: ${focalPosition(c.photo, '50% 50%')}" src="${esc(c.photo.src)}" alt=""${edit('background')}>`
-    : `<div class="deco cs-art" style="${place(ph)}" aria-hidden="true"><svg viewBox="0 0 ${ph.w} ${ph.h}" width="${ph.w}" height="${ph.h}" preserveAspectRatio="none">
-<defs><radialGradient id="cs-art" gradientUnits="userSpaceOnUse" cx="${r2(ph.w * 0.7)}" cy="${r2(ph.h * 0.35)}" r="${r2(Math.max(ph.w, ph.h) * 0.8)}">${ART.map(([o, v]) => `<stop offset="${o}" style="stop-color: var(--t-${v})"/>`).join('')}</radialGradient></defs>
-<rect fill="url(#cs-art)" x="0" y="0" width="${ph.w}" height="${ph.h}"/>
-${[0.16, 0.28, 0.4, 0.52].map((k) => `<circle class="cs-art-ring" cx="${r2(ph.w * 0.7)}" cy="${r2(ph.h * 0.35)}" r="${r2(Math.max(ph.w, ph.h) * k)}"/>`).join('')}
-</svg></div>`;
+  const kind = person ? photoKind(c) : c.photo ? 'photo' : 'none';
+  let photo;
+  if (kind === 'cutout') {
+    // The speaker stands in the cover art, the bust cropped by the cover's frame. The cover
+    // lines' block cuts into the photo's foot, so the shoulders are set at four fifths of the
+    // cover that shows (the sample cut-out's head is at a third of its height, its shoulders
+    // at about 58 per cent), the head clear of the sticker and the masthead.
+    const f = coverFigure(L);
+    photo = `<div class="cs-photo cs-fig" style="${place(ph)}">${artSvg(ph, { x: f.at, y: 0.4 })}<img src="${esc(c.photo.src)}" alt="${esc(c.name ?? '')}"${edit('photo')} style="left: ${f.fx}px; top: ${f.ft}px; width: ${f.fw}px; height: ${f.fh}px"></div>`;
+  } else if (kind === 'photo') {
+    photo = `<img class="cs-photo" style="${place(ph)}; object-position: ${focalPosition(c.photo, person ? '50% 25%' : '50% 50%')}" src="${esc(c.photo.src)}" alt=""${edit(person ? 'photo' : 'background')}>`;
+  } else {
+    photo = `<div class="deco cs-art" style="${place(ph)}" aria-hidden="true">${artSvg(ph, { x: 0.7, y: 0.35 })}</div>`;
+  }
   const panel = L.framed ? '' : `<i class="deco cs-panel" style="left: ${box.x}px; top: ${box.y}px; width: ${box.w}px; height: ${L.photoBottom - box.y + 2}px"></i>`;
 
   // The header: the logo, and the month and year as the cover's dateline.
@@ -210,15 +276,22 @@ ${[0.16, 0.28, 0.4, 0.52].map((k) => `<circle class="cs-art-ring" cx="${r2(ph.w 
   const sideH = L.sideH;
   const linesW = L.linesW;
   const room = L.footBottom - sideH - L.linesTop;
-  const titleMax = Math.max(80, room - 40 - kickH - (standMax ? standMax + 24 : 0) - (L.across ? whenH : 0));
-  const tl = twoTone(c, { first: 'cs-l1', second: 'cs-tone' });
-  const size = toneSize(tl.lines, { width: linesW, height: titleMax, max: L.across ? fs.title : fs.title + 8, most: 3 });
-  const title = fit(titleMax + INK * size, 'hero cs-title', toneHtml(tl, edit, headline), 'h1', undefined, c.accent ? undefined : 'title');
+  const titleMax = Math.max(80, room - 40 - kickH - roleH - (standMax ? standMax + 24 : 0) - (L.across ? whenHAt(linesW) : 0));
+  const tl = person ? nameTone(c.name, { first: 'cs-l1', second: 'cs-tone' }) : twoTone(c, { first: 'cs-l1', second: 'cs-tone' });
+  const size = toneSize(tl.lines, { width: linesW, height: titleMax, max: (L.across ? fs.title : fs.title + 8) * (person ? 1.45 : 1), most: 3 });
+  const title = fit(titleMax + INK * size, 'hero cs-title', toneHtml(tl, edit, headline), 'h1', undefined, person ? 'name' : c.accent ? undefined : 'title');
   const kicker = kickerLine ? `<p class="label cs-kicker"${edit('kicker')}>${esc(c.kicker)}</p>` : '';
-  const stand = c.description ? fit(standMax, 'cs-stand', esc(c.description), 'p', undefined, 'description') : '';
+  const stand = desc ? fit(standMax, 'cs-stand', esc(desc), 'p', undefined, descPath) : '';
+  const role = person && c.role ? fit(Math.ceil(fs.val * 1.3 * 2 + INK * fs.val), 'cs-role', esc(c.role), 'p', undefined, 'role') : '';
   const valMax = (n) => Math.ceil(fs.val * 1.3 * n + INK * fs.val);
-  const when = c.time || c.venue
-    ? `<div class="cs-when">${c.time ? `<p class="label"${edit('time')}>${esc(c.time)}</p>` : ''}${c.venue ? fit(valMax(2), 'cs-venue', esc(c.venue), 'p', undefined, 'venue') : ''}</div>`
+  // The event's when and where: its time (a label) over its venue; the speaker's: the event's
+  // name (a label) over the time and the venue.
+  const whenLabel = person ? (c.eventTitle ? `<p class="label"${edit('eventTitle')}>${esc(c.eventTitle)}</p>` : '') : c.time ? `<p class="label"${edit('time')}>${esc(c.time)}</p>` : '';
+  const value = person
+    ? [c.time && `<span${edit('time')}>${esc(c.time)}</span>`, c.venue && `<span${edit('venue')}>${esc(c.venue)}</span>`].filter(Boolean).join('<i class="cs-dot"></i>')
+    : '';
+  const when = hasWhen
+    ? `<div class="cs-when">${whenLabel}${person ? (value ? `<p class="cs-venue cs-facts">${value}</p>` : '') : c.venue ? fit(valMax(2), 'cs-venue', esc(c.venue), 'p', undefined, 'venue') : ''}</div>`
     : '';
   const qr = c.qr ? `<div class="cs-qr"${edit('qr')}><img src="${esc(c.qr.src)}" alt=""></div>` : '';
   const cta = c.cta ? `<p class="cs-cta"${edit('cta')}>${esc(c.cta)}</p>` : '';
@@ -227,7 +300,7 @@ ${[0.16, 0.28, 0.4, 0.52].map((k) => `<circle class="cs-art-ring" cx="${r2(ph.w 
   if (L.across) {
     const side = qr || cta || link ? `<div class="cs-side">${qr}${cta}${link}</div>` : '';
     foot = `<section class="cs-foot cs-across" style="margin-top: ${L.linesTop - flowBottom}px; margin-bottom: ${H - L.footBottom - 56}px; ${vars}; --cs-title: ${size}px">
-  <div class="cs-lines" style="width: ${linesW}px"><i class="cs-rule"></i>${kicker}${title}${stand}${when}</div>
+  <div class="cs-lines" style="width: ${linesW}px"><i class="cs-rule"></i>${kicker}${title}${role}${stand}${when}</div>
   ${side}
 </section>`;
   } else {
@@ -235,7 +308,7 @@ ${[0.16, 0.28, 0.4, 0.52].map((k) => `<circle class="cs-art-ring" cx="${r2(ph.w 
     const fact = when || act ? `<div class="cs-fact">${when}${act ? `<p class="cs-act">${act}</p>` : ''}</div>` : '';
     const row = fact || qr ? `<div class="cs-row">${fact}${qr}</div>` : '';
     foot = `<section class="cs-foot cs-edge" style="margin-top: ${L.linesTop - flowBottom}px; margin-bottom: ${H - L.footBottom - 56}px; padding-left: ${col.x - MX}px; ${vars}; --cs-title: ${size}px">
-  <div class="cs-lines" style="width: ${linesW}px"><i class="cs-rule"></i>${kicker}${title}${stand}</div>
+  <div class="cs-lines" style="width: ${linesW}px"><i class="cs-rule"></i>${kicker}${title}${role}${stand}</div>
   ${row}
 </section>`;
   }
@@ -267,12 +340,15 @@ export const concept = {
   id: 'cover-story',
   name: 'Cover story',
   idea: 'A magazine cover: masthead, one cover photo, cover lines.',
-  templates: ['event'],
+  templates: ['event', 'person'],
   grounds: ['light'],
   needs: {},
   variants: 4,
   css: `
 .flyer > .cs-photo { position: absolute; display: block; object-fit: cover; }
+.flyer > .cs-fig { overflow: hidden; }
+.cs-fig svg { position: absolute; left: 0; top: 0; }
+.cs-fig img { position: absolute; display: block; max-width: none; object-fit: contain; object-position: 50% 0; }
 .flyer > .deco.cs-mat { display: block; background: #FFFFFF; border: 2px solid var(--t-deep); }
 .flyer > .deco.cs-panel { display: block; background: #FFFFFF; }
 .cs-art-ring { fill: none; stroke: var(--t-border-dark); stroke-width: 1.5; }
@@ -296,10 +372,13 @@ export const concept = {
 .cs-title { margin-top: 30px; font-size: var(--cs-title); color: var(--cs-lead); max-width: 100%; }
 .cs-kicker + .cs-title { margin-top: 14px; }
 .cs-title .cs-tone { color: var(--cs-tone); }
+.cs-role { margin-top: 26px; max-width: 100%; font-size: 26px; font-weight: 700; line-height: 1.3; color: var(--cs-label); text-wrap: balance; }
 .cs-stand { margin-top: 24px; max-width: 100%; font-size: 26px; line-height: 1.42; text-wrap: pretty; }
 .cs-when { margin-top: auto; padding-top: 26px; display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
 .cs-when .label { padding-left: 0; font-size: 16px; color: var(--cs-label); }
 .cs-venue { font-size: 24px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.cs-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.cs-dot { display: block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--cs-label); }
 .cs-side { flex: none; width: 268px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 14px; }
 .cs-cta { margin-top: 4px; font-size: 23px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
 .cs-link { font-size: 20px; font-weight: 600; line-height: 1.3; }
@@ -323,6 +402,7 @@ export const concept = {
 
 .s-story .cs-dateline { font-size: 22px; }
 .s-story .cs-stand { font-size: 30px; }
+.s-story .cs-role { font-size: 30px; }
 .s-story .cs-when .label { font-size: 19px; }
 .s-story .cs-venue { font-size: 28px; }
 .s-story .cs-side { width: 300px; }
