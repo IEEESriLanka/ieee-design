@@ -47,6 +47,32 @@ export function bandInks(t) {
 
 const ART = [[0, 'glow-dark-0'], [0.45, 'glow-dark-3'], [0.75, 'glow-dark-2'], [1, 'deep']];
 
+/**
+ * Where the band, the rule and the two sparkles sit, from the flyer's height, the partner
+ * band's (0 with none), the variant and the height of the band's copy. Every y is px from the
+ * top of the flyer. The sparkles are `[x, y, radius, class]`: a large one on the rule, a small
+ * one in the band's margin on the photo side.
+ * @param {number} height 1350 (post) or 1920 (story)
+ * @param {number} band the partner band's height, or 0
+ * @param {number} variant 0 to 3
+ * @param {number} copyH the height of the band's copy box
+ */
+export function coverGeometry(height, band, variant, copyH) {
+  const s = height > 1350 ? STORY : POST;
+  const foot = variant % 2 === 0;
+  const footBottom = height - (band ? band + 64 : s.bottom);
+  const copyTop0 = s.padTop + s.logo + s.logoGap;
+  const copyTop = foot ? footBottom - copyH : copyTop0;
+  const bandTop = foot ? copyTop - s.pad : 0;
+  const bandBottom = foot ? height : copyTop + copyH + s.padBottom;
+  const ruleTop = foot ? bandTop - s.rule : bandBottom;
+  const photo = foot ? { t: 0, b: ruleTop } : { t: ruleTop + s.rule, b: height - band };
+  const ry = ruleTop + s.rule / 2;
+  const small = foot ? ruleTop + s.rule + 30 : ruleTop - 30;
+  const sparks = [[W - 120, ry, s.spark, 'pc-spark'], [W - 64, small, 8, 'pc-spark-w']];
+  return { s, foot, copyTop, bandTop, bandBottom, ruleTop, photo, sparks };
+}
+
 function render(cctx) {
   const { copy: c, theme, edit, fit, headline, height: H, band } = cctx;
   const story = H > 1350;
@@ -94,11 +120,7 @@ function render(cctx) {
   const lines = tone.lines.reduce((n, l) => n + fitLines(l.text.replace(/\u00a0/g, '_'), { width, height: titleMax, max: size, most: 3, lh: 0.96 }).lines.length, 0);
   const titleH = Math.min(titleMax, Math.ceil(lines * size * 0.96));
   const copyH = fixed + titleH;
-  const copyTop = foot ? footBottom - copyH : copyTop0;
-  const bandTop = foot ? copyTop - s.pad : 0;
-  const bandBottom = foot ? H : copyTop + copyH + s.padBottom;
-  const ruleTop = foot ? bandTop - s.rule : bandBottom;
-  const photo = foot ? { t: 0, b: ruleTop } : { t: ruleTop + s.rule, b: H - band };
+  const { copyTop, bandTop, bandBottom, ruleTop, photo, sparks: sparkAt } = coverGeometry(H, band, cctx.variant, copyH);
 
   // The photo, wide or close on its focus point; else the theme's art, as close.
   const fx = c.photo?.focal?.x ?? 0.62;
@@ -119,9 +141,7 @@ ${[0.16, 0.28, 0.4, 0.52].map((k) => `<circle class="pc-art-ring" cx="${r2(W * f
   // meets the photo, a sparkle on the rule and a small one in the band's margin.
   const bandBg = `<i class="deco pc-bandbg" style="top: ${bandTop}px; height: ${bandBottom - bandTop}px; background: radial-gradient(${story ? 1100 : 900}px ${story ? 820 : 640}px at 88% 0%, var(--t-${glow.core}) 0%, var(--t-${glow.mid}) 40%, var(--t-deep) 100%)"></i>`;
   const rule = `<i class="deco pc-rule" style="top: ${ruleTop}px; height: ${s.rule}px"></i>`;
-  const ry = ruleTop + s.rule / 2;
-  const small = foot ? ruleTop + s.rule + 30 : ruleTop - 30;
-  const sparks = `<div class="deco pc-sparks" aria-hidden="true" style="top: 0; height: ${H}px; --pc-spark: ${ink.spark === 'white' ? '#FFFFFF' : 'var(--t-third)'}"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><path class="pc-spark" d="${sparkle(W - 120, ry, s.spark)}"/><path class="pc-spark-w" d="${sparkle(W - 64, small, 8)}"/></svg></div>`;
+  const sparks = `<div class="deco pc-sparks" aria-hidden="true" style="top: 0; height: ${H}px; --pc-spark: ${ink.spark === 'white' ? '#FFFFFF' : 'var(--t-third)'}"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${sparkAt.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, y, r)}"/>`).join('')}</svg></div>`;
   const tab = foot ? `<i class="deco pc-tab" style="width: ${lg.box.width + 2 * s.tab[1]}px; height: ${s.tab[0] + lg.box.height + s.tab[2]}px"></i>` : '';
 
   const header = foot

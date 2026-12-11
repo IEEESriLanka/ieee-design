@@ -21,8 +21,8 @@ import { stubSpec } from '../engine/pieces/flyer/concepts/event-pass.js';
 import { coverLayout } from '../engine/pieces/flyer/concepts/cover-story.js';
 import { routeInk, routeLayout, routeStops } from '../engine/pieces/flyer/concepts/route.js';
 import { cardInks, cardsLayout } from '../engine/pieces/flyer/concepts/floating-cards.js';
-import { bandInks } from '../engine/pieces/flyer/concepts/photo-cover.js';
-import { splitSpec } from '../engine/pieces/flyer/concepts/split.js';
+import { bandInks, coverGeometry } from '../engine/pieces/flyer/concepts/photo-cover.js';
+import { splitLayout, splitSpec } from '../engine/pieces/flyer/concepts/split.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { sampleCases, fullFlyer, ROOT } from './helpers/samples.mjs';
 import { BANNED_SNIPPETS, CLEAN_SNIPPET, PRIZE_WORDS, guardRegions, printProblems } from './helpers/print-safety.mjs';
@@ -689,6 +689,76 @@ test('floating cards: the sparkles stand clear of the head, the cards and each o
       }
     }
   }
+});
+
+/** The logo's clear-space box in a built concept flyer: from the header's padding and the logo's own size. */
+function logoClearBox(main) {
+  const [, pad] = /<header class="top[^"]*" style="padding(?:-top)?: ([^;"]+)/.exec(main);
+  const px = pad.trim().split(/\s+/).map((v) => parseFloat(v));
+  const [top, left] = px.length === 1 ? [px[0], 72] : [px[0], 72 + px[3]];
+  const [, clear, w, h] = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*width:([\d.]+)px;height:([\d.]+)px/.exec(main).map(Number);
+  return { l: left - clear, t: top - clear, r: left + w + clear, b: top + h + clear };
+}
+
+test('split: the sparkles, drawn as svg paths, stay on the page, outside the logo\'s clear space and clear of the title, standfirst and QR', () => {
+  const meets = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+  let n = 0;
+  for (const height of [1350, 1920]) {
+    const size = height === 1350 ? 'post' : 'story';
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        const logo = logoClearBox(mainOf(build(band ? eventCase : noPartners, 'split', size, { variant: v }).html));
+        // The foot's copy needs anything from nothing to most of the foot.
+        for (const need of [0, 200, 400, 600, 800]) {
+          const L = splitLayout(height, band, v, need);
+          const where = `${height} band ${band} v${v} need ${need}`;
+          const title = { l: 72, t: L.s.tTop, r: 1008, b: L.titleBottom };
+          const foot = { l: 72, t: L.footTop, r: 1008, b: L.footBottom };
+          assert.equal(L.sparks.length, 3, where);
+          for (const [x, y, r0] of L.sparks) {
+            const r = r0 * (L.story ? 1.2 : 1);
+            const sp = { l: x - r, t: y - r, r: x + r, b: y + r };
+            assert.ok(sp.l >= 0 && sp.r <= 1080 && sp.t >= 0 && sp.b <= height - band, `${where}: the sparkle at ${x},${y} is on the page`);
+            assert.ok(!meets(sp, logo), `${where}: the sparkle at ${x},${y} meets the logo's clear space ${JSON.stringify(logo)}`);
+            assert.ok(!meets(sp, title), `${where}: the sparkle at ${x},${y} meets the title ${JSON.stringify(title)}`);
+            assert.ok(!meets(sp, foot), `${where}: the sparkle at ${x},${y} meets the standfirst, date, facts or QR ${JSON.stringify(foot)}`);
+            n += 1;
+          }
+        }
+      }
+    }
+  }
+  assert.equal(n, 2 * 2 * 4 * 5 * 3);
+});
+
+test('photo cover: the sparkles, drawn as svg paths, stay on the page, outside the logo\'s clear space and clear of the band\'s copy', () => {
+  const meets = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+  let n = 0;
+  for (const height of [1350, 1920]) {
+    const size = height === 1350 ? 'post' : 'story';
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        const logo = logoClearBox(mainOf(build(band ? eventCase : noPartners, 'photo-cover', size, { variant: v }).html));
+        // The band's copy is as tall as its content makes it, up to what leaves the photo its minimum.
+        for (const copyH of [300, 500, 700, 900]) {
+          const g = coverGeometry(height, band, v, copyH);
+          const where = `${height} band ${band} v${v} copy ${copyH}`;
+          // The copy sits in the margins (x 72 to 1008): every word, the QR included.
+          const copy = { l: 72, t: g.copyTop, r: 1008, b: g.copyTop + copyH };
+          assert.equal(g.sparks.length, 2, where);
+          for (const [x, y, r] of g.sparks) {
+            const sp = { l: x - r, t: y - r, r: x + r, b: y + r };
+            assert.ok(sp.l >= 0 && sp.r <= 1080 && sp.t >= 0 && sp.b <= height - band, `${where}: the sparkle at ${x},${y} is on the page`);
+            assert.ok(sp.r <= 1008 || sp.l >= 1008 || sp.b <= g.copyTop || sp.t >= copy.b, `${where}: the sparkle at ${x},${y} straddles the right text margin`);
+            assert.ok(!meets(sp, logo), `${where}: the sparkle at ${x},${y} meets the logo's clear space ${JSON.stringify(logo)}`);
+            assert.ok(!meets(sp, copy), `${where}: the sparkle at ${x},${y} meets the band's copy ${JSON.stringify(copy)}`);
+            n += 1;
+          }
+        }
+      }
+    }
+  }
+  assert.equal(n, 2 * 2 * 4 * 4 * 2);
 });
 
 test('route: the theme ink, the lead tone and the contours behind them hold AA on its light ground, in all ten palettes', () => {

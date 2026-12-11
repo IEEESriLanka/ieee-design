@@ -274,8 +274,9 @@ ${fitScript(spec.fit)}
  * @param {object} brief
  * @param {object|string} profile
  * @param {LogoFile[]} [logoFiles]
- * @param {{photo?: object}} [assets] the images in hand (buildPiece's assets); only whether
- *   there is a photo is read
+ * @param {{photo?: object, background?: object}} [assets] the images in hand (buildPiece's assets);
+ *   only whether there is an image is read: `photo` for the other templates, and for an event
+ *   flyer `background` (the concept `needsPhoto`)
  * @returns {{id: string, note: string, ok: boolean, reason?: string}[]}
  */
 export function availableTreatments(brief, profile, logoFiles = [], assets = {}) {
