@@ -16,10 +16,6 @@ import { galleryInks, galleryLayout } from '../comps/flyer-concepts/gallery-wall
 import { medalInks, medalLayout } from '../comps/flyer-concepts/medal.js';
 import { wallInks, wallLayout } from '../comps/flyer-concepts/photo-wall.js';
 import { sheetFrames, sheetInks, stripSpec } from '../comps/flyer-concepts/contact-sheet.js';
-import { routeStops, routeInk } from '../comps/flyer-concepts/route.js';
-import { cardInks } from '../comps/flyer-concepts/floating-cards.js';
-import { bandInks } from '../comps/flyer-concepts/photo-cover.js';
-import { splitSpec } from '../comps/flyer-concepts/split.js';
 import { MASTER_ACCENTS } from '../engine/profiles/ieee-master/accents.js';
 import { PRINT_FORBIDDEN_PATTERNS } from '../web/standards.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
@@ -150,76 +146,6 @@ test('inkOn picks the first ink that holds on every ground, else the best one', 
   assert.equal(inkOn(['#FFFFFF', '#F1F2F2'], ['#75787B', '#000000']), '#000000');
   assert.equal(inkOn(['#000000'], ['#333333', '#D6D7D7']), '#D6D7D7');
   assert.equal(inkOn(['#FFFFFF'], ['#F1F2F2', '#D6D7D7']), '#D6D7D7', 'none holds: the best one');
-});
-
-test('route, floating cards, photo cover and split: theme-coloured type holds AA in every theme', () => {
-  for (const id of ALL_THEMES) {
-    const t = MASTER_ACCENTS[id];
-    for (const g of ['#FFFFFF', t.glowLight[0]]) aa(g, routeInk(t), `${id} route ink`);
-    const ink = cardInks(t);
-    for (const g of [t.tint10, t.glowLight[0]]) aa(g, ink.tone, `${id} floating title tone`);
-    aa('#FFFFFF', ink.label, `${id} floating card label`);
-    const lit = darkGlow(t).hex;
-    for (const g of [t.deep, lit]) aa(g, '#FFFFFF', `${id} white on the dark glow`);
-    for (const g of [t.deep, lit]) aa(g, ink.dark, `${id} feature card label`);
-    for (const g of [t.deep, lit]) aa(g, bandInks(t).tone, `${id} photo cover band tone`);
-    for (const tone of [routeInk(t), ink.tone]) {
-      const lead = leadTone(t, tone) === 'deep' ? t.deep : t.footerDark;
-      assert.notEqual(lead, tone, `${id} two-tone title has two tones`);
-      for (const g of ['#FFFFFF', t.tint10, t.glowLight[0]]) aa(g, lead, `${id} title lead tone`);
-    }
-    const sp = splitSpec(t);
-    assert.notEqual(sp.top, sp.foot, `${id} split has two colours`);
-    aa(sp.top, '#FFFFFF', `${id} split title`);
-    aa(sp.top, sp.tone, `${id} split title tone`);
-    for (const g of [sp.foot, lit]) aa(g, '#FFFFFF', `${id} split foot type`);
-    for (const g of [sp.foot, lit]) aa(g, sp.label, `${id} split foot label`);
-  }
-});
-
-test('route stops: the highlights, padded with the venue and the time, capped at the variant', () => {
-  const base = { venue: 'Hall', time: '6 pm', highlights: ['a', 'b', 'c'] };
-  assert.deepEqual(routeStops(base, 3).map((s) => s.text), ['a', 'b', 'c']);
-  assert.deepEqual(routeStops(base, 4).map((s) => s.text), ['a', 'b', 'c', 'Hall']);
-  assert.deepEqual(routeStops({ ...base, highlights: ['a', 'b'] }, 4).map((s) => s.text), ['a', 'b', 'Hall', '6 pm']);
-  assert.deepEqual(routeStops({ ...base, highlights: ['a', 'b', 'c', 'd', 'e'] }, 4).map((s) => s.text), ['a', 'b', 'c', 'd']);
-  assert.deepEqual(routeStops({ ...base, highlights: ['a', ' ', null, 'b'] }, 3).map((s) => s.text), ['a', 'b', 'Hall']);
-  assert.deepEqual(routeStops({}, 3), []);
-});
-
-test('the new event concepts render odd copy without a throw, a stray word or an empty line', () => {
-  const odd = [
-    {},
-    { date: undefined },
-    { date: '' },
-    { date: 'TBC' },
-    { highlights: [] },
-    { highlights: ['Only one'] },
-    { highlights: ['One', 'Two'] },
-    { highlights: ['One', 'Two', 'Three', 'Four', 'Five'] },
-    { qr: '', photo: '' },
-    { cta: '', link: '', time: '', venue: '' },
-    { description: '' },
-  ];
-  for (const id of ['route', 'floating-cards', 'photo-cover', 'split']) {
-    const concept = COMPS.find((c) => c.id === id);
-    assert.ok(concept, `${id} is registered`);
-    for (const theme of ALL_THEMES) {
-      const ctx = compCtx(concept, { template: 'event', theme, variant: 0 });
-      for (const change of odd) {
-        const copy = { ...ctx.copy, ...change };
-        for (const [k, v] of Object.entries(change)) if (v === undefined) delete copy[k];
-        for (let variant = 0; variant < concept.variants; variant += 1) {
-          const where = `${id} ${theme} v${variant} ${JSON.stringify(change)}`;
-          let out;
-          assert.doesNotThrow(() => { out = concept.render({ ...ctx, copy, variant }); }, where);
-          assert.doesNotMatch(out, /undefined|NaN|null/, where);
-          assert.doesNotMatch(out, /<(p|b|span)( class="[^"]*")?( style="[^"]*")?>\s*<\/\1>/, `${where}: empty text element`);
-          assert.deepEqual(printProblems(out, theme), [], `${where}: print guard`);
-        }
-      }
-    }
-  }
 });
 
 test('the concepts are in the spec order', () => {
@@ -606,10 +532,10 @@ test('sparkInk: the WIE blue is too faint on purple, so its sparkles take the gr
   assert.ok(contrast(wie.second, wie.deep) >= 3, `WIE second on the deep: ${contrast(wie.second, wie.deep).toFixed(2)}`);
 });
 
-test('floating cards, photo wall and route: type holds AA on every glow and line behind it, in every theme', () => {
-  // These comps name shades themselves. Teal's primary (3.33:1 on white), tint20 (deep type
-  // 4.29:1), border-dark (white 4.08:1) and glow-dark-0 fail. (Cover story, event pass and big
-  // date are in the engine now; tests/concepts.test.mjs holds their colours.)
+test('photo wall: type holds AA on the rings behind it, in every theme', () => {
+  // The comp names its ring shade itself. Teal's border-dark (white 4.08:1) fails. (Floating
+  // cards, route, cover story, event pass and big date are in the engine now;
+  // tests/concepts.test.mjs holds their colours.)
   const render = (id, theme, variant) => {
     const concept = COMPS.find((c) => c.id === id);
     return concept.render(compCtx(concept, { template: concept.templates[0], theme, variant }));
@@ -617,21 +543,14 @@ test('floating cards, photo wall and route: type holds AA on every glow and line
   const hexOf = (t, v) => (v.startsWith('#') ? v : themeHex(t, /var\(--t-([\w-]+)\)/.exec(v)[1]));
   // A comp that sets no variable uses the fixed shade it had before this fix, so the check
   // fails on the old shade rather than on a missing variable.
-  const OLD = { 'fc-ring': 'var(--t-tint20)', 'rt-contour': 'var(--t-tint20)', 'pw-contour': 'var(--t-border-dark)' };
+  const OLD = { 'pw-contour': 'var(--t-border-dark)' };
   const cssVar = (doc, name) => new RegExp(`--${name}: (#[0-9A-Fa-f]{6}|var\\(--t-[\\w-]+\\))`).exec(doc)?.[1] ?? OLD[name];
   let checked = 0;
   for (const theme of ALL_THEMES) {
     const t = MASTER_ACCENTS[theme];
     for (let variant = 0; variant < 4; variant += 1) {
-      const where = `${theme} v${variant}`;
-      let doc = render('floating-cards', theme, variant);
-      const ring = hexOf(t, cssVar(doc, 'fc-ring'));
-      for (const ink of [cssVar(doc, 'fc-tone'), cssVar(doc, 'fc-lead')].map((v) => hexOf(t, v)).concat(t.deep)) aa(ring, ink, `floating cards ${where} ring behind type`);
-      doc = render('route', theme, variant);
-      const contour = hexOf(t, cssVar(doc, 'rt-contour'));
-      for (const ink of [cssVar(doc, 'rt-ink'), cssVar(doc, 'rt-lead')].filter(Boolean).map((v) => hexOf(t, v)).concat(t.deep)) aa(contour, ink, `route ${where} contours behind type`);
-      doc = render('photo-wall', theme, variant);
-      aa(hexOf(t, cssVar(doc, 'pw-contour')), '#FFFFFF', `photo wall ${where} rings behind type`);
+      const doc = render('photo-wall', theme, variant);
+      aa(hexOf(t, cssVar(doc, 'pw-contour')), '#FFFFFF', `photo wall ${theme} v${variant} rings behind type`);
       checked += 1;
     }
   }

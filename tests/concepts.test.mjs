@@ -19,6 +19,10 @@ import { contrast, darkGlow, themeHex } from '../engine/pieces/flyer/concepts/pa
 import { eventLayout } from '../engine/pieces/flyer/concepts/spotlight.js';
 import { stubSpec } from '../engine/pieces/flyer/concepts/event-pass.js';
 import { coverLayout } from '../engine/pieces/flyer/concepts/cover-story.js';
+import { routeInk, routeLayout, routeStops } from '../engine/pieces/flyer/concepts/route.js';
+import { cardInks, cardsLayout } from '../engine/pieces/flyer/concepts/floating-cards.js';
+import { bandInks } from '../engine/pieces/flyer/concepts/photo-cover.js';
+import { splitSpec } from '../engine/pieces/flyer/concepts/split.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { sampleCases, fullFlyer, ROOT } from './helpers/samples.mjs';
 import { BANNED_SNIPPETS, CLEAN_SNIPPET, PRIZE_WORDS, guardRegions, printProblems } from './helpers/print-safety.mjs';
@@ -52,6 +56,10 @@ const EVENT_CONCEPTS = [
   ['big-date-light', 'light'],
   ['cover-story', 'light'],
   ['blueprint', 'dark'],
+  ['route', 'light'],
+  ['floating-cards', 'light'],
+  ['photo-cover', 'dark'],
+  ['split', 'dark'],
 ];
 
 test('the master event lists its concept treatments in the kept order, after the three classic ones', () => {
@@ -60,8 +68,10 @@ test('the master event lists its concept treatments in the kept order, after the
   assert.deepEqual(list.slice(3).map((t) => [t.id, t.ground]), EVENT_CONCEPTS);
   for (const row of list.slice(3)) {
     // Big date is led by the date, so its rows need one, as the classic calendar does.
+    // Photo cover draws the event's own photo, so its row needs one.
     const dated = row.id.startsWith('big-date-');
-    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(dated ? { needsDate: true } : {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+    const photo = row.id === 'photo-cover';
+    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(dated ? { needsDate: true } : {}), ...(photo ? { needsPhoto: true } : {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
     assert.ok(row.note.trim() && !/speaker/i.test(row.note), `${row.id}: the event note describes the event render, not a speaker`);
   }
 });
@@ -586,6 +596,228 @@ test('blueprint: a vertical dimension label that is too long for the title keeps
   assert.equal(label('2.00 pm to 5.00 pm', 0), '2.00 pm to 5.00 pm', 'the flat label is whole');
   // With no time the line measures the title with no label in it.
   assert.doesNotMatch(build(eventCase, 'blueprint', 'post', { time: '', variant: 1 }).html, /class="bp-dim-label"/);
+});
+
+test('route: the stops are the highlights, padded with the venue and the time; with none, the date, the venue and the call to action', () => {
+  const base = { venue: 'Hall', time: '6 pm', date: 'Friday, 19 February 2027', cta: 'Register', highlights: ['a', 'b', 'c'] };
+  const at = (copy, want) => routeStops(copy, want).map((s) => [s.text, s.field]);
+  assert.deepEqual(at(base, 3), [['a', 'highlights[0]'], ['b', 'highlights[1]'], ['c', 'highlights[2]']]);
+  assert.deepEqual(at(base, 4), [['a', 'highlights[0]'], ['b', 'highlights[1]'], ['c', 'highlights[2]'], ['Hall', 'venue']]);
+  assert.deepEqual(at({ ...base, highlights: ['a', ' ', null, 'b'] }, 4), [['a', 'highlights[0]'], ['b', 'highlights[3]'], ['Hall', 'venue'], ['6 pm', 'time']]);
+  assert.deepEqual(at({ ...base, highlights: ['a', 'b', 'c', 'd', 'e'] }, 4).map(([t]) => t), ['a', 'b', 'c', 'd']);
+  // A venue too long for a stop's label stays in the facts; the time pads instead.
+  const long = 'Main Auditorium, Faculty of Engineering, Sample University';
+  assert.deepEqual(at({ ...base, venue: long }, 4), [['a', 'highlights[0]'], ['b', 'highlights[1]'], ['c', 'highlights[2]'], ['6 pm', 'time']]);
+  assert.deepEqual(at({ ...base, highlights: [], venue: long }, 3).map(([, f]) => f), ['date', 'venue', 'cta'], 'with no highlights the venue is a stop whatever its length');
+  const none = [['Friday, 19 February 2027', 'date'], ['Hall', 'venue'], ['Register', 'cta']];
+  assert.deepEqual(at({ ...base, highlights: undefined }, 3), none);
+  assert.deepEqual(at({ ...base, highlights: [] }, 4), none, 'three stops with no highlights, whatever the variant asks');
+  assert.deepEqual(at({ date: 'TBC' }, 3), [['TBC', 'date']]);
+  assert.deepEqual(routeStops({}, 3), []);
+});
+
+test('route: the stops, their numbers and the sparkles stand clear of the logo, the labels and the copy, on the page, in every variant and size', () => {
+  const meets = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+  const disc = (x, y, r) => ({ l: x - r, t: y - r, r: x + r, b: y + r });
+  let n0 = 0;
+  for (const height of [1350, 1920]) {
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (let n = 0; n <= 4; n += 1) {
+          // A story's route swings further when the head needs less of its room (need 0: the most).
+          const L = routeLayout(height, band, v, n, (n * 97) % 400);
+          const where = `${height} band ${band} v${v} ${n} stops`;
+          const page = { l: 0, t: L.zone, r: 1080, b: height - band };
+          const inside = (b, what) => assert.ok(b.l >= page.l && b.r <= page.r && b.t >= page.t && b.b <= page.b, `${where}: ${what} ${JSON.stringify(b)} is off the page or in the logo's clear space (${L.zone})`);
+          assert.equal(L.nodes.length, n, where);
+          for (const p of L.nodes) inside(disc(p.x, p.y, L.nodeR), 'a stop');
+          inside(disc(L.start[0], L.start[1], 18), 'the start');
+          inside(disc(L.ring.x, L.ring.y, L.ring.r + 20), 'the ring');
+          assert.ok(L.head.b <= L.map.t && L.map.b <= L.foot.t, `${where}: the head, the map and the foot stack`);
+          const labels = L.labels;
+          for (const [i, a] of labels.entries()) {
+            assert.ok(a.l >= 72 - 0.5 && a.r <= 1008 + 0.5, `${where}: label ${i} in the column`);
+            assert.ok(a.t >= L.map.t && a.b <= L.map.b, `${where}: label ${i} in the map`);
+            for (const b of labels.slice(i + 1)) assert.ok(!meets(a, b), `${where}: labels meet`);
+            for (const p of L.nodes) assert.ok(!meets(a, disc(p.x, p.y, L.nodeR)), `${where}: label ${i} meets a stop`);
+          }
+          for (const [x, y, r] of L.sparks) {
+            const s = disc(x, y, r);
+            assert.ok(s.l >= 0 && s.r <= 1080 && s.t >= L.zone && s.b <= height - band, `${where}: sparkle at ${x},${y} on the page`);
+            for (const [i, b] of [...labels, L.head, L.date, ...(L.facts ? [L.facts] : [])].entries()) assert.ok(!meets(s, b), `${where}: the sparkle at ${x},${y} meets box ${i} ${JSON.stringify(b)}`);
+          }
+          n0 += 1;
+        }
+      }
+    }
+  }
+  assert.equal(n0, 80);
+});
+
+test('route: the stop numbers, drawn as svg text, sit on their stops below the logo\'s clear space', () => {
+  for (const c of [eventCase, noPartners, fullest]) {
+    for (let v = 0; v < 4; v += 1) {
+      for (const size of SIZES) {
+        const where = `${c.name} v${v} ${size}`;
+        const main = mainOf(build(c, 'route', size, { variant: v }).html);
+        const [, top] = /<header class="top[^"]*" style="padding-top: (\d+)px">/.exec(main).map(Number);
+        const [, clear, h] = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*height:([\d.]+)px/.exec(main).map(Number);
+        const texts = [...main.matchAll(/<text class="rt-num" x="([\d.]+)" y="([\d.]+)"[^>]* font-size="(\d+)"/g)].map((m) => m.slice(1).map(Number));
+        assert.ok(texts.length >= 3, `${where}: the numbered stops`);
+        for (const [x, y, fs] of texts) {
+          assert.ok(y - fs >= top + h + clear, `${where}: a number's top ${y - fs} is under the clear space's foot ${top + h + clear}`);
+          assert.ok(x - fs >= 0 && x + fs <= 1080 && y <= (size === 'post' ? 1350 : 1920), `${where}: a number on the page`);
+        }
+      }
+    }
+  }
+});
+
+test('floating cards: the sparkles stand clear of the head, the cards and each other\'s copy, on the page, in every variant and size', () => {
+  const meets = (a, b) => a.l < b.r - 0.5 && b.l < a.r - 0.5 && a.t < b.b - 0.5 && b.t < a.b - 0.5;
+  for (const height of [1350, 1920]) {
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        const L = cardsLayout(height, band, v);
+        const where = `${height} band ${band} v${v}`;
+        assert.ok(L.boxes.head.b < L.boxes.column.t && L.boxes.head.b < L.boxes.feature.t, `${where}: the head is above the cluster`);
+        for (const [x, y, r] of L.sparks) {
+          const s = { l: x - r, t: y - r, r: x + r, b: y + r };
+          assert.ok(s.l >= 0 && s.r <= 1080 && s.t >= 72 + 72 + 36 && s.b <= height - band, `${where}: the sparkle at ${x},${y} on the page`);
+          for (const [name, b] of Object.entries(L.boxes)) assert.ok(!meets(s, b), `${where}: the sparkle at ${x},${y} meets the ${name}`);
+        }
+      }
+    }
+  }
+});
+
+test('route: the theme ink, the lead tone and the contours behind them hold AA on its light ground, in all ten palettes', () => {
+  for (const { t, html, where } of colourBuilds('route')) {
+    const ink = varHex(html, 'rt-ink', t);
+    const lead = varHex(html, 'rt-lead', t);
+    assert.equal(ink.toUpperCase(), routeInk(t).toUpperCase(), where);
+    assert.notEqual(ink.toUpperCase(), lead.toUpperCase(), `${where}: two tones`);
+    for (const g of ['#FFFFFF', t.glowLight[0], t.glowLight[1]]) {
+      aa(g, ink, `${where} ink`);
+      aa(g, lead, `${where} lead`);
+      aa(g, t.deep, `${where} deep type`);
+    }
+    const contour = varHex(html, 'rt-contour', t);
+    for (const i of [ink, lead, t.deep]) aa(contour, i, `${where} contours behind type`);
+  }
+});
+
+test('floating cards: the title tones, the labels and the feature card\'s type hold AA on their grounds, in all ten palettes', () => {
+  for (const { t, html, where } of colourBuilds('floating-cards')) {
+    const ink = cardInks(t);
+    const tone = varHex(html, 'fc-tone', t);
+    const lead = varHex(html, 'fc-lead', t);
+    assert.equal(tone.toUpperCase(), ink.tone.toUpperCase(), where);
+    assert.notEqual(tone.toUpperCase(), lead.toUpperCase(), `${where}: two tones`);
+    for (const g of [t.tint10, t.glowLight[0]]) {
+      aa(g, tone, `${where} title tone`);
+      aa(g, lead, `${where} title lead`);
+      aa(g, t.deep, `${where} deep type`);
+    }
+    aa('#FFFFFF', varHex(html, 'fc-label', t), `${where} card label ink`);
+    const glow = darkGlow(t);
+    for (const g of [t.deep, themeHex(t, glow.core), themeHex(t, glow.mid)]) {
+      aa(g, '#FFFFFF', `${where} white in the feature card`);
+      aa(g, varHex(html, 'fc-dark', t), `${where} feature card labels`);
+    }
+    const ring = varHex(html, 'fc-ring', t);
+    for (const i of [tone, lead, t.deep]) aa(ring, i, `${where} ring behind type`);
+  }
+});
+
+test('photo cover: white and the title tone hold AA on every stop of the lit band, in all ten palettes', () => {
+  for (const { t, html, where } of colourBuilds('photo-cover')) {
+    const tone = varHex(html, 'pc-tone', t);
+    assert.equal(tone.toUpperCase(), bandInks(t).tone.toUpperCase(), where);
+    const glow = darkGlow(t);
+    for (const g of [t.deep, themeHex(t, glow.core), themeHex(t, glow.mid)]) {
+      aa(g, '#FFFFFF', `${where} white on the band`);
+      aa(g, tone, `${where} tone on the band`);
+    }
+  }
+});
+
+test('split: the two fields differ, and the type on each holds AA, in all ten palettes', () => {
+  for (const { t, html, where } of colourBuilds('split')) {
+    const spec = splitSpec(t);
+    assert.notEqual(spec.top, spec.foot, `${where}: two fields`);
+    assert.equal(varHex(html, 'sp-top', t).toUpperCase(), spec.top.toUpperCase(), where);
+    assert.equal(varHex(html, 'sp-foot', t).toUpperCase(), spec.foot.toUpperCase(), where);
+    // The title stands on the top field and its halftone dots, which are the foot colour.
+    for (const g of [spec.top, spec.foot]) {
+      aa(g, '#FFFFFF', `${where} title`);
+      aa(g, varHex(html, 'sp-tone', t), `${where} title tone`);
+    }
+    for (const [o, hex] of gradientStops(html, 'sp-glow', t)) {
+      aa(hex, '#FFFFFF', `${where} foot type on glow stop ${o}`);
+      aa(hex, varHex(html, 'sp-label', t), `${where} foot label on glow stop ${o}`);
+    }
+  }
+});
+
+test('photo cover needs the event\'s photo, its background image: without one it is not offered, and still builds', () => {
+  const files = eventCase.assets.logo;
+  const t = availableTreatments(eventCase.brief, MASTER, files, eventCase.assets).find((x) => x.id === 'photo-cover');
+  assert.deepEqual([t.ok, t.reason], [false, 'this one needs the event\'s photo; add it as the background image under Your images']);
+  const scene = cases.find((c) => c.name === `${MASTER} scene`);
+  assert.ok(scene.assets.background?.src, 'the scene sample has a background image');
+  assert.equal(availableTreatments(scene.brief, MASTER, scene.assets.logo, scene.assets).find((x) => x.id === 'photo-cover').ok, true);
+  // Other treatments do not read the event photo.
+  assert.deepEqual(availableTreatments(eventCase.brief, MASTER, files, eventCase.assets).filter((x) => !x.ok).map((x) => x.id), ['photo-cover']);
+  for (let v = 0; v < 4; v += 1) {
+    for (const size of SIZES) {
+      const main = mainOf(build(scene, 'photo-cover', size, { variant: v }).html);
+      assert.ok(main.includes(` data-edit="background"`) && main.includes(scene.assets.background.src), `scene v${v} ${size}: the photo`);
+      const art = mainOf(build(eventCase, 'photo-cover', size, { variant: v }).html);
+      assert.ok(!art.includes(' data-edit="background"') && art.includes('pc-art'), `event v${v} ${size}: the theme's art in place of the photo`);
+    }
+  }
+});
+
+test('route, floating cards, photo cover and split render odd copy without a throw, a stray word or an empty element', () => {
+  const odd = [
+    {},
+    { date: undefined },
+    { date: '' },
+    { date: 'TBC' },
+    { highlights: [] },
+    { highlights: ['Only one'] },
+    { highlights: ['One', 'Two'] },
+    { highlights: ['One', 'Two', 'Three', 'Four', 'Five'] },
+    { cta: '', link: '', time: '', venue: '' },
+    { cta: '', link: '', time: '', venue: '', highlights: [] },
+    { description: '' },
+    { description: '', highlights: [] },
+    { kicker: '' },
+  ];
+  const { qr: _qr, ...noQr } = eventCase.assets;
+  for (const id of ['route', 'floating-cards', 'photo-cover', 'split']) {
+    for (const palette of ['yp', 'teal']) {
+      for (const change of odd) {
+        for (const assets of [eventCase.assets, noQr]) {
+          const brief = { ...eventCase.brief, palette, ...change };
+          for (const [k, v] of Object.entries(change)) if (v === undefined) delete brief[k];
+          for (let v = 0; v < 4; v += 1) {
+            for (const size of SIZES) {
+              const where = `${id} ${palette} v${v} ${size} ${JSON.stringify(change)}${assets === noQr ? ' no qr' : ''}`;
+              let out;
+              assert.doesNotThrow(() => { out = buildPiece({ brief: { ...brief, variant: v }, treatment: id, size, profile: MASTER, assets }); }, where);
+              const main = mainOf(out.html);
+              assert.doesNotMatch(main, /undefined|NaN|null|Infinity|\[object/, where);
+              assert.doesNotMatch(main, /<(p|b|span|em|h1|li|ul|div|section)( class="[^"]*")?( style="[^"]*")?( data-[\w-]+="[^"]*")*>\s*<\/\1>/, `${where}: an empty element`);
+              assert.deepEqual(printProblems(main, palette), [], `${where}: print guard`);
+              assert.deepEqual(findDashes(out.html), [], `${where}: em or en dash`);
+            }
+          }
+        }
+      }
+    }
+  }
 });
 
 // ------------------------------------------------------------------ the guards themselves

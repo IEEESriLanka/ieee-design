@@ -4,7 +4,8 @@
 // has at least one light and one dark treatment. Plain ES module, no Node APIs.
 
 /**
- * needsPhoto: the treatment draws the person's photo, so it is offered once one is added;
+ * needsPhoto: the treatment draws the person's photo (on an event flyer, the event's photo: its
+ * background image), so it is offered once one is added;
  * oneSpeaker: it is led by one speaker, so it is not offered for a slide that names two.
  * Concept treatments (concept: true) also carry variants (how many variations), idea (one line),
  * and needs: needsCutout (a transparent-background photo), needsPhotos (the least number of
@@ -26,6 +27,10 @@ export const treatments = {
       { id: 'big-date-light', ground: 'light', needsDate: true, concept: true, variants: 4, idea: 'Giant date numerals are the hero on a white ground; the month and the title stand at their foot.', note: 'Giant date numerals are the hero on a white ground; the month and the title stand at their foot.' },
       { id: 'cover-story', ground: 'light', concept: true, variants: 4, idea: 'A magazine cover: the unit (or the kicker) as the masthead, the event\'s background image as the cover, the title as the cover lines and the date on a burst sticker.', note: 'A magazine cover: the unit (or the kicker) as the masthead, the event\'s background image as the cover, the title as the cover lines and the date on a burst sticker.' },
       { id: 'blueprint', ground: 'dark', concept: true, variants: 4, idea: 'A drawing sheet on a drafting grid: a construction drawing, the title measured by a dimension line and the facts in the title block. For technical workshops and build nights.', note: 'A drawing sheet on a drafting grid: a construction drawing, the title measured by a dimension line and the facts in the title block. For technical workshops and build nights.' },
+      { id: 'route', ground: 'light', concept: true, variants: 4, idea: 'A trail map: a dashed route runs through the event\'s highlights (or its date, venue and call to action) to a ring that holds the date.', note: 'A trail map: a dashed route runs through the event\'s highlights (or its date, venue and call to action) to a ring that holds the date.' },
+      { id: 'floating-cards', ground: 'light', concept: true, variants: 4, idea: 'Floating white cards on a softly lit tint: what to expect and how to register beside a deep feature card that carries the date.', note: 'Floating white cards on a softly lit tint: what to expect and how to register beside a deep feature card that carries the date.' },
+      { id: 'photo-cover', ground: 'dark', needsPhoto: true, concept: true, variants: 4, idea: 'The event\'s photo (its background image) full bleed under a crisp deep title band, so no text sits on the photo. Add a background image to use it.', note: 'The event\'s photo (its background image) full bleed under a crisp deep title band, so no text sits on the photo. Add a background image to use it.' },
+      { id: 'split', ground: 'dark', concept: true, variants: 4, idea: 'A strong diagonal split between the theme\'s two colours: the title above the edge, the date and the details below it.', note: 'A strong diagonal split between the theme\'s two colours: the title above the edge, the date and the details below it.' },
     ],
     person: [
       { id: 'portrait', ground: 'light', note: 'Pale grey ground, the person large on a soft blue disc, the name strong in Dark Blue.' },

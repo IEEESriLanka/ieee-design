@@ -216,9 +216,11 @@ test('availableTreatments carries every note, and date-led treatments need a day
     for (const t of list) {
       assert.ok(t.note.length > 20, `${s.profile} ${s.template} ${t.id}`);
       assert.doesNotMatch(t.note, new RegExp('[\\u2013\\u2014]'));
-      // A concept draws no speaker lineup, so a panel brief is not offered one.
-      const lineup = getProfile(s.profile).treatments.flyer[s.template].find((x) => x.id === t.id).concept && s.brief.speakers?.length;
-      assert.equal(t.ok, !lineup, `${s.profile} ${s.template} ${t.id}`);
+      // A concept draws no speaker lineup, so a panel brief is not offered one; photo cover
+      // needs the event's photo, which this call does not pass.
+      const row = getProfile(s.profile).treatments.flyer[s.template].find((x) => x.id === t.id);
+      const lineup = row.concept && s.brief.speakers?.length;
+      assert.equal(t.ok, !lineup && !row.needsPhoto, `${s.profile} ${s.template} ${t.id}`);
     }
   }
   for (const p of [SECTION, MASTER]) {

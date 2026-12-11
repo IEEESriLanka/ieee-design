@@ -9,10 +9,6 @@
 // where ctx is { template, copy, theme, variant, ground, logo } (see README.md).
 import { fnv1a32, seedVariant } from '../../engine/variant.js';
 import { conceptById } from '../../engine/pieces/flyer/concepts/index.js';
-import { concept as route } from './route.js';
-import { concept as floatingCards } from './floating-cards.js';
-import { concept as photoCover } from './photo-cover.js';
-import { concept as split } from './split.js';
 import { concept as haloPortrait } from './halo-portrait.js';
 import { concept as quote } from './quote.js';
 import { concept as galleryWall } from './gallery-wall.js';
@@ -24,7 +20,7 @@ import { concept as contactSheet } from './contact-sheet.js';
 export const CONCEPT_IDS = ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall', 'medal', 'photo-wall', 'contact-sheet'];
 
 /** The comp modules not yet ported to the engine, in the spec's order. */
-export const COMPS = [route, floatingCards, photoCover, split, haloPortrait, quote, galleryWall, medal, photoWall, contactSheet];
+export const COMPS = [haloPortrait, quote, galleryWall, medal, photoWall, contactSheet];
 
 /** Whether a concept is in the engine (drawn by buildPiece), not a comp module here. */
 export const isPorted = (id) => Boolean(conceptById(id));

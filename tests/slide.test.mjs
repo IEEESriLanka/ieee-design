@@ -292,11 +292,16 @@ test('the speaker-led treatment is offered once there is a photo, and every othe
     assert.ok(availableTreatments(withPhoto.brief, profile, logos, withPhoto.assets).every((t) => t.ok), profile);
     assert.deepEqual(treatmentsOf(profile).filter((t) => t.needsPhoto).map((t) => t.id), ['speaker'], profile);
   }
-  // No other piece has a photo-led treatment, so their availability is unchanged.
+  // No other piece has a photo-led treatment, so their availability is unchanged, but for the
+  // master flyer event's photo cover, which draws the event's photo (its background image;
+  // tests/concepts.test.mjs holds it).
   for (const p of [SECTION, MASTER].map(getProfile)) {
     for (const [piece, byTemplate] of Object.entries(p.treatments)) {
       if (piece === 'slide') continue;
-      for (const list of Object.values(byTemplate)) assert.ok(list.every((t) => !t.needsPhoto), `${p.id} ${piece}`);
+      for (const [template, list] of Object.entries(byTemplate)) {
+        const led = list.filter((t) => t.needsPhoto).map((t) => t.id);
+        assert.deepEqual(led, p.id === MASTER && piece === 'flyer' && template === 'event' ? ['photo-cover'] : [], `${p.id} ${piece} ${template}`);
+      }
     }
   }
 });
