@@ -117,7 +117,8 @@ test('a master flyer with the SAMPLE UNIT logo renders, and a bare logo path is 
   assert.ok(lines.some((l) => /sample-unit-logo\.png/.test(l) && /light/.test(l) && /confirm/i.test(l)), lines.join('\n'));
 
   const named = await render(join(SAMPLES, 'ieee-master/flyer-event.json'));
-  assert.equal(pieces(named).length, 3, 'the sample names both logo grounds, so every treatment is written');
+  // 3 classic treatments and the 9 event concepts that need no event photo (photo-cover does).
+  assert.equal(pieces(named).length, 12, 'the sample names both logo grounds, so every treatment is written');
 });
 
 test('--treatment writes one piece, --both adds the story size to the same folder', { timeout: TIMEOUT }, async () => {
