@@ -39,6 +39,9 @@
 #previews.editor-layout > .treatment:not([data-canvas]) .ground-tag { display: none; }
 #previews.editor-layout > .treatment:not([data-canvas]) .treatment-actions { gap: 4px 8px; }
 #previews.editor-layout > .treatment:not([data-canvas]) .treatment-actions .btn { min-height: 32px; padding: 4px 10px; font-size: 0.8rem; }
+#previews.editor-layout > .treatment:not([data-canvas]) .treatment-variation { gap: 4px 8px; }
+#previews.editor-layout > .treatment:not([data-canvas]) .treatment-variation .btn { min-height: 32px; padding: 4px 10px; font-size: 0.8rem; }
+#previews.editor-layout > .treatment:not([data-canvas]) .variation-count { display: none; }
 .look-pick { position: absolute; inset: 0 0 auto; z-index: 2; block-size: var(--pick-h, 60%); border: 0; background: transparent; cursor: pointer; border-radius: var(--radius) var(--radius) 0 0; }
 .look-pick:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .looks-label { font-size: 0.84rem; font-weight: 600; color: var(--muted); margin: 4px 0 -4px; }

@@ -16,7 +16,7 @@ export const treatmentTitle = (id) => {
 };
 
 /**
- * @typedef {{id: string, note: string, ground: 'light'|'dark', html?: string, width: number, height: number, check?: {safeBottom?: number, safeEdge?: number}, error?: string}} PreviewItem
+ * @typedef {{id: string, title?: string, group?: string, concept?: boolean, note: string, ground: 'light'|'dark', html?: string, width: number, height: number, check?: {safeBottom?: number, safeEdge?: number}, error?: string}} PreviewItem
  *   check: the piece's own safe area for inspectPage (buildPiece's check)
  * @typedef {{problems: string[], error: string|null, cut: string}} PreviewResult
  *   cut: the fields of the lines the piece left out to fit (its body[data-cut]), '' for none
@@ -26,6 +26,20 @@ export const treatmentTitle = (id) => {
 export function createPreviews(root) {
   /** @type {Map<string, {el: HTMLElement, frame: HTMLIFrameElement, stage: HTMLElement, scaler: HTMLElement, width: number, height: number, html: string|null, result: PreviewResult|null}>} */
   const cards = new Map();
+  /** @type {Map<string, HTMLElement>} the group headings, by name */
+  const headings = new Map();
+
+  const heading = (name) => {
+    let h = headings.get(name);
+    if (!h) {
+      h = document.createElement('h3');
+      h.className = 'preview-group';
+      h.dataset.group = name;
+      h.textContent = name;
+      headings.set(name, h);
+    }
+    return h;
+  };
 
   const fit = (c) => {
     const s = c.stage.clientWidth / c.width;
@@ -43,12 +57,13 @@ export function createPreviews(root) {
     const el = document.createElement('article');
     el.className = 'treatment card';
     el.dataset.id = item.id;
-    el.innerHTML = `<div class="stage"><div class="scaler"><iframe data-treatment="${esc(item.id)}" title="Preview of the ${esc(treatmentTitle(item.id))} treatment" tabindex="-1" scrolling="no"></iframe></div></div>
+    el.innerHTML = `<div class="stage"><div class="scaler"><iframe data-treatment="${esc(item.id)}" title="Preview of the ${esc(item.title ?? treatmentTitle(item.id))} treatment" tabindex="-1" scrolling="no"></iframe></div></div>
   <div class="treatment-body">
-    <div class="treatment-head"><h3 class="treatment-title">${esc(treatmentTitle(item.id))}</h3><span class="ground-tag"></span></div>
+    <div class="treatment-head"><h3 class="treatment-title">${esc(item.title ?? treatmentTitle(item.id))}</h3><span class="ground-tag"></span></div>
     <p class="note"></p>
     <div class="treatment-status" aria-live="polite"></div>
     <div class="treatment-actions"></div>
+    <div class="treatment-variation"></div>
   </div>`;
     ro.observe(el.querySelector('.stage'));
     return {
@@ -72,15 +87,34 @@ export function createPreviews(root) {
         cards.delete(id);
       }
     }
-    items.forEach((item, i) => {
+    // The nodes in order: a heading before the first card of each group (when items name groups).
+    const nodes = [];
+    const groups = new Set();
+    const seen = new Set();
+    for (const item of items) {
       let c = cards.get(item.id);
       if (!c) {
         c = make(item);
         cards.set(item.id, c);
       }
-      // Keep the items' order, moving a card only when it is out of place: a moved iframe reloads.
+      if (item.group && !seen.has(item.group)) {
+        seen.add(item.group);
+        nodes.push(heading(item.group));
+      }
+      if (item.group) groups.add(item.group);
+      nodes.push(c.el);
+    }
+    for (const [name, h] of headings) if (!groups.has(name)) { h.remove(); headings.delete(name); }
+    // Keep the order, moving a node only when it is out of place: a moved iframe reloads.
+    nodes.forEach((node, i) => {
       const at = root.children[i] ?? null;
-      if (at !== c.el) root.insertBefore(c.el, at);
+      if (at !== node) root.insertBefore(node, at);
+    });
+    items.forEach((item) => {
+      const c = cards.get(item.id);
+      c.el.dataset.concept = item.concept ? 'true' : 'false';
+      c.el.querySelector('.treatment-title').textContent = item.title ?? treatmentTitle(item.id);
+      c.frame.title = `Preview of the ${item.title ?? treatmentTitle(item.id)} treatment`;
       c.width = item.width;
       c.height = item.height;
       c.frame.style.width = `${item.width}px`;
@@ -144,11 +178,13 @@ export function createPreviews(root) {
     /** The card's status and actions areas, for main.js to fill. */
     parts: (id) => {
       const el = cards.get(id)?.el;
-      return el ? { card: el, status: el.querySelector('.treatment-status'), actions: el.querySelector('.treatment-actions') } : null;
+      return el ? { card: el, status: el.querySelector('.treatment-status'), actions: el.querySelector('.treatment-actions'), variation: el.querySelector('.treatment-variation') } : null;
     },
     clear() {
       cards.forEach((c) => c.el.remove());
       cards.clear();
+      headings.forEach((h) => h.remove());
+      headings.clear();
     },
   };
 }
