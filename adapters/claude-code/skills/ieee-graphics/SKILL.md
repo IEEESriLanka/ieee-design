@@ -36,7 +36,7 @@ them themselves.
 
 | Piece | Template | Required | Optional | Master treatments | Section treatments |
 |---|---|---|---|---|---|
-| `flyer` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `speakers`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `date` |
+| `flyer` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `speakers`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar`, `spotlight`, `event-pass`, `big-date-dark`, `big-date-light`, `cover-story`, `blueprint`, `route`, `floating-cards`, `photo-cover`, `split` | `navy`, `light`, `date` |
 | `flyer` | `person` | `name`, `role`, `photo` | `kicker`, `affiliation`, `topic`, `topicLabel`, `eventTitle`, `date`, `time`, `venue`, `year`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `portrait`, `stage`, `card` | `spotlight`, `card`, `halo` |
 | `flyer` | `award` | `awards` | `kicker`, `title`, `lead`, `awardingBody`, `year`, `citation`, `photo`, `photoOnGradient`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `hero`, `feature`, `roll` | `navy-gold`, `light-band`, `frame` |
 | `flyer` | `recap` | `title`, `photos` | `headline`, `thanks`, `eventTitle`, `date`, `logo`, `logos`, `partners`, `partnersLabel` | `wall`, `caption`, `band` | `wall`, `band`, `thanks` |
@@ -173,7 +173,13 @@ Then tell the user, in a few lines:
 - **The treatments the studio will show** for that piece and template, from the table, with
   the profile's own column. Name them and say the user picks one. `calendar` and `date`
   need a date. `speaker` needs a photo and is for one speaker. A dark treatment appears
-  only once a reversed logo is uploaded.
+  only once a reversed logo is uploaded. `spotlight`, `event-pass`, `big-date-dark`,
+  `big-date-light`, `cover-story`, `blueprint`, `route`, `floating-cards`, `photo-cover` and
+  `split` are concepts: each has several variations (the studio steps through them), and none
+  is offered for a flyer with `speakers`. Big date needs a date, as `calendar` does. Cover
+  story uses the event's `background` image as its cover photo, so add one for it. Photo
+  cover needs that image: it is offered once a `background` is added. Route runs through the
+  `highlights` (with none, through the date, the venue and the call to action).
 - **The uploads the studio will ask for**: every `upload:` slot in your brief, by name (the
   unit logo and a reversed one, a person's photo or cut-out, partner logos, signatures, a
   QR code), and what each should be.

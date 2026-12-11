@@ -10,6 +10,8 @@ import { getProfile } from '../engine/profiles/index.js';
 import { checkBrief, isSpeakerFlyer } from '../engine/rules.js';
 import { checkDocument } from '../engine/documents/rules.js';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
+import { conceptForTreatment } from '../engine/pieces/flyer/concepts/index.js';
+import { variantFor } from '../engine/variant.js';
 import { buildDocument, availableDocumentTreatments, hasDocumentBuilder } from '../engine/documents/index.js';
 import { availableDeckTreatments, buildDeck } from '../engine/slides/index.js';
 import { buildPptx } from '../engine/slides/pptx.js';
@@ -680,13 +682,14 @@ function applyPreviewView() {
   $('#previews').querySelectorAll('.treatment').forEach((card) => {
     card.hidden = Boolean(id) && card.dataset.id !== id;
   });
+  $('#previews').querySelectorAll('.preview-group').forEach((h) => { h.hidden = Boolean(id); });
 }
 
 function syncPreviewView(items) {
   const ids = items.map((item) => item.id);
   if (ids.join('|') !== Array.from(previewView.options).slice(1).map((option) => option.value).join('|')) {
     const current = previewView.value;
-    previewView.replaceChildren(new Option('Compare all', ''), ...ids.map((id) => new Option(treatmentTitle(id), id)));
+    previewView.replaceChildren(new Option('Compare all', ''), ...items.map((item) => new Option(item.title || treatmentTitle(item.id), item.id)));
     if (ids.includes(current)) previewView.value = current;
   }
   applyPreviewView();
@@ -710,7 +713,9 @@ async function renderNow() {
   refusals.push(...slots.blockers());
   const metas = p.treatments[brief.piece][brief.template];
   const items = availableTreatments(brief, p, assets.logo ?? [], assets).map((t) => {
-    const ground = metas.find((m) => m.id === t.id)?.ground ?? 'light';
+    const meta = metas.find((m) => m.id === t.id);
+    const ground = meta?.ground ?? 'light';
+    const concept = meta?.concept === true ? conceptForTreatment(t.id) : null;
     let note = t.note;
     if (isSpeakerFlyer(brief) && brief.speakers?.length) {
       if (t.id === 'date') note = 'Navy date-led speaker lineup with sky-blue day numeral, gold accent bar and ExCom gradient portraits.';
@@ -720,7 +725,18 @@ async function renderNow() {
       else if (t.id === 'light') note = 'Pale Section wash with white hairline speaker cards on ExCom gradients and a deep IEEE Blue details card.';
       else note = 'Pale grey ground with soft glows, white speaker cards and a deep IEEE Blue details feature card.';
     }
-    const base = { id: t.id, note, ground, ok: t.ok, reason: t.reason };
+    const base = {
+      id: t.id,
+      title: concept ? (concept.grounds.length > 1 ? `${concept.name}, ${ground}` : concept.name) : treatmentTitle(t.id),
+      note,
+      ground,
+      ok: t.ok,
+      reason: t.reason,
+      concept: Boolean(concept),
+      variant: concept ? variantFor(brief, meta) : null,
+      variants: concept ? meta.variants : 0,
+      multiGround: Boolean(concept && concept.grounds.length > 1),
+    };
     try {
       const built = buildPiece({ brief, treatment: t.id, size, profile: p, assets, base: '/' });
       for (const w of built.warnings) if (!warnings.includes(w)) warnings.push(w);
@@ -733,11 +749,16 @@ async function renderNow() {
   renderBriefProblems($('#problems'), { refusals, warnings });
   $('#previews-lead').textContent = `${items.length} treatments ${sizeText(brief)}. A treatment with problems cannot be downloaded until they are fixed.`;
 
-  if (brief.treatment) items.sort((a, b) => Number(b.id === brief.treatment) - Number(a.id === brief.treatment));
+  // Two groups, Classic then Concepts, only when the template has concepts; the chosen
+  // treatment leads its own group.
+  const hasConcepts = items.some((it) => it.concept);
+  items.sort((a, b) => Number(a.concept) - Number(b.concept) || Number(b.id === brief.treatment) - Number(a.id === brief.treatment));
+  if (hasConcepts) for (const it of items) it.group = it.concept ? 'Concepts' : 'Classic';
   const drawing = previews.render(items);
   editor.rendered(items);
   syncPreviewView(items);
-  for (const it of items) paintCard({ ...it, title: treatmentTitle(it.id), reasons: [], problems: [], downloadable: false, pending: true }, refusals.length);
+  for (const it of items) paintCard({ ...it, reasons: [], problems: [], downloadable: false, pending: true }, refusals.length);
+  paintVariantReset(brief);
   const results = await drawing;
 
   const treatments = items.map((it, i) => {
@@ -745,9 +766,13 @@ async function renderNow() {
     const reasons = [...(it.ok ? [] : [it.reason]), ...(r.error ? [r.error] : [])];
     return {
       id: it.id,
-      title: treatmentTitle(it.id),
+      title: it.title,
       note: it.note,
       ground: it.ground,
+      concept: it.concept,
+      variant: it.variant,
+      variants: it.variants,
+      multiGround: it.multiGround,
       width: it.width,
       height: it.height,
       reasons,
@@ -759,6 +784,7 @@ async function renderNow() {
   });
   state.result = { refusals, warnings, treatments };
   for (const t of treatments) paintCard(t, refusals.length);
+  paintVariantReset(brief);
   editor.drawn();
 }
 
@@ -931,7 +957,48 @@ function paintCard(t, refusals) {
   parts.card.dataset.state = t.pending ? 'pending' : t.downloadable ? 'ready' : 'blocked';
   parts.status.innerHTML = treatmentStatus(t, refusals);
   parts.actions.innerHTML = downloadControls(t, state.brief?.piece);
+  parts.variation.innerHTML = variationControls(t, state.brief);
 }
+
+/** A concept card's variation controls: the shown variation, step it, and go back to the default. */
+function variationControls(t, brief) {
+  if (!t.concept || !(t.variants > 1)) return '';
+  return `<span class="variation-count">Variation ${t.variant + 1} of ${t.variants}</span>
+  <button type="button" class="btn btn-secondary" data-variant-step="${esc(t.id)}" aria-label="Try another variation of ${esc(t.title)}">Try another variation</button>`;
+}
+
+/** The one "Back to the default variation" control, beside the Concepts heading, while a variation is chosen. */
+function paintVariantReset(brief) {
+  const slot = $('#previews').querySelector('.preview-group[data-group="Concepts"] .preview-group-action');
+  if (!slot) return;
+  slot.innerHTML = Number.isInteger(brief?.variant)
+    ? '<button type="button" class="btn btn-quiet" data-variant-reset>Back to the default variation</button>'
+    : '';
+}
+
+/** Steps the brief's variation from the one shown on a card (variantFor wraps it round). */
+function stepVariant(id) {
+  const b = state.brief;
+  const t = state.result.treatments.find((x) => x.id === id);
+  if (!b || !t || !Number.isInteger(t.variant)) return;
+  // From the variation the card shows now: the brief's own when set (a click during a pending
+  // re-render has already moved it), else the card's.
+  b.variant = (Number.isInteger(b.variant) ? b.variant : t.variant) + 1;
+  writeLink();
+  schedule(0);
+}
+function resetVariant() {
+  const b = state.brief;
+  if (!b || b.variant === undefined) return;
+  delete b.variant;
+  writeLink();
+  schedule(0);
+}
+$('#previews').addEventListener('click', (e) => {
+  const step = e.target.closest?.('[data-variant-step]');
+  if (step) return stepVariant(step.dataset.variantStep);
+  if (e.target.closest?.('[data-variant-reset]')) resetVariant();
+});
 
 /**
  * A render that throws must never leave an earlier result downloadable: every treatment is

@@ -1,19 +1,14 @@
-// The flyer concept registry: every concept comp, in the order of the spec's starting set
-// (docs/superpowers/specs/2026-12-08-ou-themes-concepts-checker-design.md, section 6.2).
-// Plain ES module, no Node APIs, so Part 2 can lift a kept concept into the engine as is.
+// The flyer concept registry during the move into the engine: every kept concept id, in the
+// order of the spec's starting set (docs/superpowers/specs/2026-12-08-ou-themes-concepts-checker-design.md,
+// section 6.2), and the comp modules not yet ported. A ported concept lives in
+// engine/pieces/flyer/concepts/ and is drawn through buildPiece; its comp module is gone.
+// Plain ES module, no Node APIs.
 //
-// A concept module exports `concept`:
+// A comp module exports `concept`:
 //   { id, name, idea, templates, ground, needs, variants, css, render(ctx) }
 // where ctx is { template, copy, theme, variant, ground, logo } (see README.md).
-import { concept as spotlight } from './spotlight.js';
-import { concept as eventPass } from './event-pass.js';
-import { concept as bigDate } from './big-date.js';
-import { concept as coverStory } from './cover-story.js';
-import { concept as blueprint } from './blueprint.js';
-import { concept as route } from './route.js';
-import { concept as floatingCards } from './floating-cards.js';
-import { concept as photoCover } from './photo-cover.js';
-import { concept as split } from './split.js';
+import { fnv1a32, seedVariant } from '../../engine/variant.js';
+import { conceptById } from '../../engine/pieces/flyer/concepts/index.js';
 import { concept as haloPortrait } from './halo-portrait.js';
 import { concept as quote } from './quote.js';
 import { concept as galleryWall } from './gallery-wall.js';
@@ -21,30 +16,13 @@ import { concept as medal } from './medal.js';
 import { concept as photoWall } from './photo-wall.js';
 import { concept as contactSheet } from './contact-sheet.js';
 
-/** Every concept comp, in the spec's order. */
-export const CONCEPTS = [spotlight, eventPass, bigDate, coverStory, blueprint, route, floatingCards, photoCover, split, haloPortrait, quote, galleryWall, medal, photoWall, contactSheet];
+/** Every kept concept id, in the spec's order (comps/flyer-concepts/decisions.md). */
+export const CONCEPT_IDS = ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall', 'medal', 'photo-wall', 'contact-sheet'];
 
-/**
- * FNV-1a, 32-bit, over the UTF-8 bytes of `text`.
- * @param {string} text
- * @returns {number} an unsigned 32-bit integer
- */
-export function fnv1a32(text) {
-  let hash = 0x811c9dc5;
-  for (const byte of new TextEncoder().encode(text)) {
-    hash ^= byte;
-    hash = Math.imul(hash, 0x01000193) >>> 0;
-  }
-  return hash >>> 0;
-}
+/** The comp modules not yet ported to the engine, in the spec's order. */
+export const COMPS = [haloPortrait, quote, galleryWall, medal, photoWall, contactSheet];
 
-/**
- * The variation a brief gets when it sets no `variant`: the same brief always lands on the
- * same one. Part 2 moves this into the engine.
- * @param {{title?: string, template?: string, palette?: string}} brief
- * @param {number} variants how many variations the concept has
- * @returns {number} an integer in [0, variants)
- */
-export function seedVariant({ title = '', template = '', palette = '' }, variants) {
-  return fnv1a32(`${title}|${template}|${palette}`) % variants;
-}
+/** Whether a concept is in the engine (drawn by buildPiece), not a comp module here. */
+export const isPorted = (id) => Boolean(conceptById(id));
+
+export { fnv1a32, seedVariant };

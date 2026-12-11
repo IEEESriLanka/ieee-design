@@ -146,3 +146,17 @@ test('x-templates lists each template\'s fields, in step with the rules', () => 
     }
   }
 });
+
+test('variant must be a whole number of 0 or more', () => {
+  assert.equal(validateBriefShape({ ...base, variant: -1 }).ok, false);
+  assert.equal(validateBriefShape({ ...base, variant: 1.5 }).ok, false);
+  assert.equal(validateBriefShape({ ...base, variant: 7 }).ok, true);
+});
+
+test('a person quote is held to 160 characters', () => {
+  const person = { ...base, template: 'person', name: 'A', role: 'B', photo: 'p.png' };
+  assert.equal(validateBriefShape({ ...person, quote: 'x'.repeat(161) }).ok, false);
+  assert.equal(validateBriefShape({ ...person, quote: 'x'.repeat(160) }).ok, true);
+  const schema = JSON.parse(readFileSync(new URL('../engine/brief.schema.json', import.meta.url), 'utf8'));
+  assert.equal(schema.properties.quote.maxLength, 160);
+});

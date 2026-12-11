@@ -12,7 +12,7 @@
 // Variation axes (4 variants): a medal on its ribbon (even) or a rosette (odd); the detail
 // above the award name on the centre axis (0, 1), or beside it, on the right, with the copy
 // on the left edge axis (2, 3). Beside, the medal's ribbon falls from the top edge.
-import { alsoLine, darkGlow, esc, featuredAward, fitLines, inkOn, r2, sparkInk, sparkle, str } from './parts.js';
+import { alsoLine, darkGlow, esc, featuredAward, fitLines, inkOn, r2, sparkInk, sparkle, str } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

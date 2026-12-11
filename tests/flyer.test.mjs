@@ -184,7 +184,7 @@ test('master without a logo shows the marked placeholder, and nothing can be dow
     assert.ok(!/<img class="logo"/.test(html), t.id);
   }
   const list = availableTreatments(c.brief, MASTER, []);
-  assert.deepEqual(list.map((t) => t.id), ['feature', 'block', 'calendar']);
+  assert.deepEqual(list.map((t) => t.id), treatmentsOf(c).map((t) => t.id));
   for (const t of list) assert.deepEqual([t.ok, t.reason], [false, 'add your unit logo to download']);
 });
 
@@ -216,12 +216,18 @@ test('availableTreatments carries every note, and date-led treatments need a day
     for (const t of list) {
       assert.ok(t.note.length > 20, `${s.profile} ${s.template} ${t.id}`);
       assert.doesNotMatch(t.note, new RegExp('[\\u2013\\u2014]'));
-      assert.equal(t.ok, true, `${s.profile} ${s.template} ${t.id}`);
+      // A concept draws no speaker lineup, so a panel brief is not offered one; photo cover
+      // needs the event's photo, which this call does not pass.
+      const row = getProfile(s.profile).treatments.flyer[s.template].find((x) => x.id === t.id);
+      const lineup = row.concept && s.brief.speakers?.length;
+      assert.equal(t.ok, !lineup && !row.needsPhoto, `${s.profile} ${s.template} ${t.id}`);
     }
   }
   for (const p of [SECTION, MASTER]) {
     const s = loadSamples().find((x) => x.profile === p && x.template === 'event');
-    const dated = getProfile(p).treatments.flyer.event.filter((t) => t.needsDate).map((t) => t.id);
+    // The classic date-led treatment; the master's big date concept rows (big-date-dark and
+    // big-date-light) need a date too, and tests/concepts.test.mjs holds them.
+    const dated = getProfile(p).treatments.flyer.event.filter((t) => t.needsDate && !t.concept).map((t) => t.id);
     assert.equal(dated.length, 1, p);
     const files = [{ src: 'l.png', ground: 'light', confirmed: true }];
     const t = availableTreatments({ ...s.brief, date: 'Next Saturday' }, p, files).find((x) => x.id === dated[0]);
@@ -251,8 +257,11 @@ test('every treatment has a builder and every master template has a light and a 
       assert.deepEqual(p.pieces.flyer[template], list.map((t) => t.id));
       for (const t of list) assert.ok(['light', 'dark'].includes(t.ground), `${p.id} ${template} ${t.id}`);
       if (p.id === MASTER) {
-        assert.equal(list.length, 3, template);
-        assert.ok(list.some((t) => t.ground === 'light') && list.some((t) => t.ground === 'dark'), template);
+        // Three classic treatments, then any concepts (tests/concepts.test.mjs holds those).
+        const classic = list.filter((t) => !t.concept);
+        assert.equal(classic.length, 3, template);
+        assert.deepEqual(list.slice(0, 3), classic, `${template}: the classic three come first`);
+        assert.ok(classic.some((t) => t.ground === 'light') && classic.some((t) => t.ground === 'dark'), template);
       }
     }
   }
@@ -461,7 +470,8 @@ test('the award frame and roll titles never set a short word on a line of its ow
 });
 
 test('event titles and their accent are two balanced block lines, never split by a forced break', () => {
-  for (const b of built.filter((x) => x.brief.template === 'event')) {
+  // Concepts set their own titles (a two-tone title breaks between its tones on purpose).
+  for (const b of built.filter((x) => x.brief.template === 'event' && !x.treatment.concept)) {
     const title = b.out.html.match(/<h1 class="(?:title|panel-title)"[^>]*>([\s\S]*?)<\/h1>/)[1];
     assert.ok(!title.includes('<br>'), label(b));
   }
@@ -493,4 +503,31 @@ test('start-aligned unit logos and pill rows are marked for the page script', ()
   const light = built.find((x) => x.name === 'ieee-sri-lanka-section event' && x.treatment.id === 'light');
   assert.match(light.out.html, /<ul class="chips" data-wrap-tight>/);
   for (const hook of ['img.logo[data-ink="start"]', '[data-wrap-tight]']) assert.ok(feature.out.html.includes(hook), hook);
+});
+
+test('concept needs (cut-out, photos, quote) gate a treatment until they are met', () => {
+  const c = cases.find((x) => x.profile === MASTER && x.brief.template === 'event' && x.assets.logo?.length);
+  const logos = [{ ...c.assets.logo[0] }];
+  const profile = structuredClone(getProfile(MASTER));
+  const metas = {
+    cut: { id: 'test-cut', ground: 'light', note: 't', concept: true, variants: 2, needsCutout: true },
+    photos: { id: 'test-photos', ground: 'light', note: 't', concept: true, variants: 2, needsPhotos: 3 },
+    quote: { id: 'test-quote', ground: 'light', note: 't', concept: true, variants: 2, needsQuote: true },
+  };
+  profile.treatments.flyer.event.push(...Object.values(metas));
+  const pick = (brief, assets, id) => availableTreatments(brief, profile, logos, assets).find((t) => t.id === id);
+  const brief = { ...c.brief };
+
+  assert.deepEqual([pick(brief, { photo: { src: 'p.png' } }, 'test-cut').ok, pick(brief, { photo: { src: 'p.png' } }, 'test-cut').reason],
+    [false, 'this one needs a cut-out photo (a transparent background); add one under Your images']);
+  assert.equal(pick(brief, {}, 'test-cut').ok, false);
+  assert.equal(pick(brief, { photo: { src: 'p.png', cutout: true } }, 'test-cut').ok, true);
+
+  const two = pick(brief, { photos: [{}, {}] }, 'test-photos');
+  assert.deepEqual([two.ok, two.reason], [false, 'this one needs at least 3 photos']);
+  assert.equal(pick(brief, { photos: [{}, {}, {}] }, 'test-photos').ok, true);
+
+  const noQuote = pick(brief, {}, 'test-quote');
+  assert.deepEqual([noQuote.ok, noQuote.reason], [false, 'this one needs a short quote from the speaker']);
+  assert.equal(pick({ ...brief, quote: 'Build things.' }, {}, 'test-quote').ok, true);
 });

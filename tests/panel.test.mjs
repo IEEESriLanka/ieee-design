@@ -42,7 +42,8 @@ test('both profiles render up to six ordered speakers and refuse a seventh', () 
     const brief = { ...starterBrief('panel-sample'), profile: id };
     brief.speakers = Array.from({ length: MAX_FLYER_SPEAKERS }, (_, i) => ({ name: 'Speaker ' + (i + 1) }));
     assert.deepEqual(checkBrief(brief, profile).refusals, []);
-    for (const treatment of profile.treatments.flyer.event) {
+    // Concepts draw no speaker lineup (and are not offered for one): the classic treatments.
+    for (const treatment of profile.treatments.flyer.event.filter((t) => !t.concept)) {
       for (const size of ['story', 'post']) {
         const { html } = buildPiece({ brief, profile, treatment: treatment.id, size });
         assert.equal((html.match(/<li class="panel-speaker">/g) ?? []).length, 6);
@@ -124,7 +125,8 @@ test('panel flyers and background visuals stay PDF-safe across both profiles and
         profile: id,
         backgroundStyle,
       };
-      for (const treatment of profile.treatments.flyer.event) {
+      // Concepts draw no speaker lineup (and are not offered for one): the classic treatments.
+    for (const treatment of profile.treatments.flyer.event.filter((t) => !t.concept)) {
         for (const size of ['post', 'story']) {
           const { html } = buildPiece({
             brief,

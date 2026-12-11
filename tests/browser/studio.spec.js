@@ -107,7 +107,8 @@ test('master without a logo cannot be downloaded', async ({ page, browserName })
   chromiumOnly(browserName);
   await open(page, masterEventNoLogo);
   const buttons = downloadButtons(page);
-  await expect(buttons).toHaveCount(3);
+  // 13 event treatments for the master sample: 3 classic and 10 concepts.
+  await expect(buttons).toHaveCount(13);
   for (const b of await buttons.all()) await expect(b).toBeDisabled();
   await expect(page.getByText('add your unit logo to download').first()).toBeVisible();
   await expect(page.frameLocator('iframe[data-treatment]').first().getByText('Your unit logo')).toBeVisible();
@@ -264,11 +265,11 @@ test('a logo upload asks which ground it is for, prefilled from the file', async
   await page.getByRole('button', { name: 'Confirm' }).click();
   await settle(page);
   const state = await page.evaluate(() => window.__studio.state());
-  // A reversed logo only: the dark treatment opens up, the light ones ask for a full-colour file.
+  // A reversed logo only: the dark treatments (classic and concept) open up, the light ones ask for a full-colour file.
   const feature = state.treatments.find((t) => t.id === 'feature');
   expect(feature.downloadable).toBe(false);
   expect(feature.reasons.join(' ')).toMatch(/full-colour logo/);
-  expect(state.treatments.filter((t) => t.downloadable).map((t) => t.id)).toEqual(['block']);
+  expect(state.treatments.filter((t) => t.downloadable).map((t) => t.id)).toEqual(['block', 'spotlight', 'big-date-dark', 'blueprint', 'split']);
 });
 
 test('a white-boxed logo is flagged on upload', async ({ page, browserName }) => {
@@ -400,7 +401,7 @@ test('a logo whose ground is not confirmed blocks download until it is', async (
   await settle(page);
   const state = await page.evaluate(() => window.__studio.state());
   expect(state.refusals).toEqual([]);
-  expect(state.treatments.filter((t) => t.downloadable).map((t) => t.id)).toEqual(['feature', 'calendar']);
+  expect(state.treatments.filter((t) => t.downloadable).map((t) => t.id)).toEqual(['feature', 'calendar', 'event-pass', 'big-date-light', 'cover-story', 'route', 'floating-cards']);
 });
 
 test('an SVG logo is placed as the file itself and downloads', async ({ page, browserName }) => {

@@ -12,7 +12,7 @@
 // Variation axes (4 variants): the frame is portrait (even) or landscape (odd); the plate
 // hangs under the frame, on the centre axis (0, 1), or beside it, on the left edge axis
 // (2, 3).
-import { alsoLine, backdropCore, esc, featuredAward, fitLines, initials, inkOn, leadTone, r2, sparkle, str } from './parts.js';
+import { alsoLine, backdropCore, esc, featuredAward, fitLines, initials, inkOn, leadTone, r2, sparkle, str } from '../../engine/pieces/flyer/concepts/parts.js';
 
 const W = 1080;
 const H = 1350;

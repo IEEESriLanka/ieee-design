@@ -75,8 +75,10 @@ export function loadCatalog({ piece, profile } = {}) {
         });
       for (const s of samples) {
         const logos = (Array.isArray(s.brief.logos) ? s.brief.logos : []).map((l) => ({ src: l.src ?? l, ground: l.ground, confirmed: true }));
-        // A photo the sample names is one the renderer loads (a photo-led treatment needs it).
-        const photo = s.brief.photo ? { photo: { src: String(s.brief.photo.src ?? s.brief.photo) } } : {};
+        // A photo the sample names is one the renderer loads (a photo-led treatment needs it);
+        // on an event flyer the photo is the background image (photo cover needs it).
+        const src = (v) => ({ src: String(v.src ?? v) });
+        const photo = { ...(s.brief.photo ? { photo: src(s.brief.photo) } : {}), ...(s.brief.background ? { background: src(s.brief.background) } : {}) };
         const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos, photo).filter((t) => t.ok);
         const variant = s.sample !== s.brief.template ? `-${s.sample}` : '';
         for (const t of treatments) {

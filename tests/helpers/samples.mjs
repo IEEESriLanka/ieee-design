@@ -216,6 +216,36 @@ export function fullCertificate(brief) {
   };
 }
 
+/**
+ * The longest copy an event flyer is likely to get: a 60-character title, a long description,
+ * three highlights, a long venue, and a labelled partner band of three logos.
+ */
+const FULL_FLYER_EVENT = {
+  kicker: 'Hands-on workshop',
+  title: 'Embedded Systems and Internet of Things Workshop for Schools',
+  description: 'Two days of hands-on sessions on sensors, microcontrollers and cloud dashboards, led by engineers from industry, with a team build on the final afternoon.',
+  highlights: ['Kits and lunch provided', 'Certificates for every participant', 'Open to all undergraduates'],
+  date: 'Saturday, 13 March 2027',
+  time: '9.30 am to 4.30 pm',
+  venue: 'Main Auditorium, Faculty of Engineering, Sample University of Technology',
+  cta: 'Register by 6 March',
+  link: 'example.org/iot-workshop-2027',
+  partnersLabel: 'With thanks to',
+  partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'],
+};
+
+/**
+ * A master event flyer sample case with the longest likely copy and three labelled partners:
+ * the fullest an event flyer takes. The browser sweep runs every concept treatment on it at
+ * post and story size (tests/browser/flyer.spec.js).
+ * @param {{name: string, profile: string, brief: object, assets: object}} c a sampleCases case
+ */
+export function fullFlyer(c) {
+  const brief = { ...c.brief, ...FULL_FLYER_EVENT };
+  const file = join(SAMPLES, c.profile, 'flyer-event.json');
+  return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
+}
+
 /** A poster brief with all eight agenda rows, half with a who: the fullest a poster takes. */
 export function fullAgenda(brief) {
   return {
