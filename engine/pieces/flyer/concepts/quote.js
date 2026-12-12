@@ -103,11 +103,13 @@ export function quoteLayout(height, band, variant) {
   const rings = { fine: s / 2 + 40 * k, dots: s / 2 + 78 * k };
   const pc = { x: W / 2, y: Math.ceil(logoTop + logoH + 36 + rings.dots + 2) };
   const port = { x: (W - s) / 2, y: Math.round(pc.y - s / 2), s };
-  const markR = Math.round(74 * k);
+  // The giant mark stands at the left margin, centred on the portrait, and is as large as leaves it
+  // 20 px clear of the dotted ring (its box never meets the ring).
+  const markR = Math.max(30, Math.min(Math.round(74 * k), Math.floor((pc.x - rings.dots - 20 - MX) / 4.25)));
   const room = { top: Math.max(port.y + s + 44, Math.ceil(pc.y + rings.dots + 18)), bottom: bandY - (story ? 44 : 36) };
   return {
     story, behind, logoTop, logoH, bandY, port, pc, rings, room, markR,
-    mark: { x: port.x - 2.55 * markR, y: port.y - 0.62 * markR },
+    mark: { x: MX, y: Math.round(pc.y - 1.775 * markR) },
     eventTop: bandY + (story ? 54 : 44),
     who: { width: TEXT_W, max: story ? 56 : 44 },
     sparks: [[pc.x + s / 2 + 120 * k, pc.y - 96 * k, 26 * k, 'third'], [pc.x + s / 2 + 70 * k, pc.y + 128 * k, 10 * k, 'p'], [pc.x - s / 2 - 132 * k, pc.y + 112 * k, 9 * k, 'p']],
@@ -123,7 +125,39 @@ export function quoteLayout(height, band, variant) {
 function quoteLines(source, box) {
   // A word of one or two letters stays with the word after it, so no line ends on "I" or "of".
   const text = source.replace(/(^|\s)([^\s]{1,2})\s+(?=\S)/g, '$1$2\u0000');
-  const fitted = fitLines(text, box);
+  const first = fitLines(text, box);
+  // Even the lines out: the same number of lines, none longer than the balanced longest by more
+  // than 4 per cent, the sum of squares of their gaps from the mean length least (a first line
+  // of "Your first" over longer ones reads ragged).
+  const words = first.lines.join(' ').split(/\s+/);
+  const count = first.lines.length;
+  const limit = Math.max(...first.lines.map((l) => l.length)) * 1.04;
+  const len = (i, j) => words.slice(i, j).join(' ').length;
+  const mean = len(0, words.length) / count;
+  const memo = new Map();
+  const best = (i, k) => {
+    const key = `${i}:${k}`;
+    if (memo.has(key)) return memo.get(key);
+    let out = { cost: Infinity, cuts: [] };
+    if (k === 1) {
+      if (len(i, words.length) <= limit) out = { cost: (len(i, words.length) - mean) ** 2, cuts: [words.length] };
+    } else {
+      for (let j = i + 1; j <= words.length - (k - 1); j += 1) {
+        if (len(i, j) > limit) break;
+        const rest = best(j, k - 1);
+        const cost = (len(i, j) - mean) ** 2 + rest.cost;
+        if (cost < out.cost) out = { cost, cuts: [j, ...rest.cuts] };
+      }
+    }
+    memo.set(key, out);
+    return out;
+  };
+  const plan = best(0, count);
+  const fitted = { size: first.size, lines: first.lines };
+  if (plan.cost < Infinity) {
+    let at = 0;
+    fitted.lines = plan.cuts.map((c) => { const l = words.slice(at, c).join(' '); at = c; return l; });
+  }
   // The tone takes the last sentence; with one sentence, its last clause after a comma,
   // when the toned tail and the lead before it are each a real phrase (three words or more).
   const tokens = (t) => t.split(/\s+/).length;

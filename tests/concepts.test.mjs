@@ -24,6 +24,7 @@ import { cardInks, cardsLayout } from '../engine/pieces/flyer/concepts/floating-
 import { bandInks, coverGeometry } from '../engine/pieces/flyer/concepts/photo-cover.js';
 import { PERSON_FRACS, personSparks as splitSparks, personSplit, splitLayout, splitSpec } from '../engine/pieces/flyer/concepts/split.js';
 import { haloInks, haloLayout, haloSparks } from '../engine/pieces/flyer/concepts/halo-portrait.js';
+import { cutoutOf } from '../scripts/catalog.mjs';
 import { quoteInks, quoteLayout } from '../engine/pieces/flyer/concepts/quote.js';
 import { validateBriefShape } from '../engine/brief.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
@@ -1318,6 +1319,52 @@ test('quote: the event stays clear of the portrait ring, and the portrait, the r
       }
     }
   }
+});
+
+test('quote: the quote mark clears the portrait ring by 16 px at every variant, both sizes, with and without partners', () => {
+  const gap = (box, c, r) => Math.hypot(Math.max(box.l - c.x, 0, c.x - box.r), Math.max(box.t - c.y, 0, c.y - box.b)) - r;
+  for (const height of [1350, 1920]) {
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        const L = quoteLayout(height, band, v);
+        const w = 4.25 * L.markR;
+        const h = 3.55 * L.markR;
+        const where = `${height} band ${band} v${v}`;
+        if (L.behind) {
+          const box = { l: L.mark.x, r: L.mark.x + w, t: L.mark.y, b: L.mark.y + h };
+          assert.ok(gap(box, L.pc, L.rings.dots) >= 16, `${where}: mark box ${JSON.stringify(box)} meets the dotted ring`);
+          assert.ok(L.markR >= 30, `${where}: the mark is ${L.markR}`);
+        } else {
+          const box = { l: 72, r: 72 + w, t: L.room.top, b: L.room.top + h };
+          assert.ok(gap(box, { x: L.ring.cx, y: L.ring.cy }, L.ring.r) >= 16, `${where}: mark meets the ring`);
+        }
+      }
+    }
+  }
+});
+
+test('quote lines are even: the first line is never a short stub of the lines under it', () => {
+  for (const c of [personCase, fullPersonCase]) {
+    for (const size of SIZES) {
+      for (const v of [0, 2]) {
+        const main = mainOf(personBuild(c, 'quote', size, { variant: v }).html);
+        const lines = [...main.matchAll(/<span>((?:(?!<\/span>).)*)<\/span>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').length);
+        const quoteAt = main.indexOf('<blockquote');
+        assert.ok(quoteAt > 0);
+        const mine = [...main.slice(quoteAt, main.indexOf('</blockquote>')).matchAll(/<span>((?:(?!<\/span>).)*)<\/span>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').length);
+        if (mine.length > 2) assert.ok(mine[0] >= 0.6 * Math.max(...mine), `${c.name} ${size} v${v}: lines ${mine.join(',')}`);
+        assert.ok(lines.length >= mine.length);
+      }
+    }
+  }
+});
+
+test('the catalog stops on a sample whose photo is missing, and reads a real cut-out and a real photo', () => {
+  const dir = join(ROOT, 'samples/ieee-master');
+  assert.throws(() => cutoutOf(join(dir, 'flyer-person.json'), '../assets/no-such-photo.png'), /does not exist/);
+  assert.equal(cutoutOf(join(dir, 'flyer-person.json'), '../assets/person-cutout.png'), true);
+  assert.equal(cutoutOf(join(dir, 'flyer-person.json'), '../assets/person-photo.png'), false);
+  assert.equal(cutoutOf(join(dir, 'flyer-person.json'), '../../package.json'), false, 'a file that is not a PNG is not a cut-out');
 });
 
 test('quote: a quote of one or two letter words keeps them with the next word, and the quote falls back to the talk', () => {

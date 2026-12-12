@@ -31,13 +31,18 @@ const SAMPLES = join(ROOT, 'samples');
  * @param {string} briefFile
  * @param {string|{src: string}} slot
  */
-function cutoutOf(briefFile, slot) {
+export function cutoutOf(briefFile, slot) {
+  const file = resolve(dirname(briefFile), String(slot.src ?? slot));
+  // A sample whose photo is missing or renamed must stop the catalog, not quietly drop the
+  // cut-out-led treatments from the goldens and the gallery.
+  if (!existsSync(file)) throw new Error(`catalog: ${briefFile} names the photo ${file}, which does not exist`);
+  const data = readFileSync(file);
   try {
-    const png = PNG.sync.read(readFileSync(resolve(dirname(briefFile), String(slot.src ?? slot))));
+    const png = PNG.sync.read(data);
     const { edgeAlpha, hasAlpha } = analysePixels(png.data, png.width, png.height);
     return isCutout({ hasAlpha, edgeAlpha });
   } catch {
-    return false;
+    return false; // not a PNG the decoder reads: not a cut-out
   }
 }
 
