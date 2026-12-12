@@ -110,8 +110,9 @@ export function loadCatalog({ piece, profile } = {}) {
           // A recap's photos are what its photo-led concepts need (at least a given number).
           ...(Array.isArray(s.brief.photos) ? { photos: s.brief.photos.map(src) } : {}),
         };
-        // A sample whose name ends in -concepts exists for the concept treatments (the award's
-        // photo and cut-out would change every classic award golden): only they are listed for it.
+        // Convention: a sample file named <piece>-<template>-concepts.json (flyer-award-concepts.json)
+        // exists for the concept treatments (the award's photo and cut-out would change every classic
+        // award golden): only they are listed for it. Every other sample lists all its treatments.
         const conceptIds = new Set((getProfile(prof).treatments[p]?.[s.brief.template] ?? []).filter((t) => t.concept).map((t) => t.id));
         const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos, photo)
           .filter((t) => t.ok && (!s.sample.endsWith('-concepts') || conceptIds.has(t.id)));

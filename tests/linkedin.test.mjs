@@ -442,3 +442,16 @@ test('a volunteer\'s < and & reach the warning as typed and the card escaped', (
   assert.ok(html.includes('the kicker (R&amp;D &lt;Lab&gt; series) and the link (example.org/a?x=1&amp;y=2)'), html);
   assert.ok(!html.includes('<Lab>'), html);
 });
+
+test('the cut warning names the other awards and the title an award concept leaves out', async () => {
+  const { buildPiece: build } = await import('../engine/pieces/index.js');
+  const { sampleCases } = await import('./helpers/samples.mjs');
+  const c = sampleCases().find((x) => x.name === 'ieee-master award');
+  assert.equal(c.brief.awards.length, 3);
+  // The halo's wide variant at post marks both lines as lines it can leave out.
+  const html = build({ brief: { ...c.brief, variant: 2 }, treatment: 'halo-portrait', size: 'post', profile: 'ieee-master', assets: c.assets }).html;
+  assert.match(html, /data-cut-field="awards"/);
+  assert.match(html, /data-cut-field="title"/);
+  assert.equal(cutWarning('title awards', c.brief, 'flyer'),
+    'To fit, the flyer left out: the title line (Unit awards 2026) and the other awards (Best New Project, The Example Project Team; Mentor of the Year, Dr. Riley Sample). Shorten the copy to keep them.');
+});

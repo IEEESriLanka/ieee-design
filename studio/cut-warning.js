@@ -12,6 +12,10 @@ const FIELDS = {
   awardingBody: (b) => ['the awarding body and year', [b.awardingBody, b.year].filter(Boolean).join(' \u00B7 ')],
   eventTitle: (b) => ['the event title', b.eventTitle],
   event: (b) => ['the date, time and venue', [b.date, b.time, b.venue].filter(Boolean).join(', ')],
+  // The other honours on an award flyer (the first listed is the hero), each as the card sets it: "award, recipient".
+  awards: (b) => ['the other awards', (Array.isArray(b.awards) ? b.awards : []).slice(1).map((a) => [a?.award, a?.recipient].filter(Boolean).join(', ')).filter(Boolean).join('; ')],
+  // The title under the award name on an award concept (the brief's title, when it is not the hero itself).
+  title: (b) => ['the title line', b.title],
   lead: (b) => ['the words before the award', b.lead ?? 'on receiving the'],
 };
 

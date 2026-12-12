@@ -189,3 +189,12 @@ test('loadDeckCatalog lists all showcase slide decks across both profiles and up
   const none = await updateDeckGoldens(() => {}, { approvals: parseApprovals(TABLE()), render: noRender });
   assert.deepEqual({ written: none.written.length, skipped: none.skipped.length, failed: none.failed.length }, { written: 0, skipped: entries.length, failed: 0 });
 });
+
+test('a -concepts sample lists only concept treatments, and the ordinary award sample still lists the classic ones', () => {
+  const entries = loadCatalog({ piece: 'flyer', profile: 'ieee-master' }).filter((e) => e.template === 'award');
+  const only = entries.filter((e) => e.sample === 'award-concepts');
+  assert.ok(only.length > 0);
+  assert.deepEqual([...new Set(only.map((e) => e.treatment))].sort(), ['gallery-wall', 'halo-portrait', 'medal']);
+  const ordinary = new Set(entries.filter((e) => e.sample === 'award').map((e) => e.treatment));
+  for (const id of ['hero', 'feature', 'roll']) assert.ok(ordinary.has(id), id);
+});
