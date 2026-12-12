@@ -1338,6 +1338,11 @@ test('quote: the quote mark clears the portrait ring by 16 px at every variant, 
           const box = { l: 72, r: 72 + w, t: L.room.top, b: L.room.top + h };
           assert.ok(gap(box, { x: L.ring.cx, y: L.ring.cy }, L.ring.r) >= 16, `${where}: mark meets the ring`);
         }
+        const mb = L.behind ? { l: L.mark.x, r: L.mark.x + w, t: L.mark.y, b: L.mark.y + h } : { l: 72, r: 72 + w, t: L.room.top, b: L.room.top + h };
+        for (const [x, y, r] of L.sparks) {
+          const d = Math.hypot(Math.max(mb.l - x, 0, x - mb.r), Math.max(mb.t - y, 0, y - mb.b)) - r;
+          assert.ok(d >= 12, `${where}: the sparkle at ${Math.round(x)},${Math.round(y)} is ${d.toFixed(1)} px from the mark`);
+        }
       }
     }
   }

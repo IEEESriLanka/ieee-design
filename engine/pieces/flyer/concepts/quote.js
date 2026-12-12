@@ -112,7 +112,7 @@ export function quoteLayout(height, band, variant) {
     mark: { x: MX, y: Math.round(pc.y - 1.775 * markR) },
     eventTop: bandY + (story ? 54 : 44),
     who: { width: TEXT_W, max: story ? 56 : 44 },
-    sparks: [[pc.x + s / 2 + 120 * k, pc.y - 96 * k, 26 * k, 'third'], [pc.x + s / 2 + 70 * k, pc.y + 128 * k, 10 * k, 'p'], [pc.x - s / 2 - 132 * k, pc.y + 112 * k, 9 * k, 'p']],
+    sparks: [[pc.x + s / 2 + 120 * k, pc.y - 96 * k, 26 * k, 'third'], [pc.x + s / 2 + 70 * k, pc.y + 128 * k, 10 * k, 'p'], [pc.x + s / 2 + 150 * k, pc.y + 10 * k, 9 * k, 'p']],
     glow: { x: pc.x, y: pc.y, rx: 660, ry: Math.round(520 * k) },
     quote: { max: story ? 88 : 68, most: story ? 7 : 6 },
   };
