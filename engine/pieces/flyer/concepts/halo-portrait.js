@@ -21,12 +21,17 @@
 // With an ordinary photo (no cut-out) the photo fills the halo's circle; with no photo the
 // initials stand in it. The row needs a cut-out, so the studio offers the look only with one.
 //
-// This module draws the person flyer. The award flyer (the award name as the hero) joins it
-// with the award concepts.
+// This module draws the person flyer and the award flyer. On an award flyer the award name is
+// the hero under the halo (two-tone, in a fit box), the recipient stands in the halo and under
+// the name, second and never more than three quarters of the hero's size, with the citation,
+// the awarding body and year, the other honours and the title below; the year is the numeral.
+// The recipient's cut-out is the portrait (an ordinary photo fills the halo, no photo gives
+// their initials), as for a speaker.
 import { darkGlow, fitLines, inkOn, r2, sparkInk, sparkle } from './parts.js';
 import { esc, focalPosition } from '../../../parts.js';
 import { INK } from './type.js';
 import { factsLine, factsStack, linesFor, monogramText, photoKind, yearOf } from './people.js';
+import { AWARD_CSS, awardBlock, awardOf } from './awards.js';
 
 const W = 1080;
 const MX = 72;
@@ -168,11 +173,11 @@ function fore(L, side, height) {
  * The speaker: a cut-out clipped to the halo's circle below its centre line and free above it;
  * an ordinary photo filling the circle; or the initials in it.
  */
-function figure(cctx, L) {
+function figure(cctx, L, who = cctx.copy.name) {
   const { copy: c, edit } = cctx;
   const { ring, cut } = L;
   const kind = photoKind(c);
-  const alt = esc(c.name ?? 'Portrait');
+  const alt = esc(who ?? 'Portrait');
   if (kind === 'cutout') {
     const cx = ring.cx - cut.left;
     const cy = ring.cy - cut.top;
@@ -183,7 +188,7 @@ function figure(cctx, L) {
   if (kind === 'photo') {
     return `<div class="hp-disc" style="left: ${ring.cx - ring.r}px; top: ${ring.cy - ring.r}px; width: ${2 * ring.r}px; height: ${2 * ring.r}px"><img src="${esc(c.photo.src)}" alt="${alt}"${edit('photo')} style="object-position: ${focalPosition(c.photo, '50% 25%')}"></div>`;
   }
-  const mono = monogramText(c.name);
+  const mono = monogramText(who);
   return mono
     ? `<p class="deco hp-mono" style="left: ${ring.cx - ring.r}px; top: ${ring.cy - ring.r}px; width: ${2 * ring.r}px; height: ${2 * ring.r}px; font-size: ${Math.round(ring.r * 0.86)}px">${mono}</p>`
     : '';
@@ -236,13 +241,44 @@ ${fore(L, side, H)}
 ${cctx.partners(lg.box)}`;
 }
 
+
+/**
+ * The award flyer: the halo and the numeral as for a speaker, and under the halo the award name
+ * as the hero, then the recipient, the citation, the awarding body and year, the other honours
+ * and the title. The year is the numeral; the kicker, the title and the other honours are the
+ * lines a full flyer leaves out first.
+ */
+function awardRender(cctx) {
+  const { copy: c, theme, edit, height: H } = cctx;
+  const side = cctx.variant % 2 === 0 ? 'left' : 'right';
+  const L = haloLayout(H, cctx.band, cctx.variant);
+  const ink = haloInks(theme);
+  const lg = cctx.logo({ height: L.logoH });
+  const a = awardOf(c);
+  const story = L.story;
+  const kickH = c.kicker ? Math.ceil((story ? 21 : 18) * 1.3) + (story ? 30 : 22) : 0;
+  const room = L.copyEnd - L.copyTop - kickH;
+  const block = awardBlock(cctx, a, { width: TEXT_W, room, heroMax: story ? 124 : 96, most: 3, divider: DIVIDER, body: true });
+  const kicker = c.kicker ? `<p class="hp-kick" data-cut="3" data-cut-field="kicker"><i></i><span class="label"${edit('kicker')}>${esc(c.kicker)}</span><i></i></p>` : '';
+  const margin = L.copyTop - (L.logoTop + L.logoH);
+  const year = a.year;
+  return `${scene(L, side, year, ink, photoKind(c) === 'none', H)}
+${figure(cctx, L, a.recipient)}
+${fore(L, side, H)}
+<header class="top" style="padding-top: ${L.logoTop}px">${lg.html}</header>
+<section class="hp-copy hp-award" style="margin-top: ${margin}px; --hp-soft: ${ink.soft}; --aw-hero: #FFFFFF; --aw-tone: ${ink.soft}; --aw-who: #FFFFFF; --aw-soft: ${ink.soft}">
+  ${kicker}${block.html}
+</section>
+${cctx.partners(lg.box)}`;
+}
+
 export const concept = {
   id: 'halo-portrait',
   name: 'Halo portrait',
   idea: 'The person rises in a lit halo, wrapped by one ring arc, the year a giant outline behind.',
-  templates: ['person'],
+  templates: ['person', 'award'],
   grounds: ['dark'],
-  needs: { person: { needsCutout: true } },
+  needs: { person: { needsCutout: true }, award: { needsCutout: true } },
   variants: 4,
   css: `
 .hp-ground { fill: var(--t-deep); }
@@ -284,8 +320,10 @@ export const concept = {
 .s-story .hp-div { margin-top: 34px; }
 .s-story .hp-event { margin-top: 30px; font-size: 22px; }
 .s-story .hp-meta { margin-top: 10px; font-size: 27px; }
+${AWARD_CSS}
+.hp-award { align-items: center; }
 `,
   render(cctx) {
-    return personRender(cctx);
+    return cctx.template === 'award' ? awardRender(cctx) : personRender(cctx);
   },
 };

@@ -14,14 +14,12 @@ The comp sheet draws every kept concept, by one of two paths while the move is u
 | Concept | Path |
 |---|---|
 | Spotlight (event), Event pass, Big date (dark and light), Cover story, Blueprint, Route, Floating cards, Photo cover, Split | engine: `engine/pieces/flyer/concepts/<id>.js`, built by `buildPiece` |
-| Halo portrait (person), Quote, Spotlight, Cover story and Split (person) | engine, person flyer: built by `buildPiece`; the Halo portrait and Quote comps stay here until the comps retire |
-| Halo portrait (award), Gallery wall, Medal, Photo wall, Contact sheet | comp: `<id>.js` here, on `starter.css` |
+| Halo portrait (person and award), Quote, Spotlight, Cover story and Split (person), Gallery wall, Medal, Photo wall, Contact sheet, Photo cover (recap) | engine, person, award and recap flyers: built by `buildPiece`; the Halo portrait, Quote, Gallery wall, Medal, Photo wall and Contact sheet comps stay here until the comps retire |
 
 An engine concept is built from a brief the sheet makes from `copy.json` (the theme is the
 brief's `palette`, the copy's images are the brief's image slots), at post and story size, and
 is tested in `tests/concepts.test.mjs`. A comp is drawn by its own module at post size and is
-tested in `tests/comps.test.mjs`. The person renders of Spotlight, Cover story, Split, Halo portrait
-and Quote are in the engine too (`people.js` holds what they share).
+tested in `tests/comps.test.mjs`. The person, award and recap renders of the concepts are in the engine too (`people.js` holds what the person ones share, `awards.js` what the award ones share).
 
 ## Not shipped
 

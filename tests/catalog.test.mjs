@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { relative } from 'node:path';
 import { loadCatalog, loadDocumentCatalog, loadDeckCatalog, documentGoldens, deckGoldens, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
-import { APPROVALS_HEADER, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
+import { APPROVALS_HEADER, approvalTemplate, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
 import { updateGoldens, updateDocumentGoldens, updateDeckGoldens } from '../scripts/goldens-update.mjs';
 import { renderEntries } from '../scripts/render-entries.mjs';
 
@@ -90,7 +90,7 @@ test('goldens:update writes nothing for unapproved entries and fails on an appro
   // Approved, but the studio writes nothing: listed as failed, no golden written.
   const real = entries[0];
   const refused = await updateGoldens('flyer', () => {}, {
-    approvals: parseApprovals(TABLE(ROW(real.piece, real.profile, real.template, real.treatment))),
+    approvals: parseApprovals(TABLE(ROW(real.piece, real.profile, approvalTemplate(real), real.treatment))),
     render: async () => new Map(),
   });
   assert.equal(refused.written.length, 0);

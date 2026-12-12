@@ -45,7 +45,7 @@ function* everyComp() {
 // Halo portrait and Quote are in the engine for the person flyer (tests/concepts.test.mjs). Their comp
 // modules stay here until the comps retire (the award render of Halo portrait is still drawn only by
 // its comp), so they are both a comp and ported for now.
-const COMP_AND_PORTED = new Set(['halo-portrait', 'quote']);
+const COMP_AND_PORTED = new Set(['halo-portrait', 'quote', 'gallery-wall', 'medal', 'photo-wall', 'contact-sheet']);
 
 test('every kept concept is either a comp here or ported to the engine, never both (but for the person concepts whose comps are kept)', () => {
   assert.equal(CONCEPT_IDS[0], 'spotlight');

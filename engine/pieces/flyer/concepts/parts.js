@@ -296,3 +296,17 @@ export function lineBehind(theme, inks, candidates) {
   const hold = (n) => inks.every((i) => contrast(themeHex(theme, n), i) >= 4.5);
   return candidates.find(hold) ?? candidates[candidates.length - 1];
 }
+
+/**
+ * A small seeded generator (the Numerical Recipes LCG), so confetti and hand-drawn strokes land
+ * in the same places on every render.
+ * @param {number} seed
+ * @returns {() => number} the next number in [0, 1)
+ */
+export function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 0x19660d) + 0x3c6ef35f) >>> 0;
+    return s / 2 ** 32;
+  };
+}

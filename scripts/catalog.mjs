@@ -10,6 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { availableTreatments } from '../engine/pieces/index.js';
+import { getProfile } from '../engine/profiles/index.js';
 import { isCutout } from '../engine/rules.js';
 import { analysePixels } from '../studio/image-probe.js';
 import { PIECE_IDS, sizeIds } from '../engine/pieces/registry.js';
@@ -106,8 +107,14 @@ export function loadCatalog({ piece, profile } = {}) {
         const photo = {
           ...(s.brief.photo ? { photo: { ...src(s.brief.photo), cutout: cutoutOf(s.briefFile, s.brief.photo) } } : {}),
           ...(s.brief.background ? { background: src(s.brief.background) } : {}),
+          // A recap's photos are what its photo-led concepts need (at least a given number).
+          ...(Array.isArray(s.brief.photos) ? { photos: s.brief.photos.map(src) } : {}),
         };
-        const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos, photo).filter((t) => t.ok);
+        // A sample whose name ends in -concepts exists for the concept treatments (the award's
+        // photo and cut-out would change every classic award golden): only they are listed for it.
+        const conceptIds = new Set((getProfile(prof).treatments[p]?.[s.brief.template] ?? []).filter((t) => t.concept).map((t) => t.id));
+        const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos, photo)
+          .filter((t) => t.ok && (!s.sample.endsWith('-concepts') || conceptIds.has(t.id)));
         const variant = s.sample !== s.brief.template ? `-${s.sample}` : '';
         for (const t of treatments) {
           for (const size of sizes) {

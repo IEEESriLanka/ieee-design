@@ -26,9 +26,15 @@ import { PERSON_FRACS, personSparks as splitSparks, personSplit, splitLayout, sp
 import { haloInks, haloLayout, haloSparks } from '../engine/pieces/flyer/concepts/halo-portrait.js';
 import { cutoutOf } from '../scripts/catalog.mjs';
 import { quoteInks, quoteLayout } from '../engine/pieces/flyer/concepts/quote.js';
+import { awardOf, heroLines } from '../engine/pieces/flyer/concepts/awards.js';
+import { galleryInks, galleryLayout } from '../engine/pieces/flyer/concepts/gallery-wall.js';
+import { bandFits, medalInks, medalLayout } from '../engine/pieces/flyer/concepts/medal.js';
+import { wallInks, wallLayout } from '../engine/pieces/flyer/concepts/photo-wall.js';
+import { sheetFrames, sheetInks, sheetLayout, stripSpec } from '../engine/pieces/flyer/concepts/contact-sheet.js';
+import { loadCatalog } from '../scripts/catalog.mjs';
 import { validateBriefShape } from '../engine/brief.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
-import { sampleCases, fullFlyer, fullPerson, ROOT } from './helpers/samples.mjs';
+import { sampleCases, fullFlyer, fullPerson, fullAward, fullRecap, ROOT } from './helpers/samples.mjs';
 import { BANNED_SNIPPETS, CLEAN_SNIPPET, PRIZE_WORDS, guardRegions, printProblems } from './helpers/print-safety.mjs';
 
 const MASTER = 'ieee-master';
@@ -81,6 +87,13 @@ const PERSON_PATHS = {
   'halo-portrait': ['name', 'role', 'topic', 'eventTitle', 'date', 'time', 'venue', 'photo', 'kicker'],
   quote: ['quote', 'name', 'role', 'affiliation', 'eventTitle', 'date', 'time', 'venue', 'photo'],
 };
+
+/** The award and recap concept treatments, in the kept order after the classic three: id and ground. */
+const AWARD_CONCEPTS = [['halo-portrait', 'dark'], ['gallery-wall', 'light'], ['medal', 'dark']];
+const RECAP_CONCEPTS = [['photo-cover', 'dark'], ['photo-wall', 'dark'], ['contact-sheet', 'light']];
+/** The brief paths every award concept tags (the award name and its recipient), and every recap concept (title, thanks, date). */
+const AWARD_PATHS = ['awards[0].award', 'awards[0].recipient'];
+const RECAP_PATHS = ['title', 'thanks', 'date'];
 
 test('the master event lists its concept treatments in the kept order, after the three classic ones', () => {
   const list = getProfile(MASTER).treatments.flyer.event;
@@ -181,10 +194,14 @@ test('every concept treatment builds at post and story with the concept markup, 
         }
       } else if (template === 'person') {
         for (const path of PERSON_PATHS[meta.id]) assert.ok(out.html.includes(` data-edit="${path}"`), `${where}: ${path} is tagged`);
+      } else if (template === 'award') {
+        for (const path of AWARD_PATHS) assert.ok(out.html.includes(` data-edit="${path}"`), `${where}: ${path} is tagged`);
+      } else if (template === 'recap') {
+        for (const path of RECAP_PATHS) assert.ok(out.html.includes(` data-edit="${path}"`), `${where}: ${path} is tagged`);
       }
-      // The hero is the title, the speaker's name, or (Quote) the speaker's words, each a fit box.
-      const [hero, heroPath] = template !== 'person' ? ['h1', 'title'] : meta.id === 'quote' ? ['blockquote', 'quote'] : ['h1', 'name'];
-      assert.match(out.html, new RegExp(`<${hero} class="[^"]*" data-fit="\\d+" data-edit="${heroPath}">`), `${where}: the ${heroPath} is a fit box`);
+      // The hero is the title, the speaker's name, (Quote) the speaker's words, or (an award) the award name, each a fit box.
+      const [hero, heroPath] = template === 'award' ? ['h1', 'awards\\[0\\]\\.award'] : template !== 'person' ? ['h1', 'title'] : meta.id === 'quote' ? ['blockquote', 'quote'] : ['h1', 'name'];
+      assert.match(out.html, new RegExp(`<${hero} class="[^"]*" data-fit="\\d+" data-edit="${heroPath}"( style="[^"]*")?>`), `${where}: the ${heroPath} is a fit box`);
       assert.doesNotMatch(mainOf(out.html), /undefined|NaN|null|\[object/, where);
     }
   }
@@ -1398,6 +1415,475 @@ test('an ordinary photo, a cut-out and no photo each draw every person concept: 
     assert.ok(!none.includes('person-') && !none.includes('data-edit="photo"'), `${id}: with no photo none is drawn`);
     if (id !== 'cover-story' && id !== 'split') assert.ok(none.includes('>NS<') || none.includes('>AS<'), `${id}: the initials stand in for the photo`);
   }
+});
+
+// ------------------------------------------------------------------ award and recap concepts
+
+const awardCases = casesOf('award');
+const awardPhotoCase = awardCases.find((c) => c.name === `${MASTER} award single`);
+const awardConceptsCase = awardCases.find((c) => c.name === `${MASTER} award-concepts`);
+const awardPlain = awardCases.find((c) => c.name === `${MASTER} award`);
+const awardLm = awardCases.find((c) => c.name === `${MASTER} lm`);
+const fullAwardCase = fullAward(awardPhotoCase);
+const recapCase = casesOf('recap')[0];
+const fullRecapCase = fullRecap(recapCase);
+const AWARD_IDS = AWARD_CONCEPTS.map(([id]) => id);
+const RECAP_IDS = RECAP_CONCEPTS.map(([id]) => id);
+const photosOf = (n) => [...recapCase.assets.photos, ...fullRecapCase.assets.photos].slice(0, n);
+const withPhotos = (n) => ({ ...recapCase, assets: { ...recapCase.assets, photos: photosOf(n) } });
+/** An opening tag in a flyer's markup whose data-edit is `path`, with its inline font size. */
+function editFontSize(main, path) {
+  const tag = [...main.matchAll(/<[a-z0-9]+\b[^>]*>/g)].map((m) => m[0]).find((t) => t.includes(` data-edit="${path}"`) && /font-size: [\d.]+px/.test(t));
+  return tag ? Number(/font-size: ([\d.]+)px/.exec(tag)[1]) : null;
+}
+
+test('the master award and recap list their concept treatments after the three classic ones, with their needs', () => {
+  const award = getProfile(MASTER).treatments.flyer.award;
+  assert.deepEqual(award.slice(0, 3).map((t) => t.id), ['hero', 'feature', 'roll']);
+  assert.deepEqual(award.slice(3).map((t) => [t.id, t.ground]), AWARD_CONCEPTS);
+  const awardNeeds = { 'halo-portrait': { needsCutout: true }, 'gallery-wall': { needsPhoto: true } };
+  for (const row of award.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...(awardNeeds[row.id] ?? {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+  const recap = getProfile(MASTER).treatments.flyer.recap;
+  assert.deepEqual(recap.slice(0, 3).map((t) => t.id), ['wall', 'caption', 'band']);
+  assert.deepEqual(recap.slice(3).map((t) => [t.id, t.ground]), RECAP_CONCEPTS);
+  const recapNeeds = { 'photo-cover': { needsPhotos: 1 }, 'photo-wall': { needsPhotos: 3 }, 'contact-sheet': { needsPhotos: 3 } };
+  for (const row of recap.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...recapNeeds[row.id], concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+  for (const row of [...award.slice(3), ...recap.slice(3)]) {
+    assert.ok(row.note.trim() && row.idea.trim() && !/speaker|prize|\bwin\b/i.test(`${row.note} ${row.idea}`), `${row.id}: a note and an idea, with no speaker or prize`);
+  }
+  for (const id of AWARD_IDS) assert.ok(CONCEPTS[id].templates.includes('award'), id);
+  for (const id of RECAP_IDS) assert.ok(CONCEPTS[id].templates.includes('recap'), id);
+  assert.deepEqual(CONCEPTS['halo-portrait'].needs.award, { needsCutout: true });
+  assert.deepEqual(CONCEPTS['gallery-wall'].needs.award, { needsPhoto: true });
+  assert.deepEqual(CONCEPTS.medal.needs, {});
+  assert.deepEqual(CONCEPTS['photo-cover'].needs, { event: { needsPhoto: true }, recap: { needsPhotos: 1 } });
+  assert.deepEqual(CONCEPTS['photo-wall'].needs.recap, { needsPhotos: 3 });
+  assert.deepEqual(CONCEPTS['contact-sheet'].needs.recap, { needsPhotos: 3 });
+  assert.ok(!award.slice(0, 3).some((t) => t.concept) && !recap.slice(0, 3).some((t) => t.concept));
+});
+
+test('the award concepts need the recipient\'s photo or cut-out, and the recap concepts their photos; each builds without them', () => {
+  const files = awardPlain.assets.logo;
+  const pick = (brief, assets, id) => availableTreatments(brief, MASTER, files, assets).find((t) => t.id === id);
+  for (const id of AWARD_IDS) assert.equal(pick(awardPhotoCase.brief, awardPhotoCase.assets, id).ok, true, id);
+  const none = awardPlain.assets;
+  assert.equal(pick(awardPlain.brief, none, 'medal').ok, true);
+  assert.deepEqual([pick(awardPlain.brief, none, 'gallery-wall').ok, pick(awardPlain.brief, none, 'gallery-wall').reason], [false, 'this one needs the recipient\'s photo; add it under Your images']);
+  assert.deepEqual([pick(awardPlain.brief, none, 'halo-portrait').ok, pick(awardPlain.brief, none, 'halo-portrait').reason], [false, 'this one needs a cut-out photo (a transparent background); add one under Your images']);
+  const ordinary = { ...awardPhotoCase.assets, photo: { ...awardPhotoCase.assets.photo, cutout: false } };
+  assert.equal(pick(awardPhotoCase.brief, ordinary, 'gallery-wall').ok, true);
+  assert.equal(pick(awardPhotoCase.brief, ordinary, 'halo-portrait').ok, false);
+  const photos = (n) => ({ photos: photosOf(n) });
+  const reason = 'this one needs at least 3 photos';
+  for (const [n, cover, wall, sheet] of [[0, false, false, false], [1, true, false, false], [2, true, false, false], [3, true, true, true], [5, true, true, true]]) {
+    assert.equal(pick(recapCase.brief, photos(n), 'photo-cover').ok, cover, `${n} photos: photo cover`);
+    assert.equal(pick(recapCase.brief, photos(n), 'photo-wall').ok, wall, `${n} photos: photo wall`);
+    assert.equal(pick(recapCase.brief, photos(n), 'contact-sheet').ok, sheet, `${n} photos: contact sheet`);
+    if (!wall) assert.equal(pick(recapCase.brief, photos(n), 'photo-wall').reason, reason);
+    if (!sheet) assert.equal(pick(recapCase.brief, photos(n), 'contact-sheet').reason, reason);
+  }
+  assert.equal(pick(recapCase.brief, photos(0), 'photo-cover').reason, 'this one needs at least 1 photos');
+  assert.equal(pick({ ...recapCase.brief, speakers: [{ name: 'A', role: 'B' }] }, photos(5), 'photo-wall').ok, false);
+  for (const id of ['gallery-wall', 'halo-portrait', 'medal']) {
+    for (const size of SIZES) {
+      const out = buildPiece({ brief: awardPlain.brief, treatment: id, size, profile: MASTER, assets: none });
+      assert.doesNotMatch(mainOf(out.html), /undefined|NaN|\[object/, `${id} ${size} without a photo`);
+    }
+  }
+  for (const id of RECAP_IDS) {
+    for (const n of [0, 1, 2]) {
+      for (const size of SIZES) {
+        const out = buildPiece({ brief: recapCase.brief, treatment: id, size, profile: MASTER, assets: { ...recapCase.assets, photos: photosOf(n) } });
+        assert.doesNotMatch(mainOf(out.html), /undefined|NaN|\[object/, `${id} ${size} with ${n} photos`);
+      }
+    }
+  }
+});
+
+test('the classic award and recap treatments build byte for byte as before the award and recap concepts', () => {
+  for (const [template, ids, c] of [['award', ['hero', 'feature', 'roll'], awardPlain], ['recap', ['wall', 'caption', 'band'], recapCase]]) {
+    for (const t of ids) {
+      for (const size of SIZES) {
+        const before = readFileSync(join(ROOT, `tests/fixtures/concepts/${t}-${template}-${size}.html`), 'utf8');
+        assert.equal(build(c, t, size).html, before, `${t} ${template} ${size}`);
+        assert.ok(!build(c, t, size).html.includes(BASE_CSS), `${t} ${template} carries no concept css`);
+      }
+    }
+  }
+});
+
+test('on every award concept the award name is set larger than the recipient, at every variation and size, from the sizes in the markup', () => {
+  let n = 0;
+  for (const id of AWARD_IDS) {
+    for (const c of [awardConceptsCase, awardPhotoCase, awardPlain, fullAwardCase, awardLm]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) {
+          const main = mainOf(build(c, id, size, { variant: v }).html);
+          const where = `${id} ${c.name} v${v} ${size}`;
+          const hero = editFontSize(main, 'awards[0].award');
+          const who = editFontSize(main, 'awards[0].recipient');
+          assert.ok(hero > 0 && who > 0, `${where}: both sizes are in the markup (${hero}, ${who})`);
+          assert.ok(hero > who, `${where}: the award name (${hero}px) is larger than the recipient (${who}px)`);
+          assert.ok(who <= hero * 0.75 + 0.5, `${where}: the recipient (${who}px) is at most three quarters of the award name (${hero}px)`);
+          n += 1;
+        }
+      }
+    }
+  }
+  assert.ok(n >= 120, `checked ${n} builds`);
+});
+
+test('no award concept names a prize, a cash amount or a win, in any palette, variation or size', () => {
+  const OWNED = /\bwin\b|prize|Rs\.?\s?\d|LKR|\$\d/i;
+  for (const id of AWARD_IDS) {
+    for (const c of [awardConceptsCase, awardPlain, fullAwardCase]) {
+      for (const palette of ['blue', 'yp', 'teal']) {
+        for (let v = 0; v < 4; v += 1) {
+          for (const size of SIZES) {
+            const html = build(c, id, size, { variant: v, palette }).html;
+            assert.doesNotMatch(mainOf(html), OWNED, `${id} ${c.name} ${palette} v${v} ${size}`);
+            assert.doesNotMatch(mainOf(html).replace(/<[^>]*>/g, ' '), PRIZE_WORDS, `${id} ${c.name} ${palette} v${v} ${size}: the money words`);
+          }
+        }
+      }
+    }
+  }
+  for (const id of AWARD_IDS) assert.doesNotMatch(conceptStyles(CONCEPTS[id]), OWNED, `${id}: css`);
+});
+
+test('the award block reads the first award as the hero, with its path, and lists the rest', () => {
+  const a = awardOf(conceptCopy({ template: 'award', ...awardPlain.brief }, awardPlain.assets));
+  assert.deepEqual([a.award, a.awardPath, a.recipient, a.recipientPath, a.label, a.body, a.year], ['Outstanding Volunteer', 'awards[0].award', 'Sam Example', 'awards[0].recipient', 'Unit awards 2026', 'IEEE Sample Unit', '2026']);
+  assert.deepEqual(a.others.map((o) => [o.award, o.awardPath, o.recipient]), [['Best New Project', 'awards[1].award', 'The Example Project Team'], ['Mentor of the Year', 'awards[2].award', 'Dr. Riley Sample']]);
+  const t = awardOf({ title: 'Unit awards 2026' });
+  assert.deepEqual([t.award, t.awardPath, t.label, t.year, t.recipient], ['Unit awards 2026', 'title', '', '2026', '']);
+  const h = heroLines('Outstanding Volunteer of the Year', { width: 936, height: 300, max: 100 });
+  assert.ok(h.lines.length === 1 || h.lines.every((l) => l.replace(/ /g, ' ').trim().split(' ').join('').length > 3), JSON.stringify(h.lines));
+});
+
+test('award concepts draw the recipient\'s photo, the cut-out in the halo and the photo in the frame, and the initials with none', () => {
+  for (const id of ['halo-portrait', 'gallery-wall']) {
+    const withPhoto = mainOf(build(awardPhotoCase, id, 'post').html);
+    assert.ok(withPhoto.includes('person-cutout.png') && withPhoto.includes(' data-edit="photo"'), `${id}: the photo is drawn and tagged`);
+    const without = mainOf(build(awardPlain, id, 'post').html);
+    assert.ok(!without.includes('person-cutout.png') && without.includes('>SE<'), `${id}: with none, the recipient's initials stand in`);
+  }
+  assert.ok(!mainOf(build(awardPhotoCase, 'medal', 'post').html).includes('person-cutout.png'), 'the medal draws no photo');
+});
+
+test('the award and recap concepts add their css after the profile css and c-<id> on the body, the partner band last', () => {
+  for (const [id, ground] of [...AWARD_CONCEPTS, ...RECAP_CONCEPTS]) {
+    const concept = conceptForTreatment(id);
+    const isAward = AWARD_IDS.includes(id);
+    const c = isAward ? awardPhotoCase : recapCase;
+    const out = build(c, id, 'post').html;
+    const css = applyMasterPaletteCss(conceptStyles(concept), c.brief.palette);
+    const at = out.indexOf(css);
+    assert.ok(at > 0 && out.indexOf('</style>') > at, `${id}: the concept css is in the document style`);
+    assert.ok(out.includes(`<main class="flyer concept c-${concept.id} g-${ground}">`), id);
+    assert.ok(out.includes(`<body data-ready="0" class="t-${isAward ? 'award' : 'recap'} v-${id} s-post f-open-sans c-${concept.id}">`), id);
+    for (const size of SIZES) {
+      const full = build(isAward ? fullAwardCase : fullRecapCase, id, size).html;
+      assert.ok(full.includes('<footer class="partners">'), `${id} ${size}`);
+      assert.equal((full.match(/<img class="partner"/g) ?? []).length, 3, `${id} ${size}`);
+      assert.match(mainOf(full), /<\/footer>\s*<\/main>$/, `${id} ${size}: the band comes last`);
+      const { partners: _p, ...bare } = c.assets;
+      assert.ok(!build({ ...c, assets: bare }, id, size).html.includes('class="partners"'), `${id} ${size} without partners`);
+    }
+  }
+});
+
+test('the award and recap concepts build the fullest brief, a plain one and odd copy at every variation and size, clean', () => {
+  const awardOdd = [{}, { kicker: '' }, { citation: '' }, { awardingBody: '' }, { year: '' }, { title: '' }, { awards: [{ award: 'Outstanding Volunteer', recipient: 'Sam Example' }] }, { awards: [{ award: 'Service Award' }] }, { awards: [{ recipient: 'Sam Example' }], title: 'Awards 2026' }, { awards: [{ award: 'A very long award name for the outstanding contribution to the Section over many years', recipient: 'Dr. Alexandra Placeholder-Samplewright' }] }, { awards: [{ award: 'Award', recipient: 'S' }] }];
+  const recapOdd = [{}, { headline: '' }, { thanks: '' }, { date: '' }, { eventTitle: '' }, { title: 'Build' }, { date: 'TBC' }, { headline: 'Well done', eventTitle: 'Robotics Build Night' }, { thanks: 'x'.repeat(200) }, { title: 'Embedded Systems and Internet of Things Workshop for Schools in the Northern Province' }];
+  for (const [ids, list, odd] of [[AWARD_IDS, [fullAwardCase, awardConceptsCase, awardPlain], awardOdd], [RECAP_IDS, [fullRecapCase, recapCase], recapOdd]]) {
+    for (const id of ids) {
+      for (const c of list) {
+        for (const o of odd) {
+          for (let v = 0; v < 4; v += 1) {
+            for (const size of SIZES) {
+              const where = `${id} ${c.name} ${JSON.stringify(o).slice(0, 60)} v${v} ${size}`;
+              const brief = { ...c.brief, variant: v, ...o };
+              for (const [k, val] of Object.entries(o)) if (val === '') delete brief[k];
+              let out;
+              assert.doesNotThrow(() => { out = buildPiece({ brief, treatment: id, size, profile: MASTER, assets: c.assets }); }, where);
+              const main = mainOf(out.html);
+              assert.doesNotMatch(main, /undefined|NaN|null|Infinity|\[object/, where);
+              assert.doesNotMatch(main, /<(p|b|span|em|h1|section)( class="[^"]*")?( style="[^"]*")?( data-[\w-]+="[^"]*")*>\s*<\/\1>/, `${where}: an empty element`);
+              assert.deepEqual(findDashes(out.html), [], `${where}: em or en dash`);
+              assert.deepEqual(printProblems(main, 'blue'), [], `${where}: print guard`);
+            }
+          }
+        }
+      }
+    }
+  }
+});
+
+test('contact sheet with the five master recap photos repeats no photo, and its other frames are the design frames', () => {
+  assert.equal(recapCase.assets.photos.length, 5);
+  for (let v = 0; v < 4; v += 1) {
+    for (const size of SIZES) {
+      const main = mainOf(build(recapCase, 'contact-sheet', size, { variant: v }).html);
+      const srcs = [...main.matchAll(/<img class="cs-photo" src="([^"]+)"/g)].map((m) => m[1]);
+      assert.equal(srcs.length, 5, `v${v} ${size}: five photo frames`);
+      assert.equal(new Set(srcs).size, srcs.length, `v${v} ${size}: no photo src is repeated (${srcs.join(', ')})`);
+      assert.ok(main.includes('Thank you'), `v${v} ${size}: a thank you frame follows the photos`);
+    }
+  }
+  const ps = [{ src: 'a' }, { src: 'b' }, { src: 'c' }];
+  for (const count of [2, 3, 6, 8, 12]) {
+    const f = sheetFrames(ps, count);
+    assert.equal(f.length, count);
+    const used = f.filter((x) => x.kind === 'photo').map((x) => x.photo.src);
+    assert.equal(new Set(used).size, used.length);
+    assert.deepEqual(f.slice(3).map((x) => x.kind).slice(0, 2), ['thanks', 'date'].slice(0, Math.max(0, count - 3)));
+  }
+});
+
+test('photo wall builds with 3, 5 and 8 photos at both sizes: every photo shown once, the tile and the photos stay on the page and never overlap', () => {
+  for (const n of [3, 5, 8]) {
+    for (let v = 0; v < 4; v += 1) {
+      for (const size of SIZES) {
+        const c = withPhotos(n);
+        const assets = n === 8 ? { ...c.assets, photos: [...photosOf(6), ...photosOf(2)] } : c.assets;
+        const where = `${n} photos v${v} ${size}`;
+        const main = mainOf(buildPiece({ brief: { ...c.brief, variant: v }, treatment: 'photo-wall', size, profile: MASTER, assets }).html);
+        const boxes = [...main.matchAll(/<img class="pw-photo" src="[^"]+" alt="" style="left: (\d+)px; top: (\d+)px; width: (\d+)px; height: (\d+)px/g)].map((m) => ({ x: +m[1], y: +m[2], w: +m[3], h: +m[4] }));
+        assert.equal(boxes.length, n, `${where}: ${n} photos drawn`);
+        const H = size === 'post' ? 1350 : 1920;
+        for (const b of boxes) assert.ok(b.x >= 0 && b.y >= 0 && b.x + b.w <= 1080 && b.y + b.h <= H && b.w > 60 && b.h > 60, `${where}: photo ${JSON.stringify(b)} is on the page`);
+        const L = wallLayout(n, (v % 2 === 0 ? 2 : 3) + (size === 'story' ? 1 : 0), v < 2, H, H);
+        for (const f of L.frames) {
+          for (const g of [...L.frames.filter((o) => o !== f), { ...L.tile, photo: -1 }]) {
+            const hit = f.x < g.x + g.w && g.x < f.x + f.w && f.y < g.y + g.h && g.y < f.y + f.h;
+            assert.ok(!hit, `${where}: frame ${f.photo} overlaps ${g.photo === -1 ? 'the tile' : `frame ${g.photo}`}`);
+          }
+        }
+        assert.ok(L.tile.x >= 0 && L.tile.x + L.tile.w <= 1080 && L.tile.y >= 0 && L.tile.y + L.tile.h <= H, `${where}: the tile is on the page`);
+      }
+    }
+  }
+  assert.equal(wallLayout(11, 3, true).frames.length, 8);
+  assert.equal(wallLayout(0, 3, true).frames.length, 0);
+});
+
+test('photo wall rows span the full width and share a height, on the post and the story, with and without a partner band', () => {
+  for (const H of [1350, 1920]) {
+    for (const band of [0, PARTNER_BAND]) {
+      for (const n of [3, 4, 5, 6, 8]) {
+        for (const rows of H === 1350 ? [2, 3] : [3, 4]) {
+          for (const first of [true, false]) {
+            const L = wallLayout(n, rows, first, H - band, H);
+            const where = `${n} photos ${rows} rows tile ${first ? 'first' : 'last'} ${H} band ${band}`;
+            const byRow = new Map();
+            for (const f of [...L.frames, { ...L.tile, photo: 'tile' }]) byRow.set(f.y, [...(byRow.get(f.y) ?? []), f]);
+            for (const [y, row] of byRow) {
+              const sorted = [...row].sort((a, b) => a.x - b.x);
+              assert.equal(sorted[0].x, 0, `${where} row ${y}: starts at the left edge`);
+              assert.equal(sorted.at(-1).x + sorted.at(-1).w, 1080, `${where} row ${y}: reaches the right edge`);
+              assert.equal(new Set(row.map((b) => b.h)).size, 1, `${where} row ${y}: one height`);
+            }
+            const bottom = Math.max(...[...L.frames, L.tile].map((b) => b.y + b.h));
+            assert.equal(bottom, H - band, `${where}: the wall reaches the partner band or the foot`);
+          }
+        }
+      }
+    }
+  }
+});
+
+test('photo wall: the tile copy and the logo stand in the tile, under the logo, above the partner band', () => {
+  for (const c of [recapCase, fullRecapCase]) {
+    for (let v = 0; v < 4; v += 1) {
+      for (const size of SIZES) {
+        const H = size === 'post' ? 1350 : 1920;
+        const main = mainOf(build(c, 'photo-wall', size, { variant: v }).html);
+        const where = `${c.name} v${v} ${size}`;
+        const [, top, left] = /<header class="top start pw-top" style="padding: (\d+)px 0 0 (-?\d+)px/.exec(main).map(Number);
+        assert.ok(left >= 0, `${where}: the logo is not left of the page margin`);
+        const [, mt, ml, w, h] = /<section class="pw-copy pw-(?:stack|split)" style="margin-top: (\d+)px; margin-left: (-?\d+)px; width: (\d+)px; height: (\d+)px/.exec(main).map(Number);
+        const logoH = Number(/<img class="logo"[^>]*height:([\d.]+)px/.exec(main)[1]);
+        const copyTop = top + logoH + mt;
+        assert.ok(mt >= 20, `${where}: the copy starts under the logo`);
+        assert.ok(ml + 72 >= 56 && ml + 72 + w <= 1080 - 56, `${where}: the copy is inside the tile's margins`);
+        assert.ok(copyTop + h <= H - (c === fullRecapCase ? PARTNER_BAND + 48 : 48), `${where}: the copy ends above the foot (${copyTop + h})`);
+        assert.ok(h >= 120, `${where}: ${h} px for the copy`);
+      }
+    }
+  }
+});
+
+test('contact sheet: the strips stand below the title and above the thanks, and the layout holds for every variation, size and partner band', () => {
+  for (const H of [1350, 1920]) {
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const photos of [3, 5, 8]) {
+          for (const thanksLines of [0, 2, 3]) {
+            const L = sheetLayout({ height: H, band, variant: v, photos, date: true, thanksLines });
+            const where = `${H} band ${band} v${v} ${photos} photos ${thanksLines} thanks lines`;
+            const strips = L.rows * L.spec.h + (L.rows - 1) * L.spec.between;
+            assert.equal(L.stripsTop + strips, L.stripsBottom, where);
+            assert.ok(L.headBottom - L.headTop >= (H > 1350 ? 380 : 190), `${where}: ${L.headBottom - L.headTop} px for the title`);
+            assert.ok(L.stripsBottom <= (thanksLines ? L.thanksTop - 30 : L.copyEnd), `${where}: the strips end above the thanks`);
+            assert.ok(L.copyEnd <= H - (band ? band + 56 : 72), `${where}: the copy ends above the foot`);
+            assert.ok(L.spec.x0 >= 20 && L.spec.x0 + L.cols * L.spec.fw + (L.cols - 1) * L.spec.gap <= 1060, `${where}: the frames sit inside the film`);
+            assert.ok(L.spec.margin >= 36, `${where}: the film margin holds the sprocket holes`);
+          }
+        }
+      }
+    }
+  }
+  assert.deepEqual([stripSpec(3).fw, stripSpec(3).fh, stripSpec(4).fw, stripSpec(4).fh], [304, 203, 224, 149]);
+});
+
+test('gallery wall: the frame, the plate and the rail leave the award name its room, on both sizes, with and without a partner band', () => {
+  for (const height of [1350, 1920]) {
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const name of ['', 'Sam Example', 'Dr. Alexandra Placeholder-Samplewright']) {
+          const L = galleryLayout({ height, band, variant: v, name, byLine: name ? 'IEEE Sample Unit, 2026' : '' });
+          const where = `${height} band ${band} v${v} "${name}"`;
+          const need = height > 1350 ? 560 : 330;
+          assert.ok(L.frame.x >= 72 - 1 && L.frame.x + L.frame.w <= 1080 - 72 + 1, `${where}: the frame is inside the margins`);
+          assert.ok(L.copyEnd - L.copyTop >= need * 0.85, `${where}: ${L.copyEnd - L.copyTop} px for the award name`);
+          assert.ok(L.rail >= L.frame.y + L.frame.h + 40, `${where}: the rail is below the frame`);
+          if (name) {
+            assert.ok(L.plate.x >= 71 && L.plate.x + L.plate.w <= 1080 - 71, `${where}: the plate is inside the margins`);
+            assert.ok(L.plate.bottom + 8 <= L.rail, `${where}: the plate is above the rail`);
+            if (L.beside) assert.ok(L.plate.x >= L.frame.x + L.frame.w + 40 && L.plate.w >= 240, `${where}: the label stands beside the frame, ${L.plate.w} px wide`);
+          }
+          assert.ok(L.copyEnd <= height - (band ? band + 56 : 72), `${where}: the copy ends above the foot`);
+        }
+      }
+    }
+  }
+});
+
+test('gallery wall: the frame hangs under the logo\'s clear space and the kicker, and the nail clears them', () => {
+  for (const c of [awardPhotoCase, fullAwardCase]) {
+    for (let v = 0; v < 4; v += 1) {
+      for (const size of SIZES) {
+        const main = mainOf(build(c, 'gallery-wall', size, { variant: v }).html);
+        const logo = logoBoxOf(main, v < 2);
+        const nail = Number(/<circle class="gw-nail" cx="[\d.]+" cy="([\d.]+)"/.exec(main)[1]);
+        assert.ok(nail - 11 >= logo.b, `${c.name} v${v} ${size}: the nail (${nail}) is under the logo's clear space (${Math.round(logo.b)})`);
+        const kick = /<p class="label gw-kick"[^>]*margin-top: (\d+)px; height: (\d+)px/.exec(main);
+        if (kick) {
+          const logoBottom = (size === 'post' ? 72 : 120) + Number(/<img class="logo"[^>]*height:([\d.]+)px/.exec(main)[1]);
+          assert.ok(nail - 11 >= logoBottom + Number(kick[1]) + Number(kick[2]) + 6, `${c.name} v${v} ${size}: the nail clears the kicker`);
+        }
+      }
+    }
+  }
+});
+
+test('medal: the detail, the copy and the logo stand apart, on both sizes, with and without a partner band', () => {
+  for (const height of [1350, 1920]) {
+    for (const band of [0, PARTNER_BAND]) {
+      for (let v = 0; v < 4; v += 1) {
+        const d = medalLayout(v, height, band);
+        const where = `${height} band ${band} v${v}`;
+        assert.ok(d.copy.bottom <= height - (band ? band + 56 : 72), `${where}: the copy ends above the foot`);
+        assert.ok(d.copy.bottom - d.copy.top >= (height > 1350 ? 560 : 330), `${where}: ${d.copy.bottom - d.copy.top} px for the copy`);
+        assert.ok(d.cx - d.R >= 0 && d.cx + d.R <= 1080 + 0.5, `${where}: the medal is on the page`);
+        const low = d.kind === 'medal' ? d.cy + d.R : d.cy + d.R * 1.5;
+        if (!d.beside) assert.ok(low + 30 <= d.copy.top, `${where}: the copy starts under the medal and its ribbon`);
+        else assert.ok(d.copy.x + d.copy.w <= d.cx - d.R - 30, `${where}: the copy column ends before the medal`);
+        if (d.kind === 'medal' && !d.beside) assert.ok(d.ribbon.y0 - 14 >= (height > 1350 ? 240 : 190) + 24, `${where}: the ribbon's pin is under the logo and the kicker`);
+      }
+    }
+  }
+});
+
+test('medal: the glow, the ribbon and the sparkles hold AA type, in all ten palettes', () => {
+  for (const [palette, t] of Object.entries(MASTER_ACCENTS)) {
+    const ink = medalInks(t);
+    for (const g of ink.stops) {
+      aa(g, '#FFFFFF', `${palette}: white on ${g}`);
+      aa(g, ink.soft, `${palette}: the soft ink on ${g}`);
+    }
+    for (const g of ['#FFFFFF', t.tint20]) aa(g, ink.face, `${palette}: the year on the face ${g}`);
+    for (const c of [awardPhotoCase, fullAwardCase]) {
+      const html = build(c, 'medal', 'post', { palette }).html;
+      for (const [o, hex] of gradientStops(html, 'md-glow', t)) {
+        aa(hex, '#FFFFFF', `${palette} glow stop ${o}`);
+        aa(hex, ink.soft, `${palette} glow stop ${o} soft`);
+      }
+    }
+  }
+});
+
+test('medal: the awarding body stands on the enamel band when it fits at 10 px and in the copy when it does not, never clipped', () => {
+  assert.equal(bandFits(146, 'IEEE Sample Unit'), true);
+  assert.equal(bandFits(146 * 0.68, 'IEEE Sample Unit'), true);
+  assert.equal(bandFits(146 * 0.68, 'IEEE Robotics and Automation Society'), false);
+  assert.equal(bandFits(146, ''), false);
+  for (const v of [0, 1, 2, 3]) {
+    for (const size of SIZES) {
+      const short = mainOf(build(awardPhotoCase, 'medal', size, { variant: v }).html);
+      assert.ok(short.includes('IEEE SAMPLE UNIT') && !short.includes('class="aw-body"'), `v${v} ${size}: a short body is on the band, not in the copy`);
+      const long = mainOf(build(awardPhotoCase, 'medal', size, { variant: v, awardingBody: 'IEEE Robotics and Automation Society Sri Lanka Chapter' }).html);
+      assert.ok(!long.includes('IEEE ROBOTICS') && long.includes('IEEE Robotics and Automation Society Sri Lanka Chapter'), `v${v} ${size}: a long body is in the copy, not clipped on the band`);
+      assert.ok(long.includes(' data-edit="awardingBody"'), `v${v} ${size}: and tagged`);
+    }
+  }
+});
+
+test('gallery wall and contact sheet: the hero tones and the labels hold AA on the wall, the table and the plate, in all ten palettes', () => {
+  for (const [palette, t] of Object.entries(MASTER_ACCENTS)) {
+    const g = galleryInks(t);
+    aa('#FFFFFF', g.tone, `${palette}: the hero's second tone on the lower wall`);
+    for (const ground of ['#FFFFFF', t.tint10]) aa(ground, g.label, `${palette}: the label on ${ground}`);
+    aa('#FFFFFF', t.deep, `${palette}: the plate's name`);
+    const s = sheetInks(t);
+    for (const ground of s.grounds) {
+      aa(ground, s.tone, `${palette}: the sheet tone on ${ground}`);
+      aa(ground, s.label, `${palette}: the sheet label on ${ground}`);
+    }
+    aa(t.deep, s.edge, `${palette}: the edge print on the film`);
+  }
+});
+
+test('photo wall: white and the soft ink hold AA on every shade of the tile\'s light, and its rings behind the thanks, in all ten palettes', () => {
+  for (const [palette, t] of Object.entries(MASTER_ACCENTS)) {
+    const ink = wallInks(t);
+    for (const g of ink.stops) {
+      aa(g, '#FFFFFF', `${palette}: white on ${g}`);
+      aa(g, ink.soft, `${palette}: soft on ${g}`);
+    }
+    const html = build(recapCase, 'photo-wall', 'post', { palette, variant: 0 }).html;
+    for (const [o, hex] of gradientStops(html, 'pw-light', t)) aa(hex, '#FFFFFF', `${palette} light stop ${o}`);
+    const ring = /--pw-contour: var\(--t-([\w-]+)\)/.exec(html)[1];
+    aa(themeHex(t, ring), '#FFFFFF', `${palette}: white on the rings (${ring})`);
+  }
+});
+
+test('the catalog lists the award and recap concepts, and only the concept treatments for the concepts-only award sample', () => {
+  const entries = loadCatalog({ piece: 'flyer', profile: MASTER });
+  const keys = new Set(entries.map((e) => e.key.replace('flyer/ieee-master/', '')));
+  for (const size of SIZES) {
+    for (const id of ['halo-portrait', 'gallery-wall', 'medal']) assert.ok(keys.has(`award-${id}-${size}-award-concepts`), `award ${id} ${size}`);
+    for (const id of ['photo-cover', 'photo-wall', 'contact-sheet']) assert.ok(keys.has(`recap-${id}-${size}`), `recap ${id} ${size}`);
+    for (const id of ['hero', 'feature', 'roll']) assert.ok(!keys.has(`award-${id}-${size}-award-concepts`), `award ${id} ${size}`);
+    for (const id of ['hero', 'feature', 'roll']) assert.ok(keys.has(`award-${id}-${size}`) && keys.has(`award-${id}-${size}-lm`), `award ${id} ${size}`);
+    for (const id of ['wall', 'caption', 'band']) assert.ok(keys.has(`recap-${id}-${size}`), `recap ${id} ${size}`);
+  }
+});
+
+test('photo cover on a recap: the first photo is the cover, the band holds the title, the thanks and the credits, no QR and no text on the photo', () => {
+  for (let v = 0; v < 4; v += 1) {
+    for (const size of SIZES) {
+      const main = mainOf(build(recapCase, 'photo-cover', size, { variant: v }).html);
+      assert.ok(main.includes('photo-1.png') && !main.includes('photo-2.png'), `v${v} ${size}: only the first photo is the cover`);
+      for (const path of ['title', 'thanks', 'date']) assert.ok(main.includes(` data-edit="${path}"`), `v${v} ${size}: ${path}`);
+      assert.ok(!main.includes('class="pc-qr"'), 'no QR on a recap');
+      assert.ok(!main.includes('data-edit="description"') && !main.includes('data-edit="background"'), 'no event paths on a recap');
+    }
+  }
+  const set = mainOf(build({ ...recapCase, brief: { ...recapCase.brief, headline: 'Well done', eventTitle: 'Build Night' } }, 'photo-cover', 'post').html);
+  assert.ok(set.includes('data-edit="headline">Well done<') && set.includes('data-edit="eventTitle"'), 'headline and event name');
+  assert.ok(!mainOf(build(recapCase, 'photo-cover', 'post').html).includes('pc-kicker"'), 'no kicker without a headline');
 });
 
 // ------------------------------------------------------------------ the guards themselves

@@ -305,7 +305,9 @@ export function availableTreatments(brief, profile, logoFiles = [], assets = {})
       return { ...base, ok: false, reason: 'this one needs the event\'s photo; add it as the background image under Your images' };
     }
     if (t.needsPhoto && !event && !assets?.photo) {
-      return { ...base, ok: false, reason: 'this one needs the speaker\'s photo; add it under Your images' };
+      // An award flyer's photo is the recipient's; elsewhere it is the speaker's.
+      const who = (brief.template ?? 'event') === 'award' ? 'recipient' : 'speaker';
+      return { ...base, ok: false, reason: `this one needs the ${who}'s photo; add it under Your images` };
     }
     if (t.needsCutout && assets?.photo?.cutout !== true) {
       return { ...base, ok: false, reason: 'this one needs a cut-out photo (a transparent background); add one under Your images' };

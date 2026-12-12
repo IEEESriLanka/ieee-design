@@ -20,9 +20,8 @@ import { concept as contactSheet } from './contact-sheet.js';
 export const CONCEPT_IDS = ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall', 'medal', 'photo-wall', 'contact-sheet'];
 
 /**
- * The comp modules still kept here, in the spec's order: those not yet ported to the engine, and
- * Halo portrait and Quote, which the engine draws for the person flyer while their comps stay until
- * the comps retire (Halo portrait's award render is drawn only by its comp for now).
+ * The comp modules still kept here, in the spec's order. Every kept concept is in the engine now
+ * (the person, award and recap flyers too); the comps stay until they retire.
  */
 export const COMPS = [haloPortrait, quote, galleryWall, medal, photoWall, contactSheet];
 

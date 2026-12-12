@@ -43,8 +43,8 @@ them themselves.
 |---|---|---|---|---|---|
 | `flyer` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `speakers`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar`, `spotlight`, `event-pass`, `big-date-dark`, `big-date-light`, `cover-story`, `blueprint`, `route`, `floating-cards`, `photo-cover`, `split` | `navy`, `light`, `date` |
 | `flyer` | `person` | `name`, `role`, `photo` | `kicker`, `affiliation`, `topic`, `topicLabel`, `eventTitle`, `date`, `time`, `venue`, `year`, `quote`, `photoOnGradient`, `logo`, `logos`, `partners`, `partnersLabel` | `portrait`, `stage`, `card`, `spotlight`, `cover-story`, `split`, `halo-portrait`, `quote` | `spotlight`, `card`, `halo` |
-| `flyer` | `award` | `awards` | `kicker`, `title`, `lead`, `awardingBody`, `year`, `citation`, `photo`, `photoOnGradient`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `hero`, `feature`, `roll` | `navy-gold`, `light-band`, `frame` |
-| `flyer` | `recap` | `title`, `photos` | `headline`, `thanks`, `eventTitle`, `date`, `logo`, `logos`, `partners`, `partnersLabel` | `wall`, `caption`, `band` | `wall`, `band`, `thanks` |
+| `flyer` | `award` | `awards` | `kicker`, `title`, `lead`, `awardingBody`, `year`, `citation`, `photo`, `photoOnGradient`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `hero`, `feature`, `roll`, `halo-portrait`, `gallery-wall`, `medal` | `navy-gold`, `light-band`, `frame` |
+| `flyer` | `recap` | `title`, `photos` | `headline`, `thanks`, `eventTitle`, `date`, `logo`, `logos`, `partners`, `partnersLabel` | `wall`, `caption`, `band`, `photo-cover`, `photo-wall`, `contact-sheet` | `wall`, `band`, `thanks` |
 | `poster` | `event` | `title`, `date`, `venue` | `kicker`, `accent`, `description`, `highlights`, `time`, `cta`, `link`, `qr`, `agenda`, `agendaTitle`, `background`, `backgroundStyle`, `logo`, `logos`, `partners`, `partnersLabel` | `feature`, `block`, `calendar` | `navy`, `light`, `programme` |
 | `certificate` | `participation` | `recipient` | `lead`, `citation`, `eventTitle`, `date`, `venue`, `issuer`, `certificateId`, `signatures`, `logo`, `logos` | `sheet`, `band` | `classic`, `navy` |
 | `certificate` | `appreciation` | `recipient` | `lead`, `citation`, `eventTitle`, `date`, `venue`, `issuer`, `certificateId`, `signatures`, `logo`, `logos` | `sheet`, `band` | `classic`, `navy` |
@@ -181,7 +181,7 @@ Then tell the user, in a few lines:
   only once a reversed logo is uploaded. `spotlight`, `event-pass`, `big-date-dark`,
   `big-date-light`, `cover-story`, `blueprint`, `route`, `floating-cards`, `photo-cover` and
   `split` are concepts on an event flyer, and `spotlight`, `cover-story`, `split`,
-  `halo-portrait` and `quote` are concepts on a person flyer: each has several variations (the
+  `halo-portrait` and `quote` are concepts on a person flyer, `halo-portrait`, `gallery-wall` and `medal` are concepts on an award flyer, and `photo-cover`, `photo-wall` and `contact-sheet` are concepts on a recap flyer: each has several variations (the
   studio steps through them), and none is offered for a flyer with `speakers`. Big date needs a date, as `calendar` does. Cover
   story uses the event's `background` image as its cover photo, so add one for it. Photo
   cover needs that image: it is offered once a `background` is added. Route runs through the
@@ -189,7 +189,10 @@ Then tell the user, in a few lines:
   flyer, `halo-portrait` needs a cut-out photo (a transparent background) and `quote` needs the
   photo and a `quote` from the speaker, up to 160 characters, with no dashes (the studio
   offers it once both are there); `cover-story` and `split` take any photo, and `spotlight`
-  too.
+  too. On an award flyer, `halo-portrait` needs the recipient's cut-out `photo`, `gallery-wall`
+  needs the recipient's `photo` and `medal` needs none; the award name is the hero in all of
+  them and the recipient is second, and none names a prize. On a recap flyer, `photo-cover`
+  needs at least one of the `photos` and `photo-wall` and `contact-sheet` at least three.
 - **The uploads the studio will ask for**: every `upload:` slot in your brief, by name (the
   unit logo and a reversed one, a person's photo or cut-out, partner logos, signatures, a
   QR code), and what each should be.
