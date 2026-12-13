@@ -1,5 +1,4 @@
-// Small helpers the flyer concepts share: the engine's concept modules here, and the comps
-// not yet ported (comps/flyer-concepts/), which import this file. Plain ES module, no Node APIs.
+// Small helpers the flyer concepts share (the modules in this folder). Plain ES module, no Node APIs.
 
 /** Escapes text for HTML content and attribute values. */
 export const esc = (s) =>

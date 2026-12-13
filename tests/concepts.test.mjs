@@ -6,7 +6,7 @@
 // guards are shared with the unported comps (tests/helpers/print-safety.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { getProfile } from '../engine/profiles/index.js';
@@ -15,7 +15,8 @@ import { variantFor } from '../engine/variant.js';
 import { PARTNER_BAND } from '../engine/parts.js';
 import { CONCEPTS, conceptById, conceptForTreatment } from '../engine/pieces/flyer/concepts/index.js';
 import { BASE_CSS, conceptCopy, conceptCtx, conceptStyles } from '../engine/pieces/flyer/concepts/runtime.js';
-import { contrast, darkGlow, themeHex } from '../engine/pieces/flyer/concepts/parts.js';
+import { alsoLine, contrast, darkGlow, featuredAward, inkOn, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
+import { CONCEPT_IDS, loadCopy } from '../scripts/comp-sheet.mjs';
 import { eventLayout, personLayout, personSparks as spotlightSparks } from '../engine/pieces/flyer/concepts/spotlight.js';
 import { stubSpec } from '../engine/pieces/flyer/concepts/event-pass.js';
 import { coverFigure, coverLayout } from '../engine/pieces/flyer/concepts/cover-story.js';
@@ -1903,4 +1904,88 @@ test('the strict guard catches each banned form', () => {
 test('the award money regex matches Rs forms but not words that contain rs', () => {
   for (const hit of ['Rs50,000', 'Rs. 5000', 'RS 100', 'rs50', 'LKR 100', '$5']) assert.match(hit, PRIZE_WORDS, hit);
   for (const miss of ['members', 'years', 'Offers', 'Our partners']) assert.doesNotMatch(miss, PRIZE_WORDS, miss);
+});
+
+// The checks that came over from the retired comp tests: the shared helpers
+// in parts.js, the concept order, the comp sheet's sample copy and the "not shipped" guard.
+
+test('the concepts are in the spec order, and the comp sheet lists them from the engine', () => {
+  assert.deepEqual(CONCEPT_IDS, ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall', 'medal', 'photo-wall', 'contact-sheet']);
+  assert.deepEqual(CONCEPT_IDS, Object.keys(CONCEPTS));
+});
+
+test('inkOn picks the first ink that holds on every ground, else the best one', () => {
+  assert.equal(inkOn(['#FFFFFF'], ['#D6D7D7', '#000000']), '#000000');
+  assert.equal(inkOn(['#FFFFFF', '#F1F2F2'], ['#75787B', '#000000']), '#000000');
+  assert.equal(inkOn(['#000000'], ['#333333', '#D6D7D7']), '#D6D7D7');
+  assert.equal(inkOn(['#FFFFFF'], ['#F1F2F2', '#D6D7D7']), '#D6D7D7', 'none holds: the best one');
+});
+
+test('featuredAward: the first award is the hero, the rest are listed, the title falls back', () => {
+  const copy = { title: 'Example Awards 2026', awards: [{ award: 'A', recipient: 'Ana Sample' }, { award: 'B', recipient: 'Ben' }, { award: 'C' }], photo: 'p.png' };
+  assert.deepEqual(featuredAward(copy), { award: 'A', recipient: 'Ana Sample', photo: 'p.png', others: ['B, Ben', 'C'], year: '2026', label: 'Example Awards 2026' });
+  assert.equal(featuredAward({ ...copy, awards: [{ award: 'A', photo: 'own.png' }] }).photo, 'own.png');
+  assert.deepEqual(featuredAward({ title: 'Example Awards', awards: [] }), { award: 'Example Awards', recipient: '', photo: '', others: [], year: '', label: '' });
+  assert.deepEqual(featuredAward({ awards: [null, { award: ' ' }, { recipient: 'Only' }] }).recipient, 'Only');
+  assert.equal(featuredAward({}).award, '');
+  assert.equal(alsoLine(['a', 'b', 'c']), 'a  \u00b7  b  \u00b7  c');
+  assert.equal(alsoLine(['a', 'b', 'c', 'd']), 'a  \u00b7  b  \u00b7  and 2 more');
+  assert.equal(alsoLine([]), '');
+});
+
+test('whiteStops and softInk: only a stop that fails white changes, and teal falls back to white type', () => {
+  const stops = [[0, 'tint20'], [0.4, 'primary'], [0.7, 'glow-dark-0'], [1, 'deep']];
+  for (const id of ['yp', 'wie', 'sight', 'lm']) {
+    assert.deepEqual(whiteStops(MASTER_ACCENTS[id], stops.slice(2)), stops.slice(2), `${id} stops that hold are untouched`);
+    assert.equal(softInk(MASTER_ACCENTS[id]), MASTER_ACCENTS[id].onDark, `${id} keeps its on-dark`);
+  }
+  const teal = MASTER_ACCENTS.teal;
+  const held = whiteStops(teal, stops, 0.5);
+  assert.deepEqual(held, [[0, 'tint20'], [0.4, 'primary'], [0.5, 'glow-dark-1'], [0.7, 'glow-dark-1'], [1, 'deep']]);
+  assert.equal(softInk(teal), '#FFFFFF');
+});
+
+test('sparkInk: the WIE blue is too faint on purple, so its sparkles take the green; the rest are unchanged', () => {
+  const pick = Object.fromEntries(['yp', 'wie', 'sight', 'lm', 'teal'].map((id) => [id, sparkInk(MASTER_ACCENTS[id])]));
+  assert.deepEqual(pick, { yp: 'third', wie: 'second', sight: 'third', lm: 'white', teal: 'white' });
+  const wie = MASTER_ACCENTS.wie;
+  assert.ok(contrast(wie.second, wie.deep) >= 3, `WIE second on the deep: ${contrast(wie.second, wie.deep).toFixed(2)}`);
+});
+
+test('the accents of the halo portrait, quote and gallery wall show on their grounds in every palette', () => {
+  for (const id of ACCENT_IDS) {
+    const t = MASTER_ACCENTS[id];
+    assert.ok(contrast(t.second, t.deep) >= 2, `${id} halo arc on the deep: ${contrast(t.second, t.deep).toFixed(2)}`);
+    assert.ok(contrast(t.second, '#FFFFFF') >= 2, `${id} quote mark and plate rule on white: ${contrast(t.second, '#FFFFFF').toFixed(2)}`);
+    if (haloInks(t).spark === 'third') assert.ok(contrast(t.third, t.deep) >= 2.2, `${id} halo sparkle`);
+    if (haloInks(t).spark === 'second') assert.ok(contrast(t.second, t.deep) >= 3, `${id} halo sparkle in the second`);
+  }
+});
+
+test('the comp sheet copy covers every theme and template, names no prizes, and uses only sample assets', () => {
+  const copy = loadCopy();
+  for (const theme of ['yp', 'wie', 'sight', 'lm', 'teal']) {
+    assert.ok(copy[theme], `copy for ${theme}`);
+    for (const t of ['event', 'person', 'award', 'recap']) assert.ok(copy[theme][t], `copy for ${theme} ${t}`);
+    assert.doesNotMatch(JSON.stringify(copy[theme].award), PRIZE_WORDS, `${theme} award copy`);
+  }
+  assert.deepEqual(findDashes(JSON.stringify(copy)), []);
+  for (const [, path] of JSON.stringify(copy).matchAll(/"([^"]+\.(?:png|jpe?g|svg|webp))"/gi)) {
+    assert.match(path, /^samples\/assets\/[\w.-]+$/, path);
+  }
+});
+
+test('nothing the site, the studio or the engine ships imports from comps/', () => {
+  const walk = (dir) => readdirSync(join(ROOT, dir), { withFileTypes: true }).flatMap((e) => {
+    const rel = `${dir}/${e.name}`;
+    if (e.isDirectory()) return e.name === 'node_modules' ? [] : walk(rel);
+    return /\.(?:m?js|css|html|json)$/.test(e.name) ? [rel] : [];
+  });
+  for (const dir of ['engine', 'studio', 'site']) {
+    if (!existsSync(join(ROOT, dir))) continue;
+    for (const f of walk(dir)) assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), /(?:from|import\s*\(?)\s*['"][^'"]*\bcomps\//, `${f} imports from comps/`);
+  }
+  for (const f of ['site/build.mjs', 'vite.config.js']) {
+    assert.doesNotMatch(readFileSync(join(ROOT, f), 'utf8'), /comps/, `${f} mentions comps`);
+  }
 });

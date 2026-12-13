@@ -1,6 +1,4 @@
-// The strict print-safety and palette guards for flyer concepts: the engine's concept
-// treatments (tests/concepts.test.mjs) and the comps not yet ported (tests/comps.test.mjs).
-// Moved here from tests/comps.test.mjs so both hold every concept to one rule. Node only.
+// The strict print-safety and palette guards for the flyer concepts (tests/concepts.test.mjs). Node only.
 import { MASTER_ACCENTS } from '../../engine/profiles/ieee-master/accents.js';
 
 /** The neutrals a concept may use besides its theme family. */
