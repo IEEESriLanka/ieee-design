@@ -27,17 +27,13 @@
 // an ordinary photo stands in an arch of its own; with no photo the speaker's initials stand in
 // the halo. Same four variations as the event.
 import { contrast, darkGlow, fitLines, r2, softInk, sparkle, whiteStops } from './parts.js';
-import { cutHeadline, esc, focalPosition, icon } from '../../../parts.js';
-import { factsLine, factsStack, linesFor, monogramText, photoKind } from './people.js';
+import { esc, focalPosition, icon } from '../../../parts.js';
+import { dayAndDate, factsLine, factsStack, monogramText, photoKind } from './people.js';
+import { INK, linesFor, toneHtml, twoTone } from './type.js';
 
 const W = 1080;
 const MX = 72;
 const TEXT_W = W - 2 * MX;
-const NBSP = '\u00a0';
-// The page script fits a box by its scrollHeight, which counts the last line's descenders
-// where they hang below a tight line box (Open Sans is 1.36 em from ascender to descender);
-// a fit box's limit is its line boxes plus that much of its size.
-const INK = 0.2;
 
 const add = (a, b, k = 1) => ({ x: a.x + b.x * k, y: a.y + b.y * k });
 const pt = (p) => `${r2(p.x)},${r2(p.y)}`;
@@ -173,12 +169,6 @@ ${L.rings ? `<ellipse class="sl-floor-ring" cx="540" cy="0" rx="${L.rings.rx}" r
 </svg></div>`;
 }
 
-/** "Saturday, 13 March 2027" as ["Saturday", "13 March 2027"]; with no weekday, ["", text]. */
-function dayAndDate(text) {
-  const m = /^\s*([A-Za-z]+),\s*(.+)$/.exec(text ?? '');
-  return m ? [m[1], m[2]] : ['', text ?? ''];
-}
-
 /**
  * The big sparkle: the third where it is a colour of its own and shows (2.2:1) on both the
  * deep and the beam's lit core, else the second on the same terms (the WIE blue and the SIGHT
@@ -193,24 +183,10 @@ function sparkClass(theme) {
 }
 
 /**
- * The two-tone title: the title cut where the bound headline may break, nearest its balance
- * point (the first part white, the second in the soft ink), or with an accent, the title then
- * the accent. A title bound whole stays one tone.
- * @returns {{lines: Array<{text: string, cls: string, edit?: string, own?: boolean}>, joint: string}}
- */
-function titleLines(c) {
-  // The accent is a line of its own on purpose (data-accent-line), as in the classic treatments.
-  if (c.accent) return { lines: [{ text: c.title ?? '', cls: 'sl-l1', edit: 'title' }, { text: c.accent, cls: 'sl-tone', edit: 'accent', own: true }], joint: ' ' };
-  const cut = cutHeadline(c.title ?? '', { atBreak: true });
-  const lines = [{ text: cut.first, cls: 'sl-l1' }];
-  if (cut.second) lines.push({ text: cut.second, cls: 'sl-tone' });
-  return { lines, joint: cut.joint };
-}
-
-/**
  * The title's starting size: the largest at which each tone line, balanced over up to three
  * lines of its own, fits the column and its share of the height. The page script shrinks it
- * further if the browser's lines come out longer.
+ * further if the browser's lines come out longer. (Spotlight's own: type.js toneSize also
+ * refuses a split that leaves a short word alone, which would set some titles differently.)
  */
 function titleSize(lines, height, max) {
   // A bound run (no-break spaces) is one word that cannot be broken.
@@ -229,11 +205,10 @@ function eventBody(cctx, side, beams) {
   const desc = c.description ? fit(L.descMax, 'sl-desc', esc(c.description), 'p', undefined, 'description') : '';
   const gaps = (kicker ? 1 : 0) + (desc ? 1 : 0);
   const titleMax = L.stageH - (kicker ? (L.story ? 30 : 26) : 0) - (desc ? L.descMax : 0) - gaps * (L.story ? 40 : 32);
-  const { lines, joint } = titleLines(c);
-  const size = titleSize(lines, titleMax, L.titleMax);
-  const tone = lines
-    .map((l) => `<span class="${l.cls}"${l.own ? ' data-accent-line' : ''}${edit(l.edit)}>${headline(l.text)}</span>`)
-    .join(joint === NBSP ? '&nbsp;' : '<br>');
+  // The two-tone title: the first part white, the second in the soft ink.
+  const two = twoTone(c, { first: 'sl-l1', second: 'sl-tone' });
+  const size = titleSize(two.lines, titleMax, L.titleMax);
+  const tone = toneHtml(two, edit, headline);
   const title = fit(titleMax + INK * size, 'hero sl-title', tone, 'h1', undefined, c.accent ? undefined : 'title');
 
   // The facts on the apron: the weekday and time as a label, the date large, the venue.

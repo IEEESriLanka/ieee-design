@@ -16,8 +16,9 @@ export const treatmentTitle = (id) => {
 };
 
 /**
- * @typedef {{id: string, title?: string, group?: string, concept?: boolean, note: string, ground: 'light'|'dark', html?: string, width: number, height: number, check?: {safeBottom?: number, safeEdge?: number}, error?: string}} PreviewItem
- *   check: the piece's own safe area for inspectPage (buildPiece's check)
+ * @typedef {{id: string, title?: string, group?: string, concept?: boolean, note: string, omits?: string, ground: 'light'|'dark', html?: string, width: number, height: number, check?: {safeBottom?: number, safeEdge?: number}, error?: string}} PreviewItem
+ *   check: the piece's own safe area for inspectPage (buildPiece's check); omits: a concept
+ *   card's second line, what the look leaves out of the brief (cut-warning.js omitsNote), '' for none
  * @typedef {{problems: string[], error: string|null, cut: string}} PreviewResult
  *   cut: the fields of the lines the piece left out to fit (its body[data-cut]), '' for none
  */
@@ -62,6 +63,7 @@ export function createPreviews(root) {
   <div class="treatment-body">
     <div class="treatment-head"><h3 class="treatment-title">${esc(item.title ?? treatmentTitle(item.id))}</h3><span class="ground-tag"></span></div>
     <p class="note"></p>
+    <p class="note note-omits" hidden></p>
     <div class="treatment-status" aria-live="polite"></div>
     <div class="treatment-actions"></div>
     <div class="treatment-variation"></div>
@@ -123,6 +125,9 @@ export function createPreviews(root) {
       c.scaler.style.width = `${item.width}px`;
       c.scaler.style.height = `${item.height}px`;
       c.el.querySelector('.note').textContent = item.note;
+      const omits = c.el.querySelector('.note-omits');
+      omits.textContent = item.omits ?? '';
+      omits.hidden = !item.omits;
       c.el.querySelector('.ground-tag').textContent = item.ground === 'dark' ? 'Dark ground' : 'Light ground';
       fit(c);
     });

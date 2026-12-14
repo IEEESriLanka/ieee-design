@@ -6,7 +6,7 @@
 // so nothing here names one. Plain ES module, no Node or DOM APIs.
 import { bindHeadline, esc } from '../../../parts.js';
 import { fitLines, str } from './parts.js';
-import { INK } from './type.js';
+import { INK, linesFor } from './type.js';
 
 /**
  * The award flyer's copy as a concept draws it: the first listed award is the hero (its name,
@@ -61,9 +61,6 @@ export function heroSpans(lines) {
   return lines.map((l, i) => `<span${i >= tone ? ' class="aw-tone"' : ''}>${esc(l)}</span>`).join('');
 }
 
-/** Lines that a block of `size` px type wraps to at `width`, roughly. */
-export const wrapLines = (text, size, width, em = 0.53) => (text ? Math.max(1, Math.ceil((String(text).length * size * em) / width)) : 0);
-
 /**
  * The other honours as lines of "award, recipient", the first `most`, then "and n more".
  * @param {ReturnType<typeof awardOf>['others']} others
@@ -104,13 +101,13 @@ export function awardBlock(cctx, a, o) {
   const s = awardSizes(story);
   const { width, room, heroMax, most = 3, divider = '<i class="aw-rule"></i>', who: showWho = true, body: showBody = true } = o;
   const bodyLine = showBody ? [a.body && `<span${edit('awardingBody')}>${esc(a.body)}</span>`, a.year && `<span${a.yearSet ? edit('year') : ''}>${esc(a.year)}</span>`].filter(Boolean) : [];
-  const cite = a.citation ? Math.min(story ? 4 : 3, wrapLines(a.citation, s.cite, Math.min(width, 860), 0.5)) : 0;
+  const cite = a.citation ? Math.min(story ? 4 : 3, linesFor(a.citation, s.cite, Math.min(width, 860), 0.5)) : 0;
   const also = othersLines(a.others, edit);
   const alsoTexts = [...a.others.slice(0, 2).map((o) => [o.award, o.recipient].filter(Boolean).join(', ')), ...(a.others.length > 2 ? ['and 9 more'] : [])];
-  const alsoH = alsoTexts.reduce((n, t) => n + wrapLines(t, s.also, Math.min(width, 900), 0.55) * Math.ceil(s.also * 1.36), 0);
-  const labelLines = a.label ? Math.min(2, wrapLines(a.label, s.label, width, 0.9)) : 0;
+  const alsoH = alsoTexts.reduce((n, t) => n + linesFor(t, s.also, Math.min(width, 900), 0.55) * Math.ceil(s.also * 1.36), 0);
+  const labelLines = a.label ? Math.min(2, linesFor(a.label, s.label, width, 0.9)) : 0;
   const whoMax = showWho && a.recipient ? Math.min(s.who, Math.floor((width * (story ? 2 : 1)) / (a.recipient.length * 0.6))) : 0;
-  const whoLines = whoMax ? wrapLines(a.recipient, Math.max(26, whoMax), width, 0.6) : 0;
+  const whoLines = whoMax ? linesFor(a.recipient, Math.max(26, whoMax), width, 0.6) : 0;
   const rest = (whoMax ? s.rule + s.gap + Math.ceil(whoLines * Math.max(26, whoMax) * 1.15) : 0)
     + (cite ? 16 + Math.ceil(cite * s.cite * 1.36) : 0)
     + (bodyLine.length ? 14 + Math.ceil(s.body * 1.35) : 0)
@@ -121,7 +118,7 @@ export function awardBlock(cctx, a, o) {
   // The award stays the hero: the recipient is never more than three quarters of its size.
   const who = whoMax ? Math.max(24, Math.min(whoMax, Math.floor((hero.size || whoMax) * 0.75))) : 0;
   const heroHtml = hero.lines.length
-    ? fit(heroH + INK * hero.size, 'hero aw-hero', heroSpans(hero.lines), 'h1', undefined, a.awardPath).replace('>', ` style="font-size: ${hero.size}px">`)
+    ? fit(heroH + INK * hero.size, 'hero aw-hero', heroSpans(hero.lines), 'h1', undefined, a.awardPath, `font-size: ${hero.size}px`)
     : '';
   const whoHtml = who ? `${divider}<p class="aw-who" style="font-size: ${who}px"${edit(a.recipientPath)}>${esc(a.recipient)}</p>` : '';
   const citeHtml = a.citation ? `<p class="aw-cite"${edit('citation')}>${esc(a.citation)}</p>` : '';

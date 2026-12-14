@@ -105,9 +105,10 @@ export function wholeDate(s) {
 }
 
 /**
- * Text the page script shrinks until it fits `max` px high (see pieces/index.js).
+ * Text the page script shrinks until it fits `max` px high (see pieces/index.js). `style` is
+ * the box's own inline style (its starting font size, a margin), written as is after the class.
  */
-export const fit = (max, cls, html, tag = 'div', floor, edit) => `<${tag} class="${cls}"${floor ? ` data-fit-floor="${floor}"` : ''} data-fit="${Math.round(max)}"${editAttr(edit)}>${html}</${tag}>`;
+export const fit = (max, cls, html, tag = 'div', floor, edit, style) => `<${tag} class="${cls}"${style ? ` style="${style}"` : ''}${floor ? ` data-fit-floor="${floor}"` : ''} data-fit="${Math.round(max)}"${editAttr(edit)}>${html}</${tag}>`;
 
 const round = (n) => Math.round(n * 100) / 100;
 

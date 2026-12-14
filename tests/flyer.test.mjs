@@ -18,7 +18,7 @@ import { getProfile } from '../engine/profiles/index.js';
 import { validateBriefShape } from '../engine/brief.js';
 import { checkBrief } from '../engine/rules.js';
 import { fontStack } from '../engine/fonts.js';
-import { PARTNER_AREA_SHARE } from '../engine/slots.js';
+import { PARTNER_AREA_SHARE, fitPartners } from '../engine/slots.js';
 import { PIECES } from '../engine/pieces/registry.js';
 import { contrastRatio } from '../engine/profiles/index.js';
 import { loadSamples, sampleCases, ROOT } from './helpers/samples.mjs';
@@ -241,16 +241,25 @@ test('availableTreatments carries every note, and date-led treatments need a day
 });
 
 test('partners sit on the white band, each smaller than the identifier', () => {
+  let checked = 0;
   for (const b of built.filter((x) => x.assets.partners?.length)) {
     const band = b.out.html.match(/<footer class="partners">([\s\S]*?)<\/footer>/);
     assert.ok(band, label(b));
-    const boxes = [...band[1].matchAll(/<img class="partner"[^>]*width:([\d.]+)px;height:([\d.]+)px/g)].map((m) => Number(m[1]) * Number(m[2]));
-    assert.equal(boxes.length, b.assets.partners.length, label(b));
+    const drawn = [...band[1].matchAll(/<img class="partner"[^>]*width:([\d.]+)px;height:([\d.]+)px/g)].map((m) => [Number(m[1]), Number(m[2])]);
+    assert.equal(drawn.length, b.assets.partners.length, label(b));
     const logo = b.out.html.match(/class="logo[^"]*"[^>]*style="width:([\d.]+)px;height:([\d.]+)px"/);
-    const identifier = Number(logo[1]) * Number(logo[2]);
-    // Both boxes are rounded to two decimals, which can add a square pixel and a half.
-    for (const area of boxes) assert.ok(area <= PARTNER_AREA_SHARE * identifier + 2, `${label(b)} partner ${area} vs identifier ${identifier}`);
+    const idBox = { width: Number(logo[1]), height: Number(logo[2]) };
+    const identifier = idBox.width * idBox.height;
+    // The unrounded boxes, as partnerBand lays them out (its default row on every flyer), which
+    // the drawn boxes are to two decimals; the drawn ones' rounding is not held against the rule.
+    const row = { width: 960, height: band[1].includes('class="partners-label"') ? 66 : 80, gap: 72 };
+    const boxes = fitPartners(b.assets.partners, row, idBox);
+    const r2 = (n) => Math.round(n * 100) / 100;
+    assert.deepEqual(boxes.map((x) => [r2(x.width), r2(x.height)]), drawn, `${label(b)}: the drawn partners are the laid out ones`);
+    for (const { width, height } of boxes) assert.ok(width * height <= PARTNER_AREA_SHARE * identifier + 1e-9, `${label(b)} partner ${width * height} vs identifier ${identifier}`);
+    checked += boxes.length;
   }
+  assert.ok(checked >= 10, `checked ${checked} partner boxes`);
   const c = cases.find((x) => x.profile === SECTION && x.brief.template === 'person');
   assert.ok(!buildPiece({ brief: c.brief, profile: SECTION, assets: c.assets }).html.includes('class="partners"'));
 });

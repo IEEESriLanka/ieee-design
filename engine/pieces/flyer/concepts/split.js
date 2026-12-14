@@ -31,8 +31,8 @@
 // (`PERSON_FRACS`) to give the speaker their height.
 import { contrast, darkGlow, fitLines, inkOn, parseDate, r2, sparkle, themeHex } from './parts.js';
 import { esc, focalPosition } from '../../../parts.js';
-import { INK, linkSegments, toneHtml, toneSize, twoTone } from './type.js';
-import { factsStack, linesFor, monogramText, nameTone, photoKind } from './people.js';
+import { INK, linesFor, linkSegments, toneHtml, toneSize, twoTone } from './type.js';
+import { factsStack, monogramText, nameTone, photoKind } from './people.js';
 
 const W = 1080;
 const MX = 72;
@@ -171,7 +171,7 @@ function personRender(cctx) {
   const topicH = topicLines ? Math.ceil(topicLines * sizes.topic * 1.2 + INK * sizes.topic) : 0;
   const eventH = (c.eventTitle ? Math.ceil(sizes.label * 1.3) + 8 : 0) + (c.time || c.venue ? Math.ceil(sizes.line * 1.35 * (stackFacts ? 2 : 1)) + 4 : 0);
   const d = parseDate(c.date);
-  const dateText = d.day ? [d.day, d.month, d.year].filter(Boolean).join(' ') : c.date ?? '';
+  const dateText = d.day && d.month ? [d.day, d.month, d.year].filter(Boolean).join(' ') : c.date ?? '';
   const wdH = d.weekday ? Math.ceil(sizes.wd * 1.3) + 10 : 0;
   const dateMin = dateText ? wdH + Math.ceil((story ? 96 : 76) * 0.95 + INK * 40) : 0;
   const gap = story ? 32 : 24;
@@ -253,7 +253,7 @@ ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(r2(x), r2(y)
     : 0;
   const topic = c.topic ? fit(topicH, 'sp-topic', esc(c.topic), 'p', undefined, 'topic') : '';
   const dateLine = dateText
-    ? `<div class="sp-when">${d.weekday ? `<p class="label sp-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}${fit(Math.ceil(dateSize * 0.95 + INK * dateSize), 'sp-date', esc(dateText), 'p', undefined, 'date').replace('<p class="sp-date"', `<p class="sp-date" style="font-size: ${dateSize}px"`)}</div>`
+    ? `<div class="sp-when">${d.weekday ? `<p class="label sp-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}${fit(Math.ceil(dateSize * 0.95 + INK * dateSize), 'sp-date', esc(dateText), 'p', undefined, 'date', `font-size: ${dateSize}px`)}</div>`
     : '';
   const plain = (c.time || c.venue)
     ? [c.time && `<span${edit('time')}>${esc(c.time)}</span>`, c.venue && `<span${edit('venue')}>${esc(c.venue)}</span>`].filter(Boolean)
@@ -349,7 +349,7 @@ ${L.sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, r2(y), 
   const factLine = story ? Math.ceil(s.line * 1.35) : lineMax;
   const rowH = Math.max(qrH, facts.length ? facts.length * factLine + 12 * (facts.length - 1) : 0);
   const gap = story ? 32 : 24;
-  const dateText = d.day ? [d.day, d.month, d.year].filter(Boolean).join(' ') : c.date ?? '';
+  const dateText = d.day && d.month ? [d.day, d.month, d.year].filter(Boolean).join(' ') : c.date ?? '';
   const wdH = d.weekday ? Math.ceil(s.wd * 1.3) + 10 : 0;
   const parts = (c.description ? 1 : 0) + (dateText ? 1 : 0) + (rowH ? 1 : 0);
   const avail = footH - rowH - gap * Math.max(0, parts - 1);
@@ -361,7 +361,7 @@ ${L.sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, r2(y), 
     : 0;
   const desc = c.description ? fit(descMax, 'sp-desc', esc(c.description), 'p', undefined, 'description') : '';
   const dateLine = dateText
-    ? `<div class="sp-when">${d.weekday ? `<p class="label sp-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}${fit(Math.ceil(dateSize * 0.95 + INK * dateSize), 'sp-date', esc(dateText), 'p', undefined, 'date').replace('<p class="sp-date"', `<p class="sp-date" style="font-size: ${dateSize}px"`)}</div>`
+    ? `<div class="sp-when">${d.weekday ? `<p class="label sp-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}${fit(Math.ceil(dateSize * 0.95 + INK * dateSize), 'sp-date', esc(dateText), 'p', undefined, 'date', `font-size: ${dateSize}px`)}</div>`
     : '';
   const qr = c.qr ? `<div class="sp-qr"${edit('qr')}><img src="${esc(c.qr.src)}" alt=""></div>` : '';
   const row = facts.length || qr ? `<div class="sp-row${facts.length ? '' : ' sp-qronly'}">${facts.length ? `<div class="sp-facts">${facts.join('')}</div>` : ''}${qr}</div>` : '';

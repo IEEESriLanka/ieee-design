@@ -29,8 +29,8 @@
 // their initials), as for a speaker.
 import { darkGlow, fitLines, inkOn, r2, sparkInk, sparkle } from './parts.js';
 import { esc, focalPosition } from '../../../parts.js';
-import { INK } from './type.js';
-import { factsLine, factsStack, linesFor, monogramText, photoKind, yearOf } from './people.js';
+import { INK, linesFor } from './type.js';
+import { factsLine, factsStack, monogramText, photoKind, yearOf } from './people.js';
 import { AWARD_CSS, awardBlock, awardOf } from './awards.js';
 
 const W = 1080;

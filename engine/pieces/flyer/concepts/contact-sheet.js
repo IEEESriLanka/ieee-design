@@ -22,8 +22,8 @@
 // strips' top edge (0, 1) or bottom edge (2, 3).
 import { esc, inkOn, leadTone, parseDate, r2, rng, sparkle, str } from './parts.js';
 import { focalPosition } from '../../../parts.js';
-import { heroLines, wrapLines } from './awards.js';
-import { INK } from './type.js';
+import { heroLines } from './awards.js';
+import { INK, linesFor } from './type.js';
 
 const W = 1080;
 const MX = 72;
@@ -155,7 +155,7 @@ function stripArt(spec, y, first, numbersTop) {
   const hole = { w: 14, h: 20, pitch: 30 };
   const holeY = [y + margin - 8 - hole.h, y + h - margin + 8];
   for (let x = 9; x < W; x += hole.pitch) {
-    for (const hy of holeY) holes.push(`<rect class="cs-hole" x="${x}" y="${hy}" width="${hole.w}" height="${hole.h}" rx="3"/>`);
+    for (const hy of holeY) holes.push(`<rect class="ct-hole" x="${x}" y="${hy}" width="${hole.w}" height="${hole.h}" rx="3"/>`);
   }
   // The edge print sits between the film's edge and the sprocket holes.
   const ty = numbersTop ? y + 15 : y + h - 5;
@@ -163,13 +163,13 @@ function stripArt(spec, y, first, numbersTop) {
   for (let i = 0; i < cols; i += 1) {
     const n = first + i;
     const fx = x0 + i * (fw + gap);
-    marks.push(`<path class="cs-edge-mark" d="M${fx + 4} ${ty - 10}L${fx + 14} ${ty - 5}L${fx + 4} ${ty}Z"/>`);
-    marks.push(`<text class="cs-edge" font-family="Open Sans, sans-serif" font-weight="700" x="${fx + 20}" y="${ty}">${n}</text>`);
-    marks.push(`<text class="cs-edge" font-family="Open Sans, sans-serif" font-weight="700" x="${r2(fx + fw / 2 + 8)}" y="${ty}">${n}A</text>`);
+    marks.push(`<path class="ct-edge-mark" d="M${fx + 4} ${ty - 10}L${fx + 14} ${ty - 5}L${fx + 4} ${ty}Z"/>`);
+    marks.push(`<text class="ct-edge" font-family="Open Sans, sans-serif" font-weight="700" x="${fx + 20}" y="${ty}">${n}</text>`);
+    marks.push(`<text class="ct-edge" font-family="Open Sans, sans-serif" font-weight="700" x="${r2(fx + fw / 2 + 8)}" y="${ty}">${n}A</text>`);
   }
   const frames = [];
-  for (let i = 0; i < cols; i += 1) frames.push(`<rect class="cs-frame" x="${x0 + i * (fw + gap)}" y="${y + margin}" width="${fw}" height="${fh}"/>`);
-  return `<rect class="cs-film" x="0" y="${y}" width="${W}" height="${h}"/>
+  for (let i = 0; i < cols; i += 1) frames.push(`<rect class="ct-frame" x="${x0 + i * (fw + gap)}" y="${y + margin}" width="${fw}" height="${fh}"/>`);
+  return `<rect class="ct-film" x="0" y="${y}" width="${W}" height="${h}"/>
 ${holes.join('')}
 ${frames.join('')}
 ${marks.join('')}`;
@@ -178,24 +178,24 @@ ${marks.join('')}`;
 /** A designed frame's HTML: "Thank you" with the event's name, the date with the unit, or blank. `box` is in the strips' box. */
 function frameHtml(f, box, c, spec, edit) {
   const pos = `left: ${box.x}px; top: ${box.y}px; width: ${box.w}px; height: ${box.h}px`;
-  if (f.kind === 'photo') return `<img class="cs-photo" src="${esc(f.photo.src)}" alt="" style="${pos}; object-position: ${focalPosition(f.photo, '50% 42%')}">`;
+  if (f.kind === 'photo') return `<img class="ct-photo" src="${esc(f.photo.src)}" alt="" style="${pos}; object-position: ${focalPosition(f.photo, '50% 42%')}">`;
   const big = spec.cols === 3;
   const s = spec.fw / 304;
   const px = (n) => Math.round(n * s);
   if (f.kind === 'thanks') {
     const word = str(c.headline) || 'Thank you';
     const label = str(c.eventTitle) || str(c.title);
-    return `<div class="cs-card" style="${pos}"><b class="cs-thanks" style="font-size: ${px(big ? 44 : 44 * 0.75)}px"${edit('headline')}>${esc(word)}</b>${label ? `<span class="label cs-card-label" style="font-size: ${px(big ? 13 : 12)}px"${c.eventTitle ? edit('eventTitle') : ''}>${esc(label)}</span>` : ''}</div>`;
+    return `<div class="ct-card" style="${pos}"><b class="ct-thanks" style="font-size: ${px(big ? 44 : 44 * 0.75)}px"${edit('headline')}>${esc(word)}</b>${label ? `<span class="label ct-card-label" style="font-size: ${px(big ? 13 : 12)}px"${c.eventTitle ? edit('eventTitle') : ''}>${esc(label)}</span>` : ''}</div>`;
   }
   if (f.kind === 'date') {
     const d = parseDate(c.date);
     const unit = str(c.unit);
     const day = d.day && d.month ? d.day : '';
     const sub = day ? [d.month, d.year].filter(Boolean).join(' ') : str(c.date);
-    if (!day && !sub && !unit) return `<i class="cs-card cs-blank" style="${pos}"></i>`;
-    return `<div class="cs-card" style="${pos}"${c.date ? edit('date') : ''}>${day ? `<b class="cs-day" style="font-size: ${px(big ? 84 : 62)}px">${esc(day)}</b>` : ''}${sub ? `<span class="cs-month" style="font-size: ${px(big ? 22 : 18)}px">${esc(sub)}</span>` : ''}${unit ? `<span class="label cs-card-label" style="font-size: ${px(big ? 12 : 11)}px">${esc(unit)}</span>` : ''}</div>`;
+    if (!day && !sub && !unit) return `<i class="ct-card ct-blank" style="${pos}"></i>`;
+    return `<div class="ct-card" style="${pos}"${c.date ? edit('date') : ''}>${day ? `<b class="ct-day" style="font-size: ${px(big ? 84 : 62)}px">${esc(day)}</b>` : ''}${sub ? `<span class="ct-month" style="font-size: ${px(big ? 22 : 18)}px">${esc(sub)}</span>` : ''}${unit ? `<span class="label ct-card-label" style="font-size: ${px(big ? 12 : 11)}px">${esc(unit)}</span>` : ''}</div>`;
   }
-  return `<i class="cs-card cs-blank" style="${pos}"></i>`;
+  return `<i class="ct-card ct-blank" style="${pos}"></i>`;
 }
 
 export const concept = {
@@ -207,49 +207,49 @@ export const concept = {
   needs: { recap: { needsPhotos: 3 } },
   variants: 4,
   css: `
-.cs-table { fill: var(--t-tint10); }
-.cs-film { fill: var(--t-deep); }
-.cs-hole { fill: #FFFFFF; }
-.cs-frame { fill: var(--t-footer-dark); }
-.cs-edge { font-size: 14px; font-weight: 700; letter-spacing: .12em; fill: var(--cs-edge); }
-.cs-edge-mark { fill: var(--cs-edge); }
-.cs-loop { fill: none; stroke: var(--t-second); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
-.cs-crop { fill: none; stroke: var(--t-deep); stroke-width: 2; }
-.cs-spark-third { fill: var(--t-third); }
-.cs-spark-p { fill: var(--t-primary); }
-.cs-unexposed { fill: var(--t-third); }
+.ct-table { fill: var(--t-tint10); }
+.ct-film { fill: var(--t-deep); }
+.ct-hole { fill: #FFFFFF; }
+.ct-frame { fill: var(--t-footer-dark); }
+.ct-edge { font-size: 14px; font-weight: 700; letter-spacing: .12em; fill: var(--ct-edge); }
+.ct-edge-mark { fill: var(--ct-edge); }
+.ct-loop { fill: none; stroke: var(--t-second); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.ct-crop { fill: none; stroke: var(--t-deep); stroke-width: 2; }
+.ct-spark-third { fill: var(--t-third); }
+.ct-spark-p { fill: var(--t-primary); }
+.ct-unexposed { fill: var(--t-third); }
 
-.flyer > .deco.cs-scene { width: var(--w); height: var(--h); }
-.cs-kick { flex: none; width: 100%; display: flex; align-items: center; justify-content: center; gap: 22px; color: var(--cs-label); }
-.cs-kick i { display: block; flex: none; width: 72px; height: 2px; background: var(--t-tint20); }
-.cs-head { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.cs-title { display: flex; flex-direction: column; align-items: center; max-width: 100%; font-weight: 800; letter-spacing: -.035em; color: var(--cs-lead); line-height: 1.02; }
-.cs-title span { display: block; white-space: nowrap; }
-.cs-title .cs-tone { color: var(--cs-tone); }
+.flyer > .deco.ct-scene { width: var(--w); height: var(--h); }
+.ct-kick { flex: none; width: 100%; display: flex; align-items: center; justify-content: center; gap: 22px; color: var(--ct-label); }
+.ct-kick i { display: block; flex: none; width: 72px; height: 2px; background: var(--t-tint20); }
+.ct-head { flex: none; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ct-title { display: flex; flex-direction: column; align-items: center; max-width: 100%; font-weight: 800; letter-spacing: -.035em; color: var(--ct-lead); line-height: 1.02; }
+.ct-title span { display: block; white-space: nowrap; }
+.ct-title .ct-tone { color: var(--ct-tone); }
 
-.cs-strips { flex: none; position: relative; align-self: flex-start; width: var(--w); margin-left: -72px; }
-.cs-strips > svg { position: absolute; left: 0; top: 0; }
-.cs-strips > .cs-photo { position: absolute; display: block; object-fit: cover; }
-.cs-card { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 14px; background: #FFFFFF; text-align: center; }
-.cs-card.cs-blank { background: var(--t-tint20); }
-.cs-thanks { font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: var(--cs-tone); }
-.cs-day { font-weight: 800; letter-spacing: -.04em; line-height: .95; color: var(--t-deep); }
-.cs-month { font-weight: 700; line-height: 1.2; color: var(--cs-tone); }
-.cs-card-label { margin-top: 4px; letter-spacing: .18em; padding-left: .18em; line-height: 1.35; color: var(--t-deep); text-wrap: balance; }
+.ct-strips { flex: none; position: relative; align-self: flex-start; width: var(--w); margin-left: -72px; }
+.ct-strips > svg { position: absolute; left: 0; top: 0; }
+.ct-strips > .ct-photo { position: absolute; display: block; object-fit: cover; }
+.ct-card { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px 14px; background: #FFFFFF; text-align: center; }
+.ct-card.ct-blank { background: var(--t-tint20); }
+.ct-thanks { font-weight: 800; letter-spacing: -.02em; line-height: 1.05; color: var(--ct-tone); }
+.ct-day { font-weight: 800; letter-spacing: -.04em; line-height: .95; color: var(--t-deep); }
+.ct-month { font-weight: 700; line-height: 1.2; color: var(--ct-tone); }
+.ct-card-label { margin-top: 4px; letter-spacing: .18em; padding-left: .18em; line-height: 1.35; color: var(--t-deep); text-wrap: balance; }
 
-.cs-thanks-line { flex: none; width: 100%; max-width: 860px; line-height: 1.4; color: var(--t-deep); text-wrap: balance; }
+.ct-thanks-line { flex: none; width: 100%; max-width: 860px; line-height: 1.4; color: var(--t-deep); text-wrap: balance; }
 `,
   render(cctx) {
     const { copy: c, theme: t, edit, fit, height: H, band } = cctx;
     const ink = sheetInks(t);
-    const vars = `--cs-tone: ${ink.tone}; --cs-lead: var(--t-${leadTone(t, ink.tone)}); --cs-label: ${ink.label}; --cs-edge: ${ink.edge}`;
+    const vars = `--ct-tone: ${ink.tone}; --ct-lead: var(--t-${leadTone(t, ink.tone)}); --ct-label: ${ink.label}; --ct-edge: ${ink.edge}`;
     const numbersTop = cctx.variant < 2;
     const photos = Array.isArray(c.photos) ? c.photos : [];
     const thanks = str(c.thanks);
     const story = H > 1350;
     const thanksSize = story ? 30 : 24;
     // The line is at most 860 px wide (its css), and regular type runs 0.55 em a letter.
-    const thanksLines = Math.min(4, wrapLines(thanks, thanksSize, Math.min(TEXT_W, 860), 0.55));
+    const thanksLines = Math.min(4, linesFor(thanks, thanksSize, Math.min(TEXT_W, 860), 0.55));
     const L = sheetLayout({ height: H, band, variant: cctx.variant, photos: photos.length, date: Boolean(c.date), thanksLines });
     const { spec, cols, rows } = L;
     const frames = sheetFrames(photos, cols * rows);
@@ -260,7 +260,7 @@ export const concept = {
     const kickTop = logoBottom + (story ? 48 : 46);
     const kickH = story ? 30 : 26;
     const kickHtml = date
-      ? `<p class="cs-kick" data-cut="2" data-cut-field="date" style="${vars}; margin-top: ${kickTop - logoBottom}px; height: ${kickH}px"><i></i><span class="label" style="font-size: ${story ? 21 : 19}px; line-height: ${kickH}px"${edit('date')}>${esc(date)}</span><i></i></p>`
+      ? `<p class="ct-kick" data-cut="2" data-cut-field="date" style="${vars}; margin-top: ${kickTop - logoBottom}px; height: ${kickH}px"><i></i><span class="label" style="font-size: ${story ? 21 : 19}px; line-height: ${kickH}px"${edit('date')}>${esc(date)}</span><i></i></p>`
       : '';
     const above = date ? kickTop + kickH : logoBottom;
 
@@ -270,7 +270,7 @@ export const concept = {
     const fitted = title ? heroLines(title, { width: TEXT_W, height: Math.min(story ? 640 : 380, headRoom), max: story ? 170 : 124, most: 3, lh: 1.02 }) : null;
     const tone = fitted && fitted.lines.length > 1 ? fitted.lines.length - 1 : fitted ? fitted.lines.length : 0;
     const titleHtml = fitted
-      ? fit(Math.ceil(fitted.lines.length * fitted.size * 1.02) + INK * fitted.size + 4, 'hero cs-title', fitted.lines.map((l, i) => `<span${i >= tone ? ' class="cs-tone"' : ''}>${esc(l)}</span>`).join(''), 'h1', undefined, 'title').replace('>', ` style="font-size: ${fitted.size}px">`)
+      ? fit(Math.ceil(fitted.lines.length * fitted.size * 1.02) + INK * fitted.size + 4, 'hero ct-title', fitted.lines.map((l, i) => `<span${i >= tone ? ' class="ct-tone"' : ''}>${esc(l)}</span>`).join(''), 'h1', undefined, 'title', `font-size: ${fitted.size}px`)
       : '';
 
     // The strips (in a box from the first strip's top), the frames, and the pick: the top
@@ -287,43 +287,43 @@ export const concept = {
     const loop = loopPath(pb.x + pb.w / 2, pb.y + pb.h / 2, pb.w / 2 + 20, pb.h / 2 + 28, 3 + cctx.variant);
     const unexposed = boxes
       .filter((_b, i) => frames[i].kind === 'blank')
-      .map((b) => `<path class="cs-unexposed" d="${sparkle(r2(b.x + b.w / 2), r2(b.y + b.h / 2), 14)}"/>`);
+      .map((b) => `<path class="ct-unexposed" d="${sparkle(r2(b.x + b.w / 2), r2(b.y + b.h / 2), 14)}"/>`);
     const stripsH = rows * spec.h + (rows - 1) * spec.between;
     const film = `<svg viewBox="0 0 ${W} ${stripsH}" width="${W}" height="${stripsH}" aria-hidden="true">
 ${ys.map((y, s) => stripArt(spec, y, 1 + s * cols, numbersTop)).join('\n')}
 </svg>`;
     const fore = `<svg viewBox="0 0 ${W} ${stripsH}" width="${W}" height="${stripsH}" aria-hidden="true" style="pointer-events: none">
 ${unexposed.join('')}
-<path class="cs-loop" d="${loop}"/>
+<path class="ct-loop" d="${loop}"/>
 </svg>`;
 
     // The table: its light behind the title, crop marks at the corners, sparkles either side of the title.
     const own = t.third.toUpperCase() !== t.second.toUpperCase();
     const crop = [[40, 40, 1, 1], [W - 40, 40, -1, 1], [40, H - 40, 1, -1], [W - 40, H - 40, -1, -1]]
-      .map(([x, y, dx, dy]) => `<path class="cs-crop" d="M${x} ${y + dy * 30}L${x} ${y}L${x + dx * 30} ${y}"/>`).join('');
+      .map(([x, y, dx, dy]) => `<path class="ct-crop" d="M${x} ${y + dy * 30}L${x} ${y}L${x + dx * 30} ${y}"/>`).join('');
     const titleW = fitted ? Math.min(TEXT_W, Math.max(...fitted.lines.map((l) => l.length)) * fitted.size * 0.57) : 0;
     const titleH = fitted ? fitted.lines.length * fitted.size * 1.02 : 0;
     const headMid = L.headTop + headRoom / 2;
     const sparkY = (k) => headMid + k * Math.min(titleH / 2, 60);
     const sparks = fitted
-      ? [[W / 2 - titleW / 2 - 44, sparkY(-0.7), story ? 28 : 22, own ? 'cs-spark-third' : 'cs-spark-p'], [W / 2 + titleW / 2 + 40, sparkY(0.5), story ? 15 : 12, 'cs-spark-p']]
+      ? [[W / 2 - titleW / 2 - 44, sparkY(-0.7), story ? 28 : 22, own ? 'ct-spark-third' : 'ct-spark-p'], [W / 2 + titleW / 2 + 40, sparkY(0.5), story ? 15 : 12, 'ct-spark-p']]
         .filter(([x]) => x > 70 && x < W - 70)
       : [];
-    const scene = `<div class="deco cs-scene" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-<defs><radialGradient id="cs-light" cx="540" cy="${r2(headMid)}" r="${story ? 900 : 720}" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color: #FFFFFF"/><stop offset="0.4" style="stop-color: #FFFFFF"/><stop offset="0.7" style="stop-color: var(--t-glow-light-1)"/><stop offset="1" style="stop-color: var(--t-tint10)"/></radialGradient></defs>
-<rect class="cs-table" x="0" y="0" width="${W}" height="${H}"/>
-<circle fill="url(#cs-light)" cx="540" cy="${r2(headMid)}" r="${story ? 900 : 720}"/>
+    const scene = `<div class="deco ct-scene" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
+<defs><radialGradient id="ct-light" cx="540" cy="${r2(headMid)}" r="${story ? 900 : 720}" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color: #FFFFFF"/><stop offset="0.4" style="stop-color: #FFFFFF"/><stop offset="0.7" style="stop-color: var(--t-glow-light-1)"/><stop offset="1" style="stop-color: var(--t-tint10)"/></radialGradient></defs>
+<rect class="ct-table" x="0" y="0" width="${W}" height="${H}"/>
+<circle fill="url(#ct-light)" cx="540" cy="${r2(headMid)}" r="${story ? 900 : 720}"/>
 ${crop}
 ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(r2(x), r2(y), r)}"/>`).join('')}
 </svg></div>`;
-    const head = `<section class="cs-head" style="${vars}; margin-top: ${L.headTop - above}px; height: ${headRoom}px">${titleHtml}</section>`;
-    const strips = `<section class="cs-strips" style="${vars}; margin-top: ${L.stripsTop - L.headBottom}px; height: ${stripsH}px">
+    const head = `<section class="ct-head" style="${vars}; margin-top: ${L.headTop - above}px; height: ${headRoom}px">${titleHtml}</section>`;
+    const strips = `<section class="ct-strips" style="${vars}; margin-top: ${L.stripsTop - L.headBottom}px; height: ${stripsH}px">
 ${film}
 ${frames.map((f, i) => frameHtml(f, boxes[i], c, spec, edit)).join('\n')}
 ${fore}
 </section>`;
     const thanksHtml = thanksLines
-      ? fit(L.thanksH + Math.ceil(INK * thanksSize), 'cs-thanks-line', esc(thanks), 'p', undefined, 'thanks').replace('>', ` style="${vars}; margin-top: ${L.thanksTop - (L.stripsTop + stripsH)}px; font-size: ${thanksSize}px">`)
+      ? fit(L.thanksH + Math.ceil(INK * thanksSize), 'ct-thanks-line', esc(thanks), 'p', undefined, 'thanks', `${vars}; margin-top: ${L.thanksTop - (L.stripsTop + stripsH)}px; font-size: ${thanksSize}px`)
       : '';
     return `${scene}
 <header class="top" style="padding-top: ${L.logoTop}px">${lg.html}</header>

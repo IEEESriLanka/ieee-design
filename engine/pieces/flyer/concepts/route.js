@@ -319,7 +319,7 @@ function render(cctx) {
   // The date in the ring: the weekday, the day and the month if the date reads as one, else
   // the date as written, else nothing (a sparkle fills the ring).
   let date = '';
-  if (d.day) {
+  if (d.day && d.month) {
     date = `${d.weekday ? `<p class="label rt-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}<p class="rt-day"${edit('date')}>${esc(d.day)}</p>${d.month ? `<p class="rt-month"${edit('date')}>${esc([d.monthShort, d.year].filter(Boolean).join(' '))}</p>` : ''}`;
   } else if (c.date) {
     date = fit(Math.round(ring.r * 0.9), 'rt-asis', esc(c.date), 'p', undefined, 'date');

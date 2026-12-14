@@ -12,10 +12,10 @@ import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { ACCENT_IDS, MASTER_ACCENTS, applyMasterPaletteCss } from '../engine/profiles/ieee-master/accents.js';
 import { variantFor } from '../engine/variant.js';
-import { PARTNER_BAND } from '../engine/parts.js';
+import { PARTNER_BAND, fit } from '../engine/parts.js';
 import { CONCEPTS, conceptById, conceptForTreatment } from '../engine/pieces/flyer/concepts/index.js';
 import { BASE_CSS, conceptCopy, conceptCtx, conceptStyles } from '../engine/pieces/flyer/concepts/runtime.js';
-import { alsoLine, contrast, darkGlow, featuredAward, inkOn, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
+import { contrast, darkGlow, inkOn, parseDate as conceptDate, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
 import { CONCEPT_IDS, loadCopy } from '../scripts/comp-sheet.mjs';
 import { eventLayout, personLayout, personSparks as spotlightSparks } from '../engine/pieces/flyer/concepts/spotlight.js';
 import { stubSpec } from '../engine/pieces/flyer/concepts/event-pass.js';
@@ -34,6 +34,7 @@ import { wallInks, wallLayout } from '../engine/pieces/flyer/concepts/photo-wall
 import { sheetFrames, sheetInks, sheetLayout, stripSpec } from '../engine/pieces/flyer/concepts/contact-sheet.js';
 import { loadCatalog } from '../scripts/catalog.mjs';
 import { validateBriefShape } from '../engine/brief.js';
+import { checkBrief } from '../engine/rules.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { sampleCases, fullFlyer, fullPerson, fullAward, fullRecap, ROOT } from './helpers/samples.mjs';
 import { BANNED_SNIPPETS, CLEAN_SNIPPET, PRIZE_WORDS, guardRegions, printProblems } from './helpers/print-safety.mjs';
@@ -105,7 +106,7 @@ test('the master event lists its concept treatments in the kept order, after the
     // Photo cover draws the event's own photo, so its row needs one.
     const dated = row.id.startsWith('big-date-');
     const photo = row.id === 'photo-cover';
-    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(dated ? { needsDate: true } : {}), ...(photo ? { needsPhoto: true } : {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(dated ? { needsDate: true } : {}), ...(photo ? { needsPhoto: true } : {}), concept: true, variants: 4, ...(row.omits ? { omits: row.omits } : {}), idea: row.idea, note: row.note }, row.id);
     assert.ok(row.note.trim() && !/speaker/i.test(row.note), `${row.id}: the event note describes the event render, not a speaker`);
   }
 });
@@ -131,6 +132,134 @@ test('big date needs a date with a day and a month, and still builds without one
       }
     }
   }
+});
+
+// ------------------------------------------------------------------ the date as typed
+
+test('the concept date parts: a day and a month only when one day number sits with a month name', () => {
+  const none = (text) => ({ ...conceptDate(text), day: '', month: '', monthShort: '' });
+  assert.deepEqual(conceptDate('Saturday, 13 March 2027'), { weekday: 'Saturday', day: '13', month: 'March', monthShort: 'Mar', year: '2027' });
+  assert.deepEqual(conceptDate('March 13, 2027'), { weekday: '', day: '13', month: 'March', monthShort: 'Mar', year: '2027' });
+  assert.deepEqual(conceptDate('Sat 13th of Mar'), { weekday: 'Saturday', day: '13', month: 'March', monthShort: 'Mar', year: '' });
+  assert.deepEqual(conceptDate('19 February 2027'), { weekday: '', day: '19', month: 'February', monthShort: 'Feb', year: '2027' });
+  // A numeric or ISO date has no month name; a range has two days. Each keeps its year and
+  // weekday, and the concepts fall back to the date as written.
+  for (const text of ['2027-03-13', '13/03/2027', '13-14 March 2027', '13 - 14 March', 'Saturday 13 and Sunday 14 March', 'Next Saturday', '']) {
+    const d = conceptDate(text);
+    assert.deepEqual([d.day, d.month, d.monthShort], ['', '', ''], text);
+    assert.deepEqual(d, none(text), text);
+  }
+  assert.equal(conceptDate('2027-03-13').year, '2027');
+  assert.equal(conceptDate('Saturday 13 and Sunday 14 March').weekday, 'Saturday');
+});
+
+/** The text of every element tagged with the brief's date, tags stripped and spaces collapsed. */
+function dateText(main) {
+  const parts = [...main.matchAll(/<(\w+)\b[^>]*data-edit="date"[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => m[2]);
+  return parts.join(' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;| /g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+
+test('every offered concept shows a numeric, ISO or two-day date as typed, or its exact day and month', () => {
+  // The day and month each date stands for, where it is one day.
+  const DATES = { '2027-03-13': ['13', 'March'], '13/03/2027': ['13', 'March'], '13-14 March 2027': null, '13 - 14 March': null };
+  const names = ['event', 'scene', 'person', 'person ordinary photo', 'recap'].map((n) => `${MASTER} ${n}`);
+  let checked = 0;
+  for (const c of cases.filter((x) => names.includes(x.name))) {
+    for (const [date, exact] of Object.entries(DATES)) {
+      const brief = { ...c.brief, date };
+      for (const t of availableTreatments(brief, MASTER, c.assets.logo, c.assets).filter((x) => x.ok)) {
+        const row = getProfile(MASTER).treatments.flyer[c.brief.template].find((r) => r.id === t.id);
+        if (!row.concept) continue;
+        for (const size of SIZES) {
+          // A concept that shows no date for the sample's own date is not judged here.
+          if (!dateText(mainOf(build(c, t.id, size).html))) continue;
+          for (let v = 0; v < 4; v += 1) {
+            const shown = dateText(mainOf(build(c, t.id, size, { date, variant: v }).html));
+            const where = `${t.id} ${c.name} ${JSON.stringify(date)} v${v} ${size}: ${JSON.stringify(shown)}`;
+            const whole = shown.includes(date);
+            const parts = exact && new RegExp(`\\b${exact[0]}\\b`).test(shown) && shown.includes(exact[1]);
+            assert.ok(whole || parts, `${where} shows neither the date as typed nor its day and month`);
+            checked += 1;
+          }
+        }
+      }
+    }
+  }
+  assert.ok(checked > 400, `checked ${checked} builds`);
+});
+
+test('big date is not offered for an event over more than one day, and says why', () => {
+  const files = eventCase.assets.logo;
+  for (const id of ['big-date-dark', 'big-date-light']) {
+    for (const date of ['13-14 March 2027', '13 - 14 March', '13th to 14th March']) {
+      const t = availableTreatments({ ...eventCase.brief, date }, MASTER, files).find((x) => x.id === id);
+      assert.deepEqual([t.ok, t.reason], [false, 'This look is led by one day. For an event over more than one day, pick another look.'], `${id} ${date}`);
+    }
+    // Numeric dates have no month name, and the engine reads no day and month in the last, so
+    // the engine's own date check refuses them first.
+    for (const date of ['2027-03-13', '13/03/2027', 'Saturday 13 and Sunday 14 March']) {
+      const t = availableTreatments({ ...eventCase.brief, date }, MASTER, files).find((x) => x.id === id);
+      assert.deepEqual([t.ok, t.reason], [false, 'this one needs a date with a day and a month, such as 13 March'], `${id} ${date}`);
+    }
+    assert.equal(availableTreatments({ ...eventCase.brief, date: 'March 13, 2027' }, MASTER, files).find((x) => x.id === id).ok, true, id);
+  }
+  // The classic calendar keeps the engine's own rule.
+  assert.equal(availableTreatments({ ...eventCase.brief, date: '13-14 March 2027' }, MASTER, files).find((x) => x.id === 'calendar').ok, true);
+});
+
+test('big date with no day: the glow falls back to a ring centred on the page, under the logo\'s clear space', () => {
+  for (const id of ['big-date-dark', 'big-date-light']) {
+    for (const c of [eventCase, noPartners, fullest]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) {
+          const H = size === 'story' ? 1920 : 1350;
+          const where = `${id} ${c.name} v${v} ${size}`;
+          const brief = { ...c.brief, variant: v };
+          delete brief.date;
+          const main = mainOf(buildPiece({ brief, treatment: id, size, profile: MASTER, assets: c.assets }).html);
+          assert.doesNotMatch(main, /id="bd-day"/, `${where}: no numerals without a day`);
+          const [, cx, cy, rx, ry] = /<ellipse fill="url\(#bd-glow\)" cx="(-?\d+)" cy="(-?\d+)" rx="(\d+)" ry="(\d+)"\/>/.exec(main).map(Number);
+          assert.equal(cx, 540, `${where}: the ring is centred`);
+          assert.ok(cx - rx >= 0 && cx + rx <= 1080 && cy - ry >= 0 && cy + ry <= H, `${where}: the glow ${JSON.stringify({ cx, cy, rx, ry })} stays on the page`);
+          const [, top] = /<header class="top[^"]*" style="padding-top: (\d+)px">/.exec(main).map(Number);
+          const [, clear, h] = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*height:([\d.]+)px/.exec(main).map(Number);
+          assert.ok(cy >= top + h + clear, `${where}: the ring's centre ${cy} is under the clear space's foot ${top + h + clear}`);
+        }
+      }
+    }
+  }
+});
+
+test('a concept row names the brief fields it leaves out, and it draws every other one', () => {
+  // The fields a template's classic treatments draw that some concepts do not.
+  const CANDIDATES = { event: ['highlights'], person: ['affiliation', 'topicLabel'], award: [], recap: [] };
+  const FULL = { event: fullFlyer, person: fullPerson, award: fullAward, recap: fullRecap };
+  let builds = 0;
+  for (const { template, meta } of conceptRows) {
+    const drawn = new Set();
+    for (const c of casesOf(template)) {
+      for (const k of [c, FULL[template](c)]) {
+        const set = { highlights: ['Hands-on labs', 'Mentor tables'], affiliation: 'Example University', topicLabel: 'Speaking on' };
+        for (const size of SIZES) {
+          for (let v = 0; v < 4; v += 1) {
+            const html = buildPiece({ brief: { ...k.brief, ...set, variant: v }, treatment: meta.id, size, profile: MASTER, assets: k.assets }).html;
+            for (const f of CANDIDATES[template]) if (new RegExp(`data-edit="${f}(?:\\[\\d+\\])?"`).test(html)) drawn.add(f);
+            builds += 1;
+          }
+        }
+      }
+    }
+    const expected = CANDIDATES[template].filter((f) => !drawn.has(f));
+    assert.deepEqual(meta.omits ?? [], expected, `${template} ${meta.id} leaves out ${JSON.stringify(expected)}`);
+  }
+  assert.ok(builds > 500, `checked ${builds} builds`);
+});
+
+test('a concept row\'s idea is its note, written once in the source', () => {
+  for (const { template, meta } of conceptRows) assert.equal(meta.idea, meta.note, `${template} ${meta.id}`);
+  const src = readFileSync(join(ROOT, 'engine/profiles/ieee-master/treatments.js'), 'utf8');
+  assert.doesNotMatch(src, /\bidea: '/, 'no row writes its idea out beside its note');
+  for (const { meta } of conceptRows) assert.equal(src.split(meta.note.replace(/'/g, "\\'")).length - 1, 1, `${meta.id}: the note is written once`);
 });
 
 test('every concept module has every field, and every concept row matches its module', () => {
@@ -202,7 +331,7 @@ test('every concept treatment builds at post and story with the concept markup, 
       }
       // The hero is the title, the speaker's name, (Quote) the speaker's words, or (an award) the award name, each a fit box.
       const [hero, heroPath] = template === 'award' ? ['h1', 'awards\\[0\\]\\.award'] : template !== 'person' ? ['h1', 'title'] : meta.id === 'quote' ? ['blockquote', 'quote'] : ['h1', 'name'];
-      assert.match(out.html, new RegExp(`<${hero} class="[^"]*" data-fit="\\d+" data-edit="${heroPath}"( style="[^"]*")?>`), `${where}: the ${heroPath} is a fit box`);
+      assert.match(out.html, new RegExp(`<${hero} class="[^"]*"( style="[^"]*")? data-fit="\\d+" data-edit="${heroPath}">`), `${where}: the ${heroPath} is a fit box`);
       assert.doesNotMatch(mainOf(out.html), /undefined|NaN|null|\[object/, where);
     }
   }
@@ -945,7 +1074,7 @@ test('the master person lists its concept treatments in the kept order, after th
   assert.deepEqual(list.slice(3).map((t) => [t.id, t.ground]), PERSON_CONCEPTS);
   const needs = { 'halo-portrait': { needsCutout: true }, quote: { needsPhoto: true, needsQuote: true } };
   for (const row of list.slice(3)) {
-    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(needs[row.id] ?? {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(needs[row.id] ?? {}), concept: true, variants: 4, ...(row.omits ? { omits: row.omits } : {}), idea: row.idea, note: row.note }, row.id);
     assert.ok(row.note.trim() && row.idea.trim(), `${row.id}: a note and an idea`);
   }
   // Each module draws person, and the halo's and the quote's needs are in their modules.
@@ -980,7 +1109,7 @@ test('halo portrait needs a cut-out and the quote needs a photo and a quote; the
   }
 });
 
-test('the 160 character quote limit is the person flyer\'s alone, in the schema and in the validator', () => {
+test('the 160 character quote limit is the person flyer\'s alone, in the schema and in the rules', () => {
   const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
   assert.equal(schema.properties.quote.maxLength, undefined, 'the property is not capped for every template');
   assert.ok(schema['x-templates'].flyer.person.optional.includes('quote'), 'quote is a person field');
@@ -993,9 +1122,13 @@ test('the 160 character quote limit is the person flyer\'s alone, in the schema 
   assert.equal(flyer.then.if.properties.template.const, 'person', 'the cap is a person rule inside the flyer rule');
   assert.equal(flyer.then.then.properties.quote.maxLength, 160);
   const long = 'x'.repeat(161);
-  assert.equal(validateBriefShape({ ...personCase.brief, quote: long }).ok, false, 'a person quote of 161 characters');
-  assert.equal(validateBriefShape({ ...personCase.brief, quote: long.slice(1) }).ok, true, 'a person quote of 160 characters');
+  const quoteRefusals = (brief) => checkBrief(brief, getProfile(MASTER)).refusals.filter((r) => r.startsWith('quote:'));
+  // A long quote still opens (the shape check passes), and the rules refuse it until shortened.
+  assert.equal(validateBriefShape({ ...personCase.brief, quote: long }).ok, true, 'a person quote of 161 characters opens');
+  assert.equal(quoteRefusals({ ...personCase.brief, quote: long }).length, 1, 'a person quote of 161 characters is refused');
+  assert.deepEqual(quoteRefusals({ ...personCase.brief, quote: long.slice(1) }), [], 'a person quote of 160 characters');
   assert.equal(validateBriefShape({ ...eventCase.brief, quote: long }).ok, true, 'no cap on another template');
+  assert.deepEqual(quoteRefusals({ ...eventCase.brief, quote: long }), [], 'no cap on another template');
 });
 
 test('the classic person treatments build byte for byte as before the person concepts', () => {
@@ -1443,12 +1576,12 @@ test('the master award and recap list their concept treatments after the three c
   assert.deepEqual(award.slice(0, 3).map((t) => t.id), ['hero', 'feature', 'roll']);
   assert.deepEqual(award.slice(3).map((t) => [t.id, t.ground]), AWARD_CONCEPTS);
   const awardNeeds = { 'halo-portrait': { needsCutout: true }, 'gallery-wall': { needsPhoto: true } };
-  for (const row of award.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...(awardNeeds[row.id] ?? {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+  for (const row of award.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...(awardNeeds[row.id] ?? {}), concept: true, variants: 4, ...(row.omits ? { omits: row.omits } : {}), idea: row.idea, note: row.note }, row.id);
   const recap = getProfile(MASTER).treatments.flyer.recap;
   assert.deepEqual(recap.slice(0, 3).map((t) => t.id), ['wall', 'caption', 'band']);
   assert.deepEqual(recap.slice(3).map((t) => [t.id, t.ground]), RECAP_CONCEPTS);
   const recapNeeds = { 'photo-cover': { needsPhotos: 1 }, 'photo-wall': { needsPhotos: 3 }, 'contact-sheet': { needsPhotos: 3 } };
-  for (const row of recap.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...recapNeeds[row.id], concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+  for (const row of recap.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...recapNeeds[row.id], concept: true, variants: 4, ...(row.omits ? { omits: row.omits } : {}), idea: row.idea, note: row.note }, row.id);
   for (const row of [...award.slice(3), ...recap.slice(3)]) {
     assert.ok(row.note.trim() && row.idea.trim() && !/speaker|prize|\bwin\b/i.test(`${row.note} ${row.idea}`), `${row.id}: a note and an idea, with no speaker or prize`);
   }
@@ -1621,12 +1754,18 @@ test('the award and recap concepts build the fullest brief, a plain one and odd 
   }
 });
 
+test('contact sheet (ct-) and cover story (cs-) keep class prefixes of their own', () => {
+  const own = (id) => new Set([...`${CONCEPTS[id].css}`.matchAll(/(?:\.|--)([a-z]{2})-[\w-]+/g)].map((m) => m[1]));
+  assert.ok(own('contact-sheet').has('ct') && !own('contact-sheet').has('cs'), 'contact sheet');
+  assert.ok(own('cover-story').has('cs') && !own('cover-story').has('ct'), 'cover story');
+});
+
 test('contact sheet with the five master recap photos repeats no photo, and its other frames are the design frames', () => {
   assert.equal(recapCase.assets.photos.length, 5);
   for (let v = 0; v < 4; v += 1) {
     for (const size of SIZES) {
       const main = mainOf(build(recapCase, 'contact-sheet', size, { variant: v }).html);
-      const srcs = [...main.matchAll(/<img class="cs-photo" src="([^"]+)"/g)].map((m) => m[1]);
+      const srcs = [...main.matchAll(/<img class="ct-photo" src="([^"]+)"/g)].map((m) => m[1]);
       assert.equal(srcs.length, 5, `v${v} ${size}: five photo frames`);
       assert.equal(new Set(srcs).size, srcs.length, `v${v} ${size}: no photo src is repeated (${srcs.join(', ')})`);
       assert.ok(main.includes('Thank you'), `v${v} ${size}: a thank you frame follows the photos`);
@@ -1914,23 +2053,20 @@ test('the concepts are in the spec order, and the comp sheet lists them from the
   assert.deepEqual(CONCEPT_IDS, Object.keys(CONCEPTS));
 });
 
+test('fit takes the box\'s own style, so no concept edits its markup as a string', () => {
+  assert.equal(fit(120, 'hero t', 'X', 'h1', undefined, 'title', 'font-size: 96px'), '<h1 class="hero t" style="font-size: 96px" data-fit="120" data-edit="title">X</h1>');
+  assert.equal(fit(120, 'hero t', 'X', 'h1', 60, 'title'), '<h1 class="hero t" data-fit-floor="60" data-fit="120" data-edit="title">X</h1>', 'no style, no attribute');
+  for (const f of readdirSync(join(ROOT, 'engine/pieces/flyer/concepts')).filter((n) => n.endsWith('.js'))) {
+    const src = readFileSync(join(ROOT, 'engine/pieces/flyer/concepts', f), 'utf8');
+    assert.doesNotMatch(src, /fit\([^\n]*\)\.replace\(/, `${f} edits fit()'s markup as a string`);
+  }
+});
+
 test('inkOn picks the first ink that holds on every ground, else the best one', () => {
   assert.equal(inkOn(['#FFFFFF'], ['#D6D7D7', '#000000']), '#000000');
   assert.equal(inkOn(['#FFFFFF', '#F1F2F2'], ['#75787B', '#000000']), '#000000');
   assert.equal(inkOn(['#000000'], ['#333333', '#D6D7D7']), '#D6D7D7');
   assert.equal(inkOn(['#FFFFFF'], ['#F1F2F2', '#D6D7D7']), '#D6D7D7', 'none holds: the best one');
-});
-
-test('featuredAward: the first award is the hero, the rest are listed, the title falls back', () => {
-  const copy = { title: 'Example Awards 2026', awards: [{ award: 'A', recipient: 'Ana Sample' }, { award: 'B', recipient: 'Ben' }, { award: 'C' }], photo: 'p.png' };
-  assert.deepEqual(featuredAward(copy), { award: 'A', recipient: 'Ana Sample', photo: 'p.png', others: ['B, Ben', 'C'], year: '2026', label: 'Example Awards 2026' });
-  assert.equal(featuredAward({ ...copy, awards: [{ award: 'A', photo: 'own.png' }] }).photo, 'own.png');
-  assert.deepEqual(featuredAward({ title: 'Example Awards', awards: [] }), { award: 'Example Awards', recipient: '', photo: '', others: [], year: '', label: '' });
-  assert.deepEqual(featuredAward({ awards: [null, { award: ' ' }, { recipient: 'Only' }] }).recipient, 'Only');
-  assert.equal(featuredAward({}).award, '');
-  assert.equal(alsoLine(['a', 'b', 'c']), 'a  \u00b7  b  \u00b7  c');
-  assert.equal(alsoLine(['a', 'b', 'c', 'd']), 'a  \u00b7  b  \u00b7  and 2 more');
-  assert.equal(alsoLine([]), '');
 });
 
 test('whiteStops and softInk: only a stop that fails white changes, and teal falls back to white type', () => {

@@ -11,7 +11,7 @@ import { hasDocumentBuilder } from '../../engine/documents/index.js';
 import { FONTS } from '../../engine/fonts.js';
 import { ACCENT_IDS, UNIT_THEME_IDS, MASTER_ACCENTS } from '../../engine/profiles/ieee-master/accents.js';
 import { PIECES, sizeIds } from '../../engine/pieces/registry.js';
-import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, isSpeakerFlyer, speakerLimit, speakerOrderRank, speakersOutOfProtocol } from '../../engine/rules.js';
+import { MAX_AGENDA, MAX_AWARDS, MAX_HIGHLIGHTS, MAX_SIGNATURES, QUOTE_MAX, isSpeakerFlyer, speakerLimit, speakerOrderRank, speakersOutOfProtocol } from '../../engine/rules.js';
 import { esc } from './html.js';
 
 
@@ -33,7 +33,7 @@ const PIECE_NAMES = Object.fromEntries(BRIEF_PIECES.map((id) => [id, isReady(id)
 /** Image fields have their own controls (uploads.js); photoOnGradient and backgroundStyle sit with their images. */
 const NOT_FIELDS = new Set(['logo', 'logos', 'partners', 'photo', 'photos', 'qr', 'background', 'backgroundStyle', 'photoOnGradient']);
 
-/** Label, hint and control per field. kind: text (default), long, lines, awards. */
+/** Label, hint and control per field. kind: text (default), long, lines, awards; max: a long field's most characters. */
 const FIELDS = {
   kicker: { label: 'Kicker', hint: 'The small label above the title, such as Workshop.' },
   title: { label: 'Title' },
@@ -52,7 +52,7 @@ const FIELDS = {
   topicLabel: { label: 'Topic label', hint: 'Shown above the topic. Leave empty for Speaking on.' },
   eventTitle: { label: 'Event', hint: 'The event the person speaks at.' },
   year: { label: 'Year' },
-  quote: { label: 'Quote', hint: 'A short line from the speaker, up to 160 characters. The Quote look sets it large.', kind: 'long' },
+  quote: { label: 'Quote', hint: `A short line from the speaker, up to ${QUOTE_MAX} characters. The Quote look sets it large.`, kind: 'long', max: QUOTE_MAX },
   awards: { label: 'Awards', kind: 'awards' },
   lead: { label: 'Lead line', hint: 'Between the recipient and the award name. Leave empty for on receiving the.' },
   awardingBody: { label: 'Awarding body', hint: 'Who gives the award.' },
@@ -331,7 +331,8 @@ function fieldsFor(brief) {
   return { required, optional };
 }
 
-function control(field, brief, required) {
+/** A field's label, hint and input as HTML (exported for the tests). */
+export function control(field, brief, required) {
   const spec = fieldSpec(brief, field);
   const id = `f-${field}`;
   const hintText = [required ? 'Required.' : '', spec.hint ?? ''].filter(Boolean).join(' ');
@@ -346,7 +347,7 @@ function control(field, brief, required) {
   if (spec.kind === 'lines') {
     input = `<textarea id="${id}" class="input" rows="4" data-field="${field}" data-kind="lines"${described}>${esc(Array.isArray(value) ? value.join('\n') : value ?? '')}</textarea>`;
   } else if (spec.kind === 'long') {
-    input = `<textarea id="${id}" class="input" rows="3" data-field="${field}"${described}>${esc(value ?? '')}</textarea>`;
+    input = `<textarea id="${id}" class="input" rows="3" data-field="${field}"${spec.max ? ` maxlength="${spec.max}"` : ''}${described}>${esc(value ?? '')}</textarea>`;
   } else {
     input = `<input id="${id}" class="input" type="text" data-field="${field}" value="${esc(value ?? '')}"${described}${required ? ' aria-required="true"' : ''}>`;
   }

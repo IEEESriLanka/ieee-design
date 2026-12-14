@@ -75,6 +75,13 @@ test('the colour picker groups the unit themes apart and names the field Unit co
   assert.equal(paletteSelectHtml('ieee-sri-lanka-section', 'wie'), '');
 });
 
+test('the quote box stops at 160 characters, so a typed quote never outgrows the rules', async () => {
+  const { control } = await import('../studio/ui/brief-form.js');
+  const person = { v: 1, profile: 'ieee-master', piece: 'flyer', template: 'person', quote: 'Q' };
+  assert.match(control('quote', person, false), /<textarea id="f-quote"[^>]* maxlength="160"[^>]*>Q<\/textarea>/);
+  assert.doesNotMatch(control('topic', person, false), /maxlength/, 'other long fields are not capped');
+});
+
 test('the master logo hint points a unit theme at its own download page and leaves the rest alone', async () => {
   const { logoHintText } = await import('../studio/ui/uploads.js');
   const plain = logoHintText(undefined);

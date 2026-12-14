@@ -261,13 +261,13 @@ function render(cctx) {
   let flowBottom = L.logoTop + L.logoH;
   if (word && L.across) {
     head = `<section class="cs-head" style="margin-top: ${mast.y - flowBottom}px; ${vars}">
-  ${fit(mast.h + MAST_INK * mast.size, 'cs-mast', mastLines, 'h2', undefined, mastPath).replace('<h2 class="cs-mast"', `<h2 class="cs-mast" style="font-size: ${mast.size}px; height: ${mast.h}px"`)}
+  ${fit(mast.h + MAST_INK * mast.size, 'cs-mast', mastLines, 'h2', undefined, mastPath, `font-size: ${mast.size}px; height: ${mast.h}px`)}
   <i class="cs-rules"></i>
 </section>`;
     flowBottom = mast.rulesBottom;
   } else if (word) {
     const len = mast.length;
-    head = `${fit(mast.depth + MAST_INK * mast.size, 'cs-mast cs-up', mastLines, 'h2', undefined, mastPath).replace('<h2 class="cs-mast cs-up"', `<h2 class="cs-mast cs-up" style="${vars}; left: ${56 + mast.depth}px; top: ${mast.foot}px; width: ${len}px; max-width: ${len}px; height: ${mast.depth}px; font-size: ${mast.size}px; transform: rotate(-90deg) translateY(-${mast.depth}px)"`)}
+    head = `${fit(mast.depth + MAST_INK * mast.size, 'cs-mast cs-up', mastLines, 'h2', undefined, mastPath, `${vars}; left: ${56 + mast.depth}px; top: ${mast.foot}px; width: ${len}px; max-width: ${len}px; height: ${mast.depth}px; font-size: ${mast.size}px; transform: rotate(-90deg) translateY(-${mast.depth}px)`)}
 <i class="cs-rules cs-rules-up" style="left: ${56 + mast.depth + 22}px; top: ${MX}px; height: ${len}px"></i>`;
   }
 
@@ -316,7 +316,7 @@ function render(cctx) {
   // The date burst: the weekday, the day and the month, or the date as written.
   const st = L.sticker;
   const R = st.r;
-  const inner = d.day
+  const inner = d.day && d.month
     ? `${d.weekday ? `<p class="label"${edit('date')}>${esc(d.weekday.slice(0, 3))}</p>` : ''}<p class="cs-d"${edit('date')}>${esc(d.day)}</p>${d.monthShort ? `<p class="cs-m"${edit('date')}>${esc(d.monthShort)}</p>` : ''}`
     : c.date ? fit(R * 1.1, 'cs-dtext', esc(c.date), 'p', undefined, 'date') : '';
   const sticker = inner

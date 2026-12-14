@@ -198,7 +198,7 @@ function render(cctx) {
   const d = parseDate(c.date);
   const monthLine = [d.month, d.year].filter(Boolean).join(' ');
   let dateBlock = '';
-  if (d.day) {
+  if (d.day && d.month) {
     dateBlock = `<div class="ep-date">
       ${d.weekday ? `<p class="label ep-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}
       <p class="ep-day"${edit('date')}>${esc(d.day)}</p>

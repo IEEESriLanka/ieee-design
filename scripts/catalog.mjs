@@ -47,6 +47,18 @@ export function cutoutOf(briefFile, slot) {
   }
 }
 
+/**
+ * Samples that list only some of their concept treatments, by sample name: the concept ids
+ * each lists. The scene sample (an event with a background image) exists for the image-led
+ * looks; the other event concepts are listed from the plain event sample, and draw the scene
+ * sample's image (Cover story's cover) only once Sachintha approves those tiles at full
+ * resolution. Add an id here in the same change as its approval rows and goldens, so the
+ * catalog never lists an entry nobody approved (tests/catalog.test.mjs holds that).
+ */
+const SAMPLE_CONCEPTS = {
+  scene: ['photo-cover', 'spotlight', 'event-pass', 'big-date-dark', 'big-date-light', 'cover-story', 'blueprint', 'route', 'floating-cards', 'split'],
+};
+
 /** The sizes each piece is exported at, from engine/pieces/registry.js. */
 export const PIECE_SIZES = Object.fromEntries(PIECE_IDS.map((id) => [id, sizeIds(id)]));
 
@@ -114,8 +126,10 @@ export function loadCatalog({ piece, profile } = {}) {
         // exists for the concept treatments (the award's photo and cut-out would change every classic
         // award golden): only they are listed for it. Every other sample lists all its treatments.
         const conceptIds = new Set((getProfile(prof).treatments[p]?.[s.brief.template] ?? []).filter((t) => t.concept).map((t) => t.id));
+        const some = SAMPLE_CONCEPTS[s.sample];
         const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos, photo)
-          .filter((t) => t.ok && (!s.sample.endsWith('-concepts') || conceptIds.has(t.id)));
+          .filter((t) => t.ok && (!s.sample.endsWith('-concepts') || conceptIds.has(t.id)))
+          .filter((t) => !some || !conceptIds.has(t.id) || some.includes(t.id));
         const variant = s.sample !== s.brief.template ? `-${s.sample}` : '';
         for (const t of treatments) {
           for (const size of sizes) {

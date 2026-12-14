@@ -12,7 +12,7 @@ const buildPiece = (opts) => {
 };
 import { PIECES, pieceSize } from '../engine/pieces/registry.js';
 import { STYLES } from '../engine/pieces/linkedin/styles.js';
-import { cutWarning } from '../studio/cut-warning.js';
+import { cutWarning, omitsNote } from '../studio/cut-warning.js';
 import { treatmentStatus } from '../studio/ui/problems.js';
 import { stylesModule, cssPath, modulePath } from '../scripts/build-styles.mjs';
 import { getProfile, contrastRatio } from '../engine/profiles/index.js';
@@ -454,4 +454,21 @@ test('the cut warning names the other awards and the title an award concept leav
   assert.match(html, /data-cut-field="title"/);
   assert.equal(cutWarning('title awards', c.brief, 'flyer'),
     'To fit, the flyer left out: the title line (Unit awards 2026) and the other awards (Best New Project, The Example Project Team; Mentor of the Year, Dr. Riley Sample). Shorten the copy to keep them.');
+});
+
+test('a concept card says which of the volunteer\'s fields the look leaves out, only when the brief sets them', () => {
+  assert.equal(omitsNote(['affiliation', 'topicLabel'], { affiliation: 'Example University', topicLabel: 'Speaking on' }),
+    'This look leaves out: the affiliation and the topic label.');
+  assert.equal(omitsNote(['affiliation', 'topicLabel'], { affiliation: 'Example University' }), 'This look leaves out: the affiliation.');
+  assert.equal(omitsNote(['highlights'], { highlights: ['Labs', 'Talks'] }), 'This look leaves out: the highlights.');
+  for (const brief of [{}, { affiliation: '  ' }, { highlights: [] }, { highlights: ['', ' '] }]) {
+    assert.equal(omitsNote(['affiliation', 'highlights', 'topicLabel'], brief), '', JSON.stringify(brief));
+  }
+  assert.equal(omitsNote(undefined, { affiliation: 'X' }), '', 'a look that leaves nothing out says nothing');
+});
+
+test('the cut warning skips a blank first award row, as the award concepts do when they pick the hero', () => {
+  const brief = { template: 'award', awards: [{ award: ' ', recipient: '' }, { award: 'Hero Award', recipient: 'Ana' }, null, { award: 'Second Award', recipient: 'Ben' }] };
+  assert.equal(cutWarning('awards', brief, 'flyer'),
+    'To fit, the flyer left out: the other awards (Second Award, Ben). Shorten the copy to keep it.');
 });

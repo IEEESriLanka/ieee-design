@@ -5,7 +5,9 @@
 // A concept module (engine/pieces/flyer/concepts/<id>.js) exports `concept`:
 //   {
 //     id, name,          // the concept id (the treatment id) and its title
-//     idea,              // the idea in one line; also the treatment's note
+//     idea,              // the concept's idea in one line, for the comp sheet; each treatment
+//                        // row's own note (profiles/ieee-master/treatments.js, its idea too)
+//                        // says what that template's render does
 //     templates,         // the flyer templates it draws: some of event, person, award, recap
 //     grounds,           // ['dark'], ['light'] or ['dark', 'light']
 //     needs,             // by template, the TreatmentMeta needs its row carries, such as

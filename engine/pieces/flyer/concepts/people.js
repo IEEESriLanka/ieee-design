@@ -1,5 +1,5 @@
 // What the person concepts share: the date as a reader says it, the facts line, the photo's
-// kind, a rough count of the lines a text takes and the monogram that stands in for a photo.
+// kind and the monogram that stands in for a photo (a rough line count is type.js linesFor).
 // Spotlight, Cover story, Split, Halo portrait and Quote each draw the speaker their own way;
 // the copy they draw is the person brief's (conceptCopy): kicker, name, role, affiliation,
 // topic, eventTitle, date, time, venue, year, quote and the photo. Plain ES module, no Node or
@@ -31,12 +31,6 @@ export const yearOf = (c) => str(c.year) || parseDate(c.date).year;
  * @returns {'cutout'|'photo'|'none'}
  */
 export const photoKind = (c) => (!c.photo ? 'none' : c.photo.cutout === true ? 'cutout' : 'photo');
-
-/**
- * Roughly how many lines `text` takes set at `size` px in a column `width` px wide, at an
- * average `em` per character. The page script settles the real count; this budgets for it.
- */
-export const linesFor = (text, size, width, em = 0.53) => (text ? Math.max(1, Math.ceil((String(text).length * size * em) / width)) : 0);
 
 /**
  * The date, time and venue as short facts with dots between them, each tagged for the editor.

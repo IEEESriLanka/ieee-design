@@ -97,6 +97,8 @@ export const MAX_SIGNATURES = 3;
 /** Speakers a slide cover names (engine/pieces/slide/talk.js draws no more). */
 export const MAX_SPEAKERS = 2;
 export const MAX_FLYER_SPEAKERS = 6;
+/** The longest quote a person flyer takes (the Quote concept sets it large; the schema's maxLength guides an AI). */
+export const QUOTE_MAX = 160;
 export const isSpeakerFlyer = (brief) => brief?.piece === 'flyer' && brief.template === 'event';
 export const speakerLimit = (brief) => isSpeakerFlyer(brief) ? MAX_FLYER_SPEAKERS : MAX_SPEAKERS;
 
@@ -280,6 +282,11 @@ export function checkBrief(brief, profile, images = {}) {
       if (!a || isEmpty(a.award)) refusals.push(`awards[${i}].award: needs the award's name, which is the hero`);
       if (!a || isEmpty(a.recipient)) refusals.push(`awards[${i}].recipient: needs a recipient`);
     });
+  }
+
+  // A refusal, not a shape error, so a saved link with a long quote still opens to be shortened.
+  if (piece === 'flyer' && template === 'person' && typeof brief.quote === 'string' && brief.quote.length > QUOTE_MAX) {
+    refusals.push(`quote: a quote takes at most ${QUOTE_MAX} characters (this one has ${brief.quote.length}); keep the line the speaker is known for`);
   }
 
   if (brief.agenda !== undefined) {
