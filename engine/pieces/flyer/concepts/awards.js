@@ -121,7 +121,7 @@ export function awardBlock(cctx, a, o) {
   // The award stays the hero: the recipient is never more than three quarters of its size.
   const who = whoMax ? Math.max(24, Math.min(whoMax, Math.floor((hero.size || whoMax) * 0.75))) : 0;
   const heroHtml = hero.lines.length
-    ? fit(heroH + INK * hero.size, 'hero aw-hero', heroSpans(hero.lines), 'h1', undefined, a.awardPath).replace('>', ` style="font-size: ${hero.size}px">`)
+    ? fit(heroH + INK * hero.size, 'hero aw-hero', heroSpans(hero.lines), 'h1', undefined, a.awardPath, `font-size: ${hero.size}px`)
     : '';
   const whoHtml = who ? `${divider}<p class="aw-who" style="font-size: ${who}px"${edit(a.recipientPath)}>${esc(a.recipient)}</p>` : '';
   const citeHtml = a.citation ? `<p class="aw-cite"${edit('citation')}>${esc(a.citation)}</p>` : '';

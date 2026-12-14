@@ -209,7 +209,7 @@ export function tileCopy(tile, c, { story, pageHeight, band, logoH, edit, fit })
   const fitted = c.title ? heroLines(c.title, { width: titleW, height: titleRoom, max: Math.round((tall ? 140 : tile.w > 900 ? 112 : 84) * (story ? 1.15 : 1)), most: 3, lh: 1.02 }) : null;
   const tone = fitted && fitted.lines.length > 1 ? fitted.lines.length - 1 : fitted ? fitted.lines.length : 0;
   const titleHtml = fitted
-    ? fit(titleRoom + INK * fitted.size, 'pw-title', fitted.lines.map((l, i) => `<span${i >= tone ? ' class="pw-tone"' : ''}>${esc(l)}</span>`).join(''), 'h1', undefined, 'title').replace('>', ` style="font-size: ${fitted.size}px">`)
+    ? fit(titleRoom + INK * fitted.size, 'pw-title', fitted.lines.map((l, i) => `<span${i >= tone ? ' class="pw-tone"' : ''}>${esc(l)}</span>`).join(''), 'h1', undefined, 'title', `font-size: ${fitted.size}px`)
     : '';
   const dateHtml = c.headline
     ? `<p class="label pw-date" style="font-size: ${dateSize}px"${edit('headline')}>${esc(c.headline)}</p>`
@@ -220,7 +220,7 @@ export function tileCopy(tile, c, { story, pageHeight, band, logoH, edit, fit })
   const rule = fitted || c.date ? '<i class="pw-rule"></i>' : '';
   // The thanks is a fit box: it takes the lines estimated for it, and shrinks rather than run on.
   const thanksHtml = thanksLines
-    ? fit(thanksH() + Math.ceil(INK * thanksSize), 'pw-thanks', esc(c.thanks), 'p', undefined, 'thanks').replace('>', ` style="font-size: ${thanksSize}px">`)
+    ? fit(thanksH() + Math.ceil(INK * thanksSize), 'pw-thanks', esc(c.thanks), 'p', undefined, 'thanks', `font-size: ${thanksSize}px`)
     : '';
   const html = mode === 'split'
     ? `<div class="pw-left">${dateHtml}${titleHtml}${dateUnder}${subHtml}${rule}</div>${thanksHtml ? `<div class="pw-right" style="width: ${thanksW}px">${thanksHtml}</div>` : ''}`

@@ -253,7 +253,7 @@ ${sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(r2(x), r2(y)
     : 0;
   const topic = c.topic ? fit(topicH, 'sp-topic', esc(c.topic), 'p', undefined, 'topic') : '';
   const dateLine = dateText
-    ? `<div class="sp-when">${d.weekday ? `<p class="label sp-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}${fit(Math.ceil(dateSize * 0.95 + INK * dateSize), 'sp-date', esc(dateText), 'p', undefined, 'date').replace('<p class="sp-date"', `<p class="sp-date" style="font-size: ${dateSize}px"`)}</div>`
+    ? `<div class="sp-when">${d.weekday ? `<p class="label sp-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}${fit(Math.ceil(dateSize * 0.95 + INK * dateSize), 'sp-date', esc(dateText), 'p', undefined, 'date', `font-size: ${dateSize}px`)}</div>`
     : '';
   const plain = (c.time || c.venue)
     ? [c.time && `<span${edit('time')}>${esc(c.time)}</span>`, c.venue && `<span${edit('venue')}>${esc(c.venue)}</span>`].filter(Boolean)
@@ -361,7 +361,7 @@ ${L.sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, r2(y), 
     : 0;
   const desc = c.description ? fit(descMax, 'sp-desc', esc(c.description), 'p', undefined, 'description') : '';
   const dateLine = dateText
-    ? `<div class="sp-when">${d.weekday ? `<p class="label sp-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}${fit(Math.ceil(dateSize * 0.95 + INK * dateSize), 'sp-date', esc(dateText), 'p', undefined, 'date').replace('<p class="sp-date"', `<p class="sp-date" style="font-size: ${dateSize}px"`)}</div>`
+    ? `<div class="sp-when">${d.weekday ? `<p class="label sp-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}${fit(Math.ceil(dateSize * 0.95 + INK * dateSize), 'sp-date', esc(dateText), 'p', undefined, 'date', `font-size: ${dateSize}px`)}</div>`
     : '';
   const qr = c.qr ? `<div class="sp-qr"${edit('qr')}><img src="${esc(c.qr.src)}" alt=""></div>` : '';
   const row = facts.length || qr ? `<div class="sp-row${facts.length ? '' : ' sp-qronly'}">${facts.length ? `<div class="sp-facts">${facts.join('')}</div>` : ''}${qr}</div>` : '';

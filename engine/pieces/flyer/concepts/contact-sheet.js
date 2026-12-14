@@ -270,7 +270,7 @@ export const concept = {
     const fitted = title ? heroLines(title, { width: TEXT_W, height: Math.min(story ? 640 : 380, headRoom), max: story ? 170 : 124, most: 3, lh: 1.02 }) : null;
     const tone = fitted && fitted.lines.length > 1 ? fitted.lines.length - 1 : fitted ? fitted.lines.length : 0;
     const titleHtml = fitted
-      ? fit(Math.ceil(fitted.lines.length * fitted.size * 1.02) + INK * fitted.size + 4, 'hero cs-title', fitted.lines.map((l, i) => `<span${i >= tone ? ' class="cs-tone"' : ''}>${esc(l)}</span>`).join(''), 'h1', undefined, 'title').replace('>', ` style="font-size: ${fitted.size}px">`)
+      ? fit(Math.ceil(fitted.lines.length * fitted.size * 1.02) + INK * fitted.size + 4, 'hero cs-title', fitted.lines.map((l, i) => `<span${i >= tone ? ' class="cs-tone"' : ''}>${esc(l)}</span>`).join(''), 'h1', undefined, 'title', `font-size: ${fitted.size}px`)
       : '';
 
     // The strips (in a box from the first strip's top), the frames, and the pick: the top
@@ -323,7 +323,7 @@ ${frames.map((f, i) => frameHtml(f, boxes[i], c, spec, edit)).join('\n')}
 ${fore}
 </section>`;
     const thanksHtml = thanksLines
-      ? fit(L.thanksH + Math.ceil(INK * thanksSize), 'cs-thanks-line', esc(thanks), 'p', undefined, 'thanks').replace('>', ` style="${vars}; margin-top: ${L.thanksTop - (L.stripsTop + stripsH)}px; font-size: ${thanksSize}px">`)
+      ? fit(L.thanksH + Math.ceil(INK * thanksSize), 'cs-thanks-line', esc(thanks), 'p', undefined, 'thanks', `${vars}; margin-top: ${L.thanksTop - (L.stripsTop + stripsH)}px; font-size: ${thanksSize}px`)
       : '';
     return `${scene}
 <header class="top" style="padding-top: ${L.logoTop}px">${lg.html}</header>

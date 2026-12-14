@@ -12,7 +12,7 @@ import { buildPiece, availableTreatments } from '../engine/pieces/index.js';
 import { getProfile } from '../engine/profiles/index.js';
 import { ACCENT_IDS, MASTER_ACCENTS, applyMasterPaletteCss } from '../engine/profiles/ieee-master/accents.js';
 import { variantFor } from '../engine/variant.js';
-import { PARTNER_BAND } from '../engine/parts.js';
+import { PARTNER_BAND, fit } from '../engine/parts.js';
 import { CONCEPTS, conceptById, conceptForTreatment } from '../engine/pieces/flyer/concepts/index.js';
 import { BASE_CSS, conceptCopy, conceptCtx, conceptStyles } from '../engine/pieces/flyer/concepts/runtime.js';
 import { alsoLine, contrast, darkGlow, featuredAward, inkOn, parseDate as conceptDate, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
@@ -299,7 +299,7 @@ test('every concept treatment builds at post and story with the concept markup, 
       }
       // The hero is the title, the speaker's name, (Quote) the speaker's words, or (an award) the award name, each a fit box.
       const [hero, heroPath] = template === 'award' ? ['h1', 'awards\\[0\\]\\.award'] : template !== 'person' ? ['h1', 'title'] : meta.id === 'quote' ? ['blockquote', 'quote'] : ['h1', 'name'];
-      assert.match(out.html, new RegExp(`<${hero} class="[^"]*" data-fit="\\d+" data-edit="${heroPath}"( style="[^"]*")?>`), `${where}: the ${heroPath} is a fit box`);
+      assert.match(out.html, new RegExp(`<${hero} class="[^"]*"( style="[^"]*")? data-fit="\\d+" data-edit="${heroPath}">`), `${where}: the ${heroPath} is a fit box`);
       assert.doesNotMatch(mainOf(out.html), /undefined|NaN|null|\[object/, where);
     }
   }
@@ -2013,6 +2013,15 @@ test('the award money regex matches Rs forms but not words that contain rs', () 
 test('the concepts are in the spec order, and the comp sheet lists them from the engine', () => {
   assert.deepEqual(CONCEPT_IDS, ['spotlight', 'event-pass', 'big-date', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split', 'halo-portrait', 'quote', 'gallery-wall', 'medal', 'photo-wall', 'contact-sheet']);
   assert.deepEqual(CONCEPT_IDS, Object.keys(CONCEPTS));
+});
+
+test('fit takes the box\'s own style, so no concept edits its markup as a string', () => {
+  assert.equal(fit(120, 'hero t', 'X', 'h1', undefined, 'title', 'font-size: 96px'), '<h1 class="hero t" style="font-size: 96px" data-fit="120" data-edit="title">X</h1>');
+  assert.equal(fit(120, 'hero t', 'X', 'h1', 60, 'title'), '<h1 class="hero t" data-fit-floor="60" data-fit="120" data-edit="title">X</h1>', 'no style, no attribute');
+  for (const f of readdirSync(join(ROOT, 'engine/pieces/flyer/concepts')).filter((n) => n.endsWith('.js'))) {
+    const src = readFileSync(join(ROOT, 'engine/pieces/flyer/concepts', f), 'utf8');
+    assert.doesNotMatch(src, /fit\([^\n]*\)\.replace\(/, `${f} edits fit()'s markup as a string`);
+  }
 });
 
 test('inkOn picks the first ink that holds on every ground, else the best one', () => {
