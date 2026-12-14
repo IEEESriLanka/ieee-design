@@ -23,7 +23,8 @@
 // a label): the plate holds the name, the other honours are listed as lines.
 import { backdropCore, esc, inkOn, initials, leadTone, r2, rng, sparkle } from './parts.js';
 import { focalPosition } from '../../../parts.js';
-import { AWARD_CSS, awardBlock, awardOf, wrapLines } from './awards.js';
+import { AWARD_CSS, awardBlock, awardOf } from './awards.js';
+import { linesFor } from './type.js';
 
 const W = 1080;
 const MX = 72;
@@ -82,7 +83,7 @@ export function galleryLayout({ height, band, variant, name = '', byLine = '', m
     const most = beside ? 2 : 1;
     const nameSize = name ? Math.max(22, Math.min(beside ? (story ? 44 : 36) : (story ? 42 : 34), Math.floor((inner * most) / (name.length * 0.58)))) : 0;
     const lines = name ? Math.max(1, Math.ceil((name.length * 0.58 * nameSize) / inner)) : 0;
-    const byLines = beside && byLine ? wrapLines(byLine, 19, inner, 0.55) : 0;
+    const byLines = beside && byLine ? linesFor(byLine, 19, inner, 0.55) : 0;
     const h = name ? Math.ceil(64 + lines * nameSize * 1.12 + (byLines ? 8 + byLines * 25 : 0)) : 0;
     const plate = beside
       ? { x: frame.x + frame.w + 58, w, h, size: nameSize, top: frame.y + frame.h - h, bottom: frame.y + frame.h }

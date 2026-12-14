@@ -31,8 +31,8 @@
 // (`PERSON_FRACS`) to give the speaker their height.
 import { contrast, darkGlow, fitLines, inkOn, parseDate, r2, sparkle, themeHex } from './parts.js';
 import { esc, focalPosition } from '../../../parts.js';
-import { INK, linkSegments, toneHtml, toneSize, twoTone } from './type.js';
-import { factsStack, linesFor, monogramText, nameTone, photoKind } from './people.js';
+import { INK, linesFor, linkSegments, toneHtml, toneSize, twoTone } from './type.js';
+import { factsStack, monogramText, nameTone, photoKind } from './people.js';
 
 const W = 1080;
 const MX = 72;

@@ -5,24 +5,6 @@ export const esc = (s) =>
   String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
- * Splits a title into two lines at the word break that best balances their length, for a
- * two-tone title. A single word stays on one line.
- * @param {string} text
- * @returns {string[]}
- */
-export function splitTwo(text) {
-  const words = String(text).trim().split(/\s+/);
-  if (words.length < 2) return [words.join(' ')];
-  let best = 1;
-  let bestGap = Infinity;
-  for (let i = 1; i < words.length; i += 1) {
-    const gap = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length);
-    if (gap < bestGap) [best, bestGap] = [i, gap];
-  }
-  return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
-}
-
-/**
  * A font size, in px, at which the longest line fits a width: Open Sans ExtraBold at tight
  * tracking averages about 0.57 em a character. Capped at `max`.
  */
@@ -186,41 +168,6 @@ export function initials(name) {
   const kept = words.filter((w, i) => !(HONORIFICS.test(w) && i < words.length - 1));
   if (!kept.length) return '';
   return (kept[0][0] + (kept.length > 1 ? kept[kept.length - 1][0] : '')).toUpperCase();
-}
-
-/**
- * The award a one-hero award flyer features: the first listed award (its name, its
- * recipient and the photo, which may be on the entry or, as in the engine's award brief, on
- * the award copy itself), the rest as short "award, recipient" lines, the year (the copy's,
- * else a year in the title) and the title as a label when it is not already the hero.
- * With no awards the title is the hero.
- * @param {{title?: string, awards?: Array<{award?: string, recipient?: string, photo?: string}>, photo?: string, year?: string}} copy
- */
-export function featuredAward(copy) {
-  const list = (Array.isArray(copy?.awards) ? copy.awards : []).filter((a) => a && (str(a.award) || str(a.recipient)));
-  const [first = {}, ...rest] = list;
-  const title = str(copy?.title);
-  const award = str(first.award) || title;
-  return {
-    award,
-    recipient: str(first.recipient),
-    photo: str(first.photo) || str(copy?.photo),
-    others: rest.map((a) => [str(a.award), str(a.recipient)].filter(Boolean).join(', ')),
-    year: str(copy?.year) || (title.match(/\b(?:19|20)\d{2}\b/) ?? [''])[0],
-    label: title && title !== award ? title : '',
-  };
-}
-
-/**
- * The other honours on a one-hero award flyer, as one short line: the first `most`, then
- * "and n more". Empty when there are none.
- * @param {string[]} others
- * @param {number} [most]
- */
-export function alsoLine(others, most = 2) {
-  const kept = others.filter(Boolean);
-  if (kept.length <= most + 1) return kept.join('  ·  ');
-  return `${kept.slice(0, most).join('  ·  ')}  ·  and ${kept.length - most} more`;
 }
 
 /**

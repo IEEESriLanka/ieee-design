@@ -15,7 +15,7 @@ import { variantFor } from '../engine/variant.js';
 import { PARTNER_BAND, fit } from '../engine/parts.js';
 import { CONCEPTS, conceptById, conceptForTreatment } from '../engine/pieces/flyer/concepts/index.js';
 import { BASE_CSS, conceptCopy, conceptCtx, conceptStyles } from '../engine/pieces/flyer/concepts/runtime.js';
-import { alsoLine, contrast, darkGlow, featuredAward, inkOn, parseDate as conceptDate, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
+import { contrast, darkGlow, inkOn, parseDate as conceptDate, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
 import { CONCEPT_IDS, loadCopy } from '../scripts/comp-sheet.mjs';
 import { eventLayout, personLayout, personSparks as spotlightSparks } from '../engine/pieces/flyer/concepts/spotlight.js';
 import { stubSpec } from '../engine/pieces/flyer/concepts/event-pass.js';
@@ -2029,18 +2029,6 @@ test('inkOn picks the first ink that holds on every ground, else the best one', 
   assert.equal(inkOn(['#FFFFFF', '#F1F2F2'], ['#75787B', '#000000']), '#000000');
   assert.equal(inkOn(['#000000'], ['#333333', '#D6D7D7']), '#D6D7D7');
   assert.equal(inkOn(['#FFFFFF'], ['#F1F2F2', '#D6D7D7']), '#D6D7D7', 'none holds: the best one');
-});
-
-test('featuredAward: the first award is the hero, the rest are listed, the title falls back', () => {
-  const copy = { title: 'Example Awards 2026', awards: [{ award: 'A', recipient: 'Ana Sample' }, { award: 'B', recipient: 'Ben' }, { award: 'C' }], photo: 'p.png' };
-  assert.deepEqual(featuredAward(copy), { award: 'A', recipient: 'Ana Sample', photo: 'p.png', others: ['B, Ben', 'C'], year: '2026', label: 'Example Awards 2026' });
-  assert.equal(featuredAward({ ...copy, awards: [{ award: 'A', photo: 'own.png' }] }).photo, 'own.png');
-  assert.deepEqual(featuredAward({ title: 'Example Awards', awards: [] }), { award: 'Example Awards', recipient: '', photo: '', others: [], year: '', label: '' });
-  assert.deepEqual(featuredAward({ awards: [null, { award: ' ' }, { recipient: 'Only' }] }).recipient, 'Only');
-  assert.equal(featuredAward({}).award, '');
-  assert.equal(alsoLine(['a', 'b', 'c']), 'a  \u00b7  b  \u00b7  c');
-  assert.equal(alsoLine(['a', 'b', 'c', 'd']), 'a  \u00b7  b  \u00b7  and 2 more');
-  assert.equal(alsoLine([]), '');
 });
 
 test('whiteStops and softInk: only a stop that fails white changes, and teal falls back to white type', () => {

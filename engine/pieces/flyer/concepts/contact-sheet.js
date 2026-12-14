@@ -22,8 +22,8 @@
 // strips' top edge (0, 1) or bottom edge (2, 3).
 import { esc, inkOn, leadTone, parseDate, r2, rng, sparkle, str } from './parts.js';
 import { focalPosition } from '../../../parts.js';
-import { heroLines, wrapLines } from './awards.js';
-import { INK } from './type.js';
+import { heroLines } from './awards.js';
+import { INK, linesFor } from './type.js';
 
 const W = 1080;
 const MX = 72;
@@ -249,7 +249,7 @@ export const concept = {
     const story = H > 1350;
     const thanksSize = story ? 30 : 24;
     // The line is at most 860 px wide (its css), and regular type runs 0.55 em a letter.
-    const thanksLines = Math.min(4, wrapLines(thanks, thanksSize, Math.min(TEXT_W, 860), 0.55));
+    const thanksLines = Math.min(4, linesFor(thanks, thanksSize, Math.min(TEXT_W, 860), 0.55));
     const L = sheetLayout({ height: H, band, variant: cctx.variant, photos: photos.length, date: Boolean(c.date), thanksLines });
     const { spec, cols, rows } = L;
     const frames = sheetFrames(photos, cols * rows);

@@ -25,8 +25,8 @@
 // the brief sets one.
 import { contrast, darkGlow, esc, inkOn, r2, sparkInk, sparkle } from './parts.js';
 import { focalPosition } from '../../../parts.js';
-import { heroLines, wrapLines } from './awards.js';
-import { INK } from './type.js';
+import { heroLines } from './awards.js';
+import { INK, linesFor } from './type.js';
 
 const W = 1080;
 /** The gap between tiles, where the dark ground shows. */
@@ -190,20 +190,20 @@ export function tileCopy(tile, c, { story, pageHeight, band, logoH, edit, fit })
   const thanksW = mode === 'split' ? innerW - 56 - titleW : Math.min(innerW, 860);
   const tall = room > (story ? 800 : 480);
   let thanksSize = Math.round((tall ? 28 : tile.w > 900 ? 24 : 22) * k);
-  let thanksLines = Math.min(7, wrapLines(c.thanks, thanksSize, thanksW, 0.55));
+  let thanksLines = Math.min(7, linesFor(c.thanks, thanksSize, thanksW, 0.55));
   const thanksH = () => (thanksLines ? Math.ceil(thanksLines * thanksSize * 1.4) : 0);
   const ruleH = 10 + 26 + 22;
   const dateSize = Math.round(19 * k);
   const dateH = c.date || c.headline ? Math.ceil(dateSize * 1.3) : 0;
   const subSize = Math.round(26 * k);
-  const subLines = c.eventTitle ? Math.min(2, wrapLines(c.eventTitle, subSize, titleW, 0.52)) : 0;
+  const subLines = c.eventTitle ? Math.min(2, linesFor(c.eventTitle, subSize, titleW, 0.52)) : 0;
   const subH = subLines ? 14 + Math.ceil(subLines * subSize * 1.3) : 0;
   // Stacked, everything shares the room; split, the title shares it with the date only.
   const dateUnderH = c.headline && c.date ? 14 + Math.ceil(subSize * 1.3) : 0;
   const fixed = () => (mode === 'split' ? dateH + 62 + subH + dateUnderH : dateH + ruleH + thanksH() + subH + dateUnderH);
   if (thanksLines && (room - fixed() < 150 || (mode === 'split' && thanksH() > room))) {
     thanksSize = Math.round(19 * k);
-    thanksLines = Math.min(7, wrapLines(c.thanks, thanksSize, thanksW, 0.55));
+    thanksLines = Math.min(7, linesFor(c.thanks, thanksSize, thanksW, 0.55));
   }
   const titleRoom = Math.max(60, Math.min(tall ? Math.round(460 * k) : 300, room - fixed() - 18));
   const fitted = c.title ? heroLines(c.title, { width: titleW, height: titleRoom, max: Math.round((tall ? 140 : tile.w > 900 ? 112 : 84) * (story ? 1.15 : 1)), most: 3, lh: 1.02 }) : null;

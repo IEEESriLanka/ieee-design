@@ -1,6 +1,7 @@
 // Type helpers the ported flyer concepts share: the two-tone title, its starting size, a fit
-// box's ink allowance, and a link that breaks only after a slash. Spotlight keeps its own
-// copies (it came first); the concepts after it use these. Plain ES module, no Node APIs.
+// box's ink allowance, a rough line count, and a link that breaks only after a slash.
+// Spotlight keeps its own title size (it fits each tone without the lone word check); the
+// rest it shares. Plain ES module, no Node APIs.
 import { fitLines } from './parts.js';
 import { cutHeadline, esc, shortWord } from '../../../parts.js';
 
@@ -10,6 +11,12 @@ import { cutHeadline, esc, shortWord } from '../../../parts.js';
  * a fit box's limit is its line boxes plus this much of its size.
  */
 export const INK = 0.2;
+
+/**
+ * Roughly how many lines `text` takes set at `size` px in a column `width` px wide, at an
+ * average `em` per character. The page script settles the real count; this budgets for it.
+ */
+export const linesFor = (text, size, width, em = 0.53) => (text ? Math.max(1, Math.ceil((String(text).length * size * em) / width)) : 0);
 
 const NBSP = '\u00a0';
 
