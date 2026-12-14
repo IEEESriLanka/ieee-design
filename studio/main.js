@@ -35,7 +35,7 @@ import { renderBriefProblems, treatmentStatus } from './ui/problems.js';
 import { downloadControls, downloadLabel, exportFrame, fileName, saveBlob } from './ui/downloads.js';
 import { exportClone } from './export.js';
 import { starterBrief, starterDeck, starterDocument } from './starters.js';
-import { cutWarning } from './cut-warning.js';
+import { cutWarning, omitsNote } from './cut-warning.js';
 import { showBrandRules, wireBrandRules } from './ui/brand-rules.js';
 import { createEditor } from './editor/editor.js';
 import { setPath } from './editor/paths.js';
@@ -729,6 +729,8 @@ async function renderNow() {
       id: t.id,
       title: concept ? (concept.grounds.length > 1 ? `${concept.name}, ${ground}` : concept.name) : treatmentTitle(t.id),
       note,
+      // A concept look that leaves out fields the volunteer filled in says so on its card.
+      omits: concept ? omitsNote(meta.omits, brief) : '',
       ground,
       ok: t.ok,
       reason: t.reason,
@@ -768,6 +770,7 @@ async function renderNow() {
       id: it.id,
       title: it.title,
       note: it.note,
+      omits: it.omits,
       ground: it.ground,
       concept: it.concept,
       variant: it.variant,

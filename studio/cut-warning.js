@@ -26,6 +26,24 @@ const FIELDS = {
 /** "a", "a and b", "a, b and c". */
 const list = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`);
 
+/** The fields a concept look may leave out by design (its row's omits), as the volunteer knows them. */
+const OMITTED = { affiliation: 'the affiliation', highlights: 'the highlights', topicLabel: 'the topic label' };
+
+/** Whether the brief sets a field: text with something in it, or a list with a filled line. */
+const isSet = (v) => (Array.isArray(v) ? v.some((x) => String(x ?? '').trim()) : Boolean(String(v ?? '').trim()));
+
+/**
+ * The line a concept card adds when its look leaves out fields the volunteer filled in, or ''
+ * when it leaves out none of theirs. Said up front, so no text is dropped silently.
+ * @param {string[]|undefined} omits the treatment row's omits (engine/profiles/ieee-master/treatments.js)
+ * @param {object} brief
+ * @returns {string}
+ */
+export function omitsNote(omits, brief) {
+  const named = (Array.isArray(omits) ? omits : []).filter((f) => isSet(brief?.[f])).map((f) => OMITTED[f] ?? `the ${f}`);
+  return named.length ? `This look leaves out: ${list(named)}.` : '';
+}
+
 /**
  * The warning for the lines a treatment left out, or '' when it left out none.
  * @param {string} recorded the frame's body[data-cut]: field ids, space separated, in the order cut

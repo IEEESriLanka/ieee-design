@@ -10,8 +10,9 @@
  * Concept treatments (concept: true) also carry variants (how many variations), idea (one line,
  * the note itself: conceptRow writes it, so the two cannot drift), and needs: needsCutout (a
  * transparent-background photo), needsPhotos (the least number of recap photos), needsQuote
- * (the brief's quote).
- * @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean, needsPhoto?: boolean, oneSpeaker?: boolean, concept?: true, variants?: number, idea?: string, needsCutout?: boolean, needsPhotos?: number, needsQuote?: boolean}} TreatmentMeta
+ * (the brief's quote). omits: the brief fields this template's classic treatments draw that
+ * the concept leaves out (affiliation, highlights, topicLabel), so the studio can say so.
+ * @typedef {{id: string, ground: 'light'|'dark', note: string, needsDate?: boolean, needsPhoto?: boolean, oneSpeaker?: boolean, concept?: true, variants?: number, idea?: string, needsCutout?: boolean, needsPhotos?: number, needsQuote?: boolean, omits?: string[]}} TreatmentMeta
  */
 
 /** A concept row, written once: its note, which says what this template's render does, is also its idea. */
@@ -25,27 +26,27 @@ export const treatments = {
       { id: 'block', ground: 'dark', note: 'An IEEE Blue top half carries the title; a white card on pale grey below holds the details.' },
       { id: 'calendar', ground: 'light', needsDate: true, note: 'Led by the date: a large calendar tile in IEEE Blue beside the title. Good when the date is the news.' },
       // Concepts (engine/pieces/flyer/concepts/), after the classic three; the note says what this template's render does.
-      conceptRow({ id: 'spotlight', ground: 'dark', concept: true, variants: 4, note: 'Light beams from above onto the title, on a dark ground lit by the theme\'s glow.' }),
-      conceptRow({ id: 'event-pass', ground: 'light', concept: true, variants: 4, note: 'The flyer is a ticket: the title on a deep die-cut pass, the date and the QR on its perforated stub.' }),
-      conceptRow({ id: 'big-date-dark', ground: 'dark', needsDate: true, concept: true, variants: 4, note: 'Giant date numerals are the hero on a dark ground lit by the theme\'s glow; the month and the title stand at their foot.' }),
-      conceptRow({ id: 'big-date-light', ground: 'light', needsDate: true, concept: true, variants: 4, note: 'Giant date numerals are the hero on a white ground; the month and the title stand at their foot.' }),
-      conceptRow({ id: 'cover-story', ground: 'light', concept: true, variants: 4, note: 'A magazine cover: the unit (or the kicker) as the masthead, the event\'s background image as the cover, the title as the cover lines and the date on a burst sticker.' }),
-      conceptRow({ id: 'blueprint', ground: 'dark', concept: true, variants: 4, note: 'A drawing sheet on a drafting grid: a construction drawing, the title measured by a dimension line and the facts in the title block. For technical workshops and build nights.' }),
+      conceptRow({ id: 'spotlight', ground: 'dark', concept: true, variants: 4, omits: ['highlights'], note: 'Light beams from above onto the title, on a dark ground lit by the theme\'s glow.' }),
+      conceptRow({ id: 'event-pass', ground: 'light', concept: true, variants: 4, omits: ['highlights'], note: 'The flyer is a ticket: the title on a deep die-cut pass, the date and the QR on its perforated stub.' }),
+      conceptRow({ id: 'big-date-dark', ground: 'dark', needsDate: true, concept: true, variants: 4, omits: ['highlights'], note: 'Giant date numerals are the hero on a dark ground lit by the theme\'s glow; the month and the title stand at their foot.' }),
+      conceptRow({ id: 'big-date-light', ground: 'light', needsDate: true, concept: true, variants: 4, omits: ['highlights'], note: 'Giant date numerals are the hero on a white ground; the month and the title stand at their foot.' }),
+      conceptRow({ id: 'cover-story', ground: 'light', concept: true, variants: 4, omits: ['highlights'], note: 'A magazine cover: the unit (or the kicker) as the masthead, the event\'s background image as the cover, the title as the cover lines and the date on a burst sticker.' }),
+      conceptRow({ id: 'blueprint', ground: 'dark', concept: true, variants: 4, omits: ['highlights'], note: 'A drawing sheet on a drafting grid: a construction drawing, the title measured by a dimension line and the facts in the title block. For technical workshops and build nights.' }),
       conceptRow({ id: 'route', ground: 'light', concept: true, variants: 4, note: 'A trail map: a dashed route runs through the event\'s highlights (or its date, venue and call to action) to a ring that holds the date.' }),
       conceptRow({ id: 'floating-cards', ground: 'light', concept: true, variants: 4, note: 'Floating white cards on a softly lit tint: what to expect and how to register beside a deep feature card that carries the date.' }),
-      conceptRow({ id: 'photo-cover', ground: 'dark', needsPhoto: true, concept: true, variants: 4, note: 'The event\'s photo (its background image) full bleed under a crisp deep title band, so no text sits on the photo. Add a background image to use it.' }),
-      conceptRow({ id: 'split', ground: 'dark', concept: true, variants: 4, note: 'A strong diagonal split between the theme\'s two colours: the title above the edge, the date and the details below it.' }),
+      conceptRow({ id: 'photo-cover', ground: 'dark', needsPhoto: true, concept: true, variants: 4, omits: ['highlights'], note: 'The event\'s photo (its background image) full bleed under a crisp deep title band, so no text sits on the photo. Add a background image to use it.' }),
+      conceptRow({ id: 'split', ground: 'dark', concept: true, variants: 4, omits: ['highlights'], note: 'A strong diagonal split between the theme\'s two colours: the title above the edge, the date and the details below it.' }),
     ],
     person: [
       { id: 'portrait', ground: 'light', note: 'Pale grey ground, the person large on a soft blue disc, the name strong in Dark Blue.' },
       { id: 'stage', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow, the person on an IEEE Blue panel, the name in white.' },
       { id: 'card', ground: 'light', note: 'The person on a white card with a hairline border, the talk set in a deep IEEE Blue band.' },
       // Concepts (engine/pieces/flyer/concepts/), after the classic three; the note says what this template's render does.
-      conceptRow({ id: 'spotlight', ground: 'dark', concept: true, variants: 4, note: 'Light beams from above onto the speaker, who stands in a halo on a lit stage.' }),
-      conceptRow({ id: 'cover-story', ground: 'light', concept: true, variants: 4, note: 'A magazine cover: the speaker is the cover story, their photo the cover and their name the cover line, with the date on a burst sticker.' }),
-      conceptRow({ id: 'split', ground: 'dark', concept: true, variants: 4, note: 'A strong diagonal split between the theme\'s two colours: the speaker rises out of the edge, their name beside them, the talk and the date below.' }),
-      conceptRow({ id: 'halo-portrait', ground: 'dark', needsCutout: true, concept: true, variants: 4, note: 'The speaker rises in a lit halo, wrapped by one ring arc, the year a giant outline behind. Needs a cut-out photo.' }),
-      conceptRow({ id: 'quote', ground: 'light', needsPhoto: true, needsQuote: true, concept: true, variants: 4, note: 'The speaker\'s own words are the poster: a bold quote mark, the quote set large, the portrait beside it. Needs a photo and a short quote.' }),
+      conceptRow({ id: 'spotlight', ground: 'dark', concept: true, variants: 4, omits: ['affiliation', 'topicLabel'], note: 'Light beams from above onto the speaker, who stands in a halo on a lit stage.' }),
+      conceptRow({ id: 'cover-story', ground: 'light', concept: true, variants: 4, omits: ['affiliation', 'topicLabel'], note: 'A magazine cover: the speaker is the cover story, their photo the cover and their name the cover line, with the date on a burst sticker.' }),
+      conceptRow({ id: 'split', ground: 'dark', concept: true, variants: 4, omits: ['affiliation', 'topicLabel'], note: 'A strong diagonal split between the theme\'s two colours: the speaker rises out of the edge, their name beside them, the talk and the date below.' }),
+      conceptRow({ id: 'halo-portrait', ground: 'dark', needsCutout: true, concept: true, variants: 4, omits: ['affiliation', 'topicLabel'], note: 'The speaker rises in a lit halo, wrapped by one ring arc, the year a giant outline behind. Needs a cut-out photo.' }),
+      conceptRow({ id: 'quote', ground: 'light', needsPhoto: true, needsQuote: true, concept: true, variants: 4, omits: ['topicLabel'], note: 'The speaker\'s own words are the poster: a bold quote mark, the quote set large, the portrait beside it. Needs a photo and a short quote.' }),
     ],
     award: [
       { id: 'hero', ground: 'dark', note: 'Dark Blue ground with the award name as the hero in white, Dark Yellow rules and ring used sparingly.' },

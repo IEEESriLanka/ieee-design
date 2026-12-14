@@ -72,6 +72,30 @@ test('the previews group Classic and Concepts, and a concept steps its variation
   expect(await page.evaluate(() => window.__studio.brief().variant)).toBeUndefined();
 });
 
+test('a concept card says which filled fields its look leaves out, and a classic card says nothing', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'the full set runs in Chromium');
+  test.setTimeout(120_000);
+  const { photo: _ph, logos: _lg, ...person } = sample('ieee-master', 'person');
+  await open(page, { ...person, topicLabel: 'Speaking on' });
+  const omits = (id) => page.locator(`article.treatment[data-id="${id}"] .note-omits`);
+  await expect(omits('spotlight')).toHaveText('This look leaves out: the affiliation and the topic label.');
+  // The canvas card shows its notes (the strip's cards hide theirs): a click makes Spotlight the canvas.
+  await page.getByRole('button', { name: 'Edit the Spotlight look' }).click();
+  await expect(page.locator('article.treatment[data-id="spotlight"]')).toHaveAttribute('data-canvas', '');
+  await expect(omits('spotlight')).toBeVisible();
+  // Quote draws the affiliation; the classic cards draw every field.
+  await expect(omits('quote')).toHaveText('This look leaves out: the topic label.');
+  await expect(omits('quote')).not.toHaveAttribute('hidden');
+  await expect(omits('portrait')).toHaveAttribute('hidden', '');
+  await expect(omits('portrait')).toHaveText('');
+  // With neither field set, no concept card says anything.
+  const { affiliation: _af, ...bare } = person;
+  await open(page, bare);
+  await expect(omits('spotlight')).toHaveAttribute('hidden', '');
+  await expect(omits('spotlight')).toBeHidden();
+  await expect(omits('quote')).toHaveAttribute('hidden', '');
+});
+
 test('the Section profile shows no group headings', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'the full set runs in Chromium');
   await open(page, sectionEvent);

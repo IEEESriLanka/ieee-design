@@ -106,7 +106,7 @@ test('the master event lists its concept treatments in the kept order, after the
     // Photo cover draws the event's own photo, so its row needs one.
     const dated = row.id.startsWith('big-date-');
     const photo = row.id === 'photo-cover';
-    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(dated ? { needsDate: true } : {}), ...(photo ? { needsPhoto: true } : {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(dated ? { needsDate: true } : {}), ...(photo ? { needsPhoto: true } : {}), concept: true, variants: 4, ...(row.omits ? { omits: row.omits } : {}), idea: row.idea, note: row.note }, row.id);
     assert.ok(row.note.trim() && !/speaker/i.test(row.note), `${row.id}: the event note describes the event render, not a speaker`);
   }
 });
@@ -228,6 +228,31 @@ test('big date with no day: the glow falls back to a ring centred on the page, u
       }
     }
   }
+});
+
+test('a concept row names the brief fields it leaves out, and it draws every other one', () => {
+  // The fields a template's classic treatments draw that some concepts do not.
+  const CANDIDATES = { event: ['highlights'], person: ['affiliation', 'topicLabel'], award: [], recap: [] };
+  const FULL = { event: fullFlyer, person: fullPerson, award: fullAward, recap: fullRecap };
+  let builds = 0;
+  for (const { template, meta } of conceptRows) {
+    const drawn = new Set();
+    for (const c of casesOf(template)) {
+      for (const k of [c, FULL[template](c)]) {
+        const set = { highlights: ['Hands-on labs', 'Mentor tables'], affiliation: 'Example University', topicLabel: 'Speaking on' };
+        for (const size of SIZES) {
+          for (let v = 0; v < 4; v += 1) {
+            const html = buildPiece({ brief: { ...k.brief, ...set, variant: v }, treatment: meta.id, size, profile: MASTER, assets: k.assets }).html;
+            for (const f of CANDIDATES[template]) if (new RegExp(`data-edit="${f}(?:\\[\\d+\\])?"`).test(html)) drawn.add(f);
+            builds += 1;
+          }
+        }
+      }
+    }
+    const expected = CANDIDATES[template].filter((f) => !drawn.has(f));
+    assert.deepEqual(meta.omits ?? [], expected, `${template} ${meta.id} leaves out ${JSON.stringify(expected)}`);
+  }
+  assert.ok(builds > 500, `checked ${builds} builds`);
 });
 
 test('a concept row\'s idea is its note, written once in the source', () => {
@@ -1049,7 +1074,7 @@ test('the master person lists its concept treatments in the kept order, after th
   assert.deepEqual(list.slice(3).map((t) => [t.id, t.ground]), PERSON_CONCEPTS);
   const needs = { 'halo-portrait': { needsCutout: true }, quote: { needsPhoto: true, needsQuote: true } };
   for (const row of list.slice(3)) {
-    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(needs[row.id] ?? {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+    assert.deepEqual(row, { id: row.id, ground: row.ground, ...(needs[row.id] ?? {}), concept: true, variants: 4, ...(row.omits ? { omits: row.omits } : {}), idea: row.idea, note: row.note }, row.id);
     assert.ok(row.note.trim() && row.idea.trim(), `${row.id}: a note and an idea`);
   }
   // Each module draws person, and the halo's and the quote's needs are in their modules.
@@ -1551,12 +1576,12 @@ test('the master award and recap list their concept treatments after the three c
   assert.deepEqual(award.slice(0, 3).map((t) => t.id), ['hero', 'feature', 'roll']);
   assert.deepEqual(award.slice(3).map((t) => [t.id, t.ground]), AWARD_CONCEPTS);
   const awardNeeds = { 'halo-portrait': { needsCutout: true }, 'gallery-wall': { needsPhoto: true } };
-  for (const row of award.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...(awardNeeds[row.id] ?? {}), concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+  for (const row of award.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...(awardNeeds[row.id] ?? {}), concept: true, variants: 4, ...(row.omits ? { omits: row.omits } : {}), idea: row.idea, note: row.note }, row.id);
   const recap = getProfile(MASTER).treatments.flyer.recap;
   assert.deepEqual(recap.slice(0, 3).map((t) => t.id), ['wall', 'caption', 'band']);
   assert.deepEqual(recap.slice(3).map((t) => [t.id, t.ground]), RECAP_CONCEPTS);
   const recapNeeds = { 'photo-cover': { needsPhotos: 1 }, 'photo-wall': { needsPhotos: 3 }, 'contact-sheet': { needsPhotos: 3 } };
-  for (const row of recap.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...recapNeeds[row.id], concept: true, variants: 4, idea: row.idea, note: row.note }, row.id);
+  for (const row of recap.slice(3)) assert.deepEqual(row, { id: row.id, ground: row.ground, ...recapNeeds[row.id], concept: true, variants: 4, ...(row.omits ? { omits: row.omits } : {}), idea: row.idea, note: row.note }, row.id);
   for (const row of [...award.slice(3), ...recap.slice(3)]) {
     assert.ok(row.note.trim() && row.idea.trim() && !/speaker|prize|\bwin\b/i.test(`${row.note} ${row.idea}`), `${row.id}: a note and an idea, with no speaker or prize`);
   }
