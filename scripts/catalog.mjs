@@ -55,7 +55,9 @@ export function cutoutOf(briefFile, slot) {
  * resolution. Add an id here in the same change as its approval rows and goldens, so the
  * catalog never lists an entry nobody approved (tests/catalog.test.mjs holds that).
  */
-const SAMPLE_CONCEPTS = { scene: ['photo-cover'] };
+const SAMPLE_CONCEPTS = {
+  scene: ['photo-cover', 'spotlight', 'event-pass', 'big-date-dark', 'big-date-light', 'cover-story', 'blueprint', 'route', 'floating-cards', 'split'],
+};
 
 /** The sizes each piece is exported at, from engine/pieces/registry.js. */
 export const PIECE_SIZES = Object.fromEntries(PIECE_IDS.map((id) => [id, sizeIds(id)]));

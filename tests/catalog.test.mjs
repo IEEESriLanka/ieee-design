@@ -198,9 +198,11 @@ test('every catalog entry has a row in docs/approvals.md, as the goldens spec lo
   assert.deepEqual(missing, [], `catalog entries with no approval row: ${missing.join(', ')}`);
 });
 
-test('the scene sample lists its classic treatments and, of the concepts, only the approved Photo cover', () => {
+test('the scene sample lists its classic treatments and the ten event concepts approved on it', () => {
   const scene = loadCatalog({ piece: 'flyer', profile: 'ieee-master' }).filter((e) => e.sample === 'scene');
-  assert.deepEqual([...new Set(scene.map((e) => e.treatment))], ['feature', 'block', 'calendar', 'photo-cover']);
+  assert.deepEqual([...new Set(scene.map((e) => e.treatment))], [
+    'feature', 'block', 'calendar', 'spotlight', 'event-pass', 'big-date-dark', 'big-date-light', 'cover-story', 'blueprint', 'route', 'floating-cards', 'photo-cover', 'split',
+  ]);
   // The plain event sample still lists every event concept.
   const event = new Set(loadCatalog({ piece: 'flyer', profile: 'ieee-master' }).filter((e) => e.sample === 'event').map((e) => e.treatment));
   for (const id of ['spotlight', 'event-pass', 'big-date-dark', 'big-date-light', 'cover-story', 'blueprint', 'route', 'floating-cards', 'split']) assert.ok(event.has(id), id);

@@ -62,6 +62,15 @@ Every template and treatment is approved by Sachintha (the Section Editor) at fu
 | flyer | ieee-master | event | floating-cards | 2026-12-12 | Sachintha Wickramasinghe |
 | flyer | ieee-master | event | split | 2026-12-12 | Sachintha Wickramasinghe |
 | flyer | ieee-master | event-scene | photo-cover | 2026-12-12 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | spotlight | 2026-12-14 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | event-pass | 2026-12-14 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | big-date-dark | 2026-12-14 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | big-date-light | 2026-12-14 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | cover-story | 2026-12-14 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | blueprint | 2026-12-14 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | route | 2026-12-14 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | floating-cards | 2026-12-14 | Sachintha Wickramasinghe |
+| flyer | ieee-master | event-scene | split | 2026-12-14 | Sachintha Wickramasinghe |
 | flyer | ieee-master | event-yp | spotlight | 2026-12-12 | Sachintha Wickramasinghe |
 | flyer | ieee-master | event-yp | event-pass | 2026-12-12 | Sachintha Wickramasinghe |
 | flyer | ieee-master | event-yp | big-date-dark | 2026-12-12 | Sachintha Wickramasinghe |
