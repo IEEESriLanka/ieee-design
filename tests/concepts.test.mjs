@@ -230,6 +230,13 @@ test('big date with no day: the glow falls back to a ring centred on the page, u
   }
 });
 
+test('a concept row\'s idea is its note, written once in the source', () => {
+  for (const { template, meta } of conceptRows) assert.equal(meta.idea, meta.note, `${template} ${meta.id}`);
+  const src = readFileSync(join(ROOT, 'engine/profiles/ieee-master/treatments.js'), 'utf8');
+  assert.doesNotMatch(src, /\bidea: '/, 'no row writes its idea out beside its note');
+  for (const { meta } of conceptRows) assert.equal(src.split(meta.note.replace(/'/g, "\\'")).length - 1, 1, `${meta.id}: the note is written once`);
+});
+
 test('every concept module has every field, and every concept row matches its module', () => {
   const FIELDS = ['id', 'name', 'idea', 'templates', 'grounds', 'needs', 'variants', 'css', 'render'];
   for (const [id, c] of Object.entries(CONCEPTS)) {
