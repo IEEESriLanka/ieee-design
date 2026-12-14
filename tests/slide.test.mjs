@@ -293,14 +293,15 @@ test('the speaker-led treatment is offered once there is a photo, and every othe
     assert.deepEqual(treatmentsOf(profile).filter((t) => t.needsPhoto).map((t) => t.id), ['speaker'], profile);
   }
   // No other piece has a photo-led treatment, so their availability is unchanged, but for the
-  // master flyer event's photo cover, which draws the event's photo (its background image;
-  // tests/concepts.test.mjs holds it).
+  // master flyer event's photo cover, which draws the event's photo (its background image), and the
+  // master flyer person's quote, which draws the speaker's photo, and the master award's gallery wall, which draws the recipient's (tests/concepts.test.mjs holds them).
   for (const p of [SECTION, MASTER].map(getProfile)) {
     for (const [piece, byTemplate] of Object.entries(p.treatments)) {
       if (piece === 'slide') continue;
       for (const [template, list] of Object.entries(byTemplate)) {
         const led = list.filter((t) => t.needsPhoto).map((t) => t.id);
-        assert.deepEqual(led, p.id === MASTER && piece === 'flyer' && template === 'event' ? ['photo-cover'] : [], `${p.id} ${piece} ${template}`);
+        const expected = p.id === MASTER && piece === 'flyer' ? { event: ['photo-cover'], person: ['quote'], award: ['gallery-wall'] }[template] ?? [] : [];
+        assert.deepEqual(led, expected, `${p.id} ${piece} ${template}`);
       }
     }
   }

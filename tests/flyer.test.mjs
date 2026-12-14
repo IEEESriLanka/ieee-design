@@ -43,7 +43,7 @@ test('there is a sample brief per profile and flyer template, plus approved even
   const found = loadSamples().map((s) => `${s.profile}/${s.sample}`);
   const unitThemes = ['lm', 'sight', 'wie', 'yp'];
   const expected = [
-    ...['award', 'event', 'lm', 'panel', 'person', 'recap', 'scene', 'sight', 'wie', 'yp'].map((t) => `${MASTER}/${t}`),
+    ...['award-concepts', 'award', 'event', 'lm', 'panel', 'person', 'recap', 'scene', 'sight', 'wie', 'yp'].map((t) => `${MASTER}/${t}`),
     ...['award', 'event', 'panel', 'person', 'recap', 'scene'].map((t) => `${SECTION}/${t}`),
   ];
   assert.ok(unitThemes.every((t) => found.includes(`${MASTER}/${t}`)));
@@ -189,10 +189,11 @@ test('master without a logo shows the marked placeholder, and nothing can be dow
 });
 
 test('a dark master treatment without a dark logo is not available, and draws no light logo on dark', () => {
-  const c = cases.find((x) => x.profile === MASTER && x.brief.template === 'award');
+  // The sample with the recipient's cut-out, so the photo-led award concepts are open too.
+  const c = cases.find((x) => x.name === `${MASTER} award single`);
   const light = [{ ...c.assets.logo[0] }];
   assert.equal(light[0].ground, 'light');
-  const list = availableTreatments(c.brief, MASTER, light);
+  const list = availableTreatments(c.brief, MASTER, light, c.assets);
   const dark = getProfile(MASTER).treatments.flyer.award.filter((t) => t.ground === 'dark');
   assert.ok(dark.length > 0);
   for (const t of list) {
@@ -220,7 +221,9 @@ test('availableTreatments carries every note, and date-led treatments need a day
       // needs the event's photo, which this call does not pass.
       const row = getProfile(s.profile).treatments.flyer[s.template].find((x) => x.id === t.id);
       const lineup = row.concept && s.brief.speakers?.length;
-      assert.equal(t.ok, !lineup && !row.needsPhoto, `${s.profile} ${s.template} ${t.id}`);
+      // Nor a cut-out (halo portrait) or a photo (quote), which this call does not pass, or a quote the sample lacks.
+      const unmet = row.needsPhoto || row.needsCutout || row.needsPhotos || (row.needsQuote && !s.brief.quote);
+      assert.equal(t.ok, !lineup && !unmet, `${s.profile} ${s.template} ${t.id}`);
     }
   }
   for (const p of [SECTION, MASTER]) {
@@ -245,7 +248,8 @@ test('partners sit on the white band, each smaller than the identifier', () => {
     assert.equal(boxes.length, b.assets.partners.length, label(b));
     const logo = b.out.html.match(/class="logo[^"]*"[^>]*style="width:([\d.]+)px;height:([\d.]+)px"/);
     const identifier = Number(logo[1]) * Number(logo[2]);
-    for (const area of boxes) assert.ok(area <= PARTNER_AREA_SHARE * identifier + 1, `${label(b)} partner ${area} vs identifier ${identifier}`);
+    // Both boxes are rounded to two decimals, which can add a square pixel and a half.
+    for (const area of boxes) assert.ok(area <= PARTNER_AREA_SHARE * identifier + 2, `${label(b)} partner ${area} vs identifier ${identifier}`);
   }
   const c = cases.find((x) => x.profile === SECTION && x.brief.template === 'person');
   assert.ok(!buildPiece({ brief: c.brief, profile: SECTION, assets: c.assets }).html.includes('class="partners"'));
@@ -366,6 +370,8 @@ test('each template declares exactly the fields its module reads, in brief.schem
       ...(/\bonGradient\(/.test(src) ? ['photoOnGradient'] : []),
       ...(/PhotoImg\(|isCutoutPhoto\(/.test(src) ? ['photo'] : []),
       ...(/backgroundMode\(/.test(src) ? ['background', 'backgroundStyle'] : []),
+      // The person concepts (engine/pieces/flyer/concepts/) read the speaker's quote.
+      ...(template === 'person' ? ['quote'] : []),
     ];
     const used = new Set([...own.brief, ...own.assets, ...shared]);
     const { required, optional } = schema['x-templates'].flyer[template];

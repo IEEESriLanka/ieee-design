@@ -35,12 +35,12 @@ import { logo, partnerBand, editAttr, fit, headline, PARTNER_BAND } from '../../
  * treatments only, so the classic treatments' documents are unchanged). It undoes the master
  * flyer's left-aligned column for the concept's centred one: a 72 px side margin, a 56 px
  * bottom safe area, the ground colours, the logo header at the top centre (`.top.start` for
- * top left), and the comps' type scale (.label, .hero, .lead, .body). The master's own .lead,
+ * top left), and the concept type scale (.label, .hero, .lead, .body). The master's own .lead,
  * .body, .top and .kicker rules are reset here, as they would otherwise leak in. Colours come
  * from the theme's --t-* custom properties, which buildPiece writes on :root. The type classes
- * keep starter.css's weight (one class): they follow the profile's CSS, so they win over the
+ * keep one weight (one class): they follow the profile's CSS, so they win over the
  * master's own .lead and .body by order, and a concept's own rules, which follow them, win in
- * turn, as they did over starter.css in the comps.
+ * turn.
  */
 export const BASE_CSS = `.flyer.concept { --mx: 72px; --safe-b: 56px; --fs-hero: 132px; --fs-title: 96px; --fs-head: 64px; --fs-lead: 34px; --fs-body: 28px; --fs-small: 22px; --fs-label: 19px; --track-label: .26em; padding: 0 var(--mx) var(--safe-b); align-items: center; text-align: center; font-kerning: normal; }
 .flyer.concept.g-dark { background: var(--t-deep); color: #FFFFFF; }
@@ -83,7 +83,7 @@ const IMAGES = {
 
 /**
  * The brief as the copy a concept reads: the shape of comps/flyer-concepts/copy.json, so a
- * comp's render reads the same names once ported. A field the brief leaves out (or sets to an
+ * concept's render reads the same names. A field the brief leaves out (or sets to an
  * empty string or list) is absent, never an empty string, so `if (c.venue)` is the whole test.
  * Text is as written (the concept escapes it); images come from `assets` only, never from a
  * path in the brief, as `{src, width, height, cutout?, focal?}`.
@@ -101,8 +101,8 @@ const IMAGES = {
  * | recap    | title, headline, thanks, eventTitle, date | the brief fields of the same names |
  * | recap    | photos         | assets.photos, in order, each with its focal                |
  *
- * Note for ports: the comps read images as path strings (copy.photo, copy.qr, copy.photos[i],
- * featuredAward's photo); a port reads `.src` of these objects instead.
+ * Images are objects, not path strings: a concept reads `.src` of copy.photo, copy.qr and
+ * copy.photos[i].
  * @param {object} brief
  * @param {import('../../index.js').Assets} [assets]
  * @returns {object}

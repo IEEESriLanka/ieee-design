@@ -6,9 +6,13 @@
 // Entry key: <piece>/<profile>/<template>-<treatment>-<size>, with -<sample> appended only
 // when a template has more than one sample brief.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PNG } from 'pngjs';
 import { availableTreatments } from '../engine/pieces/index.js';
+import { getProfile } from '../engine/profiles/index.js';
+import { isCutout } from '../engine/rules.js';
+import { analysePixels } from '../studio/image-probe.js';
 import { PIECE_IDS, sizeIds } from '../engine/pieces/registry.js';
 import { parseDocument } from '../engine/document.js';
 import { parseDeck } from '../engine/deck.js';
@@ -20,6 +24,28 @@ import { treatmentTitle } from '../studio/ui/previews.js';
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 export const GOLDENS = join(ROOT, 'tests/goldens');
 const SAMPLES = join(ROOT, 'samples');
+
+/**
+ * Whether a sample's photo is a cut-out (a transparent background), read from its pixels as the
+ * studio reads an upload, so a cut-out-led treatment (the halo portrait) is listed for a sample
+ * whose photo is one. False for a file it cannot read.
+ * @param {string} briefFile
+ * @param {string|{src: string}} slot
+ */
+export function cutoutOf(briefFile, slot) {
+  const file = resolve(dirname(briefFile), String(slot.src ?? slot));
+  // A sample whose photo is missing or renamed must stop the catalog, not quietly drop the
+  // cut-out-led treatments from the goldens and the gallery.
+  if (!existsSync(file)) throw new Error(`catalog: ${briefFile} names the photo ${file}, which does not exist`);
+  const data = readFileSync(file);
+  try {
+    const png = PNG.sync.read(data);
+    const { edgeAlpha, hasAlpha } = analysePixels(png.data, png.width, png.height);
+    return isCutout({ hasAlpha, edgeAlpha });
+  } catch {
+    return false; // not a PNG the decoder reads: not a cut-out
+  }
+}
 
 /** The sizes each piece is exported at, from engine/pieces/registry.js. */
 export const PIECE_SIZES = Object.fromEntries(PIECE_IDS.map((id) => [id, sizeIds(id)]));
@@ -75,11 +101,21 @@ export function loadCatalog({ piece, profile } = {}) {
         });
       for (const s of samples) {
         const logos = (Array.isArray(s.brief.logos) ? s.brief.logos : []).map((l) => ({ src: l.src ?? l, ground: l.ground, confirmed: true }));
-        // A photo the sample names is one the renderer loads (a photo-led treatment needs it);
-        // on an event flyer the photo is the background image (photo cover needs it).
+        // A photo the sample names is one the renderer loads (a photo-led treatment needs it, and a
+        // cut-out-led one a cut-out); on an event flyer the photo is the background image (photo cover needs it).
         const src = (v) => ({ src: String(v.src ?? v) });
-        const photo = { ...(s.brief.photo ? { photo: src(s.brief.photo) } : {}), ...(s.brief.background ? { background: src(s.brief.background) } : {}) };
-        const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos, photo).filter((t) => t.ok);
+        const photo = {
+          ...(s.brief.photo ? { photo: { ...src(s.brief.photo), cutout: cutoutOf(s.briefFile, s.brief.photo) } } : {}),
+          ...(s.brief.background ? { background: src(s.brief.background) } : {}),
+          // A recap's photos are what its photo-led concepts need (at least a given number).
+          ...(Array.isArray(s.brief.photos) ? { photos: s.brief.photos.map(src) } : {}),
+        };
+        // Convention: a sample file named <piece>-<template>-concepts.json (flyer-award-concepts.json)
+        // exists for the concept treatments (the award's photo and cut-out would change every classic
+        // award golden): only they are listed for it. Every other sample lists all its treatments.
+        const conceptIds = new Set((getProfile(prof).treatments[p]?.[s.brief.template] ?? []).filter((t) => t.concept).map((t) => t.id));
+        const treatments = availableTreatments({ ...s.brief, piece: p }, prof, logos, photo)
+          .filter((t) => t.ok && (!s.sample.endsWith('-concepts') || conceptIds.has(t.id)));
         const variant = s.sample !== s.brief.template ? `-${s.sample}` : '';
         for (const t of treatments) {
           for (const size of sizes) {

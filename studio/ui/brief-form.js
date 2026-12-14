@@ -52,6 +52,7 @@ const FIELDS = {
   topicLabel: { label: 'Topic label', hint: 'Shown above the topic. Leave empty for Speaking on.' },
   eventTitle: { label: 'Event', hint: 'The event the person speaks at.' },
   year: { label: 'Year' },
+  quote: { label: 'Quote', hint: 'A short line from the speaker, up to 160 characters. The Quote look sets it large.', kind: 'long' },
   awards: { label: 'Awards', kind: 'awards' },
   lead: { label: 'Lead line', hint: 'Between the recipient and the award name. Leave empty for on receiving the.' },
   awardingBody: { label: 'Awarding body', hint: 'Who gives the award.' },

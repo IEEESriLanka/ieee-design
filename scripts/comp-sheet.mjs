@@ -1,25 +1,22 @@
 // node scripts/comp-sheet.mjs [--themes yp,wie,sight,lm] [--concept <id>] [--variant <n>]
 //                             [--template <event|person|award|recap>] [--sizes post,story]
 // The flyer concept comp sheet Sachintha reviews (spec section 6.4). Renders every kept
-// concept (comps/flyer-concepts/index.js CONCEPT_IDS) in each theme, to
+// concept (engine/pieces/flyer/concepts/index.js CONCEPTS, in the spec's order) in each theme, to
 // output/comp-sheet/<concept>-<theme>[-<template>][-light][-story][-v<n>].png, and writes
 // output/comp-sheet/index.html: one row per concept, ground and size, one column per theme,
 // each cell the PNG at half size linked to the full one. Each document is written to
 // output/comp-sheet/html/ and opened by file URL in Playwright Chromium at device scale 1.
 //
-// Two paths while the concepts move into the engine:
-// - A ported concept (engine/pieces/flyer/concepts/) is built by buildPiece, as the studio
-//   builds it, from a brief made from comps/flyer-concepts/copy.json (the theme is the
-//   brief's palette; the copy's images are the brief's image slots, resolved as the tests
-//   resolve a sample's), at every size in --sizes (default post and story).
-// - A comp not yet ported is wrapped in comps/flyer-concepts/starter.css and drawn by its
-//   comp module, at post size only.
+// Every concept is in the engine: each cell is built by buildPiece, as the studio builds it,
+// from a brief made from comps/flyer-concepts/copy.json (the theme is the brief's palette; the
+// copy's images are the brief's image slots, resolved as the tests resolve a sample's), at every
+// size in --sizes (default post and story).
 //
 // Which template a cell shows: --template if given, else the concept's templates in turn
 // across the themes (the first theme gets the first template). Which variant: --variant if
 // given, else the brief's seed (seedVariant over the title, template and theme).
 //
-// In the page, after the fonts, the images and (for the engine) the page script, each is checked: no text runs outside
+// In the page, after the fonts, the images and the page script, each is checked: no text runs outside
 // the flyer, no text sits within 48 px of the bottom, no text enters the logo's clear space
 // (half its height), every image loads and Open Sans is in use. Text inside an SVG or a
 // .deco element is decoration and is not checked. A failing comp is still screenshotted and
@@ -28,10 +25,8 @@ import { chromium } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { fontsCss } from '../engine/fonts.js';
-import { MASTER_ACCENTS, themeCssVars } from '../engine/profiles/ieee-master/accents.js';
-import { COMPS, CONCEPT_IDS, isPorted, seedVariant } from '../comps/flyer-concepts/index.js';
-import { conceptById } from '../engine/pieces/flyer/concepts/index.js';
+import { MASTER_ACCENTS } from '../engine/profiles/ieee-master/accents.js';
+import { CONCEPTS, conceptById } from '../engine/pieces/flyer/concepts/index.js';
 import { buildPiece } from '../engine/pieces/index.js';
 import { pieceSize } from '../engine/pieces/registry.js';
 import { variantFor } from '../engine/variant.js';
@@ -48,9 +43,9 @@ const H = 1350;
 const BOTTOM_CLEAR = 48;
 const SIZES = ['post', 'story'];
 const ROOT_URL = pathToFileURL(ROOT).href;
+/** Every kept concept id, in the spec's order (comps/flyer-concepts/decisions.md). */
+export const CONCEPT_IDS = Object.keys(CONCEPTS);
 
-const STARTER = readFileSync(join(COMP_DIR, 'starter.css'), 'utf8');
-const FONTS = fontsCss(pathToFileURL(join(ROOT, 'engine/fonts')).href, ['open-sans']);
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** The sample copy, by theme then template (comps/flyer-concepts/copy.json). */
@@ -58,57 +53,9 @@ export function loadCopy() {
   return JSON.parse(readFileSync(join(COMP_DIR, 'copy.json'), 'utf8'));
 }
 
-/** Copy with every samples/assets/ path turned into a file URL. */
-function withAssetUrls(value) {
-  if (typeof value === 'string') return value.startsWith('samples/assets/') ? pathToFileURL(join(ROOT, value)).href : value;
-  if (Array.isArray(value)) return value.map(withAssetUrls);
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, withAssetUrls(v)]));
-  return value;
-}
-
-/**
- * The render context for one comp.
- * @param {object} concept
- * @param {{template: string, theme: string, variant?: number, ground?: 'dark'|'light'}} opts
- */
-export function compCtx(concept, { template, theme, variant, ground }) {
-  const all = loadCopy();
-  if (!all[theme]?.[template]) throw new Error(`no sample copy for ${theme} ${template}`);
-  const family = themeFamily(theme);
-  const copy = withAssetUrls({ unit: all[theme].unit, web: all[theme].web, ...all[theme][template] });
-  const g = concept.ground === 'both' ? (ground ?? 'dark') : concept.ground;
-  const v = variant ?? seedVariant({ title: all[theme][template].title ?? all[theme][template].name, template, palette: theme }, concept.variants);
-  const logo = pathToFileURL(join(ROOT, `samples/assets/sample-unit-logo${g === 'dark' ? '-reversed' : ''}.png`)).href;
-  return { template, copy, theme: family, variant: v, ground: g, logo };
-}
-
 function themeFamily(theme) {
   if (!Object.hasOwn(MASTER_ACCENTS, theme)) throw new Error(`unknown theme "${theme}"; use one of ${Object.keys(MASTER_ACCENTS).join(', ')}`);
   return MASTER_ACCENTS[theme];
-}
-
-/**
- * The comp as a full HTML document: Open Sans, the size and theme variables, the starter,
- * the concept's CSS, then the flyer.
- */
-export function wrapComp(concept, ctx) {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<title>${esc(concept.name)}, ${esc(ctx.theme.id)}, ${esc(ctx.template)}, variant ${ctx.variant}</title>
-<style>
-${FONTS}
-:root { --w: ${W}px; --h: ${H}px; ${themeCssVars(ctx.theme.id)} }
-${STARTER.trim()}
-${concept.css.trim()}
-</style>
-</head>
-<body>
-<div class="flyer g-${ctx.ground}">${concept.render(ctx)}</div>
-</body>
-</html>
-`;
 }
 
 /** The treatment id a ported concept takes on a ground: its id, or <id>-<ground> on both. */
@@ -218,15 +165,14 @@ function pageCheck(bottomClear) {
   return problems;
 }
 
-/** A concept's grounds, from an engine concept (`grounds`) or a comp (`ground`). */
-const groundsOf = (concept) => concept.grounds ?? (concept.ground === 'both' ? ['dark', 'light'] : [concept.ground]);
+const groundsOf = (concept) => concept.grounds;
 
 /** The sheet: one section per concept, one row per ground and size, one column per theme. */
 function sheetHtml(rows, themes) {
   const body = rows
     .map(
-      ({ concept, ported, cells }) => `<section>
-  <header><h2>${esc(concept.name)}</h2><p>${esc(concept.idea)}</p><p class="meta">${esc(concept.templates.join(', '))}; ${esc(groundsOf(concept).join(' and '))} ground; ${concept.variants} variants; ${ported ? 'built by the engine (buildPiece)' : 'comp module, not yet ported'}</p></header>
+      ({ concept, cells }) => `<section>
+  <header><h2>${esc(concept.name)}</h2><p>${esc(concept.idea)}</p><p class="meta">${esc(concept.templates.join(', '))}; ${esc(groundsOf(concept).join(' and '))} ground; ${concept.variants} variants; built by the engine (buildPiece)</p></header>
   ${[...new Set(cells.map((c) => `${c.ground}|${c.size}`))]
     .map((key) => cells.filter((c) => `${c.ground}|${c.size}` === key))
     .map((cs) => `<div class="row">${cs
@@ -300,27 +246,18 @@ async function main() {
   let failures = 0;
   try {
     for (const id of ids) {
-      const ported = isPorted(id);
-      const concept = ported ? conceptById(id) : COMPS.find((c) => c.id === id);
+      const concept = conceptById(id);
       if (opts.template && !concept.templates.includes(opts.template)) {
         console.log(`skip ${id}: no ${opts.template} template`);
         continue;
       }
       const cells = [];
       for (const ground of groundsOf(concept)) {
-        for (const size of ported ? opts.sizes : ['post']) {
+        for (const size of opts.sizes) {
           for (const [i, theme] of opts.themes.entries()) {
             const template = opts.template ?? concept.templates[i % concept.templates.length];
             const variant = opts.variant ?? undefined;
-            let html;
-            let v;
-            if (ported) {
-              const doc = conceptDoc(concept, { template, theme, variant, ground, size });
-              [html, v] = [doc.html, doc.variant];
-            } else {
-              const ctx = compCtx(concept, { template, theme, variant, ground });
-              [html, v] = [wrapComp(concept, ctx), ctx.variant];
-            }
+            const { html, variant: v } = conceptDoc(concept, { template, theme, variant, ground, size });
             const name = `${id}-${theme}${opts.template ? `-${template}` : ''}${ground === 'light' && groundsOf(concept).length > 1 ? '-light' : ''}${size === 'story' ? '-story' : ''}${opts.variant !== null ? `-v${opts.variant}` : ''}`;
             const htmlFile = join(OUT, 'html', `${name}.html`);
             writeFileSync(htmlFile, html);
@@ -329,12 +266,12 @@ async function main() {
             const { width, height } = pieceSize('flyer', size);
             await page.screenshot({ path: join(OUT, `${name}.png`), clip: { x: 0, y: 0, width, height } });
             if (problems.length) failures += 1;
-            console.log(`${problems.length ? 'FAIL' : 'ok  '} ${name}.png (${template}, ${size}, variant ${v}, ${ported ? 'engine' : 'comp'})${problems.map((p) => `\n     ${p}`).join('')}`);
+            console.log(`${problems.length ? 'FAIL' : 'ok  '} ${name}.png (${template}, ${size}, variant ${v})${problems.map((p) => `\n     ${p}`).join('')}`);
             cells.push({ ground, size, theme, themeName: MASTER_ACCENTS[theme].name, template, variant: v, png: `${name}.png`, problems });
           }
         }
       }
-      rows.push({ concept, ported, cells });
+      rows.push({ concept, cells });
     }
   } finally {
     await browser.close();

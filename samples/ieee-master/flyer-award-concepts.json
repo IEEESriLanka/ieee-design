@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "profile": "ieee-master",
+  "piece": "flyer",
+  "template": "award",
+  "size": "post",
+  "kicker": "Congratulations",
+  "title": "Unit awards 2026",
+  "awards": [
+    {
+      "award": "Outstanding Volunteer",
+      "recipient": "Sam Example"
+    },
+    {
+      "award": "Best New Project",
+      "recipient": "The Example Project Team"
+    }
+  ],
+  "awardingBody": "IEEE Sample Unit",
+  "year": "2026",
+  "citation": "For two years of patient mentoring and a welcome for every new member.",
+  "photo": "../assets/person-cutout.png",
+  "logos": [
+    {
+      "src": "../assets/sample-unit-logo.png",
+      "ground": "light"
+    },
+    {
+      "src": "../assets/sample-unit-logo-reversed.png",
+      "ground": "dark"
+    }
+  ]
+}

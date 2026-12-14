@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { relative } from 'node:path';
 import { loadCatalog, loadDocumentCatalog, loadDeckCatalog, documentGoldens, deckGoldens, hasGolden, GOLDENS, PIECE_SIZES } from '../scripts/catalog.mjs';
-import { APPROVALS_HEADER, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
+import { APPROVALS_HEADER, approvalTemplate, isApproved, parseApprovals, readApprovals } from '../scripts/approvals.mjs';
 import { updateGoldens, updateDocumentGoldens, updateDeckGoldens } from '../scripts/goldens-update.mjs';
 import { renderEntries } from '../scripts/render-entries.mjs';
 
@@ -90,7 +90,7 @@ test('goldens:update writes nothing for unapproved entries and fails on an appro
   // Approved, but the studio writes nothing: listed as failed, no golden written.
   const real = entries[0];
   const refused = await updateGoldens('flyer', () => {}, {
-    approvals: parseApprovals(TABLE(ROW(real.piece, real.profile, real.template, real.treatment))),
+    approvals: parseApprovals(TABLE(ROW(real.piece, real.profile, approvalTemplate(real), real.treatment))),
     render: async () => new Map(),
   });
   assert.equal(refused.written.length, 0);
@@ -188,4 +188,13 @@ test('loadDeckCatalog lists all showcase slide decks across both profiles and up
   }
   const none = await updateDeckGoldens(() => {}, { approvals: parseApprovals(TABLE()), render: noRender });
   assert.deepEqual({ written: none.written.length, skipped: none.skipped.length, failed: none.failed.length }, { written: 0, skipped: entries.length, failed: 0 });
+});
+
+test('a -concepts sample lists only concept treatments, and the ordinary award sample still lists the classic ones', () => {
+  const entries = loadCatalog({ piece: 'flyer', profile: 'ieee-master' }).filter((e) => e.template === 'award');
+  const only = entries.filter((e) => e.sample === 'award-concepts');
+  assert.ok(only.length > 0);
+  assert.deepEqual([...new Set(only.map((e) => e.treatment))].sort(), ['gallery-wall', 'halo-portrait', 'medal']);
+  const ordinary = new Set(entries.filter((e) => e.sample === 'award').map((e) => e.treatment));
+  for (const id of ['hero', 'feature', 'roll']) assert.ok(ordinary.has(id), id);
 });

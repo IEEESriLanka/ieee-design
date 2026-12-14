@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { buildPiece } from '../../engine/pieces/index.js';
 import { getProfile } from '../../engine/profiles/index.js';
-import { sampleCases, fullFlyer } from '../helpers/samples.mjs';
+import { sampleCases, fullFlyer, fullPerson, fullAward, fullRecap } from '../helpers/samples.mjs';
 import { STYLES } from '../../engine/pieces/flyer/styles.js';
 
 // Every sample (and the variants in sampleCases) is built in Node, loaded into an iframe
@@ -11,12 +11,23 @@ import { STYLES } from '../../engine/pieces/flyer/styles.js';
 // and WebKit run one smoke case per profile. The fullest event brief (fullFlyer: a
 // 60-character title, a long venue, three labelled partners) is swept too, from each master
 // event sample with a logo and no speaker lineup, in every concept treatment, so each meets
-// long copy and a partner band at both sizes.
+// long copy and a partner band at both sizes; so is the fullest person brief (fullPerson).
 
 const cases = sampleCases();
 const fullest = cases
   .filter((c) => c.profile === 'ieee-master' && c.brief.template === 'event' && !c.brief.speakers && c.assets.logo?.length)
   .map((c) => ({ ...fullFlyer(c), conceptsOnly: true }));
+// The fullest person brief (a long name, role, talk, event and quote, three labelled partners), in every person concept, from each master person sample.
+const fullestPerson = cases
+  .filter((c) => c.profile === 'ieee-master' && c.brief.template === 'person')
+  .map((c) => ({ ...fullPerson(c), conceptsOnly: true }));
+// The fullest award brief (a long award name, recipient, citation, title, two other honours, three labelled partners, the cut-out) and the fullest recap brief (a long title and thanks, six photos, three partners), in every concept, from each master award and recap sample.
+const fullestAward = cases
+  .filter((c) => c.profile === 'ieee-master' && c.brief.template === 'award')
+  .map((c) => ({ ...fullAward(c), conceptsOnly: true }));
+const fullestRecap = cases
+  .filter((c) => c.profile === 'ieee-master' && c.brief.template === 'recap')
+  .map((c) => ({ ...fullRecap(c), conceptsOnly: true }));
 // Below 0.6 of its height the spotlight gradient is at #052F4E or darker; the card's at 0.64.
 const SURNAME_DEPTH = { spotlight: 0.6, card: 0.64 };
 
@@ -25,7 +36,7 @@ async function open(page) {
   await page.waitForFunction(() => window.__hostReady === true);
 }
 
-for (const c of [...cases, ...fullest]) {
+for (const c of [...cases, ...fullest, ...fullestPerson, ...fullestAward, ...fullestRecap]) {
   for (const size of ['post', 'story']) {
     test(`${c.name} at ${size} size: every treatment fits`, async ({ page, browserName }) => {
       test.skip(browserName !== 'chromium', 'the full sweep runs in Chromium (R8)');
@@ -63,7 +74,7 @@ test('a headline bound into one run shrinks into its column on every master awar
   test.skip(browserName !== 'chromium', 'measured once, in Chromium');
   const c = cases.find((x) => x.name === 'ieee-master award');
   await open(page);
-  for (const t of getProfile(c.profile).treatments.flyer.award) {
+  for (const t of getProfile(c.profile).treatments.flyer.award.filter((x) => !x.concept)) {
     const built = buildPiece({ brief: c.brief, treatment: t.id, size: 'story', profile: c.profile, assets: c.assets });
     const r = await page.evaluate(async (b) => {
       const res = await window.__inspectPiece(b);

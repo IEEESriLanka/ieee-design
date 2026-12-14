@@ -246,6 +246,99 @@ export function fullFlyer(c) {
   return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
 }
 
+/**
+ * The longest copy a person flyer is likely to get: a long name, role, affiliation, talk and
+ * event, a 160-character quote, and three labelled partners.
+ */
+const FULL_FLYER_PERSON = {
+  kicker: 'Distinguished keynote speaker',
+  name: 'Dr. Alexandra Placeholder-Samplewright',
+  role: 'Principal Research Engineer and Head of Embedded Systems, Example Systems International',
+  affiliation: 'Fellow, IEEE Sample Society and Member, IEEE Young Professionals',
+  topic: 'Building reliable embedded systems for the next decade of connected devices in schools and clinics',
+  eventTitle: 'Embedded Systems and Internet of Things Workshop for Schools',
+  date: 'Saturday, 13 March 2027',
+  time: '9.30 am to 4.30 pm',
+  venue: 'Main Auditorium, Faculty of Engineering, Sample University of Technology',
+  quote: 'Leading a technical team is not about having every answer. It is about asking the question nobody else will ask, and then listening.',
+  partnersLabel: 'With thanks to',
+  partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'],
+};
+
+/**
+ * A master person flyer sample case with the longest likely copy and three labelled partners:
+ * the fullest a person flyer takes. The browser sweep runs every concept treatment on it at
+ * post and story size (tests/browser/flyer.spec.js).
+ * @param {{name: string, profile: string, brief: object, assets: object}} c a sampleCases case
+ */
+export function fullPerson(c) {
+  const brief = { ...c.brief, ...FULL_FLYER_PERSON };
+  const file = join(SAMPLES, c.profile, 'flyer-person.json');
+  return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, partners: sampleAssets(file, { partners: brief.partners }).partners } };
+}
+
+/**
+ * The longest copy an award flyer is likely to get: a long award name and recipient, a citation,
+ * a long title, a kicker, two other honours, and three labelled partners; the recipient's
+ * cut-out is the sample's.
+ */
+const FULL_FLYER_AWARD = {
+  kicker: 'Congratulations to our volunteers',
+  title: 'IEEE Sample Region Student Branch Awards 2026',
+  awards: [
+    { award: 'Outstanding Student Branch Project of the Year', recipient: 'The Sample Robotics and Automation Team' },
+    { award: 'Mentor of the Year', recipient: 'Dr. Alexandra Placeholder-Samplewright' },
+    { award: 'Best New Student Branch', recipient: 'Example University of Technology' },
+    { award: 'Volunteer of the Year', recipient: 'Sam Example' },
+  ],
+  awardingBody: 'IEEE Sample Region Student Activities Committee',
+  year: '2026',
+  citation: 'For two years of patient mentoring, a welcome for every new member and a workshop series that reached forty schools.',
+  photo: '../assets/person-cutout.png',
+  partnersLabel: 'With thanks to',
+  partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'],
+};
+
+/**
+ * A master award flyer sample case with the longest likely copy, a cut-out photo and three
+ * labelled partners: the fullest an award flyer takes. The browser sweep runs every concept
+ * treatment on it at post and story size (tests/browser/flyer.spec.js).
+ * @param {{name: string, profile: string, brief: object, assets: object}} c a sampleCases case
+ */
+export function fullAward(c) {
+  const brief = { ...c.brief, ...FULL_FLYER_AWARD };
+  const file = join(SAMPLES, c.profile, 'flyer-award.json');
+  const assets = sampleAssets(file, brief);
+  return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, photo: assets.photo, partners: assets.partners } };
+}
+
+/**
+ * The longest copy a recap flyer is likely to get: a long title, a headline, a long thanks, the
+ * event's name, six photos and three labelled partners.
+ */
+const FULL_FLYER_RECAP = {
+  headline: 'Thank you',
+  title: 'Embedded Systems and Internet of Things Workshop for Schools',
+  thanks: 'Thank you to every mentor, volunteer and school team who gave two days to build, test and present with us, and to our partners who made it possible.',
+  eventTitle: 'Embedded Systems Workshop 2027',
+  date: 'Saturday, 13 March 2027',
+  photos: ['../assets/photo-1.png', '../assets/photo-2.png', '../assets/photo-3.png', '../assets/photo-4.png', '../assets/photo-5.png', '../assets/photo-6.png'],
+  partnersLabel: 'With thanks to',
+  partners: ['../assets/partner-a.png', '../assets/partner-b.png', '../assets/partner-c.png'],
+};
+
+/**
+ * A master recap flyer sample case with the longest likely copy, six photos and three labelled
+ * partners: the fullest a recap flyer takes (tests/browser/flyer.spec.js sweeps it).
+ * @param {{name: string, profile: string, brief: object, assets: object}} c a sampleCases case
+ */
+export function fullRecap(c) {
+  const brief = { ...c.brief, ...FULL_FLYER_RECAP };
+  const file = join(SAMPLES, c.profile, 'flyer-recap.json');
+  const assets = sampleAssets(file, brief);
+  return { ...c, name: `${c.name} fullest`, brief, assets: { ...c.assets, photos: assets.photos, partners: assets.partners } };
+}
+
 /** A poster brief with all eight agenda rows, half with a who: the fullest a poster takes. */
 export function fullAgenda(brief) {
   return {

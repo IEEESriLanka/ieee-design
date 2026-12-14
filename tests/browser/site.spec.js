@@ -279,9 +279,12 @@ test('the gallery shows every approved treatment, and each link opens the studio
         ? 'event-panel'
         : brief.template === 'event' && brief.background !== undefined
           ? 'event-scene'
-          : UNIT_THEME_IDS.includes(brief.palette)
-            ? `${brief.template}-${brief.palette}`
-            : brief.template;
+          // The award concepts sample is the one master award flyer with a recipient photo.
+          : brief.piece === 'flyer' && brief.profile === 'ieee-master' && brief.template === 'award' && brief.photo !== undefined
+            ? 'award-award-concepts'
+            : UNIT_THEME_IDS.includes(brief.palette)
+              ? `${brief.template}-${brief.palette}`
+              : brief.template;
       seen.add(`${brief.piece}/${brief.profile}/${briefTemplate}/${brief.treatment}`);
       if (!firstGraphic) firstGraphic = { href: t.href, brief };
     }

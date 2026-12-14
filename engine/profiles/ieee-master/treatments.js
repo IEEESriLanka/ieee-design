@@ -36,16 +36,30 @@ export const treatments = {
       { id: 'portrait', ground: 'light', note: 'Pale grey ground, the person large on a soft blue disc, the name strong in Dark Blue.' },
       { id: 'stage', ground: 'dark', note: 'Dark Blue ground lit by an IEEE Blue glow, the person on an IEEE Blue panel, the name in white.' },
       { id: 'card', ground: 'light', note: 'The person on a white card with a hairline border, the talk set in a deep IEEE Blue band.' },
+      // Concepts (engine/pieces/flyer/concepts/), after the classic three; the note says what this template's render does.
+      { id: 'spotlight', ground: 'dark', concept: true, variants: 4, idea: 'Light beams from above onto the speaker, who stands in a halo on a lit stage.', note: 'Light beams from above onto the speaker, who stands in a halo on a lit stage.' },
+      { id: 'cover-story', ground: 'light', concept: true, variants: 4, idea: 'A magazine cover: the speaker is the cover story, their photo the cover and their name the cover line, with the date on a burst sticker.', note: 'A magazine cover: the speaker is the cover story, their photo the cover and their name the cover line, with the date on a burst sticker.' },
+      { id: 'split', ground: 'dark', concept: true, variants: 4, idea: 'A strong diagonal split between the theme\'s two colours: the speaker rises out of the edge, their name beside them, the talk and the date below.', note: 'A strong diagonal split between the theme\'s two colours: the speaker rises out of the edge, their name beside them, the talk and the date below.' },
+      { id: 'halo-portrait', ground: 'dark', needsCutout: true, concept: true, variants: 4, idea: 'The speaker rises in a lit halo, wrapped by one ring arc, the year a giant outline behind. Needs a cut-out photo.', note: 'The speaker rises in a lit halo, wrapped by one ring arc, the year a giant outline behind. Needs a cut-out photo.' },
+      { id: 'quote', ground: 'light', needsPhoto: true, needsQuote: true, concept: true, variants: 4, idea: 'The speaker\'s own words are the poster: a bold quote mark, the quote set large, the portrait beside it. Needs a photo and a short quote.', note: 'The speaker\'s own words are the poster: a bold quote mark, the quote set large, the portrait beside it. Needs a photo and a short quote.' },
     ],
     award: [
       { id: 'hero', ground: 'dark', note: 'Dark Blue ground with the award name as the hero in white, Dark Yellow rules and ring used sparingly.' },
       { id: 'feature', ground: 'light', note: 'Pale grey ground with the award name on a deep IEEE Blue feature card.' },
       { id: 'roll', ground: 'light', note: 'White cards with hairline borders, one per award, under a two-tone title. Good for several awards.' },
+      // Concepts (engine/pieces/flyer/concepts/), after the classic three; the note says what this template's render does.
+      { id: 'halo-portrait', ground: 'dark', needsCutout: true, concept: true, variants: 4, idea: 'The recipient rises in a lit halo, wrapped by one ring arc, the year a giant outline behind; the award name is the hero under it. Needs a cut-out photo.', note: 'The recipient rises in a lit halo, wrapped by one ring arc, the year a giant outline behind; the award name is the hero under it. Needs a cut-out photo.' },
+      { id: 'gallery-wall', ground: 'light', needsPhoto: true, concept: true, variants: 4, idea: 'The recipient hangs in a frame on a gallery wall, named on a plate; the award name below is the hero. Needs the recipient\'s photo.', note: 'The recipient hangs in a frame on a gallery wall, named on a plate; the award name below is the hero. Needs the recipient\'s photo.' },
+      { id: 'medal', ground: 'dark', concept: true, variants: 4, idea: 'The honour itself, drawn: a medal on its ribbon or a rosette in a burst of light; the award name is the hero.', note: 'The honour itself, drawn: a medal on its ribbon or a rosette in a burst of light; the award name is the hero.' },
     ],
     recap: [
       { id: 'wall', ground: 'dark', note: 'Full-bleed photo wall with a Dark Blue title tile top left.' },
       { id: 'caption', ground: 'light', note: 'A clean white heading with the title and thank-you line above a full-bleed photo wall.' },
       { id: 'band', ground: 'dark', note: 'Photo wall above an IEEE Blue band that carries the logo, the title and the date.' },
+      // Concepts (engine/pieces/flyer/concepts/), after the classic three; the note says what this template's render does.
+      { id: 'photo-cover', ground: 'dark', needsPhotos: 1, concept: true, variants: 4, idea: 'The first photo full bleed under a crisp deep title band, so no text sits on the photo. Needs at least one photo.', note: 'The first photo full bleed under a crisp deep title band, so no text sits on the photo. Needs at least one photo.' },
+      { id: 'photo-wall', ground: 'dark', needsPhotos: 3, concept: true, variants: 4, idea: 'The photos fill the flyer in justified rows, with the title as one tile of the wall. Needs at least three photos.', note: 'The photos fill the flyer in justified rows, with the title as one tile of the wall. Needs at least three photos.' },
+      { id: 'contact-sheet', ground: 'light', needsPhotos: 3, concept: true, variants: 4, idea: 'A photographer\'s contact sheet: the event on two film strips, the pick ringed in grease pencil. Needs at least three photos.', note: 'A photographer\'s contact sheet: the event on two film strips, the pick ringed in grease pencil. Needs at least three photos.' },
     ],
   },
   poster: {

@@ -9,6 +9,10 @@
 // (the treatment needs one, so the studio offers it once a background image is added) the
 // photo's place holds the theme's own art: a deep panel lit by its glow, with fine rings.
 //
+// On a recap flyer the first photo is the cover and the band holds the title (two-tone, with the
+// brief's own headline as the kicker when it sets one), the thanks as the standfirst, and the
+// event's name and the date as the credits; there is no QR.
+//
 // Print safe: the band glow and the art are opaque radial gradients that end exactly on
 // --t-deep; the photo is an <img> cropped by object-fit (the close crop is the same image set
 // half as large again, never a transform or a mask).
@@ -73,8 +77,18 @@ export function coverGeometry(height, band, variant, copyH) {
   return { s, foot, copyTop, bandTop, bandBottom, ruleTop, photo, sparks };
 }
 
+/** The recap brief as this concept reads it: the first photo is the cover, the thanks the standfirst. */
+function recapCopy(r) {
+  const out = { title: r.title, date: r.date, eventTitle: r.eventTitle, photo: r.photos?.[0] };
+  if (r.headline) out.kicker = r.headline;
+  if (r.thanks) out.description = r.thanks;
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => v !== undefined && v !== ''));
+}
+
 function render(cctx) {
-  const { copy: c, theme, edit, fit, headline, height: H, band } = cctx;
+  const { theme, edit, fit, headline, height: H, band } = cctx;
+  const recap = cctx.template === 'recap';
+  const c = recap ? recapCopy(cctx.copy) : cctx.copy;
   const story = H > 1350;
   const s = story ? STORY : POST;
   const foot = cctx.variant % 2 === 0;
@@ -96,6 +110,7 @@ function render(cctx) {
   const linesOf = (text, most) => Math.max(1, Math.min(most, Math.ceil((String(text).length * s.val * 0.56) / creditW)));
   const rows = [
     c.date && ['calendar', esc(c.date), 'date', 1, 1],
+    c.eventTitle && ['ribbon', esc(c.eventTitle), 'eventTitle', 2, linesOf(c.eventTitle, 2)],
     c.time && ['clock', esc(c.time), 'time', 1, 1],
     c.venue && ['pin', esc(c.venue), 'venue', 2, linesOf(c.venue, 2)],
     c.cta && ['arrow', esc(c.cta), 'cta', 1, 1],
@@ -129,7 +144,7 @@ function render(cctx) {
   const ph = photo.b - photo.t;
   const zoom = close ? 1.5 : 1;
   const img = c.photo
-    ? `<img src="${esc(c.photo.src)}" alt="" style="${close ? `left: ${r2(-50 * fx)}%; top: ${r2(-50 * fy)}%; width: 150%; height: 150%` : 'left: 0; top: 0; width: 100%; height: 100%'}; object-position: ${pos}"${edit('background')}>`
+    ? `<img src="${esc(c.photo.src)}" alt="" style="${close ? `left: ${r2(-50 * fx)}%; top: ${r2(-50 * fy)}%; width: 150%; height: 150%` : 'left: 0; top: 0; width: 100%; height: 100%'}; object-position: ${pos}"${recap ? '' : edit('background')}>`
     : `<svg viewBox="0 0 ${W} ${ph}" width="${W}" height="${ph}" aria-hidden="true">
 <defs><radialGradient id="pc-art" gradientUnits="userSpaceOnUse" cx="${r2(W * fx)}" cy="${r2(ph * fy)}" r="${r2(Math.max(W, ph) * 0.8 * zoom)}">${ART.map(([o, v]) => `<stop offset="${o}" style="stop-color: var(--t-${v})"/>`).join('')}</radialGradient></defs>
 <rect fill="url(#pc-art)" x="0" y="0" width="${W}" height="${ph}"/>
@@ -149,9 +164,9 @@ ${[0.16, 0.28, 0.4, 0.52].map((k) => `<circle class="pc-art-ring" cx="${r2(W * f
     : `<header class="top start pc-top" style="padding-top: ${s.padTop}px">${lg.html}</header>`;
 
   // The copy: the kicker, the two-tone title, the standfirst, the credits and the QR.
-  const kicker = c.kicker ? `<p class="label pc-kicker"${edit('kicker')}>${esc(c.kicker)}</p>` : '';
+  const kicker = c.kicker ? `<p class="label pc-kicker"${edit(recap ? 'headline' : 'kicker')}>${esc(c.kicker)}</p>` : '';
   const title = fit(titleH + INK * size + 4, 'hero pc-title', toneHtml(tone, edit, headline), 'h1', undefined, c.accent ? undefined : 'title');
-  const desc = c.description ? fit(descMax, 'pc-desc', esc(c.description), 'p', undefined, 'description') : '';
+  const desc = c.description ? fit(descMax, 'pc-desc', esc(c.description), 'p', undefined, recap ? 'thanks' : 'description') : '';
   const credits = rows.length
     ? `<div class="pc-credits">${rows.map(([glyph, html, path, most]) => `${icon(glyph)}${fit(rowMax(most), 'pc-cv', html, 'p', undefined, path)}`).join('')}</div>`
     : '';
@@ -174,9 +189,9 @@ export const concept = {
   id: 'photo-cover',
   name: 'Photo cover',
   idea: 'One full-bleed photo with a crisp opaque title band; no text ever sits on the photo.',
-  templates: ['event'],
+  templates: ['event', 'recap'],
   grounds: ['dark'],
-  needs: { event: { needsPhoto: true } },
+  needs: { event: { needsPhoto: true }, recap: { needsPhotos: 1 } },
   variants: 4,
   css: `
 .flyer > .deco.pc-photo { left: 0; width: var(--w); overflow: hidden; background: var(--t-surface-dark); }

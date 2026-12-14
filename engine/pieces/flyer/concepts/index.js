@@ -11,9 +11,15 @@ import { concept as route } from './route.js';
 import { concept as floatingCards } from './floating-cards.js';
 import { concept as photoCover } from './photo-cover.js';
 import { concept as split } from './split.js';
+import { concept as haloPortrait } from './halo-portrait.js';
+import { concept as quote } from './quote.js';
+import { concept as galleryWall } from './gallery-wall.js';
+import { concept as medal } from './medal.js';
+import { concept as photoWall } from './photo-wall.js';
+import { concept as contactSheet } from './contact-sheet.js';
 
 /** @type {Readonly<Record<string, object>>} every concept module's `concept`, by id */
-export const CONCEPTS = Object.freeze({ spotlight, 'event-pass': eventPass, 'big-date': bigDate, 'cover-story': coverStory, blueprint, route, 'floating-cards': floatingCards, 'photo-cover': photoCover, split });
+export const CONCEPTS = Object.freeze({ spotlight, 'event-pass': eventPass, 'big-date': bigDate, 'cover-story': coverStory, blueprint, route, 'floating-cards': floatingCards, 'photo-cover': photoCover, split, 'halo-portrait': haloPortrait, quote, 'gallery-wall': galleryWall, medal, 'photo-wall': photoWall, 'contact-sheet': contactSheet });
 
 /** The concept with this id, or null. */
 export const conceptById = (id) => (Object.hasOwn(CONCEPTS, id) ? CONCEPTS[id] : null);
