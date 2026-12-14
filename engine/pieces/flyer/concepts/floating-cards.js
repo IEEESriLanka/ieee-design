@@ -172,7 +172,7 @@ ${L.sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, y, r)}"
   const room = feat.h - fp.t - fp.b - wdH - monthMax - factsH - 36 - 24;
   const day = Math.max(120, Math.min(s.day, Math.floor(room / 0.8)));
   let date = '';
-  if (d.day) {
+  if (d.day && d.month) {
     date = `${d.weekday ? `<p class="label fc-wd"${edit('date')}>${esc(d.weekday)}</p>` : ''}<p class="fc-day" style="font-size: ${day}px"${edit('date')}>${esc(d.day)}</p>${monthText ? fit(monthMax, 'fc-month', esc(monthText), 'p', undefined, 'date') : ''}`;
   } else if (c.date) {
     date = fit(Math.max(120, room * 0.6), 'fc-asis', esc(c.date), 'p', undefined, 'date');

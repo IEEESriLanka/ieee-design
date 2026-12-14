@@ -15,7 +15,7 @@ import { variantFor } from '../engine/variant.js';
 import { PARTNER_BAND } from '../engine/parts.js';
 import { CONCEPTS, conceptById, conceptForTreatment } from '../engine/pieces/flyer/concepts/index.js';
 import { BASE_CSS, conceptCopy, conceptCtx, conceptStyles } from '../engine/pieces/flyer/concepts/runtime.js';
-import { alsoLine, contrast, darkGlow, featuredAward, inkOn, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
+import { alsoLine, contrast, darkGlow, featuredAward, inkOn, parseDate as conceptDate, softInk, sparkInk, themeHex, whiteStops } from '../engine/pieces/flyer/concepts/parts.js';
 import { CONCEPT_IDS, loadCopy } from '../scripts/comp-sheet.mjs';
 import { eventLayout, personLayout, personSparks as spotlightSparks } from '../engine/pieces/flyer/concepts/spotlight.js';
 import { stubSpec } from '../engine/pieces/flyer/concepts/event-pass.js';
@@ -127,6 +127,102 @@ test('big date needs a date with a day and a month, and still builds without one
           assert.doesNotThrow(() => { main = mainOf(build({ ...eventCase, brief }, id, size).html); }, where);
           assert.doesNotMatch(main, /undefined|NaN|null|Infinity/, where);
           assert.doesNotMatch(main, /<(p|b|span|text)( class="[^"]*")?( style="[^"]*")?( data-[\w-]+="[^"]*")*>\s*<\/\1>/, `${where}: an empty line`);
+        }
+      }
+    }
+  }
+});
+
+// ------------------------------------------------------------------ the date as typed
+
+test('the concept date parts: a day and a month only when one day number sits with a month name', () => {
+  const none = (text) => ({ ...conceptDate(text), day: '', month: '', monthShort: '' });
+  assert.deepEqual(conceptDate('Saturday, 13 March 2027'), { weekday: 'Saturday', day: '13', month: 'March', monthShort: 'Mar', year: '2027' });
+  assert.deepEqual(conceptDate('March 13, 2027'), { weekday: '', day: '13', month: 'March', monthShort: 'Mar', year: '2027' });
+  assert.deepEqual(conceptDate('Sat 13th of Mar'), { weekday: 'Saturday', day: '13', month: 'March', monthShort: 'Mar', year: '' });
+  assert.deepEqual(conceptDate('19 February 2027'), { weekday: '', day: '19', month: 'February', monthShort: 'Feb', year: '2027' });
+  // A numeric or ISO date has no month name; a range has two days. Each keeps its year and
+  // weekday, and the concepts fall back to the date as written.
+  for (const text of ['2027-03-13', '13/03/2027', '13-14 March 2027', '13 - 14 March', 'Saturday 13 and Sunday 14 March', 'Next Saturday', '']) {
+    const d = conceptDate(text);
+    assert.deepEqual([d.day, d.month, d.monthShort], ['', '', ''], text);
+    assert.deepEqual(d, none(text), text);
+  }
+  assert.equal(conceptDate('2027-03-13').year, '2027');
+  assert.equal(conceptDate('Saturday 13 and Sunday 14 March').weekday, 'Saturday');
+});
+
+/** The text of every element tagged with the brief's date, tags stripped and spaces collapsed. */
+function dateText(main) {
+  const parts = [...main.matchAll(/<(\w+)\b[^>]*data-edit="date"[^>]*>([\s\S]*?)<\/\1>/g)].map((m) => m[2]);
+  return parts.join(' ').replace(/<[^>]*>/g, ' ').replace(/&nbsp;| /g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+}
+
+test('every offered concept shows a numeric, ISO or two-day date as typed, or its exact day and month', () => {
+  // The day and month each date stands for, where it is one day.
+  const DATES = { '2027-03-13': ['13', 'March'], '13/03/2027': ['13', 'March'], '13-14 March 2027': null, '13 - 14 March': null };
+  const names = ['event', 'scene', 'person', 'person ordinary photo', 'recap'].map((n) => `${MASTER} ${n}`);
+  let checked = 0;
+  for (const c of cases.filter((x) => names.includes(x.name))) {
+    for (const [date, exact] of Object.entries(DATES)) {
+      const brief = { ...c.brief, date };
+      for (const t of availableTreatments(brief, MASTER, c.assets.logo, c.assets).filter((x) => x.ok)) {
+        const row = getProfile(MASTER).treatments.flyer[c.brief.template].find((r) => r.id === t.id);
+        if (!row.concept) continue;
+        for (const size of SIZES) {
+          // A concept that shows no date for the sample's own date is not judged here.
+          if (!dateText(mainOf(build(c, t.id, size).html))) continue;
+          for (let v = 0; v < 4; v += 1) {
+            const shown = dateText(mainOf(build(c, t.id, size, { date, variant: v }).html));
+            const where = `${t.id} ${c.name} ${JSON.stringify(date)} v${v} ${size}: ${JSON.stringify(shown)}`;
+            const whole = shown.includes(date);
+            const parts = exact && new RegExp(`\\b${exact[0]}\\b`).test(shown) && shown.includes(exact[1]);
+            assert.ok(whole || parts, `${where} shows neither the date as typed nor its day and month`);
+            checked += 1;
+          }
+        }
+      }
+    }
+  }
+  assert.ok(checked > 400, `checked ${checked} builds`);
+});
+
+test('big date is not offered for an event over more than one day, and says why', () => {
+  const files = eventCase.assets.logo;
+  for (const id of ['big-date-dark', 'big-date-light']) {
+    for (const date of ['13-14 March 2027', '13 - 14 March', '13th to 14th March']) {
+      const t = availableTreatments({ ...eventCase.brief, date }, MASTER, files).find((x) => x.id === id);
+      assert.deepEqual([t.ok, t.reason], [false, 'This look is led by one day. For an event over more than one day, pick another look.'], `${id} ${date}`);
+    }
+    // Numeric dates have no month name, and the engine reads no day and month in the last, so
+    // the engine's own date check refuses them first.
+    for (const date of ['2027-03-13', '13/03/2027', 'Saturday 13 and Sunday 14 March']) {
+      const t = availableTreatments({ ...eventCase.brief, date }, MASTER, files).find((x) => x.id === id);
+      assert.deepEqual([t.ok, t.reason], [false, 'this one needs a date with a day and a month, such as 13 March'], `${id} ${date}`);
+    }
+    assert.equal(availableTreatments({ ...eventCase.brief, date: 'March 13, 2027' }, MASTER, files).find((x) => x.id === id).ok, true, id);
+  }
+  // The classic calendar keeps the engine's own rule.
+  assert.equal(availableTreatments({ ...eventCase.brief, date: '13-14 March 2027' }, MASTER, files).find((x) => x.id === 'calendar').ok, true);
+});
+
+test('big date with no day: the glow falls back to a ring centred on the page, under the logo\'s clear space', () => {
+  for (const id of ['big-date-dark', 'big-date-light']) {
+    for (const c of [eventCase, noPartners, fullest]) {
+      for (let v = 0; v < 4; v += 1) {
+        for (const size of SIZES) {
+          const H = size === 'story' ? 1920 : 1350;
+          const where = `${id} ${c.name} v${v} ${size}`;
+          const brief = { ...c.brief, variant: v };
+          delete brief.date;
+          const main = mainOf(buildPiece({ brief, treatment: id, size, profile: MASTER, assets: c.assets }).html);
+          assert.doesNotMatch(main, /id="bd-day"/, `${where}: no numerals without a day`);
+          const [, cx, cy, rx, ry] = /<ellipse fill="url\(#bd-glow\)" cx="(-?\d+)" cy="(-?\d+)" rx="(\d+)" ry="(\d+)"\/>/.exec(main).map(Number);
+          assert.equal(cx, 540, `${where}: the ring is centred`);
+          assert.ok(cx - rx >= 0 && cx + rx <= 1080 && cy - ry >= 0 && cy + ry <= H, `${where}: the glow ${JSON.stringify({ cx, cy, rx, ry })} stays on the page`);
+          const [, top] = /<header class="top[^"]*" style="padding-top: (\d+)px">/.exec(main).map(Number);
+          const [, clear, h] = /<img class="logo"[^>]*data-clear="([\d.]+)"[^>]*height:([\d.]+)px/.exec(main).map(Number);
+          assert.ok(cy >= top + h + clear, `${where}: the ring's centre ${cy} is under the clear space's foot ${top + h + clear}`);
         }
       }
     }

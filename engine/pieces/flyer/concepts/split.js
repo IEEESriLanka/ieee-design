@@ -171,7 +171,7 @@ function personRender(cctx) {
   const topicH = topicLines ? Math.ceil(topicLines * sizes.topic * 1.2 + INK * sizes.topic) : 0;
   const eventH = (c.eventTitle ? Math.ceil(sizes.label * 1.3) + 8 : 0) + (c.time || c.venue ? Math.ceil(sizes.line * 1.35 * (stackFacts ? 2 : 1)) + 4 : 0);
   const d = parseDate(c.date);
-  const dateText = d.day ? [d.day, d.month, d.year].filter(Boolean).join(' ') : c.date ?? '';
+  const dateText = d.day && d.month ? [d.day, d.month, d.year].filter(Boolean).join(' ') : c.date ?? '';
   const wdH = d.weekday ? Math.ceil(sizes.wd * 1.3) + 10 : 0;
   const dateMin = dateText ? wdH + Math.ceil((story ? 96 : 76) * 0.95 + INK * 40) : 0;
   const gap = story ? 32 : 24;
@@ -349,7 +349,7 @@ ${L.sparks.map(([x, y, r, cls]) => `<path class="${cls}" d="${sparkle(x, r2(y), 
   const factLine = story ? Math.ceil(s.line * 1.35) : lineMax;
   const rowH = Math.max(qrH, facts.length ? facts.length * factLine + 12 * (facts.length - 1) : 0);
   const gap = story ? 32 : 24;
-  const dateText = d.day ? [d.day, d.month, d.year].filter(Boolean).join(' ') : c.date ?? '';
+  const dateText = d.day && d.month ? [d.day, d.month, d.year].filter(Boolean).join(' ') : c.date ?? '';
   const wdH = d.weekday ? Math.ceil(s.wd * 1.3) + 10 : 0;
   const parts = (c.description ? 1 : 0) + (dateText ? 1 : 0) + (rowH ? 1 : 0);
   const avail = footH - rowH - gap * Math.max(0, parts - 1);

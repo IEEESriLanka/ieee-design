@@ -44,26 +44,44 @@ const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 
 const WEEKDAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 const title = (w) => w.charAt(0).toUpperCase() + w.slice(1);
 
+/** The month a word names, full or three letters ("Sept" too), title case; '' when none. */
+function monthOf(w) {
+  if (!w || w.length < 3) return '';
+  const m = MONTHS.find((n) => n.startsWith(w) && (w.length === 3 || w === n || (w.length === 4 && n === 'september')));
+  return m ? title(m) : '';
+}
+
 /**
  * The parts of a written date, in either order: "Saturday, 13 March 2027", "13 March 2027",
- * "Sat 13 Mar", "March 13, 2027". Month and weekday names may be full or three letters.
- * Anything it cannot find is an empty string, so a concept can always fall back to the
- * text as written.
+ * "Sat 13th of Mar", "March 13, 2027". Month and weekday names may be full or three letters.
+ * The day and the month are found together or not at all: only when the text holds exactly
+ * one day number (1 to 31, one or two digits) and a month name sits next to it, as the
+ * engine's own parseDate reads a date. A numeric or ISO date ("13/03/2027", "2027-03-13")
+ * and a range ("13-14 March") give no day and no month, so a concept falls back to the date
+ * as written rather than print a wrong or partial day. Anything it cannot find is an empty
+ * string.
  * @param {string} text
  * @returns {{weekday: string, day: string, month: string, monthShort: string, year: string}}
  */
 export function parseDate(text) {
   const words = String(text ?? '').toLowerCase().match(/[a-z]+|\d+/g) ?? [];
   const out = { weekday: '', day: '', month: '', monthShort: '', year: '' };
-  for (const w of words) {
+  const days = [];
+  words.forEach((w, i) => {
     if (/^\d{4}$/.test(w)) out.year ||= w;
-    else if (/^\d{1,2}$/.test(w) && Number(w) >= 1 && Number(w) <= 31) out.day ||= String(Number(w));
-    else if (w.length >= 3) {
-      const m = MONTHS.find((n) => n.startsWith(w) && (w.length === 3 || w === n || (w.length === 4 && n === 'september')));
+    else if (/^\d{1,2}$/.test(w) && Number(w) >= 1 && Number(w) <= 31) days.push(i);
+    else if (w.length >= 3 && !monthOf(w) && !out.weekday) {
       const d = WEEKDAYS.find((n) => n.startsWith(w) && (w.length === 3 || w === n));
-      if (m && !out.month) out.month = title(m);
-      else if (d && !out.weekday) out.weekday = title(d);
+      if (d) out.weekday = title(d);
     }
+  });
+  if (days.length === 1) {
+    const i = days[0];
+    // "13 March", "13th March", "13th of March", else "March 13".
+    let j = ['st', 'nd', 'rd', 'th'].includes(words[i + 1]) ? i + 2 : i + 1;
+    if (words[j] === 'of') j += 1;
+    const month = monthOf(words[j]) || monthOf(words[i - 1]);
+    if (month) [out.day, out.month] = [String(Number(words[i])), month];
   }
   out.monthShort = out.month.slice(0, 3);
   return out;

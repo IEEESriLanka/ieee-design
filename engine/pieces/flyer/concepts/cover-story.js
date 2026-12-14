@@ -316,7 +316,7 @@ function render(cctx) {
   // The date burst: the weekday, the day and the month, or the date as written.
   const st = L.sticker;
   const R = st.r;
-  const inner = d.day
+  const inner = d.day && d.month
     ? `${d.weekday ? `<p class="label"${edit('date')}>${esc(d.weekday.slice(0, 3))}</p>` : ''}<p class="cs-d"${edit('date')}>${esc(d.day)}</p>${d.monthShort ? `<p class="cs-m"${edit('date')}>${esc(d.monthShort)}</p>` : ''}`
     : c.date ? fit(R * 1.1, 'cs-dtext', esc(c.date), 'p', undefined, 'date') : '';
   const sticker = inner
