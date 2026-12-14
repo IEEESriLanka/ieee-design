@@ -1729,12 +1729,18 @@ test('the award and recap concepts build the fullest brief, a plain one and odd 
   }
 });
 
+test('contact sheet (ct-) and cover story (cs-) keep class prefixes of their own', () => {
+  const own = (id) => new Set([...`${CONCEPTS[id].css}`.matchAll(/(?:\.|--)([a-z]{2})-[\w-]+/g)].map((m) => m[1]));
+  assert.ok(own('contact-sheet').has('ct') && !own('contact-sheet').has('cs'), 'contact sheet');
+  assert.ok(own('cover-story').has('cs') && !own('cover-story').has('ct'), 'cover story');
+});
+
 test('contact sheet with the five master recap photos repeats no photo, and its other frames are the design frames', () => {
   assert.equal(recapCase.assets.photos.length, 5);
   for (let v = 0; v < 4; v += 1) {
     for (const size of SIZES) {
       const main = mainOf(build(recapCase, 'contact-sheet', size, { variant: v }).html);
-      const srcs = [...main.matchAll(/<img class="cs-photo" src="([^"]+)"/g)].map((m) => m[1]);
+      const srcs = [...main.matchAll(/<img class="ct-photo" src="([^"]+)"/g)].map((m) => m[1]);
       assert.equal(srcs.length, 5, `v${v} ${size}: five photo frames`);
       assert.equal(new Set(srcs).size, srcs.length, `v${v} ${size}: no photo src is repeated (${srcs.join(', ')})`);
       assert.ok(main.includes('Thank you'), `v${v} ${size}: a thank you frame follows the photos`);
