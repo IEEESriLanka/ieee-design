@@ -178,21 +178,12 @@ Then tell the user, in a few lines:
 - **The treatments the studio will show** for that piece and template, from the table, with
   the profile's own column. Name them and say the user picks one. `calendar` and `date`
   need a date. `speaker` needs a photo and is for one speaker. A dark treatment appears
-  only once a reversed logo is uploaded. `spotlight`, `event-pass`, `big-date-dark`,
-  `big-date-light`, `cover-story`, `blueprint`, `route`, `floating-cards`, `photo-cover` and
-  `split` are concepts on an event flyer, and `spotlight`, `cover-story`, `split`,
-  `halo-portrait` and `quote` are concepts on a person flyer, `halo-portrait`, `gallery-wall` and `medal` are concepts on an award flyer, and `photo-cover`, `photo-wall` and `contact-sheet` are concepts on a recap flyer: each has several variations (the
-  studio steps through them), and none is offered for a flyer with `speakers`. Big date needs a date, as `calendar` does. Cover
-  story uses the event's `background` image as its cover photo, so add one for it. Photo
-  cover needs that image: it is offered once a `background` is added. Route runs through the
-  `highlights` (with none, through the date, the venue and the call to action). On a person
-  flyer, `halo-portrait` needs a cut-out photo (a transparent background) and `quote` needs the
-  photo and a `quote` from the speaker, up to 160 characters, with no dashes (the studio
-  offers it once both are there); `cover-story` and `split` take any photo, and `spotlight`
-  too. On an award flyer, `halo-portrait` needs the recipient's cut-out `photo`, `gallery-wall`
-  needs the recipient's `photo` and `medal` needs none; the award name is the hero in all of
-  them and the recipient is second, and none names a prize. On a recap flyer, `photo-cover`
-  needs at least one of the `photos` and `photo-wall` and `contact-sheet` at least three.
+  only once a reversed logo is uploaded. The concepts each have several variations (the
+  studio steps through them), and none is offered for a flyer with `speakers`. Per template:
+  - **Event flyer:** `spotlight`, `event-pass`, `big-date-dark`, `big-date-light`, `cover-story`, `blueprint`, `route`, `floating-cards`, `photo-cover` and `split`. Big date needs a date of one day with its month, as `calendar` does (not a range). Cover story uses the event's `background` image as its cover photo, so add one for it; Photo cover needs that image and is offered once a `background` is added. Route runs through the `highlights` (with none, through the date, the venue and the call to action).
+  - **Person flyer:** `spotlight`, `cover-story`, `split`, `halo-portrait` and `quote`. `halo-portrait` needs a cut-out photo (a transparent background); `quote` needs the photo and a `quote` from the speaker, up to 160 characters, with no dashes (the studio offers it once both are there); `cover-story`, `split` and `spotlight` take any photo.
+  - **Award flyer:** `halo-portrait`, `gallery-wall` and `medal`. `halo-portrait` needs the recipient's cut-out `photo`, `gallery-wall` the recipient's `photo` and `medal` none; the award name is the hero in all of them, the recipient is second, and none names a prize.
+  - **Recap flyer:** `photo-cover`, `photo-wall` and `contact-sheet`. `photo-cover` needs at least one of the `photos`, and `photo-wall` and `contact-sheet` at least three.
 - **The uploads the studio will ask for**: every `upload:` slot in your brief, by name (the
   unit logo and a reversed one, a person's photo or cut-out, partner logos, signatures, a
   QR code), and what each should be.
