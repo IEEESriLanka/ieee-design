@@ -190,6 +190,22 @@ test('loadDeckCatalog lists all showcase slide decks across both profiles and up
   assert.deepEqual({ written: none.written.length, skipped: none.skipped.length, failed: none.failed.length }, { written: 0, skipped: entries.length, failed: 0 });
 });
 
+test('every catalog entry has a row in docs/approvals.md, as the goldens spec looks it up', () => {
+  // goldens.spec.js fails an entry nobody approved; this catches a new listing at npm test,
+  // before anyone runs the full goldens suite.
+  const approvals = readApprovals();
+  const missing = loadCatalog().filter((e) => !isApproved(approvals, e)).map((e) => e.key);
+  assert.deepEqual(missing, [], `catalog entries with no approval row: ${missing.join(', ')}`);
+});
+
+test('the scene sample lists its classic treatments and, of the concepts, only the approved Photo cover', () => {
+  const scene = loadCatalog({ piece: 'flyer', profile: 'ieee-master' }).filter((e) => e.sample === 'scene');
+  assert.deepEqual([...new Set(scene.map((e) => e.treatment))], ['feature', 'block', 'calendar', 'photo-cover']);
+  // The plain event sample still lists every event concept.
+  const event = new Set(loadCatalog({ piece: 'flyer', profile: 'ieee-master' }).filter((e) => e.sample === 'event').map((e) => e.treatment));
+  for (const id of ['spotlight', 'event-pass', 'big-date-dark', 'big-date-light', 'cover-story', 'blueprint', 'route', 'floating-cards', 'split']) assert.ok(event.has(id), id);
+});
+
 test('a -concepts sample lists only concept treatments, and the ordinary award sample still lists the classic ones', () => {
   const entries = loadCatalog({ piece: 'flyer', profile: 'ieee-master' }).filter((e) => e.template === 'award');
   const only = entries.filter((e) => e.sample === 'award-concepts');
