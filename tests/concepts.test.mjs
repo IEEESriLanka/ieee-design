@@ -34,6 +34,7 @@ import { wallInks, wallLayout } from '../engine/pieces/flyer/concepts/photo-wall
 import { sheetFrames, sheetInks, sheetLayout, stripSpec } from '../engine/pieces/flyer/concepts/contact-sheet.js';
 import { loadCatalog } from '../scripts/catalog.mjs';
 import { validateBriefShape } from '../engine/brief.js';
+import { checkBrief } from '../engine/rules.js';
 import { findDashes } from '../scripts/dash-guard.mjs';
 import { sampleCases, fullFlyer, fullPerson, fullAward, fullRecap, ROOT } from './helpers/samples.mjs';
 import { BANNED_SNIPPETS, CLEAN_SNIPPET, PRIZE_WORDS, guardRegions, printProblems } from './helpers/print-safety.mjs';
@@ -1076,7 +1077,7 @@ test('halo portrait needs a cut-out and the quote needs a photo and a quote; the
   }
 });
 
-test('the 160 character quote limit is the person flyer\'s alone, in the schema and in the validator', () => {
+test('the 160 character quote limit is the person flyer\'s alone, in the schema and in the rules', () => {
   const schema = JSON.parse(readFileSync(join(ROOT, 'engine/brief.schema.json'), 'utf8'));
   assert.equal(schema.properties.quote.maxLength, undefined, 'the property is not capped for every template');
   assert.ok(schema['x-templates'].flyer.person.optional.includes('quote'), 'quote is a person field');
@@ -1089,9 +1090,13 @@ test('the 160 character quote limit is the person flyer\'s alone, in the schema 
   assert.equal(flyer.then.if.properties.template.const, 'person', 'the cap is a person rule inside the flyer rule');
   assert.equal(flyer.then.then.properties.quote.maxLength, 160);
   const long = 'x'.repeat(161);
-  assert.equal(validateBriefShape({ ...personCase.brief, quote: long }).ok, false, 'a person quote of 161 characters');
-  assert.equal(validateBriefShape({ ...personCase.brief, quote: long.slice(1) }).ok, true, 'a person quote of 160 characters');
+  const quoteRefusals = (brief) => checkBrief(brief, getProfile(MASTER)).refusals.filter((r) => r.startsWith('quote:'));
+  // A long quote still opens (the shape check passes), and the rules refuse it until shortened.
+  assert.equal(validateBriefShape({ ...personCase.brief, quote: long }).ok, true, 'a person quote of 161 characters opens');
+  assert.equal(quoteRefusals({ ...personCase.brief, quote: long }).length, 1, 'a person quote of 161 characters is refused');
+  assert.deepEqual(quoteRefusals({ ...personCase.brief, quote: long.slice(1) }), [], 'a person quote of 160 characters');
   assert.equal(validateBriefShape({ ...eventCase.brief, quote: long }).ok, true, 'no cap on another template');
+  assert.deepEqual(quoteRefusals({ ...eventCase.brief, quote: long }), [], 'no cap on another template');
 });
 
 test('the classic person treatments build byte for byte as before the person concepts', () => {

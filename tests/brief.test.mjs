@@ -153,10 +153,12 @@ test('variant must be a whole number of 0 or more', () => {
   assert.equal(validateBriefShape({ ...base, variant: 7 }).ok, true);
 });
 
-test('a person quote is held to 160 characters', () => {
+test('a person quote is held to 160 characters by the rules, not the shape check', () => {
   const person = { ...base, template: 'person', name: 'A', role: 'B', photo: 'p.png' };
-  assert.equal(validateBriefShape({ ...person, quote: 'x'.repeat(161) }).ok, false);
+  // A long quote is copy to shorten, not a brief the studio cannot open (engine/rules.js refuses it).
+  assert.equal(validateBriefShape({ ...person, quote: 'x'.repeat(161) }).ok, true);
   assert.equal(validateBriefShape({ ...person, quote: 'x'.repeat(160) }).ok, true);
+  assert.equal(validateBriefShape({ ...person, quote: 161 }).ok, false, 'a quote is still text');
   const schema = JSON.parse(readFileSync(new URL('../engine/brief.schema.json', import.meta.url), 'utf8'));
   const flyer = schema.allOf.find((r) => r.if.properties.piece.const === 'flyer');
   assert.equal(flyer.then.if.properties.template.const, 'person');

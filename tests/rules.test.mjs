@@ -72,6 +72,16 @@ test('seven partners refuse', () => {
   assert.deepEqual(checkBrief({ ...b, partners: partners.slice(0, 6) }, M).refusals, []);
 });
 
+test('a person quote over 160 characters refuses by name, and the brief still opens', () => {
+  for (const p of [S, M]) {
+    const b = { v: 1, profile: p.id, piece: 'flyer', template: 'person', name: 'A B', role: 'Chair', photo: 'p.png', photoOnGradient: true, quote: 'x'.repeat(161) };
+    const r = checkBrief(b, p).refusals;
+    assert.deepEqual(r, ['quote: a quote takes at most 160 characters (this one has 161); keep the line the speaker is known for']);
+    assert.ok(!r.some((x) => x.startsWith('brief:')), 'not a shape error: the saved link opens');
+    assert.deepEqual(checkBrief({ ...b, quote: 'x'.repeat(160) }, p).refusals, []);
+  }
+});
+
 test('a font outside the profile refuses, naming the profile', () => {
   const b = { v: 1, profile: M.id, piece: 'flyer', template: 'event', title: 'T', date: 'D', venue: 'V', font: 'outfit' };
   const r = checkBrief(b, M).refusals;
