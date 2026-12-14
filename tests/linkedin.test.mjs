@@ -455,3 +455,9 @@ test('the cut warning names the other awards and the title an award concept leav
   assert.equal(cutWarning('title awards', c.brief, 'flyer'),
     'To fit, the flyer left out: the title line (Unit awards 2026) and the other awards (Best New Project, The Example Project Team; Mentor of the Year, Dr. Riley Sample). Shorten the copy to keep them.');
 });
+
+test('the cut warning skips a blank first award row, as the award concepts do when they pick the hero', () => {
+  const brief = { template: 'award', awards: [{ award: ' ', recipient: '' }, { award: 'Hero Award', recipient: 'Ana' }, null, { award: 'Second Award', recipient: 'Ben' }] };
+  assert.equal(cutWarning('awards', brief, 'flyer'),
+    'To fit, the flyer left out: the other awards (Second Award, Ben). Shorten the copy to keep it.');
+});

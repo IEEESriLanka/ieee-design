@@ -4,6 +4,9 @@
 // The studio never drops a volunteer's text silently: this turns that record into a warning for
 // the treatment, worth a look but never a refusal.
 
+/** An award row with a name or a recipient (blank rows draw nothing). */
+const hasAward = (a) => Boolean(a && (String(a.award ?? '').trim() || String(a.recipient ?? '').trim()));
+
 /** Each field a piece may leave out, as the volunteer knows it, with what they typed. */
 const FIELDS = {
   link: (b) => ['the link', b.link],
@@ -12,8 +15,9 @@ const FIELDS = {
   awardingBody: (b) => ['the awarding body and year', [b.awardingBody, b.year].filter(Boolean).join(' \u00B7 ')],
   eventTitle: (b) => ['the event title', b.eventTitle],
   event: (b) => ['the date, time and venue', [b.date, b.time, b.venue].filter(Boolean).join(', ')],
-  // The other honours on an award flyer (the first listed is the hero), each as the card sets it: "award, recipient".
-  awards: (b) => ['the other awards', (Array.isArray(b.awards) ? b.awards : []).slice(1).map((a) => [a?.award, a?.recipient].filter(Boolean).join(', ')).filter(Boolean).join('; ')],
+  // The other honours on an award flyer, each as the card sets it: "award, recipient". The hero is
+  // the first award with a name or a recipient (concepts/awards.js awardOf), so blank rows go first.
+  awards: (b) => ['the other awards', (Array.isArray(b.awards) ? b.awards : []).filter(hasAward).slice(1).map((a) => [a.award, a.recipient].filter(Boolean).join(', ')).join('; ')],
   // The title under the award name on an award concept (the brief's title, when it is not the hero itself).
   title: (b) => ['the title line', b.title],
   lead: (b) => ['the words before the award', b.lead ?? 'on receiving the'],
